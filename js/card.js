@@ -139,6 +139,12 @@ function squareDir(file) {
   return manifest[`square/${file}`] ? "square/" : "sq/";
 }
 
+/** The manifest key a variant would have, for existence checks. */
+function redKey(file, windowed) {
+  if (!windowed) return file;
+  return manifest[`square/${file}`] ? `square/${file}` : `sq/${file}`;
+}
+
 /**
  * Every URL a card's art needs, versioned.
  * @param {boolean} windowed  windowed cards use 1:1 art, full-art uses 3:4
@@ -172,7 +178,17 @@ function buildArt(species, finish, card, opts) {
 
   const file = artFile(species, finish.art);
   const fallbackFile = artFile(species, "blue");
-  const primary = artUrls(file, square);
+
+  // Red and gold want the red variant. Most species do not have one yet, and
+  // that is worth SHOWING rather than hiding: the card falls back to the blue
+  // art so it still reads, and says plainly that it is standing in. Decided
+  // from the manifest, so there is no failed request first.
+  const wantsRed = finish.art === "red";
+  const redMissing =
+    wantsRed && Object.keys(manifest).length > 0 && !manifest[redKey(file, square)];
+  if (redMissing) card.classList.add("dc-card--redmissing");
+
+  const primary = artUrls(redMissing ? fallbackFile : file, square);
   const fallback = artUrls(fallbackFile, square);
 
   const img = el("img", "dc-card__art");
@@ -212,7 +228,18 @@ function buildArt(species, finish, card, opts) {
     el("p", "dc-card__missing-file", primary.full.split("?")[0])
   );
 
-  return [img, missing];
+  const parts = [img, missing];
+
+  if (redMissing) {
+    const flag = el("div", "dc-redflag");
+    flag.append(
+      el("span", "dc-redflag__label", "Red art missing"),
+      el("span", "dc-redflag__file", artFile(species, "red"))
+    );
+    parts.push(flag);
+  }
+
+  return parts;
 }
 
 /** Name chip + "Tangled Dagling" subtitle. `chip` is false on a solid panel. */

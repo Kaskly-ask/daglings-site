@@ -144,15 +144,40 @@ a { color: inherit; }
 
 .nav__links {
   display: flex;
-  gap: clamp(16px, 3vw, 34px);
+  gap: clamp(6px, 1.4vw, 14px);
   font-size: 13px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--muted);
 }
-.nav__links a { text-decoration: none; }
-.nav__links a:hover { color: var(--teal); }
-@media (max-width: 620px) { .nav__links { display: none; } }
+
+/* Real page tabs, not scroll anchors. The current page is marked with the
+   teal underline as well as color, so it does not rely on hue alone. */
+.nav__link {
+  --c: 8px;
+  position: relative;
+  padding: 10px 14px 12px;
+  text-decoration: none;
+  transition: color 0.16s, background 0.16s;
+}
+.nav__link:hover { color: var(--ink); background: rgba(255, 255, 255, 0.05); }
+.nav__link.is-current { color: var(--ink); }
+.nav__link.is-current::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 4px;
+  height: 2px;
+  background: var(--teal);
+}
+
+/* Roster and any other non-hero page: the nav needs its own ground. */
+.page-head {
+  background: var(--void-deep);
+  border-bottom: 1px solid var(--line);
+}
+.section--top { padding-top: clamp(44px, 6vh, 80px); }
 
 /* ==========================================================================
    1. Hero
@@ -389,6 +414,40 @@ a { color: inherit; }
   flex: none;
 }
 
+/* --- finish tabs (roster) ------------------------------------------------ */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.tab {
+  --c: 10px;
+  padding: 13px 26px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.16s, background 0.16s;
+}
+.tab:hover { color: var(--ink); background: rgba(255, 255, 255, 0.12); }
+.tab.is-current {
+  color: #04120e;
+  background: var(--teal);
+}
+.tabs__note {
+  max-width: 68ch;
+  margin: 0 0 clamp(26px, 3.5vw, 40px);
+  font-size: 14px;
+  color: var(--faint);
+}
+
 /* Chamfered like everything else, so no border: clip-path would cut its
    corners off and leave slivers. State is carried by fill and text color. */
 .pill {
@@ -409,6 +468,19 @@ a { color: inherit; }
 .pill[aria-pressed="true"] {
   color: var(--pill, var(--teal));
   background: color-mix(in srgb, var(--pill, var(--teal)) 20%, transparent);
+}
+
+/* A type or class with nothing surfaced yet is DIMMED, never hidden. The
+   roster should read as a world with room to grow, not as a complete set —
+   twelve classes exist whether or not we have mined one of each. */
+.pill.is-empty {
+  color: rgba(238, 243, 251, 0.22);
+  background: rgba(255, 255, 255, 0.025);
+  cursor: default;
+}
+.pill.is-empty:hover {
+  color: rgba(238, 243, 251, 0.22);
+  background: rgba(255, 255, 255, 0.025);
 }
 
 .grid {

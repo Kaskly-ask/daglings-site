@@ -239,6 +239,44 @@
   flex: none;
 }
 
+/* Red/gold on a species with no red art yet. The card falls back to the blue
+   art so it still reads, and says so out loud — this is a known gap in the
+   asset set, not something to paper over. Uses chain-red, which is the one
+   place red is allowed outside a red/gold finish. */
+.dc-redflag {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 38%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6cqw;
+  padding: 1.6cqw 2cqw;
+  background: rgba(24, 6, 8, 0.82);
+  border-top: 0.3cqw solid #ff5a5a;
+  border-bottom: 0.3cqw solid #ff5a5a;
+  text-align: center;
+  pointer-events: none;
+}
+.dc-card .dc-redflag__label {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 3.2cqw;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ff8c8c;
+}
+.dc-card .dc-redflag__file {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 2.3cqw;
+  color: rgba(255, 200, 200, 0.75);
+  word-break: break-all;
+}
+/* In the windowed layout the flag belongs over the art window, not the panel. */
+.dc-card--windowed .dc-redflag { top: 30%; }
+
 /* Missing-art placeholder: the gallery still renders, and says what to drop in. */
 .dc-card__missing {
   position: absolute;

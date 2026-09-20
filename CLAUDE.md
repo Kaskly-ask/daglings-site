@@ -52,6 +52,19 @@ older in RULES/LORE. **Width bands are a live design decision, not a doc lookup*
 set in `data/daglings.json` and the docs lag them (Carapip is band **1–5**; the BASE_ROSTER
 header still says every base species is 1–4). Take the data file as current.
 
+## Two rules that have each bitten twice
+
+**Page CSS must never style card internals.** `site.css` had `.finish h3 { font-size: 18px }`
+for a caption; the card's name is an `<h3>` inside `.finish`, and that selector outranks
+`.dc-name__name`, so it silently resized the card until the panel overflowed. Use child
+selectors (`.finish > h3`) in page CSS; card rules are prefixed with `.dc-card` to defend
+themselves.
+
+**The roster shows the whole world, not just what exists.** All five types and all twelve
+classes are always listed as filter pills, with the empty ones dimmed rather than hidden. The
+class list is hardcoded in `js/roster.js` from `docs/DAGLINGS_TYPES_AND_CLASSES.md` — deriving
+it from the data makes the game look like it only has five classes.
+
 ## Species vs. individuals
 
 The single most important distinction in this codebase:
@@ -69,10 +82,21 @@ base form can't roll strong because its ceiling is low. The band is the only gat
 
 ## Card system
 
-- `index.html` + `css/site.css` + `js/home.js` — the front page (hero, the Tangling, roster,
-  finishes, DAGnight strip, footer). Every card on it is the live component.
-- `gallery.html` — one card per species in `data/daglings.json`. `?finish=` deep-links a
-  finish (`plain` · `holo` · `red` · `gold`).
+### Pages
+
+Real pages with tabbed nav, not one scrolling page:
+
+- `index.html` + `js/home.js` — Home: hero, the Tangling, the DAGnight strip.
+- `roster.html` + `js/roster.js` — Roster: the full grid, with its own finish tab row
+  (Blue · Holo · Red · Gold) and type/class filters. `?finish=` deep-links a finish and the
+  tab row keeps the URL in step.
+- `js/chrome.js` — the nav and footer, **injected, not duplicated**. Pages carry
+  `<div id="nav-mount">` and `<div id="footer-mount">`; `mountChrome("home"|"roster")` fills
+  them and marks the current tab. Add a page to `PAGES` there, not to every HTML file.
+- `gallery.html` + `js/gallery.js` — the original single-page grid. **Superseded by
+  `roster.html`**, which does the same thing plus tabs and filters. Kept for now; delete it
+  once nothing links to it.
+- `css/site.css` — page chrome. Keep its selectors OFF card internals (see below).
 - `js/card.js` — `createCard(species, roll, { finish, season, number, eager })`. It renders
   whatever roll it is handed; it does not generate or correct one.
 - `js/roll.js` — `rollFor(species, seed)` produces an individual. Pure, seedable and

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daglings — Roster</title>
+<meta name="description" content="Every Dagling that's been pulled from the tangle, in every finish the chain can print.">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/card.css">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="page-head">
+  <div class="wrap"><div id="nav-mount"></div></div>
+</header>
+
+<main id="main">
+  <section class="section section--top">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="kicker">The roster</p>
+        <h2>Every Dagling that's been pulled from the tangle.</h2>
+        <p id="roster-count"></p>
+      </div>
+
+      <!-- Finish tabs: the same creature, the state the chain was in. -->
+      <div class="tabs" role="tablist" aria-label="Finish" id="finish-tabs"></div>
+      <p class="tabs__note" id="finish-note"></p>
+
+      <div class="filters">
+        <div class="filters__row">
+          <span class="filters__label" id="f-type">Type</span>
+          <div class="filters__row" role="group" aria-labelledby="f-type" id="type-filters"></div>
+        </div>
+        <div class="filters__row">
+          <span class="filters__label" id="f-class">Class</span>
+          <div class="filters__row" role="group" aria-labelledby="f-class" id="class-filters"></div>
+        </div>
+      </div>
+
+      <div class="grid" id="roster-grid"></div>
+      <p class="empty" id="roster-empty" hidden>Nothing in the tangle matches that. Clear a filter.</p>
+    </div>
+  </section>
+</main>
+
+<div id="footer-mount"></div>
+
+<script type="module" src="js/roster.js"></script>
+</body>
+</html>

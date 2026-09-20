@@ -21,15 +21,7 @@
   <div class="squares" id="squares" aria-hidden="true"></div>
 
   <div class="wrap">
-    <nav class="nav">
-      <a class="brand" href="#top"><span class="brand__mark"></span>Daglings</a>
-      <div class="nav__links">
-        <a href="#tangling">The Tangling</a>
-        <a href="#roster">Roster</a>
-        <a href="#finishes">Finishes</a>
-        <a href="#tangle">DAGnight</a>
-      </div>
-    </nav>
+      <div id="nav-mount"></div>
   </div>
 
   <div class="wrap hero__inner">
@@ -133,46 +125,6 @@
     </div>
   </section>
 
-  <!-- ========================= 3. ROSTER ========================= -->
-  <section class="section section--alt" id="roster">
-    <div class="wrap">
-      <div class="section__head">
-        <p class="kicker">The roster</p>
-        <h2>Every Dagling that's been pulled from the tangle.</h2>
-        <p id="roster-count"></p>
-      </div>
-
-      <div class="filters">
-        <div class="filters__row">
-          <span class="filters__label" id="f-type">Type</span>
-          <div class="filters__row" role="group" aria-labelledby="f-type" id="type-filters"></div>
-        </div>
-        <div class="filters__row">
-          <span class="filters__label" id="f-class">Class</span>
-          <div class="filters__row" role="group" aria-labelledby="f-class" id="class-filters"></div>
-        </div>
-      </div>
-
-      <div class="grid" id="roster-grid"></div>
-      <p class="empty" id="roster-empty" hidden>Nothing in the tangle matches that. Clear a filter.</p>
-    </div>
-  </section>
-
-  <!-- ======================== 4. FINISHES ======================== -->
-  <section class="section" id="finishes">
-    <div class="wrap">
-      <div class="section__head">
-        <p class="kicker">Finishes</p>
-        <h2>The same creature, the state the chain was in.</h2>
-        <p>
-          A finish isn't a grade someone assigned. It's what the ledger was
-          doing the block that Dagling surfaced from.
-        </p>
-      </div>
-      <div class="finishes" id="finish-row"></div>
-    </div>
-  </section>
-
   <!-- ====================== 5. THE TANGLE ======================== -->
   <section class="strip" id="tangle">
     <div class="glitch" id="glitch" aria-hidden="true"></div>
@@ -194,29 +146,7 @@
 
 </main>
 
-<!-- ========================= 6. FOOTER ========================= -->
-<footer class="foot">
-  <div class="wrap">
-    <div class="scale__head">
-      <h3>Block width → level</h3>
-      <p class="scale__note">
-        Sixteen is Kaspa's real maximum block parents. High levels are rare for
-        the same reason the chain rarely runs 16 wide.
-      </p>
-    </div>
-    <div class="scale" id="scale" aria-hidden="true"></div>
-
-    <div class="foot__bar">
-      <div class="foot__links">
-        <a href="#roster">Roster</a>
-        <a href="docs/DAGLINGS_RULES.md">Rules</a>
-        <a href="docs/DAGLINGS_LORE.md">Lore</a>
-        <a href="gallery.html">Gallery</a>
-      </div>
-      <span class="foot__built">Built on Kaspa</span>
-    </div>
-  </div>
-</footer>
+<div id="footer-mount"></div>
 
 <script type="module" src="js/home.js"></script>
 </body>
