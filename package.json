@@ -1,0 +1,20 @@
+{
+  "name": "daglings-site",
+  "version": "0.1.0",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Daglings — asset tooling for the site (the site itself has no build step)",
+  "private": "true",
+  "type": "module",
+  "devDependencies": {
+    "sharp": "^0.35.4"
+  }
+}

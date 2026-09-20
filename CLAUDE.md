@@ -101,9 +101,33 @@ This is a dev convenience only. Real cache-busting for a CDN wants content-hashe
 or a generated manifest — the component cannot know a file's mtime at runtime, so there is no
 no-build way to version art URLs per file.
 
-### Adding a creature
+## Asset pipeline
 
-Two steps, no code:
+The **site** has no build step — it is static files and vanilla ES modules. The **art** does
+have an offline pipeline, which is the only reason `package.json` and `node_modules` exist.
+Nothing the browser loads is generated at runtime.
+
+```
+npm install                       # once; installs sharp
+node scripts/make-square.mjs      # 1:1 crops      -> assets/daglings/sq/
+node scripts/make-thumbs.mjs      # 400px webp     -> assets/daglings/thumbs/ (+ manifest.json)
+node scripts/contact-sheet.mjs    # crop review grid, for tuning crop_y
+```
+
+Both generators skip files whose output is already newer than the source; pass `--force` to
+rebuild everything. Run `make-square` **before** `make-thumbs` — thumbs are made from whatever
+crops exist.
+
+- `sq/` feeds the windowed (plain blue) layout. Crop window = full image width, anchored near
+  the top. Nudge a single species with `"crop_y"` in `data/daglings.json`: `0` = flush top,
+  `0.5` = centred, default `0.1`. No new art needed.
+- `thumbs/` feeds grid rendering via `srcset` (~400px WebP, 45MB → 1MB across the roster). The
+  hero passes `eager` and keeps full resolution.
+- `manifest.json` maps each art path to a short **content** hash, which `card.js` appends as
+  `?v=`. Content hash, not mtime — mtime changes on every clone and checkout, which would bust
+  every viewer's cache for files that never changed.
+
+### Adding a creature
 
 1. Drop the art in `assets/daglings/` as `<id>_blue.png` (and `<id>_red.png` when the red
    variant exists — red/gold fall back to the blue art until it does).
@@ -122,8 +146,14 @@ form (`"art": { "blue": "...", "red": "..." }`) names each variant outright.
 a capitalised file that works locally 404s in production. Case-only renames also need a
 two-step through a temp name, or Git and the filesystem disagree about what changed.
 
+3. Run both generators (`make-square`, then `make-thumbs`) and commit what they write.
+
+So: **PNG + JSON entry + run both scripts.** Skipping step 3 means the windowed layout has no
+square crop to show and the grid falls back to full-size PNGs.
+
 Optional: `"ability"` (printed instead of flavor), `"evolves_from"` / `"evolves_to"` (species
-ids). The footer's collection number comes from the entry's position in the file.
+ids), `"crop_y"` (square-crop framing). The footer's collection number comes from the entry's
+position in the file.
 
 Flavor follows the LOCKED template in `DAGLINGS_LORE.md` §5: discovery/lore line + width-band
 line + species character — with the type shown as **temperament, never named** (the type pill

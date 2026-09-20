@@ -2,10 +2,11 @@
  * DAGLINGS — reusable card component.
  * Renders one card per docs/DAGLINGS_CARD_SPEC.md (v1 — LOCKED).
  *
- * All cards are full art (§1); finishes differ by foil and frame treatment
- * only.
+ * Two layouts (§1). Full art is exclusive to holo finishes; plain blue is
+ * windowed, showing a square crop. The layout is resolved from the finish,
+ * never passed in.
  *
- * Adding a creature takes a PNG and a JSON entry. Nothing here is per-species.
+ * Adding a creature takes a PNG and a JSON entry (then the two asset scripts).
  */
 
 /** Type wheel: each type beats the next (DAGLINGS_TYPES_AND_CLASSES.md). */
@@ -28,10 +29,12 @@ const TYPE_COLOR = {
 /**
  * The four finishes (SPEC §2). `type: "opposite"` is the red rule — a red card
  * BECOMES the type its species normally beats, and prints it directly.
+ * `layout` carries the §1 rule: full art is exclusive to holo finishes.
  */
 export const FINISHES = {
   plain: {
     label: "Blue plain",
+    layout: "windowed",
     art: "blue",
     frame: "#10151f",
     trim: "#1d2634",
@@ -42,6 +45,7 @@ export const FINISHES = {
   },
   holo: {
     label: "Blue holo",
+    layout: "fullart",
     art: "blue",
     frame: "#10151f",
     trim: "#1d2634",
@@ -52,6 +56,7 @@ export const FINISHES = {
   },
   red: {
     label: "Red",
+    layout: "fullart",
     art: "red",
     frame: "#170f14",
     trim: "#3a1d24",
@@ -62,6 +67,7 @@ export const FINISHES = {
   },
   gold: {
     label: "Gold",
+    layout: "fullart",
     art: "red", // no unique gold art: red art + programmatic grade
     frame: "#171208",
     trim: "#f2c94c",
@@ -81,40 +87,54 @@ export function resolveFinish(key) {
   return Object.prototype.hasOwnProperty.call(FINISHES, k) ? k : "plain";
 }
 
-const ART_DIR = "assets/daglings";
-
-/**
- * Resolve a species' art file for a finish variant.
- *
- * `art` is the blue variant's filename ("carapip_blue.png"); other variants
- * come from swapping the variant token, so only one filename is ever stored.
- * An object form ({ blue, red }) names each variant outright, and a bare stem
- * still works. Filenames are case-sensitive on a real web server even though
- * they are not on Windows — keep them lowercase.
- */
-function artSrc(species, variant) {
-  const art = species.art;
-
-  if (art && typeof art === "object") {
-    const named = art[variant];
-    return named
-      ? `${ART_DIR}/${named}`
-      : `${ART_DIR}/${species.id}_${variant}.png`;
-  }
-  if (typeof art === "string" && art.includes(".")) {
-    // A filename: swap _blue/_red for the variant we want.
-    const swapped = art.replace(/_(?:blue|red)(\.\w+)$/i, `_${variant}$1`);
-    return `${ART_DIR}/${swapped}`;
-  }
-  return `${ART_DIR}/${art ?? species.id}_${variant}.png`;
+/** The layout resolver: finish decides layout, never the caller. */
+export function resolveLayout(key) {
+  return FINISHES[resolveFinish(key)].layout;
 }
 
-/** The species' allowed block-width range — not the individual's level. */
-function bandLabel(band) {
-  const { min, max } = band;
-  return min === max
-    ? `BLOCK WIDTH ${min}`
-    : `BLOCK WIDTH ${min}–${max}`;
+const ART_DIR = "assets/daglings";
+const THUMB_WIDTH = 400;
+
+/**
+ * Content hashes from assets/daglings/manifest.json, appended as ?v= so a
+ * changed image can never be served from a stale cache. Set once at boot;
+ * without it the URLs simply carry no version.
+ */
+let manifest = {};
+export function setArtManifest(m) {
+  manifest = m ?? {};
+}
+
+const version = (key) => (manifest[key] ? `?v=${manifest[key]}` : "");
+
+/**
+ * Resolve a species' art filename for a finish variant.
+ * `art` is the blue variant's filename ("carapip_blue.png"); other variants
+ * come from swapping the variant token. Filenames are case-sensitive on a
+ * real server even though they are not on Windows — keep them lowercase.
+ */
+function artFile(species, variant) {
+  const art = species.art;
+  if (art && typeof art === "object") {
+    return art[variant] ?? `${species.id}_${variant}.png`;
+  }
+  if (typeof art === "string" && art.includes(".")) {
+    return art.replace(/_(?:blue|red)(\.\w+)$/i, `_${variant}$1`);
+  }
+  return `${art ?? species.id}_${variant}.png`;
+}
+
+/**
+ * Every URL a card's art needs, versioned.
+ * `square` picks the 1:1 crop used by the windowed layout.
+ */
+function artUrls(file, square) {
+  const full = square ? `sq/${file}` : file;
+  const thumb = (square ? `thumbs/sq/` : `thumbs/`) + file.replace(/\.png$/i, ".webp");
+  return {
+    full: `${ART_DIR}/${full}${version(full)}`,
+    thumb: `${ART_DIR}/${thumb}${version(full)}`,
+  };
 }
 
 function el(tag, className, text) {
@@ -124,41 +144,64 @@ function el(tag, className, text) {
   return node;
 }
 
-/** The art element plus its missing-art placeholder. */
-function buildArt(species, finish, card, eager) {
+/**
+ * The art element plus its missing-art placeholder.
+ *
+ * Grid cards get a srcset so the browser can take the ~400px WebP instead of
+ * a ~2MB PNG; the hero opts out and always loads full resolution.
+ */
+function buildArt(species, finish, card, opts) {
+  const square = finish.layout === "windowed";
+  const eager = Boolean(opts.eager);
+
+  const file = artFile(species, finish.art);
+  const fallbackFile = artFile(species, "blue");
+  const primary = artUrls(file, square);
+  const fallback = artUrls(fallbackFile, square);
+
   const img = el("img", "dc-card__art");
   img.alt = "";
-  // Above-the-fold cards (the hero) load eagerly; the rest stay lazy.
   img.loading = eager ? "eager" : "lazy";
   if (eager) img.fetchPriority = "high";
   img.decoding = "async";
 
+  const apply = (urls) => {
+    img.src = urls.full;
+    if (eager) {
+      img.removeAttribute("srcset");
+      img.removeAttribute("sizes");
+    } else {
+      img.srcset = `${urls.thumb} ${THUMB_WIDTH}w, ${urls.full} 1086w`;
+      img.sizes = opts.sizes ?? "(max-width: 700px) 92vw, 420px";
+    }
+  };
+
   // Gold and red want the red variant; fall back to blue so a species with no
   // red art yet still renders (gold keeps its grade either way).
-  const primary = artSrc(species, finish.art);
-  const fallback = artSrc(species, "blue");
+  let triedFallback = false;
   img.addEventListener("error", () => {
-    if (img.getAttribute("src") === primary && primary !== fallback) {
-      img.setAttribute("src", fallback);
+    if (!triedFallback && primary.full !== fallback.full) {
+      triedFallback = true;
+      apply(fallback);
     } else {
       card.classList.add("dc-card--noart");
     }
   });
-  img.setAttribute("src", primary);
+  apply(primary);
 
   const missing = el("div", "dc-card__missing");
   missing.append(
     el("div", "dc-card__missing-mark"),
     el("p", "dc-card__missing-title", "Art not mined yet"),
-    el("p", "dc-card__missing-file", primary)
+    el("p", "dc-card__missing-file", primary.full.split("?")[0])
   );
 
   return [img, missing];
 }
 
-/** Name chip + "Tangled Dagling" subtitle. */
-function buildName(species) {
-  const name = el("div", "dc-chip dc-name");
+/** Name chip + "Tangled Dagling" subtitle. `chip` is false on a solid panel. */
+function buildName(species, chip) {
+  const name = el("div", chip ? "dc-chip dc-name" : "dc-name dc-name--bare");
   name.append(
     el("h3", "dc-name__name", species.name),
     el("p", "dc-name__sub", "Tangled Dagling")
@@ -180,10 +223,12 @@ function buildLevel(roll) {
 
 /** Type pill (+ finish badge) left, BLOCK WIDTH tag right. */
 function buildPills(species, finish, shownType) {
+  const { min, max } = species.band;
+  const band = min === max ? `BLOCK WIDTH ${min}` : `BLOCK WIDTH ${min}–${max}`;
   const pills = el("div", "dc-pills");
   pills.append(el("span", "dc-type", shownType));
   if (finish.badge) pills.append(el("span", "dc-finish-badge", finish.badge));
-  pills.append(el("span", "dc-band", bandLabel(species.band)));
+  pills.append(el("span", "dc-band", band));
   return pills;
 }
 
@@ -240,12 +285,14 @@ function buildFooter(finish, season, number) {
  * @param {"plain"|"blue"|"holo"|"red"|"gold"} [opts.finish]
  * @param {number} [opts.season]
  * @param {number} [opts.number]  collection number for the footer
- * @param {boolean} [opts.eager]  load the art eagerly (above-the-fold cards)
+ * @param {boolean} [opts.eager]  full-resolution art, loaded eagerly (hero)
+ * @param {string} [opts.sizes]   srcset sizes hint for grid cards
  * @returns {HTMLElement}
  */
 export function createCard(species, roll, opts = {}) {
   const finishKey = resolveFinish(opts.finish ?? "plain");
   const finish = FINISHES[finishKey];
+  const layout = finish.layout;
   const season = opts.season ?? 1;
   const number = String(opts.number ?? 0).padStart(3, "0");
 
@@ -256,7 +303,7 @@ export function createCard(species, roll, opts = {}) {
       : species.type;
 
   const card = el("article", "dc-card");
-  card.classList.add(`dc-card--${finishKey}`);
+  card.classList.add(`dc-card--${finishKey}`, `dc-card--${layout}`);
   if (finish.foil) card.classList.add(`dc-card--foil-${finish.foil}`);
   card.style.setProperty("--frame", finish.frame);
   card.style.setProperty("--frame-trim", finish.trim);
@@ -274,8 +321,32 @@ export function createCard(species, roll, opts = {}) {
   trim.append(frame);
   card.append(trim);
 
-  // Art fills the face; UI floats over it as chips.
-  frame.append(...buildArt(species, finish, card, Boolean(opts.eager)));
+  const art = buildArt(species, finish, card, opts);
+
+  if (layout === "windowed") {
+    /* ---- Windowed: square art window, solid panel below ------------------ */
+    const win = el("div", "dc-window");
+    const winInner = el("div", "dc-window__inner");
+    winInner.append(...art);
+    win.append(winInner);
+
+    const panel = el("div", "dc-panel");
+    const namebar = el("div", "dc-namebar");
+    namebar.append(buildName(species, false), buildLevel(roll));
+    panel.append(
+      namebar,
+      buildPills(species, finish, shownType),
+      buildText(species),
+      buildStats(roll),
+      buildFooter(finish, season, number)
+    );
+
+    frame.append(win, panel);
+    return card;
+  }
+
+  /* ---- Full art: art fills the face, UI floats over it as chips --------- */
+  frame.append(...art);
 
   const grade = el("div", "dc-grade");
   grade.append(el("div", "dc-grade__color"), el("div", "dc-grade__soft"));
@@ -285,7 +356,7 @@ export function createCard(species, roll, opts = {}) {
 
   const ui = el("div", "dc-ui");
   const top = el("header", "dc-top");
-  top.append(buildName(species), buildLevel(roll));
+  top.append(buildName(species, true), buildLevel(roll));
 
   const bottom = el("div", "dc-bottom");
   bottom.append(

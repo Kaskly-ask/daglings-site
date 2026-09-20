@@ -98,6 +98,104 @@
   display: block;
 }
 
+/* ==========================================================================
+   WINDOWED layout — plain blue only. Full art is exclusive to holo finishes
+   (§1), so a plain card shows a SQUARE crop in a chamfered window with a thin
+   type-color trim, over a solid panel carrying the rest of the UI.
+
+   The window is 1:1 and the art in sq/ is 1:1, so object-fit: cover fits it
+   exactly — no letterbox, no backfill, none of the seam-hiding the earlier
+   3:4-into-landscape attempt needed. That is what square art bought.
+   ========================================================================== */
+
+.dc-card--windowed .dc-card__frame {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2cqw;
+  padding: 2.2cqw;
+}
+
+.dc-window {
+  --win-chamfer: 2.2cqw;
+  --win-trim: 0.42cqw;
+  /* Same even-ring correction as the card's own trim. */
+  --win-chamfer-inner: calc(
+    var(--win-chamfer) - 2 * var(--win-trim) - 1.41421 * var(--win-trim)
+  );
+  position: relative;
+  flex: none;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  clip-path: polygon(
+    var(--win-chamfer) 0,
+    calc(100% - var(--win-chamfer)) 0,
+    100% var(--win-chamfer),
+    100% calc(100% - var(--win-chamfer)),
+    calc(100% - var(--win-chamfer)) 100%,
+    var(--win-chamfer) 100%,
+    0 calc(100% - var(--win-chamfer)),
+    0 var(--win-chamfer)
+  );
+  background: var(--type-color, var(--kaspa-teal));
+}
+
+.dc-window__inner {
+  position: absolute;
+  inset: var(--win-trim);
+  clip-path: polygon(
+    var(--win-chamfer-inner) 0,
+    calc(100% - var(--win-chamfer-inner)) 0,
+    100% var(--win-chamfer-inner),
+    100% calc(100% - var(--win-chamfer-inner)),
+    calc(100% - var(--win-chamfer-inner)) 100%,
+    var(--win-chamfer-inner) 100%,
+    0 calc(100% - var(--win-chamfer-inner)),
+    0 var(--win-chamfer-inner)
+  );
+  overflow: hidden;
+  background: var(--void);
+}
+
+/* The panel below the window takes whatever height is left. */
+.dc-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9cqw;
+}
+
+.dc-namebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqw;
+}
+
+/* On a solid panel the name needs no chip behind it. */
+.dc-name--bare {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.dc-card--windowed .dc-name__name { font-size: 5cqw; }
+.dc-card--windowed .dc-name__sub { font-size: 2.2cqw; }
+.dc-card--windowed .dc-lv { width: 10.5cqw; height: 11.8cqw; }
+.dc-card--windowed .dc-lv__num { font-size: 5.8cqw; }
+.dc-card--windowed .dc-lv__label { font-size: 2cqw; }
+
+/* The text box absorbs whatever the panel has left over. */
+.dc-card--windowed .dc-text {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  font-size: 2.5cqw;
+  line-height: 1.28;
+}
+.dc-card--windowed .dc-stat__num { font-size: 7.4cqw; }
+.dc-card--windowed .dc-stat { padding: 0.7cqw 2.6cqw; }
+
 /* Missing-art placeholder: the gallery still renders, and says what to drop in. */
 .dc-card__missing {
   position: absolute;
