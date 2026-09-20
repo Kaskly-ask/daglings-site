@@ -83,17 +83,25 @@ export function resolveFinish(key) {
 
 const ART_DIR = "assets/daglings";
 
-/** `<slug>_<variant>.png`, unless the entry names its files explicitly. */
-function artSrc(dagling, variant) {
-  return dagling.art?.[variant] ?? `${ART_DIR}/${dagling.slug}_${variant}.png`;
+/**
+ * `<art>_<variant>.png`, where `art` is the species' art basename (it differs
+ * from the id in case for some species, e.g. id "eruptide" / art "Eruptide").
+ * An object form names each variant's file outright.
+ */
+function artSrc(species, variant) {
+  const art = species.art;
+  if (art && typeof art === "object") {
+    return art[variant] ?? `${ART_DIR}/${species.id}_${variant}.png`;
+  }
+  return `${ART_DIR}/${art ?? species.id}_${variant}.png`;
 }
 
+/** The species' allowed block-width range — not the individual's level. */
 function bandLabel(band) {
-  if (Array.isArray(band)) {
-    const [lo, hi] = band;
-    return lo === hi ? `BLOCK WIDTH ${lo}` : `BLOCK WIDTH ${lo}–${hi}`;
-  }
-  return `BLOCK WIDTH ${band}`;
+  const { min, max } = band;
+  return min === max
+    ? `BLOCK WIDTH ${min}`
+    : `BLOCK WIDTH ${min}–${max}`;
 }
 
 function el(tag, className, text) {
@@ -104,7 +112,7 @@ function el(tag, className, text) {
 }
 
 /** The art element plus its missing-art placeholder. */
-function buildArt(dagling, finish, card, eager) {
+function buildArt(species, finish, card, eager) {
   const img = el("img", "dc-card__art");
   img.alt = "";
   // Above-the-fold cards (the hero) load eagerly; the rest stay lazy.
@@ -114,8 +122,8 @@ function buildArt(dagling, finish, card, eager) {
 
   // Gold and red want the red variant; fall back to blue so a species with no
   // red art yet still renders (gold keeps its grade either way).
-  const primary = artSrc(dagling, finish.art);
-  const fallback = artSrc(dagling, "blue");
+  const primary = artSrc(species, finish.art);
+  const fallback = artSrc(species, "blue");
   img.addEventListener("error", () => {
     if (img.getAttribute("src") === primary && primary !== fallback) {
       img.setAttribute("src", fallback);
@@ -136,57 +144,57 @@ function buildArt(dagling, finish, card, eager) {
 }
 
 /** Name chip + "Tangled Dagling" subtitle. */
-function buildName(dagling) {
+function buildName(species) {
   const name = el("div", "dc-chip dc-name");
   name.append(
-    el("h3", "dc-name__name", dagling.name),
+    el("h3", "dc-name__name", species.name),
     el("p", "dc-name__sub", "Tangled Dagling")
   );
   return name;
 }
 
 /** LV hex-block badge. Level appears once — it IS the cost (§1). */
-function buildLevel(dagling) {
+function buildLevel(roll) {
   const lv = el("div", "dc-lv");
   const inner = el("div", "dc-lv__inner");
   inner.append(
     el("span", "dc-lv__label", "LV"),
-    el("span", "dc-lv__num", String(dagling.level))
+    el("span", "dc-lv__num", String(roll.level))
   );
   lv.append(inner);
   return lv;
 }
 
 /** Type pill (+ finish badge) left, BLOCK WIDTH tag right. */
-function buildPills(dagling, finish, shownType) {
+function buildPills(species, finish, shownType) {
   const pills = el("div", "dc-pills");
   pills.append(el("span", "dc-type", shownType));
   if (finish.badge) pills.append(el("span", "dc-finish-badge", finish.badge));
-  pills.append(el("span", "dc-band", bandLabel(dagling.band)));
+  pills.append(el("span", "dc-band", bandLabel(species.band)));
   return pills;
 }
 
 /** Ability, or flavor when the card is vanilla. */
-function buildText(dagling) {
-  const hasAbility = Boolean(dagling.ability);
+function buildText(species) {
+  const hasAbility = Boolean(species.ability);
   return el(
     "div",
     `dc-chip dc-text${hasAbility ? "" : " dc-text--flavor"}`,
-    hasAbility ? dagling.ability : dagling.flavor
+    hasAbility ? species.ability : species.flavor
   );
 }
 
 /** ATK left, DEF right, biggest numbers on the card (§1). */
-function buildStats(dagling) {
+function buildStats(roll) {
   const stats = el("div", "dc-chip dc-stats");
   const atk = el("div", "dc-stat dc-stat--atk");
   atk.append(
     el("span", "dc-stat__label", "ATK"),
-    el("span", "dc-stat__num", String(dagling.atk))
+    el("span", "dc-stat__num", String(roll.atk))
   );
   const def = el("div", "dc-stat dc-stat--def");
   def.append(
-    el("span", "dc-stat__num", String(dagling.def)),
+    el("span", "dc-stat__num", String(roll.def)),
     el("span", "dc-stat__label", "DEF")
   );
   stats.append(atk, def);
@@ -194,8 +202,7 @@ function buildStats(dagling) {
 }
 
 /** DAGLINGS · SEASON n · ### · finish | KASPA L1 */
-function buildFooter(dagling, finish, season) {
-  const number = String(dagling.number ?? 0).padStart(3, "0");
+function buildFooter(finish, season, number) {
   const footer = el("footer", "dc-chip dc-footer");
   footer.append(
     el(
@@ -209,24 +216,31 @@ function buildFooter(dagling, finish, season) {
 }
 
 /**
- * Build one card.
- * @param {object} dagling  an entry from data/daglings.json
+ * Build one card: a species, printed as one individual of it.
+ *
+ * The roll is rendered as given — this does not generate or correct it. Use
+ * rollFor() in roll.js to produce one, and validateRoll() to check it.
+ *
+ * @param {object} species  an entry from data/daglings.json (no stats on it)
+ * @param {{level: number, atk: number, def: number}} roll  the individual
  * @param {object} [opts]
  * @param {"plain"|"blue"|"holo"|"red"|"gold"} [opts.finish]
  * @param {number} [opts.season]
+ * @param {number} [opts.number]  collection number for the footer
  * @param {boolean} [opts.eager]  load the art eagerly (above-the-fold cards)
  * @returns {HTMLElement}
  */
-export function createCard(dagling, opts = {}) {
-  const finishKey = resolveFinish(opts.finish ?? dagling.finish ?? "plain");
+export function createCard(species, roll, opts = {}) {
+  const finishKey = resolveFinish(opts.finish ?? "plain");
   const finish = FINISHES[finishKey];
   const season = opts.season ?? 1;
+  const number = String(opts.number ?? 0).padStart(3, "0");
 
   // Red and gold print the OPPOSITE type; blue prints its own.
   const shownType =
     finish.type === "opposite"
-      ? OPPOSITE_TYPE[dagling.type] ?? dagling.type
-      : dagling.type;
+      ? OPPOSITE_TYPE[species.type] ?? species.type
+      : species.type;
 
   const card = el("article", "dc-card");
   card.classList.add(`dc-card--${finishKey}`);
@@ -236,8 +250,8 @@ export function createCard(dagling, opts = {}) {
   card.style.setProperty("--type-color", TYPE_COLOR[shownType] ?? "#fff");
   card.setAttribute(
     "aria-label",
-    `${dagling.name}, level ${dagling.level} ${shownType} ${dagling.class}, ` +
-      `${dagling.atk} attack ${dagling.def} defense, ${finish.label} finish`
+    `${species.name}, level ${roll.level} ${shownType} ${species.class}, ` +
+      `${roll.atk} attack ${roll.def} defense, ${finish.label} finish`
   );
 
   // Outer trim ring + drop shadow, then the card face. Both are chamfered;
@@ -248,7 +262,7 @@ export function createCard(dagling, opts = {}) {
   card.append(trim);
 
   // Art fills the face; UI floats over it as chips.
-  frame.append(...buildArt(dagling, finish, card, Boolean(opts.eager)));
+  frame.append(...buildArt(species, finish, card, Boolean(opts.eager)));
 
   const grade = el("div", "dc-grade");
   grade.append(el("div", "dc-grade__color"), el("div", "dc-grade__soft"));
@@ -258,14 +272,14 @@ export function createCard(dagling, opts = {}) {
 
   const ui = el("div", "dc-ui");
   const top = el("header", "dc-top");
-  top.append(buildName(dagling), buildLevel(dagling));
+  top.append(buildName(species), buildLevel(roll));
 
   const bottom = el("div", "dc-bottom");
   bottom.append(
-    buildPills(dagling, finish, shownType),
-    buildText(dagling),
-    buildStats(dagling),
-    buildFooter(dagling, finish, season)
+    buildPills(species, finish, shownType),
+    buildText(species),
+    buildStats(roll),
+    buildFooter(finish, season, number)
   );
 
   ui.append(top, bottom);

@@ -1,10 +1,14 @@
 /**
  * DAGLINGS — gallery page.
- * One card per entry in data/daglings.json. No per-species code lives here:
- * adding a creature is a PNG in assets/daglings/ plus a JSON entry.
+ * One card per species in data/daglings.json, each printed as its stable
+ * example individual: the roll is seeded by species id, so every page load
+ * shows the same one.
+ *
+ * Adding a creature is a PNG in assets/daglings/ plus a species entry.
  */
 
 import { createCard, FINISHES, resolveFinish } from "./card.js";
+import { rollFor } from "./roll.js";
 
 const grid = document.querySelector("#grid");
 const status = document.querySelector("#status");
@@ -16,12 +20,18 @@ let season = 1;
 function render() {
   const finish = picker.value;
   grid.replaceChildren();
-  for (const dagling of roster) {
+  roster.forEach((species, i) => {
     const cell = document.createElement("div");
     cell.className = "cell";
-    cell.append(createCard(dagling, { finish, season }));
+    cell.append(
+      createCard(species, rollFor(species), {
+        finish,
+        season,
+        number: i + 1,
+      })
+    );
     grid.append(cell);
-  }
+  });
 }
 
 for (const [key, def] of Object.entries(FINISHES)) {
@@ -30,6 +40,7 @@ for (const [key, def] of Object.entries(FINISHES)) {
   opt.textContent = def.label;
   picker.append(opt);
 }
+
 // ?finish=gold deep-links a finish (?finish=blue works too); holo otherwise.
 const wanted = new URLSearchParams(location.search).get("finish");
 picker.value = wanted == null ? "holo" : resolveFinish(wanted);
@@ -39,7 +50,7 @@ try {
   const res = await fetch("data/daglings.json");
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   const data = await res.json();
-  roster = data.daglings ?? [];
+  roster = data.species ?? [];
   season = data.season ?? 1;
   status.textContent = `${roster.length} surfaced · Season ${season}`;
   render();

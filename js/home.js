@@ -4,6 +4,7 @@
  */
 
 import { createCard, FINISHES } from "./card.js";
+import { rollFor } from "./roll.js";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -142,7 +143,7 @@ try {
   const res = await fetch("data/daglings.json");
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   const data = await res.json();
-  roster = data.daglings ?? [];
+  roster = data.species ?? [];
   season = data.season ?? 1;
 } catch (err) {
   const count = document.getElementById("roster-count");
@@ -151,10 +152,21 @@ try {
 
 const lead = roster[0];
 
+// The site prints each species as its stable example individual: the roll is
+// seeded by species id, so the same card shows on every load.
+const numberOf = (species) => roster.indexOf(species) + 1;
+
 /* --- hero card --------------------------------------------------------- */
 const heroMount = document.getElementById("hero-card");
 if (lead && heroMount) {
-  heroMount.append(createCard(lead, { finish: "holo", season, eager: true }));
+  heroMount.append(
+    createCard(lead, rollFor(lead), {
+      finish: "holo",
+      season,
+      number: numberOf(lead),
+      eager: true,
+    })
+  );
   addTilt(heroMount.closest(".tilt-scene"), 9);
   const cap = document.getElementById("hero-caption");
   if (cap) cap.textContent = `${lead.name} · blue holo`;
@@ -177,8 +189,16 @@ function renderRoster() {
       (classFilter === null || d.class === classFilter)
   );
   grid.replaceChildren();
-  for (const d of shown) {
-    grid.append(tilted(createCard(d, { finish: "holo", season })));
+  for (const species of shown) {
+    grid.append(
+      tilted(
+        createCard(species, rollFor(species), {
+          finish: "holo",
+          season,
+          number: numberOf(species),
+        })
+      )
+    );
   }
   empty.hidden = shown.length > 0;
 }
@@ -227,7 +247,12 @@ if (lead && finishRow) {
     const item = document.createElement("article");
     item.className = `finish finish--${key}`;
 
-    const card = createCard(lead, { finish: key, season });
+    // Same species, same individual — only the finish differs.
+    const card = createCard(lead, rollFor(lead), {
+      finish: key,
+      season,
+      number: numberOf(lead),
+    });
     const h3 = document.createElement("h3");
     h3.textContent = FINISHES[key].label;
     const p = document.createElement("p");

@@ -1,17 +1,45 @@
 {
   "season": 1,
-  "daglings": [
+  "species": [
     {
-      "number": 1,
-      "slug": "triblidag",
+      "id": "triblidag",
       "name": "Triblidag",
-      "class": "Insect",
       "type": "Coolant",
-      "level": 1,
-      "atk": 1,
-      "def": 1,
-      "band": [1, 4],
-      "flavor": "One of the first ever mined, freed from the earliest narrow chain. Surfaces only from widths 1–4. It never chases — it sets its shell down and waits the moment out."
+      "class": "Insect",
+      "band": { "min": 1, "max": 5 },
+      "art": "triblidag",
+      "flavor": "One of the first ever mined, freed from the earliest narrow chain. Surfaces only from widths 1–5. It never chases — it sets its shell down and waits the moment out."
+    },
+    {
+      "id": "scalder",
+      "name": "Scalder",
+      "type": "Heat",
+      "class": "Aquatic",
+      "band": { "min": 1, "max": 4 },
+      "evolves_to": "scaldra",
+      "art": "Scalder",
+      "flavor": "Flavor pending."
+    },
+    {
+      "id": "scaldra",
+      "name": "Scaldra",
+      "type": "Heat",
+      "class": "Aquatic",
+      "band": { "min": 5, "max": 9 },
+      "evolves_from": "scalder",
+      "evolves_to": "eruptide",
+      "art": "Scaldra",
+      "flavor": "Flavor pending."
+    },
+    {
+      "id": "eruptide",
+      "name": "Eruptide",
+      "type": "Heat",
+      "class": "Aquatic",
+      "band": { "min": 10, "max": 14 },
+      "evolves_from": "scaldra",
+      "art": "Eruptide",
+      "flavor": "Flavor pending."
     }
   ]
 }

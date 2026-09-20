@@ -47,17 +47,38 @@ Litmus test: if a sentence could be read as an instruction to go run a miner, re
 
 **Read the game docs in `docs/` before designing anything.**
 
-`docs/DAGLINGS_BASE_ROSTER.md`'s header and `docs/DAGLINGS_TYPES_AND_CLASSES.md` carry the
-current 12 classes and override anything older in RULES/LORE (e.g. Triblidag's width band is
-**1–4**, not the 1–5 those two still print).
+`docs/DAGLINGS_TYPES_AND_CLASSES.md` carries the current 12 classes and overrides anything
+older in RULES/LORE. **Width bands are a live design decision, not a doc lookup** — they are
+set in `data/daglings.json` and the docs lag them (Triblidag is band **1–5**; the BASE_ROSTER
+header still says every base species is 1–4). Take the data file as current.
+
+## Species vs. individuals
+
+The single most important distinction in this codebase:
+
+- **A species** is what a creature *is* — type, class, art, flavor, and the **band**: the
+  range of block widths it can surface from. Species carry **no stats**.
+- **An individual** is one *roll* of that species: `{ level, atk, def }`. Level rolls inside
+  the band; `atk + def` always equals `2 × level`.
+
+So `data/daglings.json` holds species only. Never add `level`, `atk` or `def` to it.
+
+**Evolution needs no code.** A final form can't roll weak because its band's floor is high; a
+base form can't roll strong because its ceiling is low. The band is the only gate —
+`evolves_from` / `evolves_to` are lineage metadata, not rules.
 
 ## Card system
 
 - `index.html` + `css/site.css` + `js/home.js` — the front page (hero, the Tangling, roster,
   finishes, DAGnight strip, footer). Every card on it is the live component.
-- `gallery.html` — renders one card per entry in `data/daglings.json`. `?finish=` deep-links a
+- `gallery.html` — one card per species in `data/daglings.json`. `?finish=` deep-links a
   finish (`plain` · `holo` · `red` · `gold`).
-- `js/card.js` — `createCard(dagling, { finish, season })`, the one card component.
+- `js/card.js` — `createCard(species, roll, { finish, season, number, eager })`. It renders
+  whatever roll it is handed; it does not generate or correct one.
+- `js/roll.js` — `rollFor(species, seed)` produces an individual. Pure, seedable and
+  isolated, because **this becomes the real booster roll logic**. Keep it free of DOM and
+  data-loading. `validateRoll(species, roll)` checks the invariants.
+  The site seeds by species id, so each species shows a stable example individual.
 - `css/card.css` — the frame, plus the **locked** holo foil from `DAGLINGS_CARD_SPEC.md` §3.
   The 135° band angle, the `P=1180px` / `1668.77px` geometry and the fully-off-card glare
   endpoints each encode a fixed bug. Do not "tidy" those numbers.
@@ -69,19 +90,22 @@ ES modules and `fetch` need a server — `python -m http.server` from the projec
 
 Two steps, no code:
 
-1. Drop the art in `assets/daglings/` as `<slug>_blue.png` (and `<slug>_red.png` when the red
+1. Drop the art in `assets/daglings/` as `<art>_blue.png` (and `<art>_red.png` when the red
    variant exists — red/gold fall back to the blue art until it does).
-2. Add an entry to `data/daglings.json`:
+2. Add a species entry to `data/daglings.json`:
 
 ```json
-{ "number": 2, "slug": "pinchill", "name": "Pinchill", "class": "Insect",
-  "type": "Coolant", "level": 2, "atk": 3, "def": 1, "band": [1, 4],
-  "flavor": "..." }
+{ "id": "pinchill", "name": "Pinchill", "type": "Coolant", "class": "Insect",
+  "band": { "min": 1, "max": 4 }, "art": "pinchill", "flavor": "..." }
 ```
 
-Optional: `"ability"` (printed instead of flavor), `"art": { "blue": "...", "red": "..." }` to
-override the filename convention, `"finish"` to pin one card's finish.
+`art` is the filename stem and is **case-sensitive** — several files are capitalised
+(`Scalder_blue.png`) while their ids are not. An object form (`"art": { "blue": "...",
+"red": "..." }`) names each variant's file outright.
+
+Optional: `"ability"` (printed instead of flavor), `"evolves_from"` / `"evolves_to"` (species
+ids). The footer's collection number comes from the entry's position in the file.
 
 Flavor follows the LOCKED template in `DAGLINGS_LORE.md` §5: discovery/lore line + width-band
 line + species character — with the type shown as **temperament, never named** (the type pill
-already names it).
+already names it). If the flavor states the band, keep it in step with the `band` field.
