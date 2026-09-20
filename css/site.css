@@ -218,10 +218,11 @@ a { color: inherit; }
 }
 
 .hero h1 {
-  /* The min has to fit "NEVER BOUGHT." on one line at the narrowest phone, or
-     the headline pushes the grid — and the page — wider than the viewport.
-     Measured: 34px renders that line at 273px inside a 288px gutter at 320vw. */
-  font-size: clamp(34px, 9.6vw, 132px);
+  /* The min has to fit the longest line ("IN THE CHAIN.") on one line at the
+     narrowest phone, or the headline pushes the grid — and with it the whole
+     page — wider than the viewport. Measured at 320vw: 38px renders that line
+     at 258px inside a 288px gutter. Re-measure if the headline ever changes. */
+  font-size: clamp(38px, 9.6vw, 132px);
   letter-spacing: -0.015em;
   text-transform: uppercase;
 }
@@ -352,6 +353,17 @@ a { color: inherit; }
   text-transform: uppercase;
   color: var(--teal);
   border-top: 1px solid var(--line);
+}
+
+/* The plain-spoken line under the lore. Deliberately quiet, deliberately
+   present: the tangle is the story, the card game is the product. */
+.note {
+  max-width: 68ch;
+  margin: clamp(30px, 4vw, 46px) 0 0;
+  padding-left: 16px;
+  border-left: 2px solid var(--teal);
+  color: var(--faint);
+  font-size: 14.5px;
 }
 
 /* --- 3. Roster ----------------------------------------------------------- */

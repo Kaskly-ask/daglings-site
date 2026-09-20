@@ -41,7 +41,7 @@ try {
   const data = await res.json();
   roster = data.daglings ?? [];
   season = data.season ?? 1;
-  status.textContent = `${roster.length} mined · Season ${season}`;
+  status.textContent = `${roster.length} surfaced · Season ${season}`;
   render();
 } catch (err) {
   status.textContent = `Could not read data/daglings.json — ${err.message}`;

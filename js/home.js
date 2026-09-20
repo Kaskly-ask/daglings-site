@@ -198,7 +198,7 @@ function wireGroup(row, onPick) {
 }
 
 if (grid && roster.length) {
-  // Types are the fixed five; classes come from whatever has been mined.
+  // Types are the fixed five; classes come from whatever has surfaced.
   for (const t of TYPES) typeRow.append(makePill(t, t, TYPE_COLOR[t]));
   const classes = [...new Set(roster.map((d) => d.class))].sort();
   for (const c of classes) classRow.append(makePill(c, c));
@@ -206,10 +206,9 @@ if (grid && roster.length) {
   wireGroup(typeRow, (v) => (typeFilter = v));
   wireGroup(classRow, (v) => (classFilter = v));
 
+  const n = roster.length === 1 ? "One" : String(roster.length);
   countEl.textContent =
-    roster.length === 1
-      ? "One so far. The population is finite but unknown — more surface as mining continues."
-      : `${roster.length} so far. The population is finite but unknown — more surface as mining continues.`;
+    `${n} so far. The population is finite but unknown — more surface as the chain keeps running.`;
 
   renderRoster();
 }
