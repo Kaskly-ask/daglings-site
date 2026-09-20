@@ -2,8 +2,8 @@
  * DAGLINGS — reusable card component.
  * Renders one card per docs/DAGLINGS_CARD_SPEC.md (v1 — LOCKED).
  *
- * Two layouts (§1). Full art is exclusive to holo finishes; plain blue is
- * windowed. The layout is never passed in — it is resolved from the finish.
+ * All cards are full art (§1); finishes differ by foil and frame treatment
+ * only.
  *
  * Adding a creature takes a PNG and a JSON entry. Nothing here is per-species.
  */
@@ -28,12 +28,10 @@ const TYPE_COLOR = {
 /**
  * The four finishes (SPEC §2). `type: "opposite"` is the red rule — a red card
  * BECOMES the type its species normally beats, and prints it directly.
- * `layout` carries the §1 rule: full art is exclusive to holo finishes.
  */
 export const FINISHES = {
   plain: {
     label: "Blue plain",
-    layout: "windowed",
     art: "blue",
     frame: "#10151f",
     trim: "#1d2634",
@@ -44,7 +42,6 @@ export const FINISHES = {
   },
   holo: {
     label: "Blue holo",
-    layout: "fullart",
     art: "blue",
     frame: "#10151f",
     trim: "#1d2634",
@@ -55,7 +52,6 @@ export const FINISHES = {
   },
   red: {
     label: "Red",
-    layout: "fullart",
     art: "red",
     frame: "#170f14",
     trim: "#3a1d24",
@@ -66,7 +62,6 @@ export const FINISHES = {
   },
   gold: {
     label: "Gold",
-    layout: "fullart",
     art: "red", // no unique gold art: red art + programmatic grade
     frame: "#171208",
     trim: "#f2c94c",
@@ -84,11 +79,6 @@ const FINISH_ALIASES = { blue: "plain" };
 export function resolveFinish(key) {
   const k = FINISH_ALIASES[key] ?? key;
   return Object.prototype.hasOwnProperty.call(FINISHES, k) ? k : "plain";
-}
-
-/** The layout resolver: finish decides layout, never the caller. */
-export function resolveLayout(key) {
-  return FINISHES[resolveFinish(key)].layout;
 }
 
 const ART_DIR = "assets/daglings";
@@ -113,11 +103,7 @@ function el(tag, className, text) {
   return node;
 }
 
-/**
- * The art element plus its missing-art placeholder, as one fragment-ish pair.
- * Used by both layouts — full art drops it straight into the frame, windowed
- * drops it into the window.
- */
+/** The art element plus its missing-art placeholder. */
 function buildArt(dagling, finish, card) {
   const img = el("img", "dc-card__art");
   img.alt = "";
@@ -147,9 +133,9 @@ function buildArt(dagling, finish, card) {
   return [img, missing];
 }
 
-/** Name + "Tangled Dagling" subtitle. `chip` is false on the solid panel. */
-function buildName(dagling, chip) {
-  const name = el("div", chip ? "dc-chip dc-name" : "dc-name dc-name--bare");
+/** Name chip + "Tangled Dagling" subtitle. */
+function buildName(dagling) {
+  const name = el("div", "dc-chip dc-name");
   name.append(
     el("h3", "dc-name__name", dagling.name),
     el("p", "dc-name__sub", "Tangled Dagling")
@@ -231,7 +217,6 @@ function buildFooter(dagling, finish, season) {
 export function createCard(dagling, opts = {}) {
   const finishKey = resolveFinish(opts.finish ?? dagling.finish ?? "plain");
   const finish = FINISHES[finishKey];
-  const layout = finish.layout;
   const season = opts.season ?? 1;
 
   // Red and gold print the OPPOSITE type; blue prints its own.
@@ -241,7 +226,7 @@ export function createCard(dagling, opts = {}) {
       : dagling.type;
 
   const card = el("article", "dc-card");
-  card.classList.add(`dc-card--${finishKey}`, `dc-card--${layout}`);
+  card.classList.add(`dc-card--${finishKey}`);
   if (finish.foil) card.classList.add(`dc-card--foil-${finish.foil}`);
   card.style.setProperty("--frame", finish.frame);
   card.style.setProperty("--frame-trim", finish.trim);
@@ -259,34 +244,8 @@ export function createCard(dagling, opts = {}) {
   trim.append(frame);
   card.append(trim);
 
-  const art = buildArt(dagling, finish, card);
-
-  if (layout === "windowed") {
-    /* ---- Windowed: art in a chamfered window, solid panel below ---------- */
-    const win = el("div", "dc-window");
-    const winInner = el("div", "dc-window__inner");
-    // Art is contained (whole creature, no crop); the veil feathers the
-    // letterbox into the backfill so the join is invisible.
-    winInner.append(...art, el("div", "dc-window__veil"));
-    win.append(winInner);
-
-    const panel = el("div", "dc-panel");
-    const namebar = el("div", "dc-namebar");
-    namebar.append(buildName(dagling, false), buildLevel(dagling));
-    panel.append(
-      namebar,
-      buildPills(dagling, finish, shownType),
-      buildText(dagling),
-      buildStats(dagling),
-      buildFooter(dagling, finish, season)
-    );
-
-    frame.append(win, panel);
-    return card;
-  }
-
-  /* ---- Full art: art fills the face, UI floats over it as chips --------- */
-  frame.append(...art);
+  // Art fills the face; UI floats over it as chips.
+  frame.append(...buildArt(dagling, finish, card));
 
   const grade = el("div", "dc-grade");
   grade.append(el("div", "dc-grade__color"), el("div", "dc-grade__soft"));
@@ -296,7 +255,7 @@ export function createCard(dagling, opts = {}) {
 
   const ui = el("div", "dc-ui");
   const top = el("header", "dc-top");
-  top.append(buildName(dagling, true), buildLevel(dagling));
+  top.append(buildName(dagling), buildLevel(dagling));
 
   const bottom = el("div", "dc-bottom");
   bottom.append(
