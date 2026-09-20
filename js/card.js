@@ -265,7 +265,9 @@ export function createCard(dagling, opts = {}) {
     /* ---- Windowed: art in a chamfered window, solid panel below ---------- */
     const win = el("div", "dc-window");
     const winInner = el("div", "dc-window__inner");
-    winInner.append(...art);
+    // Art is contained (whole creature, no crop); the veil feathers the
+    // letterbox into the backfill so the join is invisible.
+    winInner.append(...art, el("div", "dc-window__veil"));
     win.append(winInner);
 
     const panel = el("div", "dc-panel");

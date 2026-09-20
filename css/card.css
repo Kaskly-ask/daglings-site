@@ -10,6 +10,14 @@
   --void: #0a0e16;
   --kaspa-teal: #49e0c0;
 
+  /* The void baked into the generated art, sampled from the keeper art rather
+     than guessed: median of the border ring of triblidag_blue.png is #000205.
+     The windowed layout backfills its letterbox with this, so contained art
+     and backfill read as one continuous void. Override per card if a species'
+     art sits on a different void. */
+  --art-void: #000205;
+  --art-void-0: rgba(0, 2, 5, 0);
+
   /* Type colors (CLAUDE.md) */
   --t-heat: #ff6a3d;
   --t-root: #6fe06a;
@@ -147,7 +155,38 @@
     0 var(--win-chamfer-inner)
   );
   overflow: hidden;
-  background: var(--void);
+  background: var(--art-void);
+}
+
+/* Windowed art shows the ENTIRE creature: contain, never cover-crop.
+   The img box still spans the whole window, so object-fit leaves the
+   letterbox transparent and the window's --art-void backfill shows through —
+   no layout math, and the backfill matches the art's own void. */
+.dc-card--windowed .dc-card__art {
+  object-fit: contain;
+}
+
+/* Feathers the letterbox seam and sits a soft vignette over the window, so
+   the join reads as continuous void rather than an image with bars. */
+.dc-window__veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      var(--art-void) 0%,
+      var(--art-void) 13%,
+      var(--art-void-0) 24%,
+      var(--art-void-0) 76%,
+      var(--art-void) 87%,
+      var(--art-void) 100%
+    ),
+    radial-gradient(
+      125% 105% at 50% 50%,
+      rgba(0, 0, 0, 0) 58%,
+      rgba(0, 0, 0, 0.38) 100%
+    );
 }
 
 /* The panel below the window. */

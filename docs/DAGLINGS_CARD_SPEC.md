@@ -22,6 +22,7 @@ Shared by both layouts, top to bottom:
 ### 1b. WINDOWED (plain blue)
 
 - Art sits in a chamfered window occupying the upper ~58% of the face, with a thin type-color trim around the window.
+- **The window shows the ENTIRE creature — contain, never cover-crop.** The 3:4 art fits inside the window uncropped; the letterbox either side is backfilled with the art's own void and a soft vignette feathers the join, so it reads as one continuous void with the Dagling floating in it, never a picture with bars. The backfill is `#000205`, sampled from the keeper art (median of its border ring) rather than approximated — an approximation a few units lighter is exactly what turns the letterbox back into visible bars.
 - Below it, a solid dark frame panel carries the name bar, type pill, block-width tag, a taller text box, the ATK/DEF bar and the footer. Nothing overlaps the art.
 - Same 26px cut corners on the card itself.
 
