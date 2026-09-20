@@ -1,0 +1,48 @@
+# DAGLINGS — Card & Finish Spec (v1 — LOCKED)
+
+The living visual spec is the "Daglings Card Frame" canvas (claude.ai artifact). This doc records the decisions so they survive outside it. Cards on the canvas are display mockups — the gold board shows a level-1 gold, which is not a legal roll (gold requires level 10+); it exists to show the finish.
+
+## 1. Card architecture — FULL ART
+
+- Card ratio 5:7 (mock at 750×1050). Generated art (3:4, void included) fills the ENTIRE card face, object-fit cover (~5% side trim).
+- All UI floats over the art as translucent chips (rgba dark panels ~0.84, 1px borders).
+- Art composition rule: creature focal point in the upper two-thirds; bottom ~30% is overlay territory.
+
+Layout, top to bottom:
+- Top bar: name chip (name + "Tangled Dagling" subtitle) left; LV hex-block badge right. Level appears once — it IS the cost.
+- Bottom stack: type pill (+ finish badge) with "BLOCK WIDTH n" tag right → text box (ability or flavor) → stat bar (ATK left / DEF right, biggest numbers on the card) → footer (DAGLINGS · SEASON n · ### · finish | KASPA L1).
+
+## 2. Finishes
+
+| Finish | Art | Frame | Type shown | Badge | Foil |
+|---|---|---|---|---|---|
+| Blue plain | blue variant | dark navy #10151f | own type | — | none |
+| Blue holo | blue variant | dark navy | own type | — (HOLO in footer) | rainbow |
+| Red | red/inverted variant | red-shift #170f14 | OPPOSITE type | HOLOGRAPHIC (red) | rainbow (always) |
+| Gold | red variant + gold grade | gold trim #f2c94c, gold stats | OPPOSITE type | HOLOGRAPHIC (gold) | GOLD foil (exclusive) |
+
+- Red rule (replaces "reversed wheel"): a red card BECOMES the type its species normally beats. Opposite mapping: Heat→Root, Root→Ground, Ground→Surge, Surge→Coolant, Coolant→Heat. Same stats, same ability. The card simply prints the opposite type; no special mechanic to teach. (A red may carry its origin type's signature ability — the tell of what it was.)
+- Gold gate: red + level 10+ + true extreme (x/0 or 0/x). Unchanged.
+- Gold art pipeline: NO unique gold art. Gold = red-variant art + programmatic gold grade (color-blend #e8b84b @0.92 + soft-light #8a5f14 @0.45) + gold frame. Zero extra art cost, perfectly consistent.
+
+## 3. Holo effect — LOCKED recipe (the "barberpole" construction)
+
+Two layers between art and UI chips:
+
+**A. Band layer** — fixed diagonal color bands scrolling one direction.
+- Angle MUST be 135° (or 45°): screen-periodic angles are the only ones that tile seamlessly. (115° caused the original seam — structural, unfixable.)
+- Stops in px. Rainbow spectrum: cyan(80,220,255) → mint(120,255,200) → gold(255,230,120) → pink(255,120,200) → violet(140,120,255) → wrap, 236px apart, cycle P=1180px, alpha 0.55.
+- Gold foil spectrum: gold(255,215,110) → cream(255,245,200) → amber(240,180,70) → pale gold(255,230,150) → deep amber(230,160,60) → wrap, same geometry, alpha 0.6.
+- background-size: exactly P×√2 square (1668.77px). Loop: background-position 0 → P√2 horizontally. Both are required for zero seam and zero loop-pop.
+- Speed: one full cycle per 4s, linear. Blend: color-dodge. Opacity 0.30 (blue/gold), 0.26 (red).
+
+**B. Glare layer** — white sheen bar, 45% card width, rotated 18°, gradient transparent→white(0.18)→transparent, blend overlay, crossing every 6s ease-in-out.
+- CRITICAL: keyframe endpoints must place the bar FULLY off-card on both sides (rotation widens its footprint; use ≈ −120% → +380% translateX). On-card endpoints cause a periodic flash — this was the hardest-to-diagnose bug of the build.
+
+Game-client note: reproduce as shader (bands + glare, additive over art); tilt/pointer can drive the glare angle. The two bug classes to avoid are documented above.
+
+## 4. Assets & pipeline
+
+- Art is generated per the locked style header (DAGLINGS_ART_PROMPT.md), void included — the card needs no separate background asset.
+- Red variant art: generated via the red modifier prompt (inverted palette, red void).
+- Blue holo: blue art + rainbow foil. Red: red art + rainbow foil. Gold: red art + gold grade + gold foil.

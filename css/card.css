@@ -1,0 +1,423 @@
+/* ==========================================================================
+   DAGLINGS — card component
+   Built to docs/DAGLINGS_CARD_SPEC.md (v1 — LOCKED).
+   The foil recipe in §3 is transcribed literally: the 135deg band angle, the
+   P=1180px / P*sqrt(2)=1668.77px geometry and the fully-off-card glare
+   endpoints each encode a fixed bug. Do not "tidy" those numbers.
+   ========================================================================== */
+
+:root {
+  --void: #0a0e16;
+  --kaspa-teal: #49e0c0;
+
+  /* Type colors (CLAUDE.md) */
+  --t-heat: #ff6a3d;
+  --t-root: #6fe06a;
+  --t-ground: #d9a441;
+  --t-surge: #ffd23f;
+  --t-coolant: #3fd9ff;
+}
+
+/* --------------------------------------------------------------------------
+   Card shell — 5:7, full-art, all UI floating over the art as chips (§1)
+   -------------------------------------------------------------------------- */
+
+.dc-card {
+  /* Every size below is in cqw, so the card is resolution-independent:
+     the 750x1050 mock is simply the case where 1cqw = 7.5px. */
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 5 / 7;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 3.2cqw;
+  background: var(--frame, #10151f);
+  border: 0.55cqw solid var(--frame-trim, #1d2634);
+  box-shadow: 0 1.6cqw 4cqw rgba(0, 0, 0, 0.55);
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  color: #eef3fb;
+  isolation: isolate; /* keep the foil's blend modes inside the card */
+  user-select: none;
+}
+
+.dc-card__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* 3:4 art into a 5:7 face => ~5% side trim (§1) */
+  display: block;
+}
+
+/* Missing-art placeholder: the gallery still renders, and says what to drop in. */
+.dc-card__missing {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4cqw;
+  padding: 8cqw;
+  text-align: center;
+  background:
+    radial-gradient(120% 90% at 50% 18%, #16202e 0%, var(--void) 70%);
+}
+.dc-card--noart .dc-card__missing { display: flex; }
+.dc-card--noart .dc-card__art { display: none; }
+
+.dc-card__missing-mark {
+  width: 9cqw;
+  height: 9cqw;
+  background: var(--kaspa-teal);
+  box-shadow: 0 0 3cqw rgba(73, 224, 192, 0.55);
+  opacity: 0.85;
+}
+.dc-card__missing-title {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 3.4cqw;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9fb2c9;
+}
+.dc-card__missing-file {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 2.7cqw;
+  color: var(--kaspa-teal);
+  word-break: break-all;
+}
+
+/* --------------------------------------------------------------------------
+   Gold grade (§2) — NO unique gold art: red art + programmatic grade.
+   color-blend #e8b84b @ 0.92 + soft-light #8a5f14 @ 0.45
+   -------------------------------------------------------------------------- */
+
+.dc-grade { position: absolute; inset: 0; display: none; }
+.dc-card--gold .dc-grade { display: block; }
+
+.dc-grade__color {
+  position: absolute;
+  inset: 0;
+  background: #e8b84b;
+  mix-blend-mode: color;
+  opacity: 0.92;
+}
+.dc-grade__soft {
+  position: absolute;
+  inset: 0;
+  background: #8a5f14;
+  mix-blend-mode: soft-light;
+  opacity: 0.45;
+}
+
+/* ==========================================================================
+   §3 HOLO — LOCKED recipe ("barberpole"). Two layers between art and UI.
+   ========================================================================== */
+
+.dc-foil {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+.dc-card--foil-rainbow .dc-foil,
+.dc-card--foil-gold .dc-foil { display: block; }
+
+/* --- A. Band layer -------------------------------------------------------
+   Angle MUST be 135deg: screen-periodic angles are the only ones that tile
+   seamlessly (115deg caused the original seam — structural, unfixable).
+   Stops in px, 236px apart, cycle P = 1180px.
+   background-size is exactly P*sqrt(2) square (1668.77px) and the loop shifts
+   background-position by that same P*sqrt(2) horizontally. At 135deg a
+   horizontal shift of P*sqrt(2) advances the gradient axis by exactly P, so
+   the tile lands on itself: zero seam and zero loop-pop. Both are required.
+   -------------------------------------------------------------------------- */
+
+.dc-foil__bands {
+  position: absolute;
+  inset: 0;
+  background-size: 1668.77px 1668.77px;
+  mix-blend-mode: color-dodge;
+  animation: dc-bands 4s linear infinite;
+}
+
+/* Rainbow spectrum — blue holo and red, alpha 0.55 */
+.dc-card--foil-rainbow .dc-foil__bands {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(80, 220, 255, 0.55) 0px,
+    rgba(120, 255, 200, 0.55) 236px,
+    rgba(255, 230, 120, 0.55) 472px,
+    rgba(255, 120, 200, 0.55) 708px,
+    rgba(140, 120, 255, 0.55) 944px,
+    rgba(80, 220, 255, 0.55) 1180px
+  );
+}
+
+/* Gold spectrum — gold's exclusive foil, same geometry, alpha 0.6 */
+.dc-card--foil-gold .dc-foil__bands {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 215, 110, 0.6) 0px,
+    rgba(255, 245, 200, 0.6) 236px,
+    rgba(240, 180, 70, 0.6) 472px,
+    rgba(255, 230, 150, 0.6) 708px,
+    rgba(230, 160, 60, 0.6) 944px,
+    rgba(255, 215, 110, 0.6) 1180px
+  );
+}
+
+/* Opacity: 0.30 blue/gold, 0.26 red (§3) */
+.dc-card--holo .dc-foil__bands,
+.dc-card--gold .dc-foil__bands { opacity: 0.3; }
+.dc-card--red  .dc-foil__bands { opacity: 0.26; }
+
+@keyframes dc-bands {
+  from { background-position: 0 0; }
+  to   { background-position: 1668.77px 0; }
+}
+
+/* --- B. Glare layer ------------------------------------------------------
+   White sheen bar, 45% card width, rotated 18deg, crossing every 6s.
+   CRITICAL: the keyframe endpoints put the bar FULLY off-card on BOTH sides.
+   Rotation widens its footprint, so -120% -> +380% is the working range.
+   On-card endpoints cause a periodic flash — the hardest-to-diagnose bug of
+   the build. Do not shrink this range to "clean it up".
+   -------------------------------------------------------------------------- */
+
+.dc-foil__glare {
+  position: absolute;
+  top: -50%;
+  left: 0;
+  width: 45%;
+  height: 200%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.18) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  mix-blend-mode: overlay;
+  will-change: transform;
+  animation: dc-glare 6s ease-in-out infinite;
+}
+
+@keyframes dc-glare {
+  from { transform: rotate(18deg) translateX(-120%); }
+  to   { transform: rotate(18deg) translateX(380%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-foil__bands,
+  .dc-foil__glare { animation: none; }
+}
+
+/* ==========================================================================
+   UI chips — translucent panels floating over the art (§1)
+   ========================================================================== */
+
+.dc-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 3.2cqw;
+}
+
+.dc-chip {
+  background: rgba(10, 14, 22, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 1.6cqw;
+  backdrop-filter: blur(2px);
+}
+
+/* --- Top bar: name chip left, LV hex badge right ------------------------- */
+
+.dc-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2cqw;
+}
+
+.dc-name {
+  padding: 1.7cqw 2.4cqw;
+  min-width: 0;
+}
+.dc-name__name {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 5.2cqw;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0.3cqw 0.8cqw rgba(0, 0, 0, 0.6);
+}
+.dc-name__sub {
+  margin: 0.5cqw 0 0;
+  font-size: 2.5cqw;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(238, 243, 251, 0.62);
+}
+
+/* LV hex-block badge. Level appears once — it IS the cost (§1).
+   Two stacked hexagons: the outer is the ring, the inner (inset by its margin)
+   is the fill. A border or inset box-shadow cannot be used here — both draw on
+   the element's rectangle, and clip-path then cuts their corners off, leaving
+   two vertical slivers instead of a hex outline. */
+.dc-lv {
+  --hex: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  flex: none;
+  width: 13cqw;
+  height: 14.6cqw;
+  display: grid;
+  clip-path: var(--hex);
+  background: var(--type-color, var(--kaspa-teal));
+}
+.dc-lv__inner {
+  margin: 0.5cqw;
+  clip-path: var(--hex);
+  background: rgba(10, 14, 22, 0.9);
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.dc-lv__label {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 2.3cqw;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: rgba(238, 243, 251, 0.7);
+  line-height: 1;
+}
+.dc-lv__num {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 7cqw;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--type-color, #fff);
+}
+
+/* --- Bottom stack -------------------------------------------------------- */
+
+/* Keep this stack inside the bottom ~30% of the face (§1): the art's focal
+   point lives in the upper two-thirds and the chips must not climb into it. */
+.dc-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1cqw;
+}
+
+/* Type pill (+ finish badge) left, BLOCK WIDTH tag right */
+.dc-pills {
+  display: flex;
+  align-items: center;
+  gap: 1.4cqw;
+}
+
+.dc-type {
+  padding: 1.1cqw 2.8cqw;
+  border-radius: 999px;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 3.4cqw;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--type-color);
+  background: rgba(10, 14, 22, 0.84);
+  border: 0.32cqw solid var(--type-color);
+  box-shadow: 0 0 2.4cqw color-mix(in srgb, var(--type-color) 40%, transparent);
+  white-space: nowrap;
+}
+
+.dc-finish-badge {
+  padding: 1cqw 2cqw;
+  border-radius: 999px;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 2.4cqw;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: rgba(10, 14, 22, 0.84);
+  border: 0.28cqw solid currentColor;
+}
+.dc-card--red  .dc-finish-badge { color: #ff5a5a; }
+.dc-card--gold .dc-finish-badge { color: #f2c94c; }
+
+.dc-band {
+  margin-left: auto;
+  padding: 1cqw 2cqw;
+  border-radius: 1.2cqw;
+  font-size: 2.3cqw;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(238, 243, 251, 0.78);
+  background: rgba(10, 14, 22, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* Text box — ability, or flavor when the card is vanilla */
+.dc-text {
+  padding: 1.5cqw 2.2cqw;
+  font-size: 2.75cqw;
+  line-height: 1.3;
+  color: rgba(238, 243, 251, 0.9);
+}
+.dc-text--flavor {
+  font-style: italic;
+  color: rgba(238, 243, 251, 0.78);
+}
+
+/* Stat bar — ATK left, DEF right, biggest numbers on the card (§1) */
+.dc-stats {
+  display: flex;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+}
+.dc-stat {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 1.4cqw;
+  padding: 1cqw 2.8cqw;
+}
+.dc-stat--def {
+  justify-content: flex-end;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+.dc-stat__label {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 2.6cqw;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: rgba(238, 243, 251, 0.6);
+}
+.dc-stat__num {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 8.6cqw;
+  font-weight: 700;
+  line-height: 0.9;
+}
+.dc-card--gold .dc-stat__num { color: #f2c94c; } /* gold stats (§2) */
+
+/* Footer — DAGLINGS · SEASON n · ### · finish | KASPA L1 */
+.dc-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqw;
+  padding: 0.9cqw 2.2cqw;
+  font-size: 2.1cqw;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(238, 243, 251, 0.6);
+}
+.dc-footer__right { color: var(--kaspa-teal); white-space: nowrap; }

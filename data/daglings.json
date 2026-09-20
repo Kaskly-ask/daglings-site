@@ -1,0 +1,17 @@
+{
+  "season": 1,
+  "daglings": [
+    {
+      "number": 1,
+      "slug": "triblidag",
+      "name": "Triblidag",
+      "class": "Insect",
+      "type": "Coolant",
+      "level": 1,
+      "atk": 1,
+      "def": 1,
+      "band": [1, 4],
+      "flavor": "One of the first ever mined, freed from the earliest narrow chain. Surfaces only from widths 1–4. It never chases — it sets its shell down and waits the moment out."
+    }
+  ]
+}
