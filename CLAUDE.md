@@ -82,6 +82,46 @@ base form can't roll strong because its ceiling is low. The band is the only gat
 
 ## Card system
 
+## The wallet is a STUB
+
+`js/wallet.js` is **fake**. There is no chain behind it. It exists so the UI
+could be built and reviewed before real integration, and so that integration is
+a single-file change.
+
+**Everything reads wallet state through that module and nothing else may know
+it is fake.** No page, component or stylesheet branches on "is this real" — if
+you find yourself wanting to, the seam is in the wrong place.
+
+The stub: `connect()` waits ~700ms then returns a hardcoded `kaspa:` address;
+`getHoldings()` returns four sample holdings; the session persists in
+`localStorage` so it survives a reload.
+
+Replacing it means rewriting `js/wallet.js` **only**, keeping this contract:
+
+| export | must do |
+| --- | --- |
+| `connect()` | `Promise<address>`, **rejecting** if the user declines |
+| `disconnect()` | forget the session |
+| `getAddress()` / `getStatus()` / `isConnected()` | current state, synchronously |
+| `getHoldings()` | `Promise<Holding[]>` for the connected address |
+| `subscribe(fn)` | fire on every change, and once immediately |
+| `truncateAddress(a)` | presentation only |
+
+A **Holding is one individual**, not a species:
+`{ speciesId, roll: { level, atk, def }, finish, serial }`. Its roll must be
+legal — level inside the species band, `atk + def === 2 × level`. The card
+component renders whatever it is handed and will print nonsense without
+complaint, so `js/deck.js` runs `validateRoll()` and warns.
+
+Things the stub does **not** simulate and a real implementation must handle: no
+wallet extension installed, a locked wallet, the user rejecting the approval,
+network failure reading holdings, the account changing underneath, and paginated
+holdings. The reject path is already wired at every call site.
+
+**Vocabulary:** "wallet", "connect", "holdings" are *product* words and are
+exempt from the mining-is-lore rule — but the rest of the boundary still
+applies. Nothing in this flow may imply the reader runs a miner.
+
 ### Pages
 
 Real pages with tabbed nav, not one scrolling page:
@@ -90,6 +130,10 @@ Real pages with tabbed nav, not one scrolling page:
 - `roster.html` + `js/roster.js` — Roster: the full grid, with its own finish tab row
   (Blue · Holo · Red · Gold) and type/class filters. `?finish=` deep-links a finish and the
   tab row keeps the URL in step.
+- `deck.html` + `js/deck.js` — My Deck: the connected wallet's holdings. **The only page
+  that renders individuals rather than species examples** — every other page seeds a roll
+  from the species id for stability, while this one prints the roll and finish each card was
+  minted with. It is where the species/individual split earns its keep.
 - `js/chrome.js` — the nav and footer, **injected, not duplicated**. Pages carry
   `<div id="nav-mount">` and `<div id="footer-mount">`; `mountChrome("home"|"roster")` fills
   them and marks the current tab. Add a page to `PAGES` there, not to every HTML file.

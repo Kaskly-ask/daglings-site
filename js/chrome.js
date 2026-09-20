@@ -9,9 +9,17 @@
  * highlighted.
  */
 
+import {
+  connect,
+  disconnect,
+  subscribe,
+  truncateAddress,
+} from "./wallet.js";
+
 const PAGES = [
   { id: "home", label: "Home", href: "index.html" },
   { id: "roster", label: "Roster", href: "roster.html" },
+  { id: "deck", label: "My Deck", href: "deck.html" },
 ];
 
 /**
@@ -22,6 +30,8 @@ const PAGES = [
  * the field has to stay behind them rather than compete.
  */
 export const VOID_DENSITY = {
+  /* My Deck is a small wall of cards; keep the field behind them. */
+  deck: { count: 12, peak: [0.2, 0.38], size: [5, 14] },
   /* Tuned against the hero field this replaced, which sat at an effective
      0.35-0.85 alpha. Because each block is now absent for ~30% of its cycle,
      both count and peak have to run higher than that to land in the same
@@ -56,6 +66,47 @@ function buildScale(host) {
   }
 }
 
+/**
+ * The wallet control at the right end of the nav.
+ *
+ * It only ever talks to js/wallet.js — it has no idea whether there is a real
+ * chain behind it, which is the point of the seam.
+ */
+function buildWallet() {
+  const host = el("div", "wallet");
+
+  const render = (state) => {
+    host.replaceChildren();
+    host.dataset.status = state.status;
+
+    if (state.status === "connected") {
+      const addr = el("span", "wallet__addr", truncateAddress(state.address));
+      addr.title = state.address;
+      const off = el("button", "wallet__off", "Disconnect");
+      off.type = "button";
+      off.addEventListener("click", () => disconnect());
+      host.append(addr, off);
+      return;
+    }
+
+    const btn = el(
+      "button",
+      "wallet__btn cut",
+      state.status === "connecting" ? "Connecting…" : "Connect Wallet"
+    );
+    btn.type = "button";
+    btn.disabled = state.status === "connecting";
+    btn.addEventListener("click", () => {
+      // A real wallet can be refused; the seam already returns a rejection.
+      connect().catch(() => {});
+    });
+    host.append(btn);
+  };
+
+  subscribe(render);
+  return host;
+}
+
 function buildNav(current) {
   const nav = el("nav", "nav");
 
@@ -74,7 +125,10 @@ function buildNav(current) {
     links.append(a);
   }
 
-  nav.append(brand, links);
+  const end = el("div", "nav__end");
+  end.append(links, buildWallet());
+
+  nav.append(brand, end);
   return nav;
 }
 
