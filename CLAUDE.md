@@ -40,6 +40,8 @@ current 12 classes and override anything older in RULES/LORE (e.g. Triblidag's w
 
 ## Card system
 
+- `index.html` + `css/site.css` + `js/home.js` — the front page (hero, how mining works,
+  roster, finishes, lore strip, footer). Every card on it is the live component.
 - `gallery.html` — renders one card per entry in `data/daglings.json`. `?finish=` deep-links a
   finish (`plain` · `holo` · `red` · `gold`).
 - `js/card.js` — `createCard(dagling, { finish, season })`, the one card component.

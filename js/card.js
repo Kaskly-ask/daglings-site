@@ -104,10 +104,12 @@ function el(tag, className, text) {
 }
 
 /** The art element plus its missing-art placeholder. */
-function buildArt(dagling, finish, card) {
+function buildArt(dagling, finish, card, eager) {
   const img = el("img", "dc-card__art");
   img.alt = "";
-  img.loading = "lazy";
+  // Above-the-fold cards (the hero) load eagerly; the rest stay lazy.
+  img.loading = eager ? "eager" : "lazy";
+  if (eager) img.fetchPriority = "high";
   img.decoding = "async";
 
   // Gold and red want the red variant; fall back to blue so a species with no
@@ -212,6 +214,7 @@ function buildFooter(dagling, finish, season) {
  * @param {object} [opts]
  * @param {"plain"|"blue"|"holo"|"red"|"gold"} [opts.finish]
  * @param {number} [opts.season]
+ * @param {boolean} [opts.eager]  load the art eagerly (above-the-fold cards)
  * @returns {HTMLElement}
  */
 export function createCard(dagling, opts = {}) {
@@ -245,7 +248,7 @@ export function createCard(dagling, opts = {}) {
   card.append(trim);
 
   // Art fills the face; UI floats over it as chips.
-  frame.append(...buildArt(dagling, finish, card));
+  frame.append(...buildArt(dagling, finish, card, Boolean(opts.eager)));
 
   const grade = el("div", "dc-grade");
   grade.append(el("div", "dc-grade__color"), el("div", "dc-grade__soft"));

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daglings — Mined, never bought</title>
+<meta name="description" content="Daglings are creatures tangled in the Kaspa blockDAG. You don't buy packs — you mine blocks, and whatever's tangled inside is yours.">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/card.css">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- ============================ 1. HERO ============================ -->
+<section class="hero" id="top">
+  <div class="squares" id="squares" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <nav class="nav">
+      <a class="brand" href="#top"><span class="brand__mark"></span>Daglings</a>
+      <div class="nav__links">
+        <a href="#mining">Mining</a>
+        <a href="#roster">Roster</a>
+        <a href="#finishes">Finishes</a>
+        <a href="#tangle">The Tangle</a>
+      </div>
+    </nav>
+  </div>
+
+  <div class="wrap hero__inner">
+    <div class="hero__copy">
+      <p class="eyebrow">DAGnight · Kaspa L1</p>
+      <h1>Mined,<br><span class="thin">never</span> bought.</h1>
+      <p class="lede">
+        Daglings are creatures born in the Kaspa blockDAG. You don't buy packs —
+        you mine blocks, and whatever's tangled inside is yours.
+      </p>
+      <div class="cta">
+        <a class="btn btn--primary cut" href="#roster">See the Daglings</a>
+        <a class="btn cut" href="#mining">How mining works</a>
+      </div>
+    </div>
+
+    <div class="hero__card">
+      <div class="tilt-scene">
+        <div class="tilt" data-tilt id="hero-card"></div>
+      </div>
+      <p class="caption" id="hero-caption"></p>
+    </div>
+  </div>
+</section>
+
+<main id="main">
+
+  <!-- ==================== 2. HOW MINING WORKS ==================== -->
+  <section class="section" id="mining">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="kicker">How mining works</p>
+        <h2>The chain catches them. Miners free them.</h2>
+        <p>
+          The Kaspa chain blazes forward, block after block, and as it goes it
+          tears through somewhere else. Sometimes it engulfs whatever happened
+          to be there, and that creature comes up tangled in the block.
+        </p>
+      </div>
+
+      <ol class="steps">
+        <li class="step framed cut">
+          <div class="framed__in cut">
+            <span class="step__icon" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+                <path d="M3 11h12v12H3z"/><path d="M19 5h12v12H19z" opacity=".55"/><path d="M19 21h12v8H19z" opacity=".3"/>
+              </svg>
+            </span>
+            <span class="step__n">01</span>
+            <h3>A block is mined</h3>
+            <p>
+              Every block the network seals has a width — how many blocks it
+              closed at once, anywhere from 1 to 16. A wider block reaches
+              deeper and catches something stronger.
+            </p>
+            <p class="step__tag">Width 1–16</p>
+          </div>
+        </li>
+
+        <li class="step framed cut">
+          <div class="framed__in cut">
+            <span class="step__icon" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+                <path d="M4 25l8-9 7 5 11-13"/><path d="M2 5h6v6H2z" opacity=".55"/><path d="M26 23h6v6h-6z" opacity=".55"/>
+              </svg>
+            </span>
+            <span class="step__n">02</span>
+            <h3>The tangle is read</h3>
+            <p>
+              Whatever was caught surfaces with the block. Nobody picks it and
+              nobody can steer it — the chain already decided. What's inside is
+              discovered, never chosen.
+            </p>
+            <p class="step__tag">Discovered, not chosen</p>
+          </div>
+        </li>
+
+        <li class="step framed cut">
+          <div class="framed__in cut">
+            <span class="step__icon" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+                <path d="M6 4h22v26H6z"/><path d="M12 16l4 4 8-9"/>
+              </svg>
+            </span>
+            <span class="step__n">03</span>
+            <h3>The Dagling is yours</h3>
+            <p>
+              Its level is the width of the block it came from — the strength
+              is the chain's own record of the moment. Freed, it lives on
+              Kaspa: sovereign, uncensorable, its own before it's anyone's.
+            </p>
+            <p class="step__tag">Level = block width</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ========================= 3. ROSTER ========================= -->
+  <section class="section section--alt" id="roster">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="kicker">The roster</p>
+        <h2>Every Dagling that's been pulled from the tangle.</h2>
+        <p id="roster-count"></p>
+      </div>
+
+      <div class="filters">
+        <div class="filters__row">
+          <span class="filters__label" id="f-type">Type</span>
+          <div class="filters__row" role="group" aria-labelledby="f-type" id="type-filters"></div>
+        </div>
+        <div class="filters__row">
+          <span class="filters__label" id="f-class">Class</span>
+          <div class="filters__row" role="group" aria-labelledby="f-class" id="class-filters"></div>
+        </div>
+      </div>
+
+      <div class="grid" id="roster-grid"></div>
+      <p class="empty" id="roster-empty" hidden>Nothing in the tangle matches that. Clear a filter.</p>
+    </div>
+  </section>
+
+  <!-- ======================== 4. FINISHES ======================== -->
+  <section class="section" id="finishes">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="kicker">Finishes</p>
+        <h2>The same creature, the state the chain was in.</h2>
+        <p>
+          A finish isn't a grade someone assigned. It's what the ledger was
+          doing the block that Dagling surfaced from.
+        </p>
+      </div>
+      <div class="finishes" id="finish-row"></div>
+    </div>
+  </section>
+
+  <!-- ====================== 5. THE TANGLE ======================== -->
+  <section class="strip" id="tangle">
+    <div class="glitch" id="glitch" aria-hidden="true"></div>
+    <div class="wrap">
+      <div class="strip__copy">
+      <p>
+        The chain did not create them and it does not hold them. It opened an
+        aperture onto somewhere that was already there.
+      </p>
+      <p>
+        Nobody knows what DAGnight actually is, or how the DAG tapped into it.
+        The mystery is permanent, and intentional — we only ever see fragments.
+        There are as many Daglings as are tangled in the chain, and mining is
+        the only way to find out how many that is.
+        </p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ========================= 6. FOOTER ========================= -->
+<footer class="foot">
+  <div class="wrap">
+    <div class="scale__head">
+      <h3>Block width → level</h3>
+      <p class="scale__note">
+        Sixteen is Kaspa's real maximum block parents. High levels are rare for
+        the same reason the chain rarely runs 16 wide.
+      </p>
+    </div>
+    <div class="scale" id="scale" aria-hidden="true"></div>
+
+    <div class="foot__bar">
+      <div class="foot__links">
+        <a href="#roster">Roster</a>
+        <a href="docs/DAGLINGS_RULES.md">Rules</a>
+        <a href="docs/DAGLINGS_LORE.md">Lore</a>
+        <a href="gallery.html">Gallery</a>
+      </div>
+      <span class="foot__built">Built on Kaspa</span>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="js/home.js"></script>
+</body>
+</html>
