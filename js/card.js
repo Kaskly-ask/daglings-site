@@ -165,6 +165,62 @@ function artUrls(file, windowed) {
   };
 }
 
+/**
+ * The card back. One uniform design for every card — it must never carry
+ * species, finish or roll information, or it stops being a back.
+ *
+ * Drawn in CSS and inline SVG at the same 750x1050 proportions and 26px
+ * chamfer as the face: a teal block held in a knot of angular chain links,
+ * DAGLINGS beneath, over a near-black void with blocks gathering toward the
+ * bottom the way the art style does.
+ */
+function buildBack() {
+  const back = el("div", "dc-back");
+  back.setAttribute("aria-hidden", "true");
+
+  const trim = el("div", "dc-back__trim");
+  const face = el("div", "dc-back__face");
+
+  const blocks = el("div", "dc-back__blocks");
+  // Fixed, hand-placed positions: a back is the same on every card, so these
+  // must not be random or two cards would differ.
+  // Kept below the wordmark so nothing crowds it, and gathering toward the
+  // bottom edge the way the generated art does.
+  const spots = [
+    [10, 78, 5], [24, 90, 4], [41, 84, 6], [58, 93, 4.5], [74, 80, 5],
+    [88, 89, 3.5], [17, 96, 4], [67, 87, 3.5], [33, 97, 4.5], [50, 76, 3.5],
+    [81, 96, 4], [94, 82, 3.5], [3, 88, 3],
+  ];
+  for (const [x, y, s] of spots) {
+    const b = el("i");
+    b.style.cssText = `left:${x}%;top:${y}%;width:${s}cqw;height:${s}cqw`;
+    blocks.append(b);
+  }
+
+  const emblem = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  emblem.setAttribute("class", "dc-back__emblem");
+  emblem.setAttribute("viewBox", "0 0 120 120");
+  emblem.setAttribute("fill", "none");
+  emblem.innerHTML = `
+    <g stroke="currentColor" stroke-width="3.2" stroke-linejoin="miter" stroke-linecap="square">
+      <path d="M60 14 78 24 78 44 60 54 42 44 42 24 Z" opacity=".95"/>
+      <path d="M92 38 104 56 94 74 74 74 62 56 72 38 Z" opacity=".7"/>
+      <path d="M58 64 70 82 60 100 40 100 28 82 38 64 Z" opacity=".7"/>
+      <path d="M28 38 40 56 30 74 10 74 -2 56 8 38 Z" opacity=".45" transform="translate(6 0)"/>
+    </g>
+    <rect x="49" y="49" width="22" height="22" fill="currentColor"/>
+    <rect x="44" y="44" width="32" height="32" stroke="currentColor" stroke-width="2" opacity=".5"/>
+  `;
+
+  const mark = el("div", "dc-back__mark");
+  mark.append(emblem, el("p", "dc-back__word", "Daglings"));
+
+  face.append(blocks, mark);
+  trim.append(face);
+  back.append(trim);
+  return back;
+}
+
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -324,6 +380,138 @@ function buildFooter(finish, season, number) {
   return footer;
 }
 
+/* ========================================================================
+   Showcase — click any card to bring it forward.
+
+   Lives in the component, so every page that renders a card gets it with no
+   wiring of its own. The card is MOVED into the overlay rather than cloned,
+   which is what keeps its running foil and its tilt listeners alive; a
+   placeholder of the same size holds its place so the grid does not reflow.
+
+   The fly-in is a FLIP: measure the card where it sits, drop it into the
+   centred stage, transform it back to where it was, then release. One full
+   360 Y-rotation runs alongside, so the back passes the camera mid-flight and
+   the card lands face-front.
+   ======================================================================== */
+
+/* The fly-in and the spin run on different elements — the unit carries the
+   translate/scale, the flip holder carries the rotation — so they can have
+   different durations. The card arrives quickly and keeps turning after it
+   lands, which gives the back roughly twice as long in front of the camera
+   as a single combined 900ms did. */
+const SHOWCASE_MS = 900;
+const SHOWCASE_SPIN_MS = 1800;
+const SHOWCASE_EASE = "cubic-bezier(.2,.8,.25,1)";
+
+let openCard = null;
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function closeShowcase() {
+  if (!openCard) return;
+  const { overlay, unit, placeholder, flip, reduced } = openCard;
+  const state = openCard;
+  openCard = null;
+
+  const finish = () => {
+    unit.style.transition = "";
+    unit.style.transform = "";
+    if (flip) {
+      flip.style.transition = "";
+      flip.style.transform = "";
+    }
+    placeholder.replaceWith(unit);
+    overlay.remove();
+    state.trigger?.focus?.({ preventScroll: true });
+  };
+
+  if (reduced) return finish();
+
+  // Reverse: back to the hole it came from, unwinding the spin.
+  const from = placeholder.getBoundingClientRect();
+  const to = unit.getBoundingClientRect();
+  const scale = from.width / to.width;
+  const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+  const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+
+  overlay.classList.remove("is-open");
+  unit.style.transition = `transform 380ms ${SHOWCASE_EASE}`;
+  unit.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+  if (flip) {
+    flip.style.transition = `transform 380ms ${SHOWCASE_EASE}`;
+    flip.style.transform = "rotateY(0deg)";
+  }
+  unit.addEventListener("transitionend", finish, { once: true });
+  setTimeout(finish, 600); // belt and braces if the transition never fires
+}
+
+function openShowcase(card) {
+  if (openCard) return;
+
+  // Move the whole tilt unit when there is one, so tilt keeps working while
+  // the card is showcased.
+  const unit = card.closest(".tilt-scene") ?? card;
+  const from = unit.getBoundingClientRect();
+
+  const overlay = el("div", "dc-showcase");
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", card.getAttribute("aria-label") ?? "Card");
+  const stage = el("div", "dc-showcase__stage");
+  overlay.append(stage);
+
+  const placeholder = el("div", "dc-showcase__hole");
+  placeholder.style.width = `${from.width}px`;
+  placeholder.style.height = `${from.height}px`;
+  unit.replaceWith(placeholder);
+  stage.append(unit);
+  document.body.append(overlay);
+
+  const flip = card.querySelector(".dc-card__flip");
+  const reduced = prefersReducedMotion();
+  openCard = { overlay, unit, placeholder, flip, reduced, trigger: card };
+
+  if (reduced) {
+    overlay.classList.add("is-open");
+  } else {
+    const to = unit.getBoundingClientRect();
+    const scale = from.width / to.width;
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+
+    unit.style.transition = "none";
+    unit.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+    if (flip) {
+      flip.style.transition = "none";
+      flip.style.transform = "rotateY(0deg)";
+    }
+
+    requestAnimationFrame(() => {
+      overlay.classList.add("is-open");
+      unit.style.transition = `transform ${SHOWCASE_MS}ms ${SHOWCASE_EASE}`;
+      unit.style.transform = "translate(0, 0) scale(1)";
+      if (flip) {
+        flip.style.transition = `transform ${SHOWCASE_SPIN_MS}ms ${SHOWCASE_EASE}`;
+        flip.style.transform = "rotateY(360deg)";
+      }
+    });
+  }
+
+  overlay.addEventListener("click", (e) => {
+    // Backdrop only — clicks on the card itself stay in the showcase.
+    if (!e.target.closest(".dc-card")) closeShowcase();
+  });
+}
+
+// One document-level key handler, however many cards exist.
+if (typeof document !== "undefined") {
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && openCard) closeShowcase();
+  });
+}
+
 /**
  * Build one card: a species, printed as one individual of it.
  *
@@ -372,6 +560,14 @@ export function createCard(species, roll, opts = {}) {
       `${roll.atk} attack ${roll.def} defense, ${finish.label} finish`
   );
 
+  // The flip holder carries the 3D: front and back are siblings inside it,
+  // the back pre-rotated 180deg, both with their backface hidden. Nothing
+  // rotates until the showcase asks it to.
+  const flip = el("div", "dc-card__flip");
+  const front = el("div", "dc-card__front");
+  flip.append(front, buildBack());
+  card.append(flip);
+
   // Three stacked chamfered layers make the machined double border:
   // trim (type/finish colour) > edge (dark hairline) > frame (the card face).
   // Each is a separate element because clip-path discards borders — see
@@ -381,7 +577,18 @@ export function createCard(species, roll, opts = {}) {
   const frame = el("div", "dc-card__frame");
   edge.append(frame);
   trim.append(edge);
-  card.append(trim);
+  front.append(trim);
+
+  // Click (or Enter/Space) brings the card forward. Wired here so every page,
+  // present and future, gets the showcase without opting in.
+  card.tabIndex = 0;
+  card.addEventListener("click", () => openShowcase(card));
+  card.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openShowcase(card);
+    }
+  });
 
   const art = buildArt(species, finish, card, opts);
 

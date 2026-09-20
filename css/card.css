@@ -39,6 +39,26 @@
   box-sizing: border-box;
 }
 
+/* Inherited text properties are reset at the card root, so a page-level rule
+   like `body { text-transform: uppercase }` cannot reach in and restyle the
+   card's copy. Each element inside re-declares whatever it actually wants.
+   Found the hard way: a stray `text-transform` on a host page rendered every
+   name and flavor line in caps, and the earlier `.finish h3` leak cost 42px
+   of overflow. Page CSS must not be able to reach inside the component. */
+.dc-card {
+  text-transform: none;
+  font-style: normal;
+  font-variant: normal;
+  font-weight: 400;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-indent: 0;
+  text-align: left;
+  text-shadow: none;
+  white-space: normal;
+  line-height: 1.6;
+}
+
 .dc-card {
   --chamfer: 3.4667cqw; /* 26px */
   --trim-w: 0.65cqw;    /* outer ring, carries the finish/type colour */
@@ -64,6 +84,112 @@
   font-family: "IBM Plex Sans", system-ui, sans-serif;
   color: #eef3fb;
   user-select: none;
+}
+
+/* ==========================================================================
+   Flip holder — front and back as 3D siblings.
+   Nothing rotates until the showcase drives --flip; the grid never flips.
+   ========================================================================== */
+
+.dc-card__flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.dc-card__front,
+.dc-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.dc-back { transform: rotateY(180deg); }
+
+/* ==========================================================================
+   THE CARD BACK (spec §5)
+   One uniform back for every card. It carries NO species, finish or roll
+   information — the moment it does, it stops being a back.
+   ========================================================================== */
+
+.dc-back__trim {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    var(--chamfer) 0,
+    calc(100% - var(--chamfer)) 0,
+    100% var(--chamfer),
+    100% calc(100% - var(--chamfer)),
+    calc(100% - var(--chamfer)) 100%,
+    var(--chamfer) 100%,
+    0 calc(100% - var(--chamfer)),
+    0 var(--chamfer)
+  );
+  background: var(--kaspa-teal);
+}
+
+/* Thin teal inner chamfer trim: the face is inset, so the teal shows as a
+   ring. Same even-ring geometry as the front's trim. */
+.dc-back__face {
+  --back-trim: 0.5cqw;
+  position: absolute;
+  inset: var(--back-trim);
+  clip-path: polygon(
+    var(--chamfer-back) 0,
+    calc(100% - var(--chamfer-back)) 0,
+    100% var(--chamfer-back),
+    100% calc(100% - var(--chamfer-back)),
+    calc(100% - var(--chamfer-back)) 100%,
+    var(--chamfer-back) 100%,
+    0 calc(100% - var(--chamfer-back)),
+    0 var(--chamfer-back)
+  );
+  --chamfer-back: calc(
+    var(--chamfer) - 2 * var(--back-trim) - 1.41421 * var(--back-trim)
+  );
+  overflow: hidden;
+  background:
+    radial-gradient(70% 52% at 50% 40%, rgba(73, 224, 192, 0.09), transparent 70%),
+    linear-gradient(180deg, #0a1120 0%, #070d1a 55%, #04070f 100%);
+}
+
+/* Blocks gathering toward the bottom, as the art style does. Fixed positions,
+   not random — every back is identical. */
+.dc-back__blocks { position: absolute; inset: 0; }
+.dc-back__blocks i {
+  position: absolute;
+  background: rgba(73, 224, 192, 0.16);
+  border: 1px solid rgba(73, 224, 192, 0.6);
+}
+
+/* The mark sits in the upper-middle, clear of the block field below it. */
+.dc-back__mark {
+  position: absolute;
+  inset: 0 0 26% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6cqw;
+}
+
+/* The emblem: a teal block held in a knot of angular chain links. */
+.dc-back__emblem {
+  width: 46cqw;
+  height: 46cqw;
+  color: var(--kaspa-teal);
+  filter: drop-shadow(0 0 2.4cqw rgba(73, 224, 192, 0.45));
+}
+
+.dc-card .dc-back__word {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 7.4cqw;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em; /* balance the tracking on the last letter */
+  text-transform: uppercase;
+  color: rgba(224, 255, 248, 0.92);
+  text-shadow: 0 0 2.2cqw rgba(73, 224, 192, 0.4);
 }
 
 /* Outer layer = the trim ring + the card's drop shadow.
@@ -791,3 +917,42 @@
   color: rgba(238, 243, 251, 0.6);
 }
 .dc-footer__right { color: var(--kaspa-teal); white-space: nowrap; }
+
+/* ==========================================================================
+   Showcase overlay
+   The stage carries the perspective so the 360 reads as depth rather than a
+   flat squash. Cards are pointer-interactive inside it; the backdrop closes.
+   ========================================================================== */
+
+.dc-card { cursor: pointer; }
+.dc-card:focus-visible { outline: 2px solid var(--kaspa-teal); outline-offset: 4px; }
+
+.dc-showcase {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 4vmin;
+  background: rgba(3, 5, 9, 0);
+  backdrop-filter: blur(0px);
+  transition: background 320ms ease, backdrop-filter 320ms ease;
+}
+.dc-showcase.is-open {
+  background: rgba(3, 5, 9, 0.82);
+  backdrop-filter: blur(3px);
+}
+
+.dc-showcase__stage {
+  /* 5:7 card, so height = 1.4 x width. 57vh keeps it inside the viewport. */
+  width: min(440px, 86vw, 57vh);
+  perspective: 1600px;
+}
+.dc-showcase__stage .tilt-scene { perspective: none; max-width: none; }
+
+/* Holds the grid open while its card is away, so nothing reflows. */
+.dc-showcase__hole { flex: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-showcase { transition: none; }
+}

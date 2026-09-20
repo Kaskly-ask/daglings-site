@@ -74,3 +74,24 @@ Game-client note: reproduce as shader (bands + glare, additive over art); tilt/p
 - Art is generated per the locked style header (DAGLINGS_ART_PROMPT.md), void included — the card needs no separate background asset.
 - Red variant art: generated via the red modifier prompt (inverted palette, red void).
 - Blue holo: blue art + rainbow foil. Red: red art + rainbow foil. Gold: red art + gold grade + gold foil.
+
+## 5. The card back
+
+**LOCKED — one uniform back for every card.** It carries no species, no finish, no roll, no collection number. The moment a back encodes anything card-specific it stops being a back: backs exist so a face-down card is anonymous, and so a stack reads as one product.
+
+Drawn in CSS and inline SVG at the same 750×1050 proportions and the same 26px chamfer as the face — not an image, so it stays sharp at any size and costs nothing to ship.
+
+- **Ground:** near-black void `#070d1a`, with a faint teal radial lift behind the emblem.
+- **Blocks:** a scatter of small teal blocks gathering toward the bottom edge, echoing the art style's floor of blocks. **Fixed, hand-placed positions** — never random, or two backs would differ.
+- **Emblem:** a glowing teal block held inside a knot of four angular chain links arranged as a rough hexagon — the creature caught in the chain, reduced to a mark.
+- **Wordmark:** DAGLINGS in Chakra Petch beneath the emblem, widely tracked.
+- **Trim:** a thin teal inner chamfer line, same even-ring geometry as the front (`c = chamfer − 2t − t√2`).
+
+### 5a. Showcase
+
+Clicking any card anywhere on the site brings it forward: it flies to a centred overlay over a dimmed backdrop, performing **one full 360° Y-rotation** during the ~900ms ease-out so the back passes the camera mid-flight and the card lands face-front. Front and back are 3D siblings with `backface-visibility: hidden` under a `preserve-3d` holder.
+
+- The card is **moved**, not cloned, so its running foil and its tilt keep working while showcased; a placeholder of the same size holds the grid open so nothing reflows.
+- Backdrop click or Esc returns it with a quick reverse.
+- Under `prefers-reduced-motion`: no spin, no fly — it opens centred, instantly.
+- **The grid never flips.** The 360 belongs to the showcase transition only; a hover-flip on a wall of cards is noise.
