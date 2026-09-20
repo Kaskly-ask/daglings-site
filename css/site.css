@@ -431,12 +431,16 @@ a { color: inherit; }
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: clamp(20px, 2.4vw, 32px);
 }
-.finish h3 {
+/* Direct children only. A descendant selector here reaches INSIDE the card
+   component — the card's name is an h3 and its subtitle a p, and `.finish h3`
+   outranks `.dc-name__name`, which silently resized and re-margined the card
+   until the panel overflowed. Page CSS must never style card internals. */
+.finish > h3 {
   margin: 22px 0 8px;
   font-size: 18px;
   letter-spacing: 0.04em;
 }
-.finish p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.finish > p { margin: 0; color: var(--muted); font-size: 14.5px; }
 .finish--red h3 { color: var(--chain-red); }
 .finish--gold h3 { color: #f2c94c; }
 

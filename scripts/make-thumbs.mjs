@@ -26,9 +26,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ART = path.join(ROOT, "assets", "daglings");
-const SQ = path.join(ART, "sq");
+const SQ = path.join(ART, "sq");          // cropped stopgap squares
+const SQUARE = path.join(ART, "square");  // natively generated squares
 const THUMBS = path.join(ART, "thumbs");
-const THUMBS_SQ = path.join(THUMBS, "sq");
 
 const THUMB_WIDTH = 400;
 const QUALITY = 82;
@@ -85,24 +85,32 @@ async function thumbnail(srcDir, outDir, files) {
   return { made, skipped, bytesIn, bytesOut };
 }
 
-const full = await pngsIn(ART);
-const square = await pngsIn(SQ);
-
-const a = await thumbnail(ART, THUMBS, full);
-const b = await thumbnail(SQ, THUMBS_SQ, square);
+/* Three source sets: the 3:4 portraits, the cropped stopgap squares, and the
+   natively generated squares that will replace those crops. */
+const sets = [
+  { prefix: "", dir: ART, label: "portrait" },
+  { prefix: "sq/", dir: SQ, label: "sq crop " },
+  { prefix: "square/", dir: SQUARE, label: "square  " },
+];
 
 const mb = (n) => (n / 1024 / 1024).toFixed(1);
 console.log(`thumbs (${THUMB_WIDTH}px webp)`);
-console.log(`  full art  ${a.made} written, ${a.skipped} up to date   ${mb(a.bytesIn)}MB -> ${mb(a.bytesOut)}MB`);
-console.log(`  square    ${b.made} written, ${b.skipped} up to date   ${mb(b.bytesIn)}MB -> ${mb(b.bytesOut)}MB`);
 
-/* ---- manifest -------------------------------------------------------- */
 const manifest = {};
-for (const file of full) {
-  manifest[file] = await shortHash(path.join(ART, file));
-}
-for (const file of square) {
-  manifest[`sq/${file}`] = await shortHash(path.join(SQ, file));
+for (const set of sets) {
+  const files = await pngsIn(set.dir);
+  if (!files.length) {
+    console.log(`  ${set.label}  (none)`);
+    continue;
+  }
+  const r = await thumbnail(set.dir, path.join(THUMBS, set.prefix), files);
+  console.log(
+    `  ${set.label}  ${r.made} written, ${r.skipped} up to date   ` +
+      `${mb(r.bytesIn)}MB -> ${mb(r.bytesOut)}MB`
+  );
+  for (const file of files) {
+    manifest[`${set.prefix}${file}`] = await shortHash(path.join(set.dir, file));
+  }
 }
 await writeFile(
   path.join(ART, "manifest.json"),

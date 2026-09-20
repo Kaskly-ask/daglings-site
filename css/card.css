@@ -30,6 +30,15 @@
    an ANCESTOR container, never the element's own box — so cqw written here
    would silently resolve against the viewport. Every cqw length therefore
    lives on the child layers below, which do have .dc-card as their container. */
+/* Self-contained: the component must not depend on a page-level reset, or its
+   stated heights stop including padding and every row grows. */
+.dc-card,
+.dc-card *,
+.dc-card *::before,
+.dc-card *::after {
+  box-sizing: border-box;
+}
+
 .dc-card {
   --chamfer: 3.4667cqw; /* 26px */
   --trim-w: 0.55cqw;
@@ -111,11 +120,37 @@
 .dc-card--windowed .dc-card__frame {
   display: flex;
   flex-direction: column;
-  gap: 1.2cqw;
+  gap: 1cqw;
   padding: 2.2cqw;
 }
 
+/* The window/panel split is DERIVED, not eyeballed, so the panel can carry the
+   same type scale as a full-art card and still fit.
+
+   Frame content box, in cqw (the card is 5:7, so its height is 140cqw):
+     width  = 100 - 2*0.55 (trim) - 2*2.2 (padding) = 94.5cqw
+     height = 140 - 2*0.55       - 2*2.2           = 134.5cqw
+
+   The panel needs, at full-art type scale (MEASURED in-browser, not
+   estimated — an earlier estimate was 2cqw light and overflowed at some
+   card widths):
+     name bar (LV badge is the tall element)  14.7cqw
+     pills                                     8.3cqw
+     text box (2 lines + padding)             10.7cqw
+     stat bar                                 10.7cqw
+     footer                                    5.9cqw
+     4 gaps @ 1cqw                             4.0cqw
+                                            = 54.3cqw
+   So the square window can be at most 134.5 - 54.3 - 1 (gap) = 79.2cqw.
+   78cqw leaves ~1.2cqw of slack at every size. The window is therefore
+   NARROWER than the frame and centred — a full-width square would need
+   94.5cqw of height and crush the panel to nothing, which is exactly what
+   the first build of this layout did.
+
+   Every row below has a deterministic height, so this arithmetic holds at any
+   rendered width; nothing depends on intrinsic text height. */
 .dc-window {
+  --win-size: 78cqw;
   --win-chamfer: 2.2cqw;
   --win-trim: 0.42cqw;
   /* Same even-ring correction as the card's own trim. */
@@ -124,8 +159,9 @@
   );
   position: relative;
   flex: none;
-  aspect-ratio: 1 / 1;
-  width: 100%;
+  width: var(--win-size);
+  height: var(--win-size);
+  margin-inline: auto;
   clip-path: polygon(
     var(--win-chamfer) 0,
     calc(100% - var(--win-chamfer)) 0,
@@ -156,20 +192,35 @@
   background: var(--void);
 }
 
-/* The panel below the window takes whatever height is left. */
+/* The panel below the window. Rows keep full-art type scale; the panel takes
+   the height the window leaves, which the split above guarantees is enough. */
 .dc-panel {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.9cqw;
+  gap: 1cqw;
 }
 
 .dc-namebar {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 2cqw;
+  min-width: 0;
+}
+.dc-namebar .dc-name { min-width: 0; }
+/* Long names ellipsize rather than wrap into the pills row. line-height is
+   loosened from the chip's 1.05 because `overflow: hidden` on a line box that
+   tight clips descenders (the p in Carapip). */
+.dc-card .dc-namebar .dc-name__name {
+  /* Chakra Petch's natural line box is ~1.27em, so anything tighter clips
+     descenders once `overflow: hidden` is on for the ellipsis. */
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* On a solid panel the name needs no chip behind it. */
@@ -178,23 +229,15 @@
   background: none;
   border: 0;
 }
-.dc-card--windowed .dc-name__name { font-size: 5cqw; }
-.dc-card--windowed .dc-name__sub { font-size: 2.2cqw; }
-.dc-card--windowed .dc-lv { width: 10.5cqw; height: 11.8cqw; }
-.dc-card--windowed .dc-lv__num { font-size: 5.8cqw; }
-.dc-card--windowed .dc-lv__label { font-size: 2cqw; }
 
-/* The text box absorbs whatever the panel has left over. */
-.dc-card--windowed .dc-text {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  font-size: 2.5cqw;
-  line-height: 1.28;
+/* No font overrides: the windowed panel uses the same scale as a full-art
+   card. Only the rows' flex behaviour differs, so nothing can be crushed. */
+.dc-card--windowed .dc-pills,
+.dc-card--windowed .dc-text,
+.dc-card--windowed .dc-stats,
+.dc-card--windowed .dc-footer {
+  flex: none;
 }
-.dc-card--windowed .dc-stat__num { font-size: 7.4cqw; }
-.dc-card--windowed .dc-stat { padding: 0.7cqw 2.6cqw; }
 
 /* Missing-art placeholder: the gallery still renders, and says what to drop in. */
 .dc-card__missing {
@@ -220,7 +263,7 @@
   box-shadow: 0 0 3cqw rgba(73, 224, 192, 0.55);
   opacity: 0.85;
 }
-.dc-card__missing-title {
+.dc-card .dc-card__missing-title {
   font-family: "Chakra Petch", system-ui, sans-serif;
   font-weight: 600;
   font-size: 3.4cqw;
@@ -228,7 +271,7 @@
   text-transform: uppercase;
   color: #9fb2c9;
 }
-.dc-card__missing-file {
+.dc-card .dc-card__missing-file {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
   font-size: 2.7cqw;
   color: var(--kaspa-teal);
@@ -395,7 +438,11 @@
   padding: 1.7cqw 2.4cqw;
   min-width: 0;
 }
-.dc-name__name {
+/* Prefixed with .dc-card so page-level element selectors (e.g. `.finish h3`,
+   which is more specific than a bare `.dc-name__name`) cannot reach in and
+   restyle the component. Everything text-bearing that a page might plausibly
+   style carries this guard. */
+.dc-card .dc-name__name {
   margin: 0;
   font-family: "Chakra Petch", system-ui, sans-serif;
   font-weight: 700;
@@ -404,7 +451,7 @@
   letter-spacing: 0.01em;
   text-shadow: 0 0.3cqw 0.8cqw rgba(0, 0, 0, 0.6);
 }
-.dc-name__sub {
+.dc-card .dc-name__sub {
   margin: 0.5cqw 0 0;
   font-size: 2.5cqw;
   letter-spacing: 0.22em;
@@ -510,12 +557,25 @@
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-/* Text box — ability, or flavor when the card is vanilla */
-.dc-text {
+/* Text box — ability, or flavor when the card is vanilla.
+   SPEC LAW (§1): a hard 2-line clamp with an ellipsis, on every layout. The
+   height is stated rather than left to the content, so the card's vertical
+   arithmetic is fixed at every rendered size and long flavor can never push
+   the stat bar or footer out of the frame. */
+.dc-card .dc-text {
+  --text-lines: 2;
   padding: 1.5cqw 2.2cqw;
   font-size: 2.75cqw;
   line-height: 1.3;
   color: rgba(238, 243, 251, 0.9);
+  /* +0.5cqw of headroom: a clamped line box rounds a little taller than
+     lines x line-height, and without it descenders on the last line clip. */
+  height: calc(var(--text-lines) * 1.3em + 3.5cqw);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--text-lines);
+  line-clamp: var(--text-lines);
+  overflow: hidden;
 }
 .dc-text--flavor {
   font-style: italic;
@@ -556,7 +616,7 @@
 .dc-card--gold .dc-stat__num { color: #f2c94c; } /* gold stats (§2) */
 
 /* Footer — DAGLINGS · SEASON n · ### · finish | KASPA L1 */
-.dc-footer {
+.dc-card .dc-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -125,12 +125,28 @@ function artFile(species, variant) {
 }
 
 /**
- * Every URL a card's art needs, versioned.
- * `square` picks the 1:1 crop used by the windowed layout.
+ * Which directory a windowed card's 1:1 art comes from.
+ *
+ * Every creature eventually has TWO pieces of art: a 3:4 portrait for the
+ * full-art finishes and a natively generated 1:1 square for the windowed one.
+ * `square/` is that generated square; `sq/` is the cropped stopgap from
+ * scripts/make-square.mjs. Prefer the real square wherever it exists.
+ *
+ * The choice is made from the manifest rather than by trying a URL and
+ * handling the 404, so no card ever pays for a failed request.
  */
-function artUrls(file, square) {
-  const full = square ? `sq/${file}` : file;
-  const thumb = (square ? `thumbs/sq/` : `thumbs/`) + file.replace(/\.png$/i, ".webp");
+function squareDir(file) {
+  return manifest[`square/${file}`] ? "square/" : "sq/";
+}
+
+/**
+ * Every URL a card's art needs, versioned.
+ * @param {boolean} windowed  windowed cards use 1:1 art, full-art uses 3:4
+ */
+function artUrls(file, windowed) {
+  const dir = windowed ? squareDir(file) : "";
+  const full = `${dir}${file}`;
+  const thumb = `thumbs/${dir}${file.replace(/\.png$/i, ".webp")}`;
   return {
     full: `${ART_DIR}/${full}${version(full)}`,
     thumb: `${ART_DIR}/${thumb}${version(full)}`,

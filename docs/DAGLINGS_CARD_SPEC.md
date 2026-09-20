@@ -11,6 +11,8 @@ The living visual spec is the "Daglings Card Frame" canvas (claude.ai artifact).
 Shared by both layouts:
 - Name (+ "Tangled Dagling" subtitle) with the LV hex-block badge. Level appears once — it IS the cost.
 - Type pill (+ finish badge) with "BLOCK WIDTH n" tag right → text box (ability or flavor) → stat bar (ATK left / DEF right, biggest numbers on the card) → footer (DAGLINGS · SEASON n · ### · finish | KASPA L1).
+- **LOCKED — the text box is a hard 2-line clamp with an ellipsis.** Its height is *stated*, not left to the content, on both layouts. Flavor longer than two lines truncates; it never grows the box. This is what makes the card's vertical arithmetic fixed at every rendered size — without it, one long flavor line pushes the stat bar and footer out through the bottom of the frame.
+- Both layouts use the same type scale. A windowed card is not a smaller card: name, pills, text, stat bar and footer are identical cqw sizes to a full-art card.
 
 ### 1a. FULL ART (blue holo, red, gold)
 
@@ -23,8 +25,15 @@ Shared by both layouts:
 
 - Art sits in a **square (1:1)** chamfered window across the top, with a thin type-color trim. Below it, a solid frame panel carries the name bar, type pill, block-width tag, text box, ATK/DEF bar and footer. Nothing overlaps the art.
 - Same 26px cut corners on the card itself; the window uses a smaller 2.2cqw chamfer.
-- **The square art is a pre-generated crop, not a CSS fit.** `scripts/make-square.mjs` writes a 1:1 crop of every variant to `assets/daglings/sq/`: full image width, anchored near the top (the locked art style puts the focal point in the upper two-thirds). Per-species nudging via `crop_y` in `data/daglings.json` — 0 = flush top, 0.5 = centred, default 0.1.
+- **The window is narrower than the frame and centred.** The split is derived, not chosen: the panel must fit the shared type scale, which measures 54.3cqw, so the square window is 78cqw (frame content height is 134.5cqw). A full-width square would need 94.5cqw of height and leave the panel too short — which is exactly how the first build of this layout broke.
 - Because window and art are both 1:1, `object-fit: cover` fits exactly: no letterbox, no backfill, no seam.
+
+**Square art comes from one of two places, in order:**
+
+1. `assets/daglings/square/<id>_blue.png` — a **natively generated 1:1 image**, composed as a square. This is the target state.
+2. `assets/daglings/sq/<id>_blue.png` — a crop of the 3:4 portrait, written by `scripts/make-square.mjs`. A **stopgap** until the generated square lands, nudged per species with `crop_y` in `data/daglings.json` (0 = flush top, 0.5 = centred, default 0.1).
+
+The card picks `square/` when it exists and falls back to `sq/` otherwise, decided from the art manifest rather than by trying a URL and handling the 404. So each creature ultimately has **two** pieces of art: a 3:4 portrait for the full-art finishes and a 1:1 square for the windowed one.
 
 *History: a windowed layout was tried once before with the raw 3:4 art `contain`ed into a landscape window, which needed a void backfill and a vignette to hide the letterbox seam. That version was rejected. Square crops remove the whole problem — the window and the art are the same shape — which is what made the layout worth reinstating.*
 

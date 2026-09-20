@@ -118,9 +118,26 @@ Both generators skip files whose output is already newer than the source; pass `
 rebuild everything. Run `make-square` **before** `make-thumbs` — thumbs are made from whatever
 crops exist.
 
-- `sq/` feeds the windowed (plain blue) layout. Crop window = full image width, anchored near
-  the top. Nudge a single species with `"crop_y"` in `data/daglings.json`: `0` = flush top,
-  `0.5` = centred, default `0.1`. No new art needed.
+### Two art files per creature
+
+Every creature ends up with **two** pieces of art, not one:
+
+| file | shape | used by |
+| --- | --- | --- |
+| `assets/daglings/<id>_blue.png` | 3:4 portrait | full-art finishes (holo, red, gold) |
+| `assets/daglings/square/<id>_blue.png` | **1:1, natively generated** | the windowed finish (plain blue) |
+
+`assets/daglings/sq/` holds **crops** of the portrait — a stopgap so windowed cards render
+before the generated square exists. The card prefers `square/` and falls back to `sq/`,
+decided from the manifest rather than by trying a URL and catching the 404.
+
+**Crops are temporary.** As each generated square lands in `square/`, that creature stops
+using its crop automatically — no code or data change. `crop_y` only ever affects the
+fallback, so don't bother tuning it for a creature whose square already exists.
+
+- `sq/` is the fallback crop. Crop window = full image width, anchored near the top. Nudge a
+  single species with `"crop_y"` in `data/daglings.json`: `0` = flush top, `0.5` = centred,
+  default `0.1`. No new art needed.
 - `thumbs/` feeds grid rendering via `srcset` (~400px WebP, 45MB → 1MB across the roster). The
   hero passes `eager` and keeps full resolution.
 - `manifest.json` maps each art path to a short **content** hash, which `card.js` appends as
