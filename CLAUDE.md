@@ -83,8 +83,23 @@ base form can't roll strong because its ceiling is low. The band is the only gat
   The 135° band angle, the `P=1180px` / `1668.77px` geometry and the fully-off-card glare
   endpoints each encode a fixed bug. Do not "tidy" those numbers.
 
-ES modules and `fetch` need a server — `python -m http.server` from the project root, not
-`file://`.
+### Running it
+
+ES modules and `fetch` need a server, not `file://`:
+
+```
+python tools/serve.py          # http://localhost:8731/
+```
+
+Use this rather than `python -m http.server`. It is the same thing with caching switched off.
+Plain `http.server` sends no `Cache-Control`, so browsers apply heuristic freshness and can
+keep serving an **old image after the file on disk has changed** — a normal refresh reloads
+the HTML but not necessarily the art. That presents as "my art update didn't work" when disk,
+server and page are all correct. If you ever do hit a stale asset, hard-reload (Ctrl+F5).
+
+This is a dev convenience only. Real cache-busting for a CDN wants content-hashed filenames
+or a generated manifest — the component cannot know a file's mtime at runtime, so there is no
+no-build way to version art URLs per file.
 
 ### Adding a creature
 
