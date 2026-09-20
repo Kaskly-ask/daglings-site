@@ -22,22 +22,71 @@
    Card shell — 5:7, full-art, all UI floating over the art as chips (§1)
    -------------------------------------------------------------------------- */
 
+/* Card corners: 26px diagonal chamfer at the 750x1050 reference (§1) —
+   cut corners, never rounded. 26/750 = 3.4667cqw, so the cut scales with the
+   card and stays a true 45deg (the 5:7 ratio is fixed).
+
+   NOTE: .dc-card is the container, and container query units resolve against
+   an ANCESTOR container, never the element's own box — so cqw written here
+   would silently resolve against the viewport. Every cqw length therefore
+   lives on the child layers below, which do have .dc-card as their container. */
 .dc-card {
-  /* Every size below is in cqw, so the card is resolution-independent:
-     the 750x1050 mock is simply the case where 1cqw = 7.5px. */
+  --chamfer: 3.4667cqw; /* 26px */
+  --trim-w: 0.55cqw;
+  /* Inner cut that keeps the trim an even width around the diagonal too:
+     c = chamfer - 2t - t*sqrt(2). Without this the ring fattens at the cuts. */
+  --chamfer-inner: calc(
+    var(--chamfer) - 2 * var(--trim-w) - 1.41421 * var(--trim-w)
+  );
   container-type: inline-size;
   position: relative;
   aspect-ratio: 5 / 7;
   width: 100%;
-  overflow: hidden;
-  border-radius: 3.2cqw;
-  background: var(--frame, #10151f);
-  border: 0.55cqw solid var(--frame-trim, #1d2634);
-  box-shadow: 0 1.6cqw 4cqw rgba(0, 0, 0, 0.55);
   font-family: "IBM Plex Sans", system-ui, sans-serif;
   color: #eef3fb;
-  isolation: isolate; /* keep the foil's blend modes inside the card */
   user-select: none;
+}
+
+/* Outer layer = the trim ring + the card's drop shadow.
+   clip-path eats any border or box-shadow on the clipped element (the same
+   trap as the LV hex badge), so the trim is a background behind an inset
+   inner layer, and the shadow is a filter — drop-shadow follows the chamfered
+   silhouette, box-shadow would be clipped away with the corners. */
+.dc-card__trim {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    var(--chamfer) 0,
+    calc(100% - var(--chamfer)) 0,
+    100% var(--chamfer),
+    100% calc(100% - var(--chamfer)),
+    calc(100% - var(--chamfer)) 100%,
+    var(--chamfer) 100%,
+    0 calc(100% - var(--chamfer)),
+    0 var(--chamfer)
+  );
+  background: var(--frame-trim, #1d2634);
+  filter: drop-shadow(0 1.2cqw 2.4cqw rgba(0, 0, 0, 0.55));
+}
+
+/* Inner layer = the card face. Its clip-path also gives it a stacking context,
+   which is what keeps the foil's blend modes inside the card. */
+.dc-card__frame {
+  position: absolute;
+  inset: var(--trim-w);
+  clip-path: polygon(
+    var(--chamfer-inner) 0,
+    calc(100% - var(--chamfer-inner)) 0,
+    100% var(--chamfer-inner),
+    100% calc(100% - var(--chamfer-inner)),
+    calc(100% - var(--chamfer-inner)) 100%,
+    var(--chamfer-inner) 100%,
+    0 calc(100% - var(--chamfer-inner)),
+    0 var(--chamfer-inner)
+  );
+  background: var(--frame, #10151f);
+  overflow: hidden;
+  isolation: isolate;
 }
 
 .dc-card__art {
@@ -47,6 +96,90 @@
   height: 100%;
   object-fit: cover; /* 3:4 art into a 5:7 face => ~5% side trim (§1) */
   display: block;
+}
+
+/* ==========================================================================
+   WINDOWED layout — plain blue only. Full art is exclusive to holo finishes
+   (§1), so a plain card shows its art in a chamfered window with a thin
+   type-color trim, over a solid panel that carries the rest of the UI.
+   ========================================================================== */
+
+.dc-card--windowed .dc-card__frame {
+  display: flex;
+  flex-direction: column;
+  gap: 1.8cqw;
+  padding: 2.4cqw;
+}
+
+.dc-window {
+  --win-chamfer: 2.4cqw;
+  --win-trim: 0.42cqw;
+  /* Same even-ring correction as the card's own trim. */
+  --win-chamfer-inner: calc(
+    var(--win-chamfer) - 2 * var(--win-trim) - 1.41421 * var(--win-trim)
+  );
+  position: relative;
+  flex: 0 0 58%; /* art occupies the upper ~58% of the face */
+  clip-path: polygon(
+    var(--win-chamfer) 0,
+    calc(100% - var(--win-chamfer)) 0,
+    100% var(--win-chamfer),
+    100% calc(100% - var(--win-chamfer)),
+    calc(100% - var(--win-chamfer)) 100%,
+    var(--win-chamfer) 100%,
+    0 calc(100% - var(--win-chamfer)),
+    0 var(--win-chamfer)
+  );
+  background: var(--type-color, var(--kaspa-teal));
+}
+
+.dc-window__inner {
+  position: absolute;
+  inset: var(--win-trim);
+  clip-path: polygon(
+    var(--win-chamfer-inner) 0,
+    calc(100% - var(--win-chamfer-inner)) 0,
+    100% var(--win-chamfer-inner),
+    100% calc(100% - var(--win-chamfer-inner)),
+    calc(100% - var(--win-chamfer-inner)) 100%,
+    var(--win-chamfer-inner) 100%,
+    0 calc(100% - var(--win-chamfer-inner)),
+    0 var(--win-chamfer-inner)
+  );
+  overflow: hidden;
+  background: var(--void);
+}
+
+/* The panel below the window. */
+.dc-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.3cqw;
+}
+
+.dc-namebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqw;
+}
+
+/* On a solid panel the name needs no chip behind it. */
+.dc-name--bare {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.dc-card--windowed .dc-name__name { font-size: 5.6cqw; }
+.dc-card--windowed .dc-lv { width: 11.5cqw; height: 13cqw; }
+
+/* A taller text box: it absorbs whatever the panel has left over. */
+.dc-card--windowed .dc-text {
+  flex: 1;
+  min-height: 0;
+  font-size: 2.9cqw;
 }
 
 /* Missing-art placeholder: the gallery still renders, and says what to drop in. */

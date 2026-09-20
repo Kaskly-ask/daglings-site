@@ -1,6 +1,9 @@
 /**
  * DAGLINGS — reusable card component.
- * Renders one full-art card per docs/DAGLINGS_CARD_SPEC.md (v1 — LOCKED).
+ * Renders one card per docs/DAGLINGS_CARD_SPEC.md (v1 — LOCKED).
+ *
+ * Two layouts (§1). Full art is exclusive to holo finishes; plain blue is
+ * windowed. The layout is never passed in — it is resolved from the finish.
  *
  * Adding a creature takes a PNG and a JSON entry. Nothing here is per-species.
  */
@@ -25,10 +28,12 @@ const TYPE_COLOR = {
 /**
  * The four finishes (SPEC §2). `type: "opposite"` is the red rule — a red card
  * BECOMES the type its species normally beats, and prints it directly.
+ * `layout` carries the §1 rule: full art is exclusive to holo finishes.
  */
 export const FINISHES = {
   plain: {
     label: "Blue plain",
+    layout: "windowed",
     art: "blue",
     frame: "#10151f",
     trim: "#1d2634",
@@ -39,6 +44,7 @@ export const FINISHES = {
   },
   holo: {
     label: "Blue holo",
+    layout: "fullart",
     art: "blue",
     frame: "#10151f",
     trim: "#1d2634",
@@ -49,6 +55,7 @@ export const FINISHES = {
   },
   red: {
     label: "Red",
+    layout: "fullart",
     art: "red",
     frame: "#170f14",
     trim: "#3a1d24",
@@ -59,6 +66,7 @@ export const FINISHES = {
   },
   gold: {
     label: "Gold",
+    layout: "fullart",
     art: "red", // no unique gold art: red art + programmatic grade
     frame: "#171208",
     trim: "#f2c94c",
@@ -68,6 +76,20 @@ export const FINISHES = {
     footer: "GOLD",
   },
 };
+
+/** "blue" is the spec's name for the plain finish; both spellings resolve. */
+const FINISH_ALIASES = { blue: "plain" };
+
+/** @returns {string} a valid key of FINISHES */
+export function resolveFinish(key) {
+  const k = FINISH_ALIASES[key] ?? key;
+  return Object.prototype.hasOwnProperty.call(FINISHES, k) ? k : "plain";
+}
+
+/** The layout resolver: finish decides layout, never the caller. */
+export function resolveLayout(key) {
+  return FINISHES[resolveFinish(key)].layout;
+}
 
 const ART_DIR = "assets/daglings";
 
@@ -92,54 +114,28 @@ function el(tag, className, text) {
 }
 
 /**
- * Build one card.
- * @param {object} dagling  an entry from data/daglings.json
- * @param {object} [opts]
- * @param {"plain"|"holo"|"red"|"gold"} [opts.finish]
- * @param {number} [opts.season]
- * @returns {HTMLElement}
+ * The art element plus its missing-art placeholder, as one fragment-ish pair.
+ * Used by both layouts — full art drops it straight into the frame, windowed
+ * drops it into the window.
  */
-export function createCard(dagling, opts = {}) {
-  const finishKey = opts.finish ?? dagling.finish ?? "plain";
-  const finish = FINISHES[finishKey] ?? FINISHES.plain;
-  const season = opts.season ?? 1;
-
-  // Red and gold print the OPPOSITE type; blue prints its own.
-  const shownType =
-    finish.type === "opposite"
-      ? OPPOSITE_TYPE[dagling.type] ?? dagling.type
-      : dagling.type;
-
-  const card = el("article", "dc-card");
-  card.classList.add(`dc-card--${finishKey}`);
-  if (finish.foil) card.classList.add(`dc-card--foil-${finish.foil}`);
-  card.style.setProperty("--frame", finish.frame);
-  card.style.setProperty("--frame-trim", finish.trim);
-  card.style.setProperty("--type-color", TYPE_COLOR[shownType] ?? "#fff");
-  card.setAttribute(
-    "aria-label",
-    `${dagling.name}, level ${dagling.level} ${shownType} ${dagling.class}, ` +
-      `${dagling.atk} attack ${dagling.def} defense, ${finish.label} finish`
-  );
-
-  /* --- art ------------------------------------------------------------- */
+function buildArt(dagling, finish, card) {
   const img = el("img", "dc-card__art");
   img.alt = "";
   img.loading = "lazy";
   img.decoding = "async";
+
   // Gold and red want the red variant; fall back to blue so a species with no
   // red art yet still renders (gold keeps its grade either way).
   const primary = artSrc(dagling, finish.art);
   const fallback = artSrc(dagling, "blue");
-  img.addEventListener("error", function onError() {
-    if (img.src.endsWith(primary) && primary !== fallback) {
-      img.src = fallback;
+  img.addEventListener("error", () => {
+    if (img.getAttribute("src") === primary && primary !== fallback) {
+      img.setAttribute("src", fallback);
     } else {
       card.classList.add("dc-card--noart");
     }
   });
-  img.src = primary;
-  card.append(img);
+  img.setAttribute("src", primary);
 
   const missing = el("div", "dc-card__missing");
   missing.append(
@@ -147,52 +143,53 @@ export function createCard(dagling, opts = {}) {
     el("p", "dc-card__missing-title", "Art not mined yet"),
     el("p", "dc-card__missing-file", primary)
   );
-  card.append(missing);
 
-  /* --- gold grade (§2) -------------------------------------------------- */
-  const grade = el("div", "dc-grade");
-  grade.append(el("div", "dc-grade__color"), el("div", "dc-grade__soft"));
-  card.append(grade);
+  return [img, missing];
+}
 
-  /* --- foil (§3) -------------------------------------------------------- */
-  const foil = el("div", "dc-foil");
-  foil.append(el("div", "dc-foil__bands"), el("div", "dc-foil__glare"));
-  card.append(foil);
-
-  /* --- UI chips --------------------------------------------------------- */
-  const ui = el("div", "dc-ui");
-
-  // Top bar: name chip left, LV hex badge right.
-  const top = el("header", "dc-top");
-  const nameChip = el("div", "dc-chip dc-name");
-  nameChip.append(
+/** Name + "Tangled Dagling" subtitle. `chip` is false on the solid panel. */
+function buildName(dagling, chip) {
+  const name = el("div", chip ? "dc-chip dc-name" : "dc-name dc-name--bare");
+  name.append(
     el("h3", "dc-name__name", dagling.name),
     el("p", "dc-name__sub", "Tangled Dagling")
   );
+  return name;
+}
+
+/** LV hex-block badge. Level appears once — it IS the cost (§1). */
+function buildLevel(dagling) {
   const lv = el("div", "dc-lv");
-  const lvInner = el("div", "dc-lv__inner");
-  lvInner.append(
+  const inner = el("div", "dc-lv__inner");
+  inner.append(
     el("span", "dc-lv__label", "LV"),
     el("span", "dc-lv__num", String(dagling.level))
   );
-  lv.append(lvInner);
-  top.append(nameChip, lv);
+  lv.append(inner);
+  return lv;
+}
 
-  // Bottom stack: pills -> text box -> stat bar -> footer.
-  const bottom = el("div", "dc-bottom");
-
+/** Type pill (+ finish badge) left, BLOCK WIDTH tag right. */
+function buildPills(dagling, finish, shownType) {
   const pills = el("div", "dc-pills");
   pills.append(el("span", "dc-type", shownType));
   if (finish.badge) pills.append(el("span", "dc-finish-badge", finish.badge));
   pills.append(el("span", "dc-band", bandLabel(dagling.band)));
+  return pills;
+}
 
+/** Ability, or flavor when the card is vanilla. */
+function buildText(dagling) {
   const hasAbility = Boolean(dagling.ability);
-  const text = el(
+  return el(
     "div",
     `dc-chip dc-text${hasAbility ? "" : " dc-text--flavor"}`,
     hasAbility ? dagling.ability : dagling.flavor
   );
+}
 
+/** ATK left, DEF right, biggest numbers on the card (§1). */
+function buildStats(dagling) {
   const stats = el("div", "dc-chip dc-stats");
   const atk = el("div", "dc-stat dc-stat--atk");
   atk.append(
@@ -205,7 +202,11 @@ export function createCard(dagling, opts = {}) {
     el("span", "dc-stat__label", "DEF")
   );
   stats.append(atk, def);
+  return stats;
+}
 
+/** DAGLINGS · SEASON n · ### · finish | KASPA L1 */
+function buildFooter(dagling, finish, season) {
   const number = String(dagling.number ?? 0).padStart(3, "0");
   const footer = el("footer", "dc-chip dc-footer");
   footer.append(
@@ -216,10 +217,95 @@ export function createCard(dagling, opts = {}) {
     ),
     el("span", "dc-footer__right", "KASPA L1")
   );
+  return footer;
+}
 
-  bottom.append(pills, text, stats, footer);
+/**
+ * Build one card.
+ * @param {object} dagling  an entry from data/daglings.json
+ * @param {object} [opts]
+ * @param {"plain"|"blue"|"holo"|"red"|"gold"} [opts.finish]
+ * @param {number} [opts.season]
+ * @returns {HTMLElement}
+ */
+export function createCard(dagling, opts = {}) {
+  const finishKey = resolveFinish(opts.finish ?? dagling.finish ?? "plain");
+  const finish = FINISHES[finishKey];
+  const layout = finish.layout;
+  const season = opts.season ?? 1;
+
+  // Red and gold print the OPPOSITE type; blue prints its own.
+  const shownType =
+    finish.type === "opposite"
+      ? OPPOSITE_TYPE[dagling.type] ?? dagling.type
+      : dagling.type;
+
+  const card = el("article", "dc-card");
+  card.classList.add(`dc-card--${finishKey}`, `dc-card--${layout}`);
+  if (finish.foil) card.classList.add(`dc-card--foil-${finish.foil}`);
+  card.style.setProperty("--frame", finish.frame);
+  card.style.setProperty("--frame-trim", finish.trim);
+  card.style.setProperty("--type-color", TYPE_COLOR[shownType] ?? "#fff");
+  card.setAttribute(
+    "aria-label",
+    `${dagling.name}, level ${dagling.level} ${shownType} ${dagling.class}, ` +
+      `${dagling.atk} attack ${dagling.def} defense, ${finish.label} finish`
+  );
+
+  // Outer trim ring + drop shadow, then the card face. Both are chamfered;
+  // see card.css for why the trim cannot be a border or box-shadow.
+  const trim = el("div", "dc-card__trim");
+  const frame = el("div", "dc-card__frame");
+  trim.append(frame);
+  card.append(trim);
+
+  const art = buildArt(dagling, finish, card);
+
+  if (layout === "windowed") {
+    /* ---- Windowed: art in a chamfered window, solid panel below ---------- */
+    const win = el("div", "dc-window");
+    const winInner = el("div", "dc-window__inner");
+    winInner.append(...art);
+    win.append(winInner);
+
+    const panel = el("div", "dc-panel");
+    const namebar = el("div", "dc-namebar");
+    namebar.append(buildName(dagling, false), buildLevel(dagling));
+    panel.append(
+      namebar,
+      buildPills(dagling, finish, shownType),
+      buildText(dagling),
+      buildStats(dagling),
+      buildFooter(dagling, finish, season)
+    );
+
+    frame.append(win, panel);
+    return card;
+  }
+
+  /* ---- Full art: art fills the face, UI floats over it as chips --------- */
+  frame.append(...art);
+
+  const grade = el("div", "dc-grade");
+  grade.append(el("div", "dc-grade__color"), el("div", "dc-grade__soft"));
+
+  const foil = el("div", "dc-foil");
+  foil.append(el("div", "dc-foil__bands"), el("div", "dc-foil__glare"));
+
+  const ui = el("div", "dc-ui");
+  const top = el("header", "dc-top");
+  top.append(buildName(dagling, true), buildLevel(dagling));
+
+  const bottom = el("div", "dc-bottom");
+  bottom.append(
+    buildPills(dagling, finish, shownType),
+    buildText(dagling),
+    buildStats(dagling),
+    buildFooter(dagling, finish, season)
+  );
+
   ui.append(top, bottom);
-  card.append(ui);
+  frame.append(grade, foil, ui);
 
   return card;
 }

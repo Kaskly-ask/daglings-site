@@ -4,7 +4,7 @@
  * adding a creature is a PNG in assets/daglings/ plus a JSON entry.
  */
 
-import { createCard, FINISHES } from "./card.js";
+import { createCard, FINISHES, resolveFinish } from "./card.js";
 
 const grid = document.querySelector("#grid");
 const status = document.querySelector("#status");
@@ -30,9 +30,9 @@ for (const [key, def] of Object.entries(FINISHES)) {
   opt.textContent = def.label;
   picker.append(opt);
 }
-// ?finish=gold deep-links a finish; blue holo otherwise.
+// ?finish=gold deep-links a finish (?finish=blue works too); holo otherwise.
 const wanted = new URLSearchParams(location.search).get("finish");
-picker.value = wanted in FINISHES ? wanted : "holo";
+picker.value = wanted == null ? "holo" : resolveFinish(wanted);
 picker.addEventListener("change", render);
 
 try {

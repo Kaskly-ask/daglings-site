@@ -2,15 +2,30 @@
 
 The living visual spec is the "Daglings Card Frame" canvas (claude.ai artifact). This doc records the decisions so they survive outside it. Cards on the canvas are display mockups — the gold board shows a level-1 gold, which is not a legal roll (gold requires level 10+); it exists to show the finish.
 
-## 1. Card architecture — FULL ART
+## 1. Card architecture — TWO LAYOUTS
 
-- Card ratio 5:7 (mock at 750×1050). Generated art (3:4, void included) fills the ENTIRE card face, object-fit cover (~5% side trim).
+- Card ratio 5:7 (mock at 750×1050).
+- **Card corners: 26px diagonal chamfer (cut corners, never rounded), via clip-path.**
+- **LOCKED — full art is exclusive to holo finishes.** Blue holo, red and gold are full-art; plain blue is windowed. The layout is resolved from the finish, never chosen separately. Being full-bleed is part of what a holo *is*.
+
+Shared by both layouts, top to bottom:
+- Name (name + "Tangled Dagling" subtitle) with the LV hex-block badge right. Level appears once — it IS the cost.
+- Type pill (+ finish badge) with "BLOCK WIDTH n" tag right → text box (ability or flavor) → stat bar (ATK left / DEF right, biggest numbers on the card) → footer (DAGLINGS · SEASON n · ### · finish | KASPA L1).
+
+### 1a. FULL ART (blue holo, red, gold)
+
+- Generated art (3:4, void included) fills the ENTIRE card face, object-fit cover (~5% side trim).
 - All UI floats over the art as translucent chips (rgba dark panels ~0.84, 1px borders).
-- Art composition rule: creature focal point in the upper two-thirds; bottom ~30% is overlay territory.
+- Name chip sits in a top bar; the rest stacks at the bottom.
+- Art composition rule: creature focal point in the upper two-thirds; bottom ~30% is overlay territory. The bottom stack must stay inside that 30% — it is not allowed to climb into the focal area.
 
-Layout, top to bottom:
-- Top bar: name chip (name + "Tangled Dagling" subtitle) left; LV hex-block badge right. Level appears once — it IS the cost.
-- Bottom stack: type pill (+ finish badge) with "BLOCK WIDTH n" tag right → text box (ability or flavor) → stat bar (ATK left / DEF right, biggest numbers on the card) → footer (DAGLINGS · SEASON n · ### · finish | KASPA L1).
+### 1b. WINDOWED (plain blue)
+
+- Art sits in a chamfered window occupying the upper ~58% of the face, with a thin type-color trim around the window.
+- Below it, a solid dark frame panel carries the name bar, type pill, block-width tag, a taller text box, the ATK/DEF bar and the footer. Nothing overlaps the art.
+- Same 26px cut corners on the card itself.
+
+**clip-path trap (bitten twice).** clip-path discards any `border` or `box-shadow` on the element it clips — they are drawn on the element's *rectangle*, so the corners are cut away and a border survives only as edge slivers. Anything that needs a clipped outline (the card trim, the window trim, the LV hex badge) is built as two stacked clipped layers: an outer one filled with the trim color, and an inner one inset by the trim width. Outer glows use `filter: drop-shadow`, which follows the clipped silhouette. For an even trim around a 45° cut, the inner chamfer is `c = chamfer − 2t − t√2`, not the outer chamfer.
 
 ## 2. Finishes
 
