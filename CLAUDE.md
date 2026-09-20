@@ -175,16 +175,44 @@ The **site** has no build step — it is static files and vanilla ES modules. Th
 have an offline pipeline, which is the only reason `package.json` and `node_modules` exist.
 Nothing the browser loads is generated at runtime.
 
+### After ANY art change, run this
+
 ```
-npm install                       # once; installs sharp
-node scripts/make-square.mjs      # 1:1 crops      -> assets/daglings/sq/
-node scripts/make-thumbs.mjs      # 400px webp     -> assets/daglings/thumbs/ (+ manifest.json)
-node scripts/contact-sheet.mjs    # crop review grid, for tuning crop_y
+npm run assets
 ```
 
-Both generators skip files whose output is already newer than the source; pass `--force` to
-rebuild everything. Run `make-square` **before** `make-thumbs` — thumbs are made from whatever
-crops exist.
+That is the whole step. It regenerates everything stale across `sq/`, `square/`, `thumbs/`
+and `manifest.json`, and skips everything current, so it is safe and fast to run always.
+
+**Changing a PNG without running it leaves the derivatives stale**, and the symptom is
+confusing: holo and gold pick up the new art (they use the portrait directly) while the
+windowed layout keeps showing the old one (it uses the `sq/` crop). If art looks half-updated,
+this is why.
+
+Three guards make that hard to miss now:
+
+| | |
+| --- | --- |
+| `npm run assets:check` | lists stale derivatives, exits non-zero — for CI |
+| `python tools/serve.py` | prints a warning at startup if anything is stale |
+| any page, in dev | shows a banner: "N stale art derivative(s) … Run `npm run assets`" |
+
+The banner comes from `/__assets.json`, which only the dev server answers — in production the
+fetch fails and nothing renders.
+
+Other commands:
+
+```
+npm install         # once; installs sharp
+npm run assets:force  # rebuild everything, ignoring freshness
+npm run crops         # crop review grid, for tuning crop_y
+npm run serve         # the no-cache dev server
+```
+
+Freshness is one rule in one place: a derivative is stale when its source has a newer mtime.
+`--check` is the same code path as a real run, so the check can never disagree with the build.
+Run `make-square` **before** `make-thumbs` — thumbs are made from whatever crops exist, which
+`npm run assets` already sequences.
 
 ### Two art files per creature
 

@@ -33,6 +33,8 @@ const THUMBS = path.join(ART, "thumbs");
 const THUMB_WIDTH = 400;
 const QUALITY = 82;
 const force = process.argv.includes("--force");
+/* --check reports what is stale and writes nothing, exiting non-zero if any. */
+const checkOnly = process.argv.includes("--check");
 
 async function newerThan(a, b) {
   try {
@@ -59,8 +61,8 @@ async function pngsIn(dir) {
 }
 
 /** @returns {Promise<{made: number, skipped: number, bytesIn: number, bytesOut: number}>} */
-async function thumbnail(srcDir, outDir, files) {
-  await mkdir(outDir, { recursive: true });
+async function thumbnail(srcDir, outDir, files, label) {
+  if (!checkOnly) await mkdir(outDir, { recursive: true });
   let made = 0;
   let skipped = 0;
   let bytesIn = 0;
@@ -71,6 +73,11 @@ async function thumbnail(srcDir, outDir, files) {
     const dst = path.join(outDir, file.replace(/\.png$/i, ".webp"));
 
     if (force || !(await newerThan(dst, src))) {
+      if (checkOnly) {
+        made++;
+        console.log(`  STALE  ${label}${file.replace(/\.png$/i, ".webp")}`);
+        continue;
+      }
       await sharp(src)
         .resize({ width: THUMB_WIDTH, withoutEnlargement: true })
         .webp({ quality: QUALITY })
@@ -79,6 +86,7 @@ async function thumbnail(srcDir, outDir, files) {
     } else {
       skipped++;
     }
+    if (checkOnly) continue;
     bytesIn += (await stat(src)).size;
     bytesOut += (await stat(dst)).size;
   }
@@ -97,20 +105,49 @@ const mb = (n) => (n / 1024 / 1024).toFixed(1);
 console.log(`thumbs (${THUMB_WIDTH}px webp)`);
 
 const manifest = {};
+let stale = 0;
 for (const set of sets) {
   const files = await pngsIn(set.dir);
   if (!files.length) {
     console.log(`  ${set.label}  (none)`);
     continue;
   }
-  const r = await thumbnail(set.dir, path.join(THUMBS, set.prefix), files);
+  const r = await thumbnail(
+    set.dir,
+    path.join(THUMBS, set.prefix),
+    files,
+    `thumbs/${set.prefix}`
+  );
+  stale += r.made;
   console.log(
-    `  ${set.label}  ${r.made} written, ${r.skipped} up to date   ` +
-      `${mb(r.bytesIn)}MB -> ${mb(r.bytesOut)}MB`
+    checkOnly
+      ? `  ${set.label}  ${r.made} stale, ${r.skipped} up to date`
+      : `  ${set.label}  ${r.made} written, ${r.skipped} up to date   ` +
+          `${mb(r.bytesIn)}MB -> ${mb(r.bytesOut)}MB`
   );
   for (const file of files) {
     manifest[`${set.prefix}${file}`] = await shortHash(path.join(set.dir, file));
   }
+}
+
+if (checkOnly) {
+  // The manifest is stale whenever it disagrees with the files on disk —
+  // that is what busts viewers' caches, so it counts as a derivative.
+  let current = {};
+  try {
+    current = JSON.parse(await readFile(path.join(ART, "manifest.json"), "utf8"));
+  } catch {
+    /* absent counts as stale */
+  }
+  const keys = new Set([...Object.keys(manifest), ...Object.keys(current)]);
+  const drift = [...keys].filter((k) => manifest[k] !== current[k]);
+  if (drift.length) {
+    stale += drift.length;
+    for (const k of drift.slice(0, 8)) console.log(`  STALE  manifest: ${k}`);
+    if (drift.length > 8) console.log(`  STALE  manifest: +${drift.length - 8} more`);
+  }
+  console.log(stale ? `\n${stale} stale derivative(s). Run: npm run assets` : "\nAll derivatives current.");
+  process.exit(stale ? 1 : 0);
 }
 await writeFile(
   path.join(ART, "manifest.json"),

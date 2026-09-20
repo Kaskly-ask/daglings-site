@@ -21,12 +21,50 @@ from __future__ import annotations
 
 import contextlib
 import http.server
+import json
 import pathlib
 import socketserver
 import sys
 
 DEFAULT_PORT = 8731
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+ART = ROOT / "assets" / "daglings"
+
+
+def stale_derivatives() -> list[str]:
+    """Art whose generated derivatives are older than their source.
+
+    Mirrors the rule in scripts/make-*.mjs: a derivative is stale when its
+    source has been modified more recently. Kept here in Python so the dev
+    server can answer without shelling out to node on every request.
+
+    The authority is `npm run assets:check`; this exists to SURFACE the
+    problem at the moment you would otherwise be staring at old art and
+    wondering why.
+    """
+    stale: list[str] = []
+    if not ART.is_dir():
+        return stale
+
+    def check(source: pathlib.Path, *outputs: pathlib.Path) -> None:
+        mtime = source.stat().st_mtime
+        for out in outputs:
+            if not out.exists() or out.stat().st_mtime < mtime:
+                stale.append(f"{source.name} -> {out.relative_to(ART).as_posix()}")
+
+    for src in sorted(ART.glob("*_[br][le][ud]*.png")):
+        webp = src.stem + ".webp"
+        # The portrait drives the sq/ crop and both their thumbs.
+        check(src, ART / "sq" / src.name, ART / "thumbs" / webp)
+        crop = ART / "sq" / src.name
+        if crop.exists():
+            check(crop, ART / "thumbs" / "sq" / webp)
+
+    # A natively generated square is optional; when present it drives its own thumb.
+    for native in sorted((ART / "square").glob("*.png")) if (ART / "square").is_dir() else []:
+        check(native, ART / "thumbs" / "square" / (native.stem + ".webp"))
+
+    return stale
 
 
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
@@ -34,6 +72,25 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
+
+    def do_GET(self):  # noqa: N802 - http.server's naming
+        if self.path.split("?")[0] == "/__assets.json":
+            return self.send_asset_status()
+        return super().do_GET()
+
+    def send_asset_status(self):
+        """Dev-only: lets a page warn that it is showing stale art.
+
+        Absent in production, where the fetch simply fails and the banner
+        never appears.
+        """
+        stale = stale_derivatives()
+        body = json.dumps({"stale": stale, "ok": not stale}).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def end_headers(self):
         # no-store beats no-cache here: it stops the browser keeping a copy at
@@ -71,6 +128,15 @@ def main() -> int:
         print(f"  root      {ROOT}")
         print("  caching   disabled (Cache-Control: no-store)")
         print("  stop      Ctrl+C")
+        stale = stale_derivatives()
+        if stale:
+            print()
+            print(f"  !! {len(stale)} STALE DERIVATIVE(S) — pages will show old art:")
+            for line in stale[:6]:
+                print(f"       {line}")
+            if len(stale) > 6:
+                print(f"       ... and {len(stale) - 6} more")
+            print("     Fix with:  npm run assets")
         with contextlib.suppress(KeyboardInterrupt):
             httpd.serve_forever()
     return 0

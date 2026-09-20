@@ -221,7 +221,40 @@ function buildVoidField({ count, peak, size }) {
 }
 
 /**
- * @param {"home"|"roster"} current
+ * Dev-only stale-art warning.
+ *
+ * tools/serve.py answers /__assets.json with any derivatives that are older
+ * than their source. In production that endpoint does not exist, the fetch
+ * fails, and nothing renders — so this costs a 404 in prod and catches the
+ * "why is the old art still showing" trap in dev.
+ */
+async function warnIfStaleArt() {
+  let report;
+  try {
+    const res = await fetch("/__assets.json", { cache: "no-store" });
+    if (!res.ok) return;
+    report = await res.json();
+  } catch {
+    return; // not the dev server; nothing to say
+  }
+  if (!report?.stale?.length) return;
+
+  const bar = el("div", "stalebar");
+  bar.append(
+    el("strong", null, `${report.stale.length} stale art derivative(s)`),
+    el(
+      "span",
+      null,
+      " — this page is showing old art. Run "
+    ),
+    el("code", null, "npm run assets")
+  );
+  bar.title = report.stale.join("\n");
+  document.body.prepend(bar);
+}
+
+/**
+ * @param {"home"|"roster"|"deck"} current
  */
 export function mountChrome(current) {
   const density = VOID_DENSITY[current];
@@ -232,4 +265,6 @@ export function mountChrome(current) {
 
   const footMount = document.getElementById("footer-mount");
   if (footMount) footMount.replaceWith(buildFooter());
+
+  warnIfStaleArt();
 }

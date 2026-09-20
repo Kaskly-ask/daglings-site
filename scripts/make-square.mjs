@@ -33,6 +33,9 @@ const DATA = path.join(ROOT, "data", "daglings.json");
 
 const DEFAULT_CROP_Y = 0.1;
 const force = process.argv.includes("--force");
+/* --check reports what is stale and writes nothing, exiting non-zero if any.
+   Same freshness rule as a real run, because it IS the same code path. */
+const checkOnly = process.argv.includes("--check");
 
 /** species id -> crop_y, keyed by the art stem so variants share a setting. */
 async function cropSettings() {
@@ -75,6 +78,12 @@ for (const file of files) {
     continue;
   }
 
+  if (checkOnly) {
+    made++;
+    report.push(`  STALE  sq/${file}`);
+    continue;
+  }
+
   const image = sharp(src);
   const { width, height } = await image.metadata();
 
@@ -99,7 +108,15 @@ for (const file of files) {
 
 console.log(`square crops -> assets/daglings/sq/`);
 if (report.length) console.log(report.join("\n"));
-console.log(`  ${made} written, ${skipped} up to date`);
+console.log(
+  checkOnly
+    ? `  ${made} stale, ${skipped} up to date`
+    : `  ${made} written, ${skipped} up to date`
+);
+
+if (checkOnly) {
+  process.exit(made ? 1 : 0);
+}
 
 // Leave a marker so make-thumbs can tell whether crops are current.
 await writeFile(
