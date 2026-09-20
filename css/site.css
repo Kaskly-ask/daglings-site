@@ -37,14 +37,81 @@ html { scroll-behavior: smooth; }
   html { scroll-behavior: auto; }
 }
 
+/* The page is a descent: slightly lighter blue-black at the top, deepening to
+   pure void by the bottom. Painted on the body box (the whole document), NOT
+   background-attachment: fixed — a fixed attachment repaints the backdrop on
+   every scroll frame and is a classic jank source. */
 body {
   margin: 0;
-  background: var(--void);
+  background-color: #05080e;
+  background-image: linear-gradient(
+    180deg,
+    #0d1420 0%,
+    #0a1018 26%,
+    #070b12 62%,
+    #05080e 100%
+  );
   color: var(--ink);
   font-family: "IBM Plex Sans", system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Content sits above the drifting void layer. */
+.page-head,
+main,
+.foot,
+.skip { position: relative; z-index: 1; }
+
+/* --- page-wide void ------------------------------------------------------
+   Fixed and pointer-events:none, so it never touches text and never
+   participates in layout. Only transform and opacity animate, so every block
+   stays on the compositor and scrolling never repaints them. */
+.pagevoid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pagevoid i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  background: rgba(73, 224, 192, 0.14);
+  border: 1px solid rgba(73, 224, 192, 0.7);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: dag-float var(--dur) linear var(--delay) infinite;
+}
+
+/* One animation does both jobs: transform drifts the block, opacity blinks it
+   in and out of existence. Only those two properties animate, so each block
+   lives on the compositor and scrolling never repaints the field.
+
+   The fade percentages are chosen against the duration range: 7% of 18-34s is
+   a 1.3-2.4s fade-in, which is the "~1-2s" lifecycle regardless of how fast a
+   given block happens to be. Each block is fully absent for the last ~30% of
+   its cycle, so the field genuinely thins and refills rather than merely
+   sliding — and with randomised durations and negative delays, no two blocks
+   ever share a phase. */
+@keyframes dag-float {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0); }
+  7%   { opacity: var(--peak, 0.4); }
+  62%  { opacity: var(--peak, 0.4); }
+  70%  { opacity: 0; }
+  100% { opacity: 0; transform: translate3d(var(--dx), calc(-1 * var(--rise)), 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pagevoid i {
+    animation: none;
+    opacity: var(--peak, 0.4);
+    will-change: auto;
+  }
 }
 
 h1, h2, h3, .display {
@@ -174,7 +241,7 @@ a { color: inherit; }
 
 /* Roster and any other non-hero page: the nav needs its own ground. */
 .page-head {
-  background: var(--void-deep);
+  background: rgba(7, 11, 18, 0.62);
   border-bottom: 1px solid var(--line);
 }
 .section--top { padding-top: clamp(44px, 6vh, 80px); }
@@ -183,42 +250,20 @@ a { color: inherit; }
    1. Hero
    ========================================================================== */
 
+/* Translucent, not opaque: the fixed block field sits behind every section,
+   and an opaque ground here would blank it out across the whole hero. Each
+   section still reads as its own band, just with the void showing through. */
 .hero {
   position: relative;
+  z-index: 1;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  background: var(--void-deep);
-  overflow: hidden;
+  background: rgba(7, 11, 18, 0.5);
 }
 
-/* Drifting Kaspa-teal squares. Flat, single, bright-edged — the art style
-   bans halos and rings, so these get an edge, never a glow. Denser toward
-   the bottom of the frame, like a scattered floor of blocks. */
-.squares {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-.square {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: var(--s);
-  height: var(--s);
-  background: rgba(73, 224, 192, 0.14);
-  border: 1px solid rgba(73, 224, 192, var(--a, 0.7));
-  opacity: 0;
-  animation: drift var(--dur) linear var(--delay) infinite;
-  will-change: transform, opacity;
-}
-@keyframes drift {
-  0%   { opacity: 0; transform: translate3d(0, 24px, 0); }
-  12%  { opacity: 1; }
-  82%  { opacity: 1; }
-  100% { opacity: 0; transform: translate3d(var(--dx), -90px, 0); }
-}
+/* The hero has no block layer of its own any more — the page-wide field in
+   .pagevoid runs behind it and every other section, as one continuous field. */
 
 .hero__inner {
   flex: 1;
@@ -292,7 +337,26 @@ a { color: inherit; }
 }
 .btn--primary:hover { background: #63efd0; }
 
-.hero__card { justify-self: center; width: min(380px, 100%); }
+/* Barely-there teal glow behind the hero card, so it sits in light rather
+   than on flat black. Static paint on a pseudo-element; nothing animates. */
+.hero__card {
+  position: relative;
+  justify-self: center;
+  width: min(380px, 100%);
+}
+.hero__card::before {
+  content: "";
+  position: absolute;
+  inset: -22% -18%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    50% 42% at 50% 44%,
+    rgba(73, 224, 192, 0.1),
+    rgba(63, 217, 255, 0.045) 46%,
+    transparent 72%
+  );
+}
 @media (max-width: 900px) {
   .hero__card { margin-top: 8px; }
 }
@@ -322,8 +386,83 @@ a { color: inherit; }
    Sections
    ========================================================================== */
 
-.section { padding: clamp(80px, 12vh, 150px) 0; }
-.section--alt { background: var(--void-deep); }
+.section { position: relative; padding: clamp(80px, 12vh, 150px) 0; }
+.section--alt { background: rgba(7, 11, 18, 0.55); }
+
+/* The Tangling sits on the same micro-texture language as the card frame:
+   a fine diagonal weave, a couple of percent lighter than its ground, plus a
+   barely-there teal glow behind the headline. Both are static paint — no
+   animation, nothing to recompute on scroll. */
+#tangling::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      44% 34% at 22% 24%,
+      rgba(73, 224, 192, 0.055),
+      transparent 72%
+    ),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.017) 0 1px,
+      transparent 1px 9px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.012) 0 1px,
+      transparent 1px 9px
+    );
+}
+
+/* --- the width line ------------------------------------------------------
+   The 1-16 block-width scale as environmental graphic, echoing the footer's.
+   Pure CSS: a rule plus 16 ticks from a repeating gradient. */
+.widthline {
+  position: relative;
+  height: 30px;
+  margin: clamp(34px, 4.5vw, 56px) 0 0;
+}
+.widthline::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(73, 224, 192, 0.26) 6%,
+    rgba(73, 224, 192, 0.26) 94%,
+    transparent
+  );
+}
+.widthline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 5px);
+  height: 11px;
+  /* 100/16 = 6.25% per tick. */
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(73, 224, 192, 0.3) 0 1px,
+    transparent 1px 6.25%
+  );
+}
+.widthline__n {
+  position: absolute;
+  top: calc(50% + 10px);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: rgba(73, 224, 192, 0.32);
+}
+.widthline__n--lo { left: 0; }
+.widthline__n--hi { right: 0; }
 
 .section__head { max-width: 62ch; margin-bottom: clamp(38px, 5vw, 62px); }
 .kicker {
@@ -521,7 +660,8 @@ a { color: inherit; }
 .strip {
   position: relative;
   overflow: hidden;
-  background: var(--void-deep);
+  /* Darker band, still translucent so the field carries through it. */
+  background: rgba(4, 7, 12, 0.72);
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   padding: clamp(76px, 11vh, 132px) 0;
@@ -542,28 +682,30 @@ a { color: inherit; }
   color: var(--muted);
 }
 
-/* The red hint: the blocks the chain nearly threw away. Red appears here and
-   on red/gold finishes only. */
-.glitch { position: absolute; inset: 0; pointer-events: none; }
+/* The red hint: the blocks the chain nearly threw away. This is the ONLY red
+   on the page — the chain's warning colour, and it drifts rather than
+   flickers so it reads as part of the same void, just the wrong colour. */
+.glitch { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .glitch i {
   position: absolute;
   left: var(--x);
   top: var(--y);
   width: var(--s);
   height: var(--s);
-  background: rgba(255, 90, 90, 0.1);
-  border: 1px solid rgba(255, 90, 90, 0.5);
-  animation: flicker var(--dur) steps(1, end) var(--delay) infinite;
+  background: rgba(255, 90, 90, 0.09);
+  border: 1px solid rgba(255, 90, 90, 0.42);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: reddrift var(--dur) linear var(--delay) infinite;
 }
-/* Faint at rest with occasional blips — always present, never insistent. */
-@keyframes flicker {
-  0%, 100% { opacity: 0.22; }
-  44%, 52% { opacity: 0.22; }
-  46%, 50% { opacity: 1; }
-  48% { opacity: 0.3; transform: translateX(2px); }
+@keyframes reddrift {
+  0%   { opacity: 0; transform: translate3d(0, 30px, 0); }
+  22%  { opacity: 0.5; }
+  78%  { opacity: 0.5; }
+  100% { opacity: 0; transform: translate3d(var(--dx), -70px, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .glitch i { animation: none; opacity: 0.55; }
+  .glitch i { animation: none; opacity: 0.45; }
 }
 
 /* ==========================================================================

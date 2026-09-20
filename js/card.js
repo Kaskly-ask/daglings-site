@@ -64,6 +64,8 @@ export const FINISHES = {
     badge: "HOLOGRAPHIC",
     foil: "rainbow", // all reds are holo
     footer: "RED",
+    // On a red the blue stand-in is plainly the wrong art, so say so.
+    announceRedMissing: true,
   },
   gold: {
     label: "Gold",
@@ -75,6 +77,10 @@ export const FINISHES = {
     badge: "HOLOGRAPHIC",
     foil: "gold", // the rarest finish is the only one with its own foil
     footer: "GOLD",
+    // Gold still PREFERS the red art (a gold is a gilded red), but the gold
+    // grade flattens the difference between red and blue source art to
+    // near-nothing, so a missing red is not worth announcing here.
+    announceRedMissing: false,
   },
 };
 
@@ -186,6 +192,8 @@ function buildArt(species, finish, card, opts) {
   const wantsRed = finish.art === "red";
   const redMissing =
     wantsRed && Object.keys(manifest).length > 0 && !manifest[redKey(file, square)];
+  // Both red and gold fall back; only red announces it (see FINISHES).
+  const announce = redMissing && finish.announceRedMissing === true;
   if (redMissing) card.classList.add("dc-card--redmissing");
 
   const primary = artUrls(redMissing ? fallbackFile : file, square);
@@ -230,7 +238,7 @@ function buildArt(species, finish, card, opts) {
 
   const parts = [img, missing];
 
-  if (redMissing) {
+  if (announce) {
     const flag = el("div", "dc-redflag");
     flag.append(
       el("span", "dc-redflag__label", "Red art missing"),
@@ -348,20 +356,31 @@ export function createCard(species, roll, opts = {}) {
   const card = el("article", "dc-card");
   card.classList.add(`dc-card--${finishKey}`, `dc-card--${layout}`);
   if (finish.foil) card.classList.add(`dc-card--foil-${finish.foil}`);
+  const typeColor = TYPE_COLOR[shownType] ?? "#fff";
   card.style.setProperty("--frame", finish.frame);
-  card.style.setProperty("--frame-trim", finish.trim);
-  card.style.setProperty("--type-color", TYPE_COLOR[shownType] ?? "#fff");
+  card.style.setProperty("--type-color", typeColor);
+  // A windowed card has no foil to identify it, so the outer ring carries the
+  // type colour instead. Set here rather than in CSS because this property is
+  // written inline, and an inline value beats any stylesheet rule.
+  card.style.setProperty(
+    "--frame-trim",
+    layout === "windowed" ? typeColor : finish.trim
+  );
   card.setAttribute(
     "aria-label",
     `${species.name}, level ${roll.level} ${shownType} ${species.class}, ` +
       `${roll.atk} attack ${roll.def} defense, ${finish.label} finish`
   );
 
-  // Outer trim ring + drop shadow, then the card face. Both are chamfered;
-  // see card.css for why the trim cannot be a border or box-shadow.
+  // Three stacked chamfered layers make the machined double border:
+  // trim (type/finish colour) > edge (dark hairline) > frame (the card face).
+  // Each is a separate element because clip-path discards borders — see
+  // card.css for the geometry that keeps every ring an even width.
   const trim = el("div", "dc-card__trim");
+  const edge = el("div", "dc-card__edge");
   const frame = el("div", "dc-card__frame");
-  trim.append(frame);
+  edge.append(frame);
+  trim.append(edge);
   card.append(trim);
 
   const art = buildArt(species, finish, card, opts);

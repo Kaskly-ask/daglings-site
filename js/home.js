@@ -14,29 +14,6 @@ const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 
 mountChrome("home");
 
-/* ---------------------------------------------------------------- squares
-   Sparse, drifting, denser toward the bottom — the art style's scattered
-   floor of blocks. Elements are generated here; the drift itself is CSS. */
-function sowSquares(host, count) {
-  if (!host) return;
-  const frag = document.createDocumentFragment();
-  for (let i = 0; i < count; i++) {
-    const s = document.createElement("div");
-    s.className = "square";
-    // Math.pow(r, 0.55) biases toward 1, i.e. toward the bottom of the frame.
-    const y = Math.pow(Math.random(), 0.55) * 100;
-    s.style.setProperty("--x", `${rand(0, 100).toFixed(2)}%`);
-    s.style.setProperty("--y", `${y.toFixed(2)}%`);
-    s.style.setProperty("--s", `${rand(5, 18).toFixed(1)}px`);
-    s.style.setProperty("--a", rand(0.35, 0.85).toFixed(2));
-    s.style.setProperty("--dx", `${rand(-26, 26).toFixed(1)}px`);
-    s.style.setProperty("--dur", `${rand(26, 64).toFixed(1)}s`);
-    s.style.setProperty("--delay", `${(-rand(0, 40)).toFixed(1)}s`);
-    frag.append(s);
-  }
-  host.append(frag);
-}
-
 /* ------------------------------------------------------------------- tilt
    Subtle 3D cursor tilt, GPU-transformed, so the running foil catches it. */
 function addTilt(scene, max = 9) {
@@ -69,24 +46,28 @@ function addTilt(scene, max = 9) {
 
 /* ------------------------------------------------------------ red glitch
    The blocks the chain nearly threw away. Red is used here and on red/gold
-   finishes only. */
+   finishes only — two of them, drifting, so the strip reads as the same void
+   running the wrong colour. */
 function sowGlitch(host, count) {
   if (!host) return;
   for (let i = 0; i < count; i++) {
     const b = document.createElement("i");
-    b.style.setProperty("--x", `${rand(0, 100).toFixed(2)}%`);
-    b.style.setProperty("--y", `${rand(0, 100).toFixed(2)}%`);
-    b.style.setProperty("--s", `${rand(6, 20).toFixed(1)}px`);
-    b.style.setProperty("--dur", `${rand(5, 13).toFixed(1)}s`);
-    b.style.setProperty("--delay", `${(-rand(0, 10)).toFixed(1)}s`);
+    b.style.setProperty("--x", `${rand(8, 88).toFixed(2)}%`);
+    b.style.setProperty("--y", `${rand(20, 80).toFixed(2)}%`);
+    b.style.setProperty("--s", `${rand(9, 18).toFixed(1)}px`);
+    b.style.setProperty("--dx", `${rand(-14, 14).toFixed(1)}px`);
+    b.style.setProperty("--dur", `${rand(26, 44).toFixed(1)}s`);
+    b.style.setProperty("--delay", `${(-rand(0, 26)).toFixed(1)}s`);
     host.append(b);
   }
 }
 
-/* ============================================================== bootstrap */
+/* ============================================================== bootstrap
+   The drifting block field is mounted by mountChrome() — it is one continuous
+   field behind the whole page now, shared with the roster, rather than a
+   hero-only layer plus a separate page layer. */
 
-sowSquares(document.getElementById("squares"), 30);
-sowGlitch(document.getElementById("glitch"), 7);
+sowGlitch(document.getElementById("glitch"), 2);
 
 let roster = [];
 let season = 1;
@@ -97,7 +78,15 @@ try {
   /* The hero card is decoration; the page still reads without it. */
 }
 
-const lead = roster[0];
+/**
+ * The flagship card that fronts the site. This is a presentation choice, not
+ * a roster one — collection numbers still come from file order, so Carapip
+ * remains 001 regardless of what the hero shows.
+ */
+const HERO_ID = "coaxolotl";
+
+const heroIndex = roster.findIndex((s) => s.id === HERO_ID);
+const lead = heroIndex >= 0 ? roster[heroIndex] : roster[0];
 const heroMount = document.getElementById("hero-card");
 
 if (lead && heroMount) {
@@ -107,7 +96,7 @@ if (lead && heroMount) {
     createCard(lead, rollFor(lead), {
       finish: "holo",
       season,
-      number: 1,
+      number: (heroIndex >= 0 ? heroIndex : 0) + 1,
       eager: true,
     })
   );

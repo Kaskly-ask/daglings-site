@@ -48,6 +48,7 @@ The card picks `square/` when it exists and falls back to `sq/` otherwise, decid
 | Red | full art | red/inverted variant | red-shift #170f14 | OPPOSITE type | HOLOGRAPHIC (red) | rainbow (always) |
 | Gold | full art | red variant + gold grade | gold trim #f2c94c, gold stats | OPPOSITE type | HOLOGRAPHIC (gold) | GOLD foil (exclusive) |
 
+- **Missing red art — red announces, gold does not.** Red and gold both want `<id>_red.png`, and both fall back to the blue art when a species has none. On a **red**, that stand-in is plainly the wrong art, so the card prints a visible RED ART MISSING banner naming the file it wants. On a **gold**, the gold grade flattens the difference between red and blue source art to near-nothing, so the fallback is silent. Gold still prefers the red file wherever it exists — a gold is a gilded red.
 - Red rule (replaces "reversed wheel"): a red card BECOMES the type its species normally beats. Opposite mapping: Heat→Root, Root→Ground, Ground→Surge, Surge→Coolant, Coolant→Heat. Same stats, same ability. The card simply prints the opposite type; no special mechanic to teach. (A red may carry its origin type's signature ability — the tell of what it was.)
 - Gold gate: red + level 10+ + true extreme (x/0 or 0/x). Unchanged.
 - Gold art pipeline: NO unique gold art. Gold = red-variant art + programmatic gold grade (color-blend #e8b84b @0.92 + soft-light #8a5f14 @0.45) + gold frame. Zero extra art cost, perfectly consistent.

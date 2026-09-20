@@ -41,11 +41,21 @@
 
 .dc-card {
   --chamfer: 3.4667cqw; /* 26px */
-  --trim-w: 0.55cqw;
-  /* Inner cut that keeps the trim an even width around the diagonal too:
-     c = chamfer - 2t - t*sqrt(2). Without this the ring fattens at the cuts. */
-  --chamfer-inner: calc(
+  --trim-w: 0.65cqw;    /* outer ring, carries the finish/type colour */
+  --edge-w: 0.22cqw;    /* inner hairline, the machined second line */
+  --edge-color: #0b2a28; /* dark teal */
+  --chip-edge: rgba(255, 255, 255, 0.16);
+
+  /* Each inset ring shrinks the chamfer by 3.41x its width
+     (c = chamfer - 2t - t*sqrt(2)), which is what keeps every ring an even
+     width around the diagonal as well as the straight edges. It also means
+     26px of chamfer only supports so much total inset before the inner cut
+     collapses — hence a thin hairline rather than a second thick ring. */
+  --chamfer-edge: calc(
     var(--chamfer) - 2 * var(--trim-w) - 1.41421 * var(--trim-w)
+  );
+  --chamfer-inner: calc(
+    var(--chamfer-edge) - 2 * var(--edge-w) - 1.41421 * var(--edge-w)
   );
   container-type: inline-size;
   position: relative;
@@ -78,11 +88,30 @@
   filter: drop-shadow(0 1.2cqw 2.4cqw rgba(0, 0, 0, 0.55));
 }
 
+/* Middle layer = the machined hairline between the coloured trim and the
+   face. Its own element because a border on either neighbour would be cut
+   away by their clip-paths. */
+.dc-card__edge {
+  position: absolute;
+  inset: var(--trim-w);
+  clip-path: polygon(
+    var(--chamfer-edge) 0,
+    calc(100% - var(--chamfer-edge)) 0,
+    100% var(--chamfer-edge),
+    100% calc(100% - var(--chamfer-edge)),
+    calc(100% - var(--chamfer-edge)) 100%,
+    var(--chamfer-edge) 100%,
+    0 calc(100% - var(--chamfer-edge)),
+    0 var(--chamfer-edge)
+  );
+  background: var(--edge-color);
+}
+
 /* Inner layer = the card face. Its clip-path also gives it a stacking context,
    which is what keeps the foil's blend modes inside the card. */
 .dc-card__frame {
   position: absolute;
-  inset: var(--trim-w);
+  inset: var(--edge-w);
   clip-path: polygon(
     var(--chamfer-inner) 0,
     calc(100% - var(--chamfer-inner)) 0,
@@ -117,11 +146,37 @@
    3:4-into-landscape attempt needed. That is what square art bought.
    ========================================================================== */
 
+/* The windowed card wears its type colour as the outer ring (set in card.js —
+   --frame-trim is written inline, so a rule here would lose to it).
+
+   Panel material. A fine diagonal micro-grid plus a soft vertical gradient,
+   so the surface reads as printed stock at arm's length. The grid lines are
+   ~2.5% lighter than the base and 1px on a 7px pitch: texture at a glance,
+   invisible behind text. Kept in px rather than cqw so the weave stays fine
+   at every card size instead of coarsening on big cards. */
 .dc-card--windowed .dc-card__frame {
   display: flex;
   flex-direction: column;
   gap: 1cqw;
   padding: 2.2cqw;
+  background-color: var(--frame, #10151f);
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0) 34%,
+      rgba(0, 0, 0, 0.16) 100%
+    ),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.026) 0 1px,
+      transparent 1px 7px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.018) 0 1px,
+      transparent 1px 7px
+    );
 }
 
 /* The window/panel split is DERIVED, not eyeballed, so the panel can carry the
@@ -142,7 +197,7 @@
      4 gaps @ 1cqw                             4.0cqw
                                             = 54.3cqw
    So the square window can be at most 134.5 - 54.3 - 1 (gap) = 79.2cqw.
-   78cqw leaves ~1.2cqw of slack at every size. The window is therefore
+   The zone plates and 1px edges added ~2cqw on top of that, so 75.5cqw. The window is therefore
    NARROWER than the frame and centred — a full-width square would need
    94.5cqw of height and crush the panel to nothing, which is exactly what
    the first build of this layout did.
@@ -150,7 +205,7 @@
    Every row below has a deterministic height, so this arithmetic holds at any
    rendered width; nothing depends on intrinsic text height. */
 .dc-window {
-  --win-size: 78cqw;
+  --win-size: 75.5cqw;
   --win-chamfer: 2.2cqw;
   --win-trim: 0.42cqw;
   /* Same even-ring correction as the card's own trim. */
@@ -192,6 +247,23 @@
   background: var(--void);
 }
 
+/* Raised bezel: a 1px highlight along the top lip and an inner shadow pooling
+   at the bottom, so the art sits IN the frame instead of floating on it.
+   A pseudo-element rather than an inset box-shadow, because the window is
+   clip-path'd and a shadow would be cut away at the chamfers — this inherits
+   the clip from its parent and follows the cut corners correctly. */
+.dc-window__inner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 14%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 6%),
+    linear-gradient(270deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 6%);
+}
+
 /* The panel below the window. Rows keep full-art type scale; the panel takes
    the height the window leaves, which the split above guarantees is enough. */
 .dc-panel {
@@ -223,11 +295,47 @@
   white-space: nowrap;
 }
 
-/* On a solid panel the name needs no chip behind it. */
+/* ---- windowed zone chips -------------------------------------------------
+   On the panel there is no art to see through, so the see-through look is
+   dead weight: these are near-opaque plates with a 1px lighter edge, sitting
+   slightly proud of the textured surface. The LV hex stays outside the name
+   plate — it already carries its own type-coloured ring. */
+
+.dc-card--windowed .dc-chip,
+.dc-card--windowed .dc-name--bare {
+  background: rgba(19, 26, 38, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: none;
+  box-shadow:
+    0 0.25cqw 0.6cqw rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.055);
+}
+
+/* The name plate. */
 .dc-name--bare {
-  padding: 0;
-  background: none;
-  border: 0;
+  padding: 1.1cqw 1.8cqw;
+  border-radius: 1.2cqw;
+}
+
+/* The text box is inset like a printed plate: darker than its neighbours,
+   with the highlight on the BOTTOM lip instead of the top, which is what
+   sells "pressed in" rather than "raised". */
+.dc-card--windowed .dc-text {
+  background: rgba(7, 11, 18, 0.97);
+  box-shadow:
+    inset 0 0.3cqw 0.7cqw rgba(0, 0, 0, 0.5),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Pills carry full-opacity fills on the panel. */
+.dc-card--windowed .dc-type,
+.dc-card--windowed .dc-band,
+.dc-card--windowed .dc-finish-badge {
+  background: #0d131d;
+  backdrop-filter: none;
+}
+.dc-card--windowed .dc-band {
+  border: 1px solid rgba(255, 255, 255, 0.11);
 }
 
 /* No font overrides: the windowed panel uses the same scale as a full-art
@@ -442,6 +550,17 @@
   .dc-foil__glare { animation: none; }
 }
 
+/* The band layer animates background-position, which is a paint, not a
+   compositor property — that is inherent to the locked recipe and not
+   something to "fix" by rewriting it as a transform. What we can do is not
+   run it for cards nobody is looking at: a grid of 21 holos would otherwise
+   paint 21 foils every frame while you scroll. Toggled by an
+   IntersectionObserver; paused animations cost nothing. */
+.dc-card--offscreen .dc-foil__bands,
+.dc-card--offscreen .dc-foil__glare {
+  animation-play-state: paused;
+}
+
 /* ==========================================================================
    UI chips — translucent panels floating over the art (§1)
    ========================================================================== */
@@ -456,9 +575,13 @@
   padding: 3.2cqw;
 }
 
+/* Chips float over art on full-art cards. Raised from 0.84 to 0.90 so they
+   read as printed panels rather than glass, with a brighter 1px edge — the
+   same treatment the windowed panel gets, so both layouts read as one
+   product line. */
 .dc-chip {
-  background: rgba(10, 14, 22, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 14, 22, 0.9);
+  border: 1px solid var(--chip-edge);
   border-radius: 1.6cqw;
   backdrop-filter: blur(2px);
 }
@@ -607,8 +730,10 @@
   line-height: 1.3;
   color: rgba(238, 243, 251, 0.9);
   /* +0.5cqw of headroom: a clamped line box rounds a little taller than
-     lines x line-height, and without it descenders on the last line clip. */
-  height: calc(var(--text-lines) * 1.3em + 3.5cqw);
+     lines x line-height, and without it descenders on the last line clip.
+     +2px for the 1px edge top and bottom, which box-sizing puts INSIDE this
+     stated height and would otherwise eat the headroom straight back. */
+  height: calc(var(--text-lines) * 1.3em + 3.5cqw + 2px);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--text-lines);

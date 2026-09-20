@@ -14,6 +14,24 @@ const PAGES = [
   { id: "roster", label: "Roster", href: "roster.html" },
 ];
 
+/**
+ * The drifting block field is chrome, like the nav: one implementation, one
+ * copy, a density per page.
+ *
+ * Roster is deliberately quieter — that page is a wall of glowing cards, and
+ * the field has to stay behind them rather than compete.
+ */
+export const VOID_DENSITY = {
+  /* Tuned against the hero field this replaced, which sat at an effective
+     0.35-0.85 alpha. Because each block is now absent for ~30% of its cycle,
+     both count and peak have to run higher than that to land in the same
+     place perceptually. */
+  home: { count: 30, peak: [0.5, 0.85], size: [6, 18] },
+  roster: { count: 16, peak: [0.26, 0.46], size: [5, 14] },
+};
+
+const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+
 const FOOTER_LINKS = [
   { label: "Roster", href: "roster.html" },
   { label: "Rules", href: "docs/DAGLINGS_RULES.md" },
@@ -94,9 +112,67 @@ function buildFooter() {
 }
 
 /**
+ * One continuous field of drifting blocks behind the WHOLE page.
+ *
+ * The layer is position:fixed, so it is a single field that never restarts or
+ * re-seeds per section, and its density is per viewport however far you
+ * scroll. Each block runs one animation that both drifts it and blinks it in
+ * and out, with its own randomised duration, rise and negative delay — so no
+ * two share a phase and, at any instant, some are appearing, some drifting,
+ * some going out.
+ *
+ * Placement is stratified with full-cell jitter: even coverage without the
+ * clumping of pure random, and no perceptible grid because each block can land
+ * anywhere in its cell.
+ */
+function buildVoidField({ count, peak, size }) {
+  const field = el("div", "pagevoid");
+  field.setAttribute("aria-hidden", "true");
+
+  const cols = Math.ceil(Math.sqrt(count * 1.6));
+  const rows = Math.ceil(count / cols);
+  const cells = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) cells.push([c, r]);
+  }
+  // Shuffle so a partly-filled last row isn't always the same corner.
+  for (let i = cells.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cells[i], cells[j]] = [cells[j], cells[i]];
+  }
+
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < count; i++) {
+    const [c, r] = cells[i % cells.length];
+    const b = el("i");
+
+    // Speed is 50% up on the field's first version: 2.8-5.6 px/s. Rise is
+    // derived from it so every block travels at its own honest speed rather
+    // than a fixed distance in a variable time.
+    const dur = rand(18, 34);
+    const speed = rand(2.8, 5.6);
+
+    b.style.setProperty("--x", `${(((c + Math.random()) / cols) * 100).toFixed(2)}%`);
+    b.style.setProperty("--y", `${(((r + Math.random()) / rows) * 100).toFixed(2)}%`);
+    b.style.setProperty("--s", `${rand(size[0], size[1]).toFixed(1)}px`);
+    b.style.setProperty("--dx", `${rand(-26, 26).toFixed(1)}px`);
+    b.style.setProperty("--rise", `${(dur * speed).toFixed(0)}px`);
+    b.style.setProperty("--peak", rand(peak[0], peak[1]).toFixed(3));
+    b.style.setProperty("--dur", `${dur.toFixed(1)}s`);
+    b.style.setProperty("--delay", `${(-rand(0, dur)).toFixed(1)}s`);
+    frag.append(b);
+  }
+  field.append(frag);
+  return field;
+}
+
+/**
  * @param {"home"|"roster"} current
  */
 export function mountChrome(current) {
+  const density = VOID_DENSITY[current];
+  if (density) document.body.prepend(buildVoidField(density));
+
   const navMount = document.getElementById("nav-mount");
   if (navMount) navMount.replaceWith(buildNav(current));
 

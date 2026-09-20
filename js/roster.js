@@ -193,6 +193,24 @@ function wireGroup(row, onPick) {
   });
 }
 
+/* --------------------------------------------------------- offscreen foils
+   21 holos on screen at once means 21 foil band layers painting every frame.
+   The band animation is a paint by nature (the locked recipe animates
+   background-position), so the win is not running it for cards that are not
+   in view. Purely additive: if IntersectionObserver is missing, every foil
+   simply runs as before. */
+const foilWatcher =
+  typeof IntersectionObserver === "function"
+    ? new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            e.target.classList.toggle("dc-card--offscreen", !e.isIntersecting);
+          }
+        },
+        { rootMargin: "200px 0px" }
+      )
+    : null;
+
 /* ---------------------------------------------------------------- render */
 function render() {
   const shown = roster.filter(
@@ -200,17 +218,16 @@ function render() {
       (typeFilter === null || s.type === typeFilter) &&
       (classFilter === null || s.class === classFilter)
   );
+  foilWatcher?.disconnect();
   grid.replaceChildren();
   for (const species of shown) {
-    grid.append(
-      tilted(
-        createCard(species, rollFor(species), {
-          finish,
-          season,
-          number: roster.indexOf(species) + 1,
-        })
-      )
-    );
+    const card = createCard(species, rollFor(species), {
+      finish,
+      season,
+      number: roster.indexOf(species) + 1,
+    });
+    grid.append(tilted(card));
+    foilWatcher?.observe(card);
   }
   empty.hidden = shown.length > 0;
 }
