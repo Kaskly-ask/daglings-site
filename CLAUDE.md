@@ -181,6 +181,11 @@ Nothing the browser loads is generated at runtime.
 npm run assets
 ```
 
+**STANDING INSTRUCTION — do not ask first.** Whenever art has changed, or a stale-derivative
+warning fires (startup line, in-page banner, or `assets:check`), regenerate and commit the
+result without checking in. It is a mechanical consequence of an art change, not a decision:
+the alternative is a site that silently serves half-updated art.
+
 That is the whole step. It regenerates everything stale across `sq/`, `square/`, `thumbs/`
 and `manifest.json`, and skips everything current, so it is safe and fast to run always.
 

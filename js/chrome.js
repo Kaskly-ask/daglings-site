@@ -110,9 +110,17 @@ function buildWallet() {
 function buildNav(current) {
   const nav = el("nav", "nav");
 
+  // DAGnight is the world; Daglings is the game. The wordmark leads with the
+  // realm and keeps the product name alongside it, so the header carries both.
   const brand = el("a", "brand");
   brand.href = "index.html";
-  brand.append(el("span", "brand__mark"), document.createTextNode("Daglings"));
+  brand.setAttribute("aria-label", "DAGnight — Daglings, home");
+  const words = el("span", "brand__words");
+  words.append(
+    el("span", "brand__primary", "DAGnight"),
+    el("span", "brand__secondary", "· Daglings")
+  );
+  brand.append(el("span", "brand__mark"), words);
 
   const links = el("div", "nav__links");
   for (const page of PAGES) {

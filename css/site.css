@@ -202,6 +202,21 @@ a { color: inherit; }
   text-transform: uppercase;
   text-decoration: none;
 }
+/* Realm first, game second — both present, clearly ranked. */
+.brand__words {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 9px;
+}
+.brand__secondary {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--teal);
+}
+@media (max-width: 560px) {
+  .brand__secondary { display: none; }
+}
 .brand__mark {
   width: 13px;
   height: 13px;
@@ -260,6 +275,11 @@ a { color: inherit; }
   display: flex;
   flex-direction: column;
   background: rgba(7, 11, 18, 0.5);
+  /* The hero card's glow is inset -18% horizontally and bleeds past the
+     viewport at narrow widths, giving the page a 20px horizontal scroll.
+     Clipping here costs nothing — the glow is decoration — and the drifting
+     field is position:fixed, so it is not clipped by this. */
+  overflow: hidden;
 }
 
 /* The hero has no block layer of its own any more — the page-wide field in

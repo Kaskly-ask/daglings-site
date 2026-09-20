@@ -22,7 +22,7 @@
  */
 
 import sharp from "sharp";
-import { readFile, readdir, mkdir, stat, writeFile } from "node:fs/promises";
+import { readFile, readdir, mkdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -118,8 +118,7 @@ if (checkOnly) {
   process.exit(made ? 1 : 0);
 }
 
-// Leave a marker so make-thumbs can tell whether crops are current.
-await writeFile(
-  path.join(OUT, ".generated"),
-  `${new Date().toISOString()}\n${made} written, ${skipped} skipped\n`
-);
+/* No marker file is written. An earlier version dropped a timestamped
+   .generated here, which nothing ever read and which made `git status` dirty
+   after every run even when nothing was rebuilt — exactly the noise that
+   teaches you to ignore a dirty tree. Freshness is mtime, nothing else. */
