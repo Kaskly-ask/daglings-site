@@ -10,7 +10,7 @@ Everything locked so far. **OPEN** = not yet decided.
 - **Daglings** — the creatures.
 - **Creation myth** — the Kaspa chain, blazing along, rips through some digital dimension and engulfs random creatures. They get *tangled in the chain*. Miners dig them out, and the Kaspa world gets to see what they are.
 - **Level / power** — surface-level lore only: a Dagling mined from a bigger block width is a stronger creature. Cards are **not** linked to specific real blocks.
-- **Species width bands** — every species has a block-width range it can surface from (e.g. Triblidag: widths 1–5). An individual's level rolls within its species band. This is the evolution hook: the same lineage surfacing from deeper widths can be a future evolved form.
+- **Species width bands** — every species has a block-width range it can surface from (e.g. Carapip: widths 1–5). An individual's level rolls within its species band. This is the evolution hook: the same lineage surfacing from deeper widths can be a future evolved form.
 - **Vocabulary** — the verb is **mined** (also "pulled from the tangle", "freed"). Never "dug", never "bought".
 - **Specialty cards** (option, not locked) — a small set could be tied to real chain events: Crescendo (May 5, 2025, 1→10 BPS), TPS record days (e.g. Oct 2, 2025), Genesis (Nov 7, 2021).
 - **Red / Blue** — based on real GHOSTDAG block coloring. Blue = consensus/canonical. Red = the outliers the chain almost didn't keep.

@@ -49,7 +49,7 @@ Litmus test: if a sentence could be read as an instruction to go run a miner, re
 
 `docs/DAGLINGS_TYPES_AND_CLASSES.md` carries the current 12 classes and overrides anything
 older in RULES/LORE. **Width bands are a live design decision, not a doc lookup** — they are
-set in `data/daglings.json` and the docs lag them (Triblidag is band **1–5**; the BASE_ROSTER
+set in `data/daglings.json` and the docs lag them (Carapip is band **1–5**; the BASE_ROSTER
 header still says every base species is 1–4). Take the data file as current.
 
 ## Species vs. individuals
@@ -90,18 +90,22 @@ ES modules and `fetch` need a server — `python -m http.server` from the projec
 
 Two steps, no code:
 
-1. Drop the art in `assets/daglings/` as `<art>_blue.png` (and `<art>_red.png` when the red
+1. Drop the art in `assets/daglings/` as `<id>_blue.png` (and `<id>_red.png` when the red
    variant exists — red/gold fall back to the blue art until it does).
-2. Add a species entry to `data/daglings.json`:
+2. Add a species entry to `data/daglings.json` (a bare array of species):
 
 ```json
 { "id": "pinchill", "name": "Pinchill", "type": "Coolant", "class": "Insect",
-  "band": { "min": 1, "max": 4 }, "art": "pinchill", "flavor": "..." }
+  "band": { "min": 1, "max": 4 }, "art": "pinchill_blue.png", "flavor": "..." }
 ```
 
-`art` is the filename stem and is **case-sensitive** — several files are capitalised
-(`Scalder_blue.png`) while their ids are not. An object form (`"art": { "blue": "...",
-"red": "..." }`) names each variant's file outright.
+`art` is the **blue variant's filename**. Other finishes come from swapping the variant token,
+so `carapip_blue.png` implies `carapip_red.png` — only one filename is ever stored. An object
+form (`"art": { "blue": "...", "red": "..." }`) names each variant outright.
+
+**Keep art filenames lowercase.** Windows is case-insensitive but a real web server is not, so
+a capitalised file that works locally 404s in production. Case-only renames also need a
+two-step through a temp name, or Git and the filesystem disagree about what changed.
 
 Optional: `"ability"` (printed instead of flavor), `"evolves_from"` / `"evolves_to"` (species
 ids). The footer's collection number comes from the entry's position in the file.

@@ -84,14 +84,27 @@ export function resolveFinish(key) {
 const ART_DIR = "assets/daglings";
 
 /**
- * `<art>_<variant>.png`, where `art` is the species' art basename (it differs
- * from the id in case for some species, e.g. id "eruptide" / art "Eruptide").
- * An object form names each variant's file outright.
+ * Resolve a species' art file for a finish variant.
+ *
+ * `art` is the blue variant's filename ("carapip_blue.png"); other variants
+ * come from swapping the variant token, so only one filename is ever stored.
+ * An object form ({ blue, red }) names each variant outright, and a bare stem
+ * still works. Filenames are case-sensitive on a real web server even though
+ * they are not on Windows — keep them lowercase.
  */
 function artSrc(species, variant) {
   const art = species.art;
+
   if (art && typeof art === "object") {
-    return art[variant] ?? `${ART_DIR}/${species.id}_${variant}.png`;
+    const named = art[variant];
+    return named
+      ? `${ART_DIR}/${named}`
+      : `${ART_DIR}/${species.id}_${variant}.png`;
+  }
+  if (typeof art === "string" && art.includes(".")) {
+    // A filename: swap _blue/_red for the variant we want.
+    const swapped = art.replace(/_(?:blue|red)(\.\w+)$/i, `_${variant}$1`);
+    return `${ART_DIR}/${swapped}`;
   }
   return `${ART_DIR}/${art ?? species.id}_${variant}.png`;
 }

@@ -5,6 +5,7 @@
 
 import { createCard, FINISHES } from "./card.js";
 import { rollFor } from "./roll.js";
+import { loadRoster } from "./data.js";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -140,11 +141,7 @@ let roster = [];
 let season = 1;
 
 try {
-  const res = await fetch("data/daglings.json");
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-  const data = await res.json();
-  roster = data.species ?? [];
-  season = data.season ?? 1;
+  ({ species: roster, season } = await loadRoster());
 } catch (err) {
   const count = document.getElementById("roster-count");
   if (count) count.textContent = `Could not read the roster — ${err.message}`;

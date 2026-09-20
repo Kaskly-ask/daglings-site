@@ -9,6 +9,7 @@
 
 import { createCard, FINISHES, resolveFinish } from "./card.js";
 import { rollFor } from "./roll.js";
+import { loadRoster } from "./data.js";
 
 const grid = document.querySelector("#grid");
 const status = document.querySelector("#status");
@@ -47,11 +48,7 @@ picker.value = wanted == null ? "holo" : resolveFinish(wanted);
 picker.addEventListener("change", render);
 
 try {
-  const res = await fetch("data/daglings.json");
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-  const data = await res.json();
-  roster = data.species ?? [];
-  season = data.season ?? 1;
+  ({ species: roster, season } = await loadRoster());
   status.textContent = `${roster.length} surfaced · Season ${season}`;
   render();
 } catch (err) {

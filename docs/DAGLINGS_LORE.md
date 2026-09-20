@@ -80,8 +80,8 @@ A Dagling's strength comes from how wide the chain was when it grabbed it. When 
 
 - **Surface-level lore only.** "This one came from a bigger block." We do not link cards to specific real blocks and do not track chain internals.
 - Levels run **1–16**. Sixteen is Kaspa's real maximum block parents (raised from 10 at the Crescendo hardfork). High-level Daglings are rare for the same true reason the real chain rarely runs 16 wide.
-- **LOCKED — Species width bands.** Every species surfaces only from its own range of block widths (Triblidag: 1–5, stated on its card). Individuals roll within the band. Evolution hook: the same lineage mined from deeper widths can be a future evolved form ("something like Triblidag has been surfacing from width 11...").
-- **LOCKED — Card flavor template.** [discovery/lore line] + [width-band line] + [species character, type shown as temperament, never named — the type pill already names it]. Triblidag is canon as **one of the first Daglings ever mined**, from the earliest narrow chain.
+- **LOCKED — Species width bands.** Every species surfaces only from its own range of block widths (Carapip: 1–5, stated on its card). Individuals roll within the band. Evolution hook: the same lineage mined from deeper widths can be a future evolved form ("something like Carapip has been surfacing from width 11...").
+- **LOCKED — Card flavor template.** [discovery/lore line] + [width-band line] + [species character, type shown as temperament, never named — the type pill already names it]. Carapip is canon as **one of the first Daglings ever mined**, from the earliest narrow chain.
 - The population of DAGnight is **finite but unknown** — there are as many Daglings as are tangled in the chain, revealed over time as mining continues. New seasons = new veins being reached. We never have to justify a roster number; the world does.
 
 **PROPOSED — Era boundary.** Pre-Crescendo blocks capped at 10 parents; post-Crescendo at 16. "Old chain" Daglings (Season 1 / pre-May 2025 flavor) could max at level 10, while post-Crescendo Daglings reach 16. Free, lore-accurate season division if we ever want it.

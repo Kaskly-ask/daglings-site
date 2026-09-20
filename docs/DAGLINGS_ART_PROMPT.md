@@ -30,8 +30,8 @@ One paragraph, immediately after the header, in this order:
 
 ## Examples (validated)
 
-**Triblidag — Coolant, level 1 (floor):**
-> A scrappy small digital monster called Triblidag, a horseshoe crab / trilobite hybrid with a domed armored shell in three broad segments, a pointed tail spike, small clawed legs visible under the shell rim, and sharp determined anime eyes glaring from under the shell. Deep teal-blue shell, pale cream underside, a cyan glow along the shell edge. Focal detail in the face.
+**Carapip — Coolant, level 1 (floor):**
+> A scrappy small digital monster called Carapip, a horseshoe crab / trilobite hybrid with a domed armored shell in three broad segments, a pointed tail spike, small clawed legs visible under the shell rim, and sharp determined anime eyes glaring from under the shell. Deep teal-blue shell, pale cream underside, a cyan glow along the shell edge. Focal detail in the face.
 
 **Voltrahound — Surge, level 12 (ceiling):**
 > A fierce digital monster called Voltrahound, a lean predatory wolf creature made of storm energy, long low lunging silhouette, a few large angular armor plates along its back, twin electric capacitor coils grown from its shoulders, sharp glowing visor-like eyes with no pupils, snarling. Storm-dark indigo body, one or two bold yellow-white lightning arcs, cyan glow accents. Focal detail in the face and shoulder coils.
@@ -56,7 +56,7 @@ Cards are full-art: the image fills the whole card and the bottom ~30% carries t
 
 ## Version history
 - v1 — Digimon + Borderlands ink hybrid, creature-block-first format
-- v2 — Digimon + Yu-Gi-Oh hybrid, header-first format. Validated on Triblidag/Voltrahound/Cindercub/Gattlurk/Wispire batch. LOCKED.
+- v2 — Digimon + Yu-Gi-Oh hybrid, header-first format. Validated on Carapip/Voltrahound/Cindercub/Gattlurk/Wispire batch. LOCKED.
 - v2.1 — added full-art composition rule (no header change; header stays LOCKED).
 - v3 — removed trademarked names (Digimon, Yu-Gi-Oh) from the header after generator copyright flags; replaced with "1990s Japanese monster-taming anime style" + "classic dark fantasy trading card game art". All other header wording unchanged.
 - v4 — fixed over-detailed / non-2D drift caused by v3's "dark fantasy trading card game art" (a painterly-realism magnet once the Yu-Gi-Oh anchor was gone). Opens with "Simple flat 2D cartoon illustration, hand-inked animation cel style", swaps "dark fantasy" for "retro 1990s anime trading card art", adds negatives: no gradients, no textures, no painterly rendering, no photorealism. Machine-heavy creatures (Tech/Cyborg/Construct) that still over-detail: append "the machine parts as a few chunky simple shapes, cartoon machinery, thick outlines."
@@ -65,4 +65,4 @@ Cards are full-art: the image fills the whole card and the bottom ~30% carries t
 - v5 — RECALIBRATED TO THE KEEPER SET (Ashghoul, Bulbuzz, Thermagedon, Virgast, Geyserfin, Sporrow, the smelter ape, Claykin). The approved look is richer than v4's strict flatness: subtle grainy speckle shading inside color masses, rich dramatic glow, and bold graphic environment shapes (waves, smoke) when the pose demands them are all IN. Still strictly 2D, no 3D, no photorealism. v4's "no textures / no gradients / flat fills only" is retired — the keepers overruled it. The keeper images are the visual reference bar for every future batch.
 - v5.1 — environment was overtaking the creature in Batch 2 gens. Header now demands the creature dominate the composition: at most ONE small accent touching the creature (splash, embers, kicked debris); landscapes, ground planes, and full scenes are banned. Scene-setting phrases scrubbed from the worst offending creature blocks in both prompt files.
 - v5.2 — background squares recolored from generic blue to KASPA TEAL (seafoam mint-teal), locked by keeper reference. Intentional brand decision: the void carries the chain's color. Red variants keep red blocks (chain status unchanged).
-- v5.3 — block-floor composition, from the teal Triblidag keeper: squares gather slightly denser toward the bottom of the frame, loosely suggesting a floor of scattered blocks, plus at most one faint dark teal shadow streak under the creature. Explicitly NOT a ground plane — no drawn floor surface; the blocks do the grounding. If a run draws an actual floor: "no floor surface, only scattered squares below it." 
+- v5.3 — block-floor composition, from the teal Carapip keeper: squares gather slightly denser toward the bottom of the frame, loosely suggesting a floor of scattered blocks, plus at most one faint dark teal shadow streak under the creature. Explicitly NOT a ground plane — no drawn floor surface; the blocks do the grounding. If a run draws an actual floor: "no floor surface, only scattered squares below it." 

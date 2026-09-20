@@ -6,7 +6,7 @@ You are helping generate creature art for **Daglings**, a creature-collecting tr
 
 ## 1. The world in one breath
 
-The Kaspa chain blazes through an unknown digital realm called **DAGnight** and *tangles* random creatures into its blocks. Miners **mine them out** (never "dig," never "buy" — the verb is always *mined*, *pulled from the tangle*, *freed*). A Dagling's **level = the block width it was mined from** (1–16; 16 is Kaspa's real max block parents). Each species only surfaces from its own **width band** (e.g. Triblidag: widths 1–5). Kaspa's GHOSTDAG consensus colors blocks **blue** (canonical) and **red** (nearly rejected) — so blue Daglings are normal, **red Daglings** are rare inverted variants that print the OPPOSITE type, and **gold** (red + level 10+ + a true extreme stat roll) is the rarest thing in the game. Tone: cute-adjacent but fierce on the surface, cypherpunk underneath. Original designs only — nothing that could sit in another franchise's dex.
+The Kaspa chain blazes through an unknown digital realm called **DAGnight** and *tangles* random creatures into its blocks. Miners **mine them out** (never "dig," never "buy" — the verb is always *mined*, *pulled from the tangle*, *freed*). A Dagling's **level = the block width it was mined from** (1–16; 16 is Kaspa's real max block parents). Each species only surfaces from its own **width band** (e.g. Carapip: widths 1–5). Kaspa's GHOSTDAG consensus colors blocks **blue** (canonical) and **red** (nearly rejected) — so blue Daglings are normal, **red Daglings** are rare inverted variants that print the OPPOSITE type, and **gold** (red + level 10+ + a true extreme stat roll) is the rarest thing in the game. Tone: cute-adjacent but fierce on the surface, cypherpunk underneath. Original designs only — nothing that could sit in another franchise's dex.
 
 ## 2. The five types (battle axis — how it fights)
 
@@ -68,7 +68,7 @@ Validated keepers define the look: heavy armor plates with **glowing seams** (la
 
 ## 9. Canon so far
 
-Approved with final art: **Triblidag** (Coolant Insect L1, the mascot — one of the first Daglings ever mined, band 1–5), **Voltrahound** (Surge Cyborg L12), **Coaxolotl** (Surge Cyborg L4), plus keeper art for: Ashghoul, Bulbuzz, Thermagedon, Virgast, Geyserfin, Sporrow, Smeltape, Claykin, Dredgemaw, Dredgill (relationship TBD — maybe an evolution pair), Scorchion, Sootswift, Gattlurk, Dozerbison, Citadelk, Burroot, Tanglet, Staticling (Corrupt poster child), Frostwight, Pistonox, Wickit, Furnalope, Ignicore.
+Approved with final art: **Carapip** (Coolant Insect L1, the mascot — one of the first Daglings ever mined, band 1–5), **Voltrahound** (Surge Cyborg L12), **Coaxolotl** (Surge Cyborg L4), plus keeper art for: Ashghoul, Bulbuzz, Thermagedon, Virgast, Geyserfin, Sporrow, Smeltape, Claykin, Dredgemaw, Dredgill (relationship TBD — maybe an evolution pair), Scorchion, Sootswift, Gattlurk, Dozerbison, Citadelk, Burroot, Tanglet, Staticling (Corrupt poster child), Frostwight, Pistonox, Wickit, Furnalope, Ignicore.
 
 Two prompt files exist with ~200 ready-to-paste prompts (Roster 2.0 + Batch 2). When designing NEW creatures: follow the recipe, respect the class gates, mine the keeper veins, and never duplicate existing names.
 
