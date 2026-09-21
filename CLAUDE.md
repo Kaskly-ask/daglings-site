@@ -122,6 +122,49 @@ holdings. The reject path is already wired at every call site.
 exempt from the mining-is-lore rule — but the rest of the boundary still
 applies. Nothing in this flow may imply the reader runs a miner.
 
+## Settlement is a STUB too
+
+`js/trade.js` owns every trade rule; `js/stub-ledger.js` is the fake chain.
+Pages call `trade.js` and render what it says — **no page contains trade logic.**
+
+**Why the ledger is its own file and not part of `wallet.js`:** a real wallet API
+is *read-only*. Settling doesn't write to a wallet; it changes chain state, and the wallet
+then reports the new balance. Giving `wallet.js` a "move these cards" call would bake in a
+promise no real wallet can keep. So the ledger is modelled as what it is — shared state a
+wallet reads and a settlement layer moves entries within. When both go real, `stub-ledger.js`
+is deleted and neither of the other two changes shape.
+
+**The safety property, which is the one rule not to soften:**
+
+> Any change to either side's cards voids **both** signatures.
+
+A signature means "I agree to exactly these cards". If the other side can alter the contents
+after you sign, your signature means nothing. Every mutation routes through `touch()`, which
+resets both and records a reason the UI narrates.
+
+Other rules the stub enforces for real: you can only offer cards your connected wallet holds;
+a card can't sit in two active trades; `settle()` runs only at `signed_both` and **actually
+moves the instances**, so My Deck tells the truth afterwards. Statuses: `open → negotiating →
+signed_one → signed_both → settled | declined | expired`.
+
+What a real implementation must add, none of which the stub simulates: authenticating the
+signer (a signature here is a boolean, not a signature over the trade contents), one party
+vanishing mid-trade, a real expiry clock, settlement failing *after* both signatures, and
+reconciling when the chain disagrees with the local view. Every call is already async-shaped
+and returns `{ok}` / `{ok:false, error}` rather than throwing, so server-mediated settlement
+first and on-chain escrow later both fit **without the API changing**.
+
+**Directed offers** (`to: <address>`) are not built. `trade.toAddress` exists, always null —
+set it at creation and filter on it in `browseListings()`.
+
+**Dev-only second party.** The stub ships a counterparty holding four cards, and the trade
+page shows an "act as other side" toggle so the loop can be walked solo. It is gated on
+`isDevServer()` — the same `/__assets.json` check as the stale-art banner — so it cannot
+reach production.
+
+**Copy:** trades are *offers* and *swaps*. Neither side ever pays; nothing is bought or sold.
+The word is trade.
+
 ### Pages
 
 Real pages with tabbed nav, not one scrolling page:
@@ -130,6 +173,8 @@ Real pages with tabbed nav, not one scrolling page:
 - `roster.html` + `js/roster.js` — Roster: the full grid, with its own finish tab row
   (Blue · Holo · Red · Gold) and type/class filters. `?finish=` deep-links a finish and the
   tab row keeps the URL in step.
+- `trade.html` + `js/trade-page.js` — Trading. Three views behind `?view=`: `board`,
+  `create`, `room`. Cards committed to an active trade show an "in trade" badge on My Deck.
 - `deck.html` + `js/deck.js` — My Deck: the connected wallet's holdings. **The only page
   that renders individuals rather than species examples** — every other page seeds a roll
   from the species id for stability, while this one prints the roll and finish each card was

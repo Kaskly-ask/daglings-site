@@ -905,3 +905,262 @@ a { color: inherit; }
   background: rgba(0, 0, 0, 0.35);
   padding: 2px 7px;
 }
+/* ==========================================================================
+   Trading
+   Copy rule: offers and swaps. Neither side pays; nothing is bought or sold.
+   ========================================================================== */
+
+.tradebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: clamp(24px, 3vw, 36px);
+}
+.tradebar__mine { font-size: 13px; color: var(--faint); }
+
+/* Dev-only: stands in for a second person. Never ships. */
+.devbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+  padding: 9px 14px;
+  background: rgba(73, 224, 192, 0.07);
+  border-left: 2px solid var(--teal);
+  font-size: 12px;
+  color: var(--muted);
+}
+.devbar strong { color: var(--teal); letter-spacing: 0.16em; font-size: 11px; }
+.devbar__btn {
+  --c: 6px;
+  border: 0;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.devbar__btn.is-current { background: var(--teal); color: #04120e; font-weight: 600; }
+.devbar__note { color: var(--faint); }
+
+/* --- board --------------------------------------------------------------- */
+
+.listings { display: grid; gap: clamp(16px, 2vw, 24px); }
+.listing .framed__in {
+  padding: clamp(20px, 2.4vw, 30px);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: clamp(18px, 2.4vw, 32px);
+}
+@media (max-width: 860px) {
+  .listing .framed__in { grid-template-columns: 1fr; }
+}
+.listing__head {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.listing__who { font-family: ui-monospace, Consolas, monospace; color: var(--teal); }
+.listing__cards { display: flex; flex-wrap: wrap; gap: 12px; }
+.listing__seeking p { margin: 4px 0 0; color: var(--ink); font-size: 15px; }
+.listing__label {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* --- mini cards ---------------------------------------------------------- */
+
+.mini { width: 118px; }
+.mini .dc-card { width: 118px; }
+.mini__serial {
+  margin: 6px 0 0;
+  text-align: center;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+}
+.mini--gone {
+  width: 118px;
+  padding: 20px 8px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 10px;
+  color: var(--faint);
+  text-align: center;
+}
+.mini[role="button"] { cursor: pointer; }
+.mini[role="button"] .dc-card { transition: transform 0.14s ease-out; }
+.mini[role="button"]:hover .dc-card { transform: translateY(-4px); }
+.mini.is-selected .dc-card { outline: 2px solid var(--teal); outline-offset: 3px; }
+.mini.is-selected .mini__serial { color: var(--teal); }
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: clamp(22px, 3vw, 32px);
+}
+
+/* --- create -------------------------------------------------------------- */
+
+.createform { max-width: 620px; }
+.createform .framed__in { padding: clamp(22px, 2.6vw, 32px); }
+.createform__label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.createform__input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  font: inherit;
+}
+.createform__input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.createform__count {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--faint);
+}
+.createform__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+
+/* --- trade room ---------------------------------------------------------- */
+
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: clamp(20px, 2.6vw, 30px);
+  padding: 13px 18px;
+  background: rgba(255, 255, 255, 0.045);
+  border-left: 3px solid var(--faint);
+  font-size: 14.5px;
+}
+.statusbar__dot { width: 8px; height: 8px; background: currentColor; flex: none; }
+.statusbar--good { border-left-color: var(--teal); color: var(--teal); }
+.statusbar--act { border-left-color: var(--teal); color: var(--teal); }
+.statusbar--warn { border-left-color: #ffd166; color: #ffd166; }
+.statusbar--bad { border-left-color: var(--chain-red); color: var(--chain-red); }
+.statusbar--good span:last-child,
+.statusbar--act span:last-child,
+.statusbar--warn span:last-child,
+.statusbar--bad span:last-child { color: var(--ink); }
+
+.room {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(16px, 2vw, 26px);
+}
+@media (max-width: 800px) { .room { grid-template-columns: 1fr; } }
+
+.sidepanel .framed__in { padding: clamp(18px, 2.2vw, 26px); height: 100%; }
+.sidepanel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sidepanel__head h3 { font-size: 15px; letter-spacing: 0.2em; text-transform: uppercase; }
+.sidepanel__who {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  color: var(--faint);
+}
+.sigstate {
+  margin: 12px 0 16px;
+  display: inline-block;
+  padding: 5px 12px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--faint);
+}
+.sigstate.is-signed { background: color-mix(in srgb, var(--teal) 18%, transparent); color: var(--teal); }
+.sidepanel__cards { display: flex; flex-wrap: wrap; gap: 14px; }
+.sidepanel__none { margin: 0; color: var(--faint); font-size: 14px; }
+.sidepanel__slot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+.chipbtn {
+  --c: 5px;
+  border: 0;
+  padding: 4px 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.chipbtn:hover { background: rgba(255, 255, 255, 0.16); color: var(--ink); }
+
+.room__actions,
+.room__done { display: flex; flex-wrap: wrap; gap: 14px; margin-top: clamp(22px, 3vw, 32px); }
+
+.attach { margin-top: clamp(28px, 3.5vw, 44px); }
+.attach__title {
+  margin-bottom: 14px;
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* The settlement moment: both sides visibly cross before the panels
+   re-render with the cards swapped. */
+.room--swapping .sidepanel--maker { animation: swap-left 720ms ease-in-out; }
+.room--swapping .sidepanel--taker { animation: swap-right 720ms ease-in-out; }
+@keyframes swap-left {
+  0% { transform: translate3d(0, 0, 0); }
+  45% { transform: translate3d(14%, -8px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+@keyframes swap-right {
+  0% { transform: translate3d(0, 0, 0); }
+  45% { transform: translate3d(-14%, 8px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room--swapping .sidepanel--maker,
+  .room--swapping .sidepanel--taker { animation: none; }
+}
+
+/* --- My Deck: in-trade badge --------------------------------------------- */
+
+.deck-cell--locked .tilt-scene { position: relative; }
+.intrade {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  padding: 5px 12px;
+  background: rgba(10, 14, 22, 0.92);
+  border: 1px solid var(--teal);
+  color: var(--teal);
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.deck-cell--locked .dc-card { opacity: 0.82; }

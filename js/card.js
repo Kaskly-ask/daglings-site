@@ -581,14 +581,22 @@ export function createCard(species, roll, opts = {}) {
 
   // Click (or Enter/Space) brings the card forward. Wired here so every page,
   // present and future, gets the showcase without opting in.
-  card.tabIndex = 0;
-  card.addEventListener("click", () => openShowcase(card));
-  card.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      openShowcase(card);
-    }
-  });
+  //
+  // opts.showcase === false turns it off, for cards that are themselves a
+  // control — a selectable mini in a picker needs its click for selecting,
+  // and two meanings on one click is a trap.
+  if (opts.showcase !== false) {
+    card.tabIndex = 0;
+    card.addEventListener("click", () => openShowcase(card));
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openShowcase(card);
+      }
+    });
+  } else {
+    card.classList.add("dc-card--static");
+  }
 
   const art = buildArt(species, finish, card, opts);
 

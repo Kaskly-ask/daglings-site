@@ -36,30 +36,13 @@
  * Callers already handle connect() rejecting, so that path is wired.
  */
 
+import { PLAYER_ADDRESS, holdingsOf } from "./stub-ledger.js";
+
 const STORAGE_KEY = "daglings.wallet.v1";
 const FAKE_APPROVAL_MS = 700;
 
 /** Looks like a Kaspa address; is not one. */
-const FAKE_ADDRESS =
-  "kaspa:qqp8x2k4v9m3n7wqz5r6t8y0u2i4o6p8a1s3d5f7g9h2j4k6x7f";
-
-/**
- * A hand-built sample deck: a couple of plains, a holo and a red, on real
- * species ids. Every roll here is legal — level inside the species band and
- * atk + def = 2 x level — because the card component renders what it is
- * given and will happily print nonsense.
- */
-const FAKE_HOLDINGS = [
-  // carapip band 1-5
-  { speciesId: "carapip", roll: { level: 3, atk: 3, def: 3 }, finish: "plain", serial: "S1-000117" },
-  // huskrit band 1-4
-  { speciesId: "huskrit", roll: { level: 2, atk: 1, def: 3 }, finish: "plain", serial: "S1-000934" },
-  // coaxolotl band 2-6
-  { speciesId: "coaxolotl", roll: { level: 5, atk: 7, def: 3 }, finish: "holo", serial: "S1-000042" },
-  // carapip again, as a red with a true extreme roll — a different individual
-  // of a species already in the deck, which is the point of individuals
-  { speciesId: "carapip", roll: { level: 4, atk: 8, def: 0 }, finish: "red", serial: "S1-000008" },
-];
+const FAKE_ADDRESS = PLAYER_ADDRESS;
 
 let status = "disconnected";
 let address = null;
@@ -159,8 +142,10 @@ export function disconnect() {
  */
 export function getHoldings() {
   if (status !== "connected") return Promise.resolve([]);
-  // Copied, so a caller cannot mutate the source of truth.
-  return Promise.resolve(FAKE_HOLDINGS.map((h) => ({ ...h, roll: { ...h.roll } })));
+  // Read from the stub ledger. This module stays READ-ONLY on purpose: a real
+  // wallet reports what the chain says and never writes it. Settlement moves
+  // cards in the ledger; the wallet just sees the result next time it asks.
+  return Promise.resolve(holdingsOf(address));
 }
 
 /** kaspa:qqp8...x7f — for nav and headers. Presentation only. */

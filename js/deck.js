@@ -21,6 +21,7 @@ import {
   truncateAddress,
 } from "./wallet.js";
 import { validateRoll } from "./roll.js";
+import { lockedSerials, subscribe as onTrades } from "./trade.js";
 
 const countEl = document.getElementById("deck-count");
 const bodyEl = document.getElementById("deck-body");
@@ -92,6 +93,10 @@ async function renderConnected(address) {
     return;
   }
 
+  // Cards committed to an active trade are still yours — they just cannot be
+  // offered twice, so the deck says so rather than letting you find out later.
+  const locked = lockedSerials();
+
   const grid = el("div", "grid");
   for (const holding of holdings) {
     const species = speciesById.get(holding.speciesId);
@@ -117,6 +122,12 @@ async function renderConnected(address) {
     tilt.append(card);
     scene.append(tilt);
 
+    if (locked.has(holding.serial)) {
+      cell.classList.add("deck-cell--locked");
+      const badge = el("span", "intrade", "In trade");
+      scene.append(badge);
+    }
+
     cell.append(scene, el("p", "deck-cell__serial", holding.serial));
     grid.append(cell);
   }
@@ -135,7 +146,15 @@ try {
 }
 
 // Re-renders on connect, disconnect and the restored-session bootstrap.
+let current = null;
 subscribe((state) => {
+  current = state;
   if (state.connected) renderConnected(state.address);
   else renderDisconnected();
+});
+
+// A settled trade changes what this page should show, so follow trade state
+// too — otherwise the deck is stale the moment a swap lands.
+onTrades(() => {
+  if (current?.connected) renderConnected(current.address);
 });

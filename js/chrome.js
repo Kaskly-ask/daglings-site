@@ -19,8 +19,23 @@ import {
 const PAGES = [
   { id: "home", label: "Home", href: "index.html" },
   { id: "roster", label: "Roster", href: "roster.html" },
+  { id: "trade", label: "Trading", href: "trade.html" },
   { id: "deck", label: "My Deck", href: "deck.html" },
 ];
+
+/**
+ * Are we being served by tools/serve.py? Only the dev server answers
+ * /__assets.json, so this doubles as the dev-mode check for anything that
+ * must never ship — the stale-art banner and the "act as other side" toggle.
+ * Cached, so repeated callers cost one request.
+ */
+let devModePromise = null;
+export function isDevServer() {
+  devModePromise ??= fetch("/__assets.json", { cache: "no-store" })
+    .then((r) => r.ok)
+    .catch(() => false);
+  return devModePromise;
+}
 
 /**
  * The drifting block field is chrome, like the nav: one implementation, one
@@ -30,8 +45,9 @@ const PAGES = [
  * the field has to stay behind them rather than compete.
  */
 export const VOID_DENSITY = {
-  /* My Deck is a small wall of cards; keep the field behind them. */
+  /* My Deck and Trading are both walls of cards; keep the field behind them. */
   deck: { count: 12, peak: [0.2, 0.38], size: [5, 14] },
+  trade: { count: 12, peak: [0.2, 0.38], size: [5, 14] },
   /* Tuned against the hero field this replaced, which sat at an effective
      0.35-0.85 alpha. Because each block is now absent for ~30% of its cycle,
      both count and peak have to run higher than that to land in the same
