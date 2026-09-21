@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daglings — Card material</title>
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/card.css">
+<link rel="stylesheet" href="css/site.css">
+<style>
+  /* TEMPORARY art-direction page. Not in the nav; delete once the material is
+     signed off. */
+  main { position: relative; z-index: 1; }
+
+  .head { padding: clamp(28px, 5vh, 52px) 0 0; }
+  .head h1 { font-size: clamp(26px, 4vw, 40px); text-transform: uppercase; }
+  .head p { margin: 14px 0 0; max-width: 64ch; color: var(--muted); }
+  .tag {
+    display: inline-block; margin-bottom: 14px; padding: 5px 12px;
+    background: rgba(255, 209, 102, 0.12); border-left: 2px solid #ffd166;
+    color: #ffd166; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+  }
+
+  h2.sect {
+    margin: clamp(44px, 6vh, 78px) 0 6px;
+    font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--teal);
+  }
+  .sect-note { margin: 0 0 26px; max-width: 70ch; color: var(--faint); font-size: 14px; }
+
+  .row { display: flex; flex-wrap: wrap; gap: clamp(20px, 2.6vw, 38px); align-items: flex-start; }
+  .slot { margin: 0; width: 290px; }
+  .slot figcaption {
+    margin-top: 14px; text-align: center; font-size: 11px;
+    letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint);
+  }
+  .slot--big { width: 420px; }
+
+  /* Light ground, to check the card reads as an object rather than relying on
+     a dark page to hide its edges. */
+  .ground-light {
+    background: #b9c3cf;
+    padding: clamp(26px, 3vw, 44px);
+    margin-top: 10px;
+  }
+  .ground-light figcaption { color: #43505e; }
+
+  /* ---------------------------------------------------------------------
+     BEFORE — the previous material, restored by class so the two can sit
+     side by side. Translucent chips, glows, thin trim, no printed border.
+     This block exists only on this page.
+     --------------------------------------------------------------------- */
+  .legacy .dc-card__frame {
+    inset: 0.55cqw;
+    border: 0;
+  }
+  .legacy .dc-card__trim { background: #1d2634; }
+  .legacy .dc-grain { display: none; }
+  .legacy .dc-chip {
+    background: rgba(10, 14, 22, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 1.6cqw;
+    backdrop-filter: blur(2px);
+  }
+  .legacy .dc-name__name { text-shadow: 0 0.3cqw 0.8cqw rgba(0, 0, 0, 0.6); }
+  .legacy .dc-type {
+    box-shadow: 0 0 2.4cqw color-mix(in srgb, var(--type-color) 40%, transparent);
+  }
+  .legacy .dc-card--windowed .dc-chip,
+  .legacy .dc-card--windowed .dc-name--bare {
+    background: rgba(19, 26, 38, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+  }
+  .legacy .dc-card--windowed .dc-text { background: rgba(7, 11, 18, 0.97); }
+  .legacy .dc-card--windowed .dc-type,
+  .legacy .dc-card--windowed .dc-band { background: #0d131d; }
+</style>
+</head>
+<body>
+
+<div class="pagevoid" id="pagevoid" aria-hidden="true"></div>
+
+<main>
+  <div class="wrap head">
+    <span class="tag">Temporary — art direction</span>
+    <h1>Card material</h1>
+    <p>
+      Printed border, opaque ink, no UI glow, uniform print grain. The anatomy,
+      the data and the foil recipes are untouched — this is a change of
+      material only. Foils are still animating: foil stamping is physical, so
+      it is the one place print and light are the same thing.
+    </p>
+    <p>
+      <strong>Thickness.</strong> Every card is a slab now, everywhere. At rest
+      a sliver of layered stock shows along the bottom and one side, and the
+      contact shadow sits under it — <strong>run the pointer across a card</strong>
+      and the edge grows on the side tilting away, then walks round to the other
+      side if you push far enough. <strong>Click one</strong> and the spin turns
+      on a real box: front and back are four reference-pixels apart with side
+      planes standing between them, so side-on the card is an edge catching
+      light instead of nothing. The turn carries a few degrees of X wobble and a
+      slight swell, and the cursor stays live through it — move it mid-spin and
+      the axis nudges. All of it is in the component, so the roster grid, the
+      hero, My Deck and the pack reveal get it without a line of page code.
+    </p>
+  </div>
+
+  <div class="wrap">
+    <h2 class="sect">Before / after</h2>
+    <p class="sect-note">
+      Same card, same roll. The left is the previous material restored by a
+      class on this page only.
+    </p>
+    <div class="row">
+      <figure class="slot slot--big legacy"><div id="before"></div><figcaption>Before — translucent, glowing</figcaption></figure>
+      <figure class="slot slot--big"><div id="after"></div><figcaption>After — printed</figcaption></figure>
+    </div>
+
+    <h2 class="sect">All four finishes — full art</h2>
+    <p class="sect-note">Holo, red and gold are full-art; the foil layers run live.</p>
+    <div class="row" id="finishes"></div>
+
+    <h2 class="sect">Windowed (plain blue)</h2>
+    <p class="sect-note">
+      The diagonal weave stays as the panel's printed pattern, now under the
+      grain rather than beside it.
+    </p>
+    <div class="row" id="windowed"></div>
+
+    <h2 class="sect">Against a light ground</h2>
+    <p class="sect-note">
+      The dark page flatters a dark card. On light stock the border, the cut
+      edge and the drop shadow have to carry it alone.
+    </p>
+    <div class="row ground-light" id="light"></div>
+
+    <h2 class="sect">Card back</h2>
+    <div class="row" id="backs"></div>
+  </div>
+</main>
+
+<script type="module">
+  import { createCard, setArtManifest } from "./js/card.js";
+  import { rollFor } from "./js/roll.js";
+  import { loadRoster } from "./js/data.js";
+  import { VOID_DENSITY } from "./js/chrome.js";
+
+  const { species, season } = await loadRoster();
+  const byId = new Map(species.map((s) => [s.id, s]));
+  const order = species.map((s) => s.id);
+  const make = (id, finish, opts = {}) => {
+    const sp = byId.get(id);
+    return createCard(sp, rollFor(sp), {
+      finish, season, number: order.indexOf(id) + 1, eager: true, ...opts,
+    });
+  };
+  const slot = (host, id, finish, label, cls = "slot") => {
+    const fig = document.createElement("figure");
+    fig.className = cls;
+    const box = document.createElement("div");
+    box.append(make(id, finish));
+    const cap = document.createElement("figcaption");
+    cap.textContent = label;
+    fig.append(box, cap);
+    host.append(fig);
+  };
+
+  document.getElementById("before").append(make("coaxolotl", "holo"));
+  document.getElementById("after").append(make("coaxolotl", "holo"));
+
+  const fin = document.getElementById("finishes");
+  slot(fin, "coaxolotl", "holo", "Blue holo");
+  slot(fin, "carapip", "red", "Red");
+  slot(fin, "carapip", "gold", "Gold");
+  slot(fin, "eruptide", "holo", "Blue holo — Heat");
+
+  const win = document.getElementById("windowed");
+  slot(win, "carapip", "plain", "Coolant");
+  slot(win, "huskrit", "plain", "Root");
+  slot(win, "ruckus", "plain", "Ground — native square");
+  slot(win, "kiwatt", "plain", "Surge");
+
+  const light = document.getElementById("light");
+  slot(light, "carapip", "plain", "Windowed on light");
+  slot(light, "coaxolotl", "holo", "Full art on light");
+
+  // Backs: flip the holder so the reverse faces us.
+  const backs = document.getElementById("backs");
+  for (const [id, label] of [["carapip", "Back"], ["coaxolotl", "Back — same on every card"]]) {
+    const fig = document.createElement("figure");
+    fig.className = "slot";
+    const box = document.createElement("div");
+    const card = make(id, "plain");
+    card.querySelector(".dc-card__flip").style.transform = "rotateY(180deg)";
+    box.append(card);
+    const cap = document.createElement("figcaption");
+    cap.textContent = label;
+    fig.append(box, cap);
+    backs.append(fig);
+  }
+
+  // The site's drifting field, so cards are judged on their real ground.
+  const host = document.getElementById("pagevoid");
+  const d = VOID_DENSITY.deck;
+  const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+  for (let i = 0; i < d.count; i++) {
+    const b = document.createElement("i");
+    const dur = rand(18, 34), speed = rand(2.8, 5.6);
+    b.style.setProperty("--x", `${rand(2, 96).toFixed(2)}%`);
+    b.style.setProperty("--y", `${rand(4, 94).toFixed(2)}%`);
+    b.style.setProperty("--s", `${rand(d.size[0], d.size[1]).toFixed(1)}px`);
+    b.style.setProperty("--dx", `${rand(-26, 26).toFixed(1)}px`);
+    b.style.setProperty("--rise", `${(dur * speed).toFixed(0)}px`);
+    b.style.setProperty("--peak", rand(d.peak[0], d.peak[1]).toFixed(3));
+    b.style.setProperty("--dur", `${dur.toFixed(1)}s`);
+    b.style.setProperty("--delay", `${(-rand(0, dur)).toFixed(1)}s`);
+    host.append(b);
+  }
+</script>
+</body>
+</html>

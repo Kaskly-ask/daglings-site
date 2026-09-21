@@ -61,22 +61,36 @@
 
 .dc-card {
   --chamfer: 3.4667cqw; /* 26px */
-  --trim-w: 0.65cqw;    /* outer ring, carries the finish/type colour */
-  --edge-w: 0.22cqw;    /* inner hairline, the machined second line */
-  --edge-color: #0b2a28; /* dark teal */
-  --chip-edge: rgba(255, 255, 255, 0.16);
 
-  /* Each inset ring shrinks the chamfer by 3.41x its width
-     (c = chamfer - 2t - t*sqrt(2)), which is what keeps every ring an even
-     width around the diagonal as well as the straight edges. It also means
-     26px of chamfer only supports so much total inset before the inner cut
-     collapses — hence a thin hairline rather than a second thick ring. */
-  --chamfer-edge: calc(
-    var(--chamfer) - 2 * var(--trim-w) - 1.41421 * var(--trim-w)
-  );
-  --chamfer-inner: calc(
-    var(--chamfer-edge) - 2 * var(--edge-w) - 1.41421 * var(--edge-w)
-  );
+  /* THE PRINTED BORDER — the single biggest "this is a physical card" signal.
+     21px at the 750px reference. Nothing on a real card runs to the cut edge
+     except the border itself, so art and panel both sit inside it. */
+  --border-w: 2.8cqw;
+  /* Stock is lifted well clear of the page void. A card whose border matches
+     the background has no silhouette — the Pokemon test is that the border
+     announces itself on ANY ground, dark or light. Ours stays dark-blue, but
+     it is a distinctly lighter blue than the void it sits on. */
+  --stock: #202b3d;
+  /* And a true hairline of cut edge all the way round, not just top-left. */
+  --hair-w: 0.2cqw;
+  --hair: #5b6b82;
+  --rule-w: 0.5cqw;     /* the printed accent rule inside the border */
+
+  /* THICKNESS. A card is a thin slab, and the two places that shows are the
+     edge peeking at rest and the edge catching light side-on in the spin.
+     --depth is the real stock thickness used by the 3D side planes; --lift is
+     how much of it the drawn slab shows at rest. */
+  --depth: 0.55cqw;     /* ~4px at the 750px reference */
+  --lift: 0.34cqw;      /* ~2.5px of stock showing under the face */
+  --stock-face: #5d6d8a; /* the printed skin at the cut edge */
+  --stock-core: #0d131f; /* the dark core between the two skins */
+
+  /* Ink colours. Everything printed is fully opaque — no surface on a card is
+     see-through, and translucency is what made these read as UI. */
+  --ink-panel: #10151f;  /* printed panel / chip stock */
+  --ink-plate: #0b0f18;  /* darker plate, for inset text boxes */
+  --ink-edge: #232c3b;   /* printed hairline between inked areas */
+
   container-type: inline-size;
   position: relative;
   aspect-ratio: 5 / 7;
@@ -103,7 +117,43 @@
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-.dc-back { transform: rotateY(180deg); }
+/* Front and back are half a thickness apart, so the holder is a box rather
+   than two coincident planes. */
+.dc-card__front { transform: translateZ(calc(var(--depth) / 2)); }
+.dc-back { transform: rotateY(180deg) translateZ(calc(var(--depth) / 2)); }
+
+/* The cut edge, as real geometry. Each side plane is hinged on the card's
+   own edge and swung a quarter turn, so it stands perpendicular to the face:
+   when the card reaches 90deg and the face goes edge-on, this is the surface
+   pointing at the camera. Stops short of the chamfer at both ends, because
+   the corner is a diagonal cut and a full-height plane would poke past it.
+
+   The gradient across it is the stock seen on end — printed skin, dark core,
+   printed skin — which is what a card edge actually looks like. */
+.dc-card__side {
+  position: absolute;
+  top: var(--chamfer);
+  bottom: var(--chamfer);
+  width: var(--depth);
+  background: linear-gradient(
+    90deg,
+    var(--stock-face) 0%,
+    var(--stock-core) 30%,
+    #232c3b 52%,
+    var(--stock-core) 74%,
+    var(--stock-face) 100%
+  );
+}
+.dc-card__side--r {
+  right: 0;
+  transform-origin: 100% 50%;
+  transform: translateZ(calc(var(--depth) / -2)) rotateY(90deg);
+}
+.dc-card__side--l {
+  left: 0;
+  transform-origin: 0 50%;
+  transform: translateZ(calc(var(--depth) / -2)) rotateY(-90deg);
+}
 
 /* ==========================================================================
    THE CARD BACK (spec §5)
@@ -148,8 +198,7 @@
   );
   overflow: hidden;
   background:
-    radial-gradient(70% 52% at 50% 40%, rgba(73, 224, 192, 0.09), transparent 70%),
-    linear-gradient(180deg, #0a1120 0%, #070d1a 55%, #04070f 100%);
+    linear-gradient(180deg, #0c1322 0%, #080e1b 55%, #050810 100%);
 }
 
 /* Blocks gathering toward the bottom, as the art style does. Fixed positions,
@@ -157,8 +206,8 @@
 .dc-back__blocks { position: absolute; inset: 0; }
 .dc-back__blocks i {
   position: absolute;
-  background: rgba(73, 224, 192, 0.16);
-  border: 1px solid rgba(73, 224, 192, 0.6);
+  background: #1a5f55;
+  border: 1px solid #49e0c0;
 }
 
 /* The mark sits in the upper-middle, clear of the block field below it. */
@@ -177,7 +226,6 @@
   width: 46cqw;
   height: 46cqw;
   color: var(--kaspa-teal);
-  filter: drop-shadow(0 0 2.4cqw rgba(73, 224, 192, 0.45));
 }
 
 .dc-card .dc-back__word {
@@ -188,8 +236,7 @@
   letter-spacing: 0.28em;
   text-indent: 0.28em; /* balance the tracking on the last letter */
   text-transform: uppercase;
-  color: rgba(224, 255, 248, 0.92);
-  text-shadow: 0 0 2.2cqw rgba(73, 224, 192, 0.4);
+  color: #dff7f1;
 }
 
 /* Outer layer = the trim ring + the card's drop shadow.
@@ -210,44 +257,103 @@
     0 calc(100% - var(--chamfer)),
     0 var(--chamfer)
   );
-  background: var(--frame-trim, #1d2634);
-  filter: drop-shadow(0 1.2cqw 2.4cqw rgba(0, 0, 0, 0.55));
+  /* This layer IS the cut edge: a light hairline all the way round, brightest
+     along the top-left where light would catch it. The stock sits on top of
+     it, inset by the hairline width, so the ring shows. */
+  background:
+    linear-gradient(
+      135deg,
+      #93a4bd 0%,
+      var(--hair) 26%,
+      #3d4a5e 74%,
+      #2b3648 100%
+    );
+
 }
 
-/* Middle layer = the machined hairline between the coloured trim and the
-   face. Its own element because a border on either neighbour would be cut
-   away by their clip-paths. */
-.dc-card__edge {
+/* The slab: the same silhouette, sitting a couple of pixels down and to one
+   side of the printed face, so a sliver of stock shows along the bottom and
+   one edge. That sliver is the whole "this is an object" signal at rest —
+   the 3D side planes give nothing here, because a card square to the camera
+   has no edge facing it.
+
+   --edge-x / --edge-y come from the pointer (card.js writes them on the
+   nearest .dc-card). The offset grows on the side tilting away and can cross
+   zero, so pushing the pointer hard left walks the edge round to the left —
+   thickness that answers the tilt rather than a border painted on one side.
+
+   It carries the shadows because they belong to the slab's underside, not to
+   the printed face. drop-shadow, not box-shadow: the silhouette is clipped,
+   and box-shadow would be drawn on the rectangle and cut away with the
+   corners. */
+.dc-card__slab {
   position: absolute;
-  inset: var(--trim-w);
+  inset: 0;
   clip-path: polygon(
-    var(--chamfer-edge) 0,
-    calc(100% - var(--chamfer-edge)) 0,
-    100% var(--chamfer-edge),
-    100% calc(100% - var(--chamfer-edge)),
-    calc(100% - var(--chamfer-edge)) 100%,
-    var(--chamfer-edge) 100%,
-    0 calc(100% - var(--chamfer-edge)),
-    0 var(--chamfer-edge)
+    var(--chamfer) 0,
+    calc(100% - var(--chamfer)) 0,
+    100% var(--chamfer),
+    100% calc(100% - var(--chamfer)),
+    calc(100% - var(--chamfer)) 100%,
+    var(--chamfer) 100%,
+    0 calc(100% - var(--chamfer)),
+    0 var(--chamfer)
   );
-  background: var(--edge-color);
+  transform: translate(
+    calc(var(--lift) * (0.6 + var(--edge-x, 0) * 0.7)),
+    calc(var(--lift) * (0.8 + var(--edge-y, 0) * 0.4))
+  );
+  transition: transform 0.14s ease-out;
+  /* Layered stock seen at a glancing angle: bright skin at the cut, dark
+     core below it. Steeper than the face's shading, because this surface is
+     turned away from the light. */
+  background: linear-gradient(
+    196deg,
+    var(--stock-face) 0%,
+    #33405a 22%,
+    #1b2434 58%,
+    var(--stock-core) 100%
+  );
+  filter:
+    drop-shadow(0 0.25cqw 0.35cqw rgba(0, 0, 0, 0.85))
+    drop-shadow(0 1cqw 1.4cqw rgba(0, 0, 0, 0.6))
+    drop-shadow(0 3cqw 4.5cqw rgba(0, 0, 0, 0.45));
 }
 
-/* Inner layer = the card face. Its clip-path also gives it a stacking context,
-   which is what keeps the foil's blend modes inside the card. */
+@media (prefers-reduced-motion: reduce) {
+  .dc-card__slab { transition: none; }
+}
+
+/* The card body, inset by the hairline so the cut edge reads as a ring. */
+.dc-card__stock {
+  position: absolute;
+  inset: var(--hair-w);
+  clip-path: polygon(
+    var(--chamfer-stock) 0,
+    calc(100% - var(--chamfer-stock)) 0,
+    100% var(--chamfer-stock),
+    100% calc(100% - var(--chamfer-stock)),
+    calc(100% - var(--chamfer-stock)) 100%,
+    var(--chamfer-stock) 100%,
+    0 calc(100% - var(--chamfer-stock)),
+    0 var(--chamfer-stock)
+  );
+  --chamfer-stock: calc(
+    var(--chamfer) - 2 * var(--hair-w) - 1.41421 * var(--hair-w)
+  );
+  /* A gentle top-to-bottom fall across the stock, so the border is not a
+     flat swatch — printed card edges pick up a little shading. */
+  background: linear-gradient(170deg, #26334a 0%, var(--stock) 46%, #172032 100%);
+}
+
+/* The card face, inside the printed border.
+   RECTANGULAR on purpose: on a real card the art window is square-cornered
+   inside a cut outer edge. It also means no clip-path here, so the accent
+   rule can be an actual border. isolation keeps the foil's blend modes in. */
 .dc-card__frame {
   position: absolute;
-  inset: var(--edge-w);
-  clip-path: polygon(
-    var(--chamfer-inner) 0,
-    calc(100% - var(--chamfer-inner)) 0,
-    100% var(--chamfer-inner),
-    100% calc(100% - var(--chamfer-inner)),
-    calc(100% - var(--chamfer-inner)) 100%,
-    var(--chamfer-inner) 100%,
-    0 calc(100% - var(--chamfer-inner)),
-    0 var(--chamfer-inner)
-  );
+  inset: calc(var(--border-w) - var(--hair-w));
+  border: var(--rule-w) solid var(--rule-color, var(--kaspa-teal));
   background: var(--frame, #10151f);
   overflow: hidden;
   isolation: isolate;
@@ -370,7 +476,7 @@
     0 var(--win-chamfer-inner)
   );
   overflow: hidden;
-  background: var(--void);
+  background: #05070c;
 }
 
 /* Raised bezel: a 1px highlight along the top lip and an inner shadow pooling
@@ -429,9 +535,8 @@
 
 .dc-card--windowed .dc-chip,
 .dc-card--windowed .dc-name--bare {
-  background: rgba(19, 26, 38, 0.97);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  backdrop-filter: none;
+  background: var(--ink-panel);
+  border: 1px solid var(--ink-edge);
   box-shadow:
     0 0.25cqw 0.6cqw rgba(0, 0, 0, 0.38),
     inset 0 1px 0 rgba(255, 255, 255, 0.055);
@@ -447,7 +552,7 @@
    with the highlight on the BOTTOM lip instead of the top, which is what
    sells "pressed in" rather than "raised". */
 .dc-card--windowed .dc-text {
-  background: rgba(7, 11, 18, 0.97);
+  background: var(--ink-plate);
   box-shadow:
     inset 0 0.3cqw 0.7cqw rgba(0, 0, 0, 0.5),
     inset 0 -1px 0 rgba(255, 255, 255, 0.05);
@@ -457,11 +562,10 @@
 .dc-card--windowed .dc-type,
 .dc-card--windowed .dc-band,
 .dc-card--windowed .dc-finish-badge {
-  background: #0d131d;
-  backdrop-filter: none;
+  background: var(--ink-plate);
 }
 .dc-card--windowed .dc-band {
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  border: 1px solid var(--ink-edge);
 }
 
 /* No font overrides: the windowed panel uses the same scale as a full-art
@@ -532,7 +636,6 @@
   width: 9cqw;
   height: 9cqw;
   background: var(--kaspa-teal);
-  box-shadow: 0 0 3cqw rgba(73, 224, 192, 0.55);
   opacity: 0.85;
 }
 .dc-card .dc-card__missing-title {
@@ -701,15 +804,14 @@
   padding: 3.2cqw;
 }
 
-/* Chips float over art on full-art cards. Raised from 0.84 to 0.90 so they
-   read as printed panels rather than glass, with a brighter 1px edge — the
-   same treatment the windowed panel gets, so both layouts read as one
-   product line. */
+/* Printed labels, not smoked glass. Fully opaque ink on stock: nothing behind
+   a chip shows through it, because nothing shows through ink. The full-art
+   layout keeps these floating in the same places — they are stamped labels
+   over the art, the way a full-art Pokemon card stamps its text boxes. */
 .dc-chip {
-  background: rgba(10, 14, 22, 0.9);
-  border: 1px solid var(--chip-edge);
-  border-radius: 1.6cqw;
-  backdrop-filter: blur(2px);
+  background: var(--ink-panel);
+  border: 1px solid var(--ink-edge);
+  border-radius: 1.2cqw;
 }
 
 /* --- Top bar: name chip left, LV hex badge right ------------------------- */
@@ -736,7 +838,6 @@
   font-size: 5.2cqw;
   line-height: 1.05;
   letter-spacing: 0.01em;
-  text-shadow: 0 0.3cqw 0.8cqw rgba(0, 0, 0, 0.6);
 }
 .dc-card .dc-name__sub {
   margin: 0.5cqw 0 0;
@@ -763,7 +864,7 @@
 .dc-lv__inner {
   margin: 0.5cqw;
   clip-path: var(--hex);
-  background: rgba(10, 14, 22, 0.9);
+  background: var(--ink-plate);
   display: grid;
   place-content: center;
   text-align: center;
@@ -810,9 +911,8 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--type-color);
-  background: rgba(10, 14, 22, 0.84);
+  background: var(--ink-panel);
   border: 0.32cqw solid var(--type-color);
-  box-shadow: 0 0 2.4cqw color-mix(in srgb, var(--type-color) 40%, transparent);
   white-space: nowrap;
 }
 
@@ -825,7 +925,7 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   white-space: nowrap;
-  background: rgba(10, 14, 22, 0.84);
+  background: var(--ink-panel);
   border: 0.28cqw solid currentColor;
 }
 .dc-card--red  .dc-finish-badge { color: #ff5a5a; }
@@ -840,7 +940,7 @@
   text-transform: uppercase;
   white-space: nowrap;
   color: rgba(238, 243, 251, 0.78);
-  background: rgba(10, 14, 22, 0.84);
+  background: var(--ink-panel);
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
@@ -887,7 +987,7 @@
 }
 .dc-stat--def {
   justify-content: flex-end;
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 1px solid var(--ink-edge);
 }
 .dc-stat__label {
   font-family: "Chakra Petch", system-ui, sans-serif;
@@ -948,11 +1048,33 @@
   width: min(440px, 86vw, 57vh);
   perspective: 1600px;
 }
-.dc-showcase__stage .tilt-scene { perspective: none; max-width: none; }
+/* Perspective, not orthographic. The spin needs it twice over: the card has
+   to foreshorten as it turns for the flip to read as a turn at all, and the
+   pointer tilt composed underneath is invisible without it. Longer than the
+   grid's 1100px because the showcased card is much larger and the grid value
+   would fisheye it. */
+.dc-showcase__stage .tilt-scene { perspective: 1600px; max-width: none; }
 
 /* Holds the grid open while its card is away, so nothing reflows. */
 .dc-showcase__hole { flex: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .dc-showcase { transition: none; }
+}
+/* ==========================================================================
+   PRINT GRAIN
+   One uniform layer of paper tooth across the whole face, at the same scale
+   everywhere — it is the card stock, not per-element decoration, so it sits
+   above the ink and below nothing. Generated noise rather than an image, so
+   it costs no request and never tiles visibly.
+   ========================================================================== */
+.dc-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0.035;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
 }

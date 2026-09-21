@@ -166,6 +166,36 @@ function artUrls(file, windowed) {
 }
 
 /**
+ * The house mark: a teal block held in a knot of four angular chain links —
+ * the creature caught in the chain, reduced to a symbol.
+ *
+ * Exported because it is brand, not card furniture: the card back and the
+ * booster pack both print it, and a brand mark must have exactly one
+ * definition or the two drift apart.
+ *
+ * @param {string} className
+ * @returns {SVGElement}
+ */
+export function buildEmblem(className) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", className);
+  svg.setAttribute("viewBox", "0 0 120 120");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = `
+    <g stroke="currentColor" stroke-width="3.2" stroke-linejoin="miter" stroke-linecap="square">
+      <path d="M60 14 78 24 78 44 60 54 42 44 42 24 Z" opacity=".95"/>
+      <path d="M92 38 104 56 94 74 74 74 62 56 72 38 Z" opacity=".7"/>
+      <path d="M58 64 70 82 60 100 40 100 28 82 38 64 Z" opacity=".7"/>
+      <path d="M28 38 40 56 30 74 10 74 -2 56 8 38 Z" opacity=".45" transform="translate(6 0)"/>
+    </g>
+    <rect x="49" y="49" width="22" height="22" fill="currentColor"/>
+    <rect x="44" y="44" width="32" height="32" stroke="currentColor" stroke-width="2" opacity=".5"/>
+  `;
+  return svg;
+}
+
+/**
  * The card back. One uniform design for every card — it must never carry
  * species, finish or roll information, or it stops being a back.
  *
@@ -197,20 +227,7 @@ function buildBack() {
     blocks.append(b);
   }
 
-  const emblem = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  emblem.setAttribute("class", "dc-back__emblem");
-  emblem.setAttribute("viewBox", "0 0 120 120");
-  emblem.setAttribute("fill", "none");
-  emblem.innerHTML = `
-    <g stroke="currentColor" stroke-width="3.2" stroke-linejoin="miter" stroke-linecap="square">
-      <path d="M60 14 78 24 78 44 60 54 42 44 42 24 Z" opacity=".95"/>
-      <path d="M92 38 104 56 94 74 74 74 62 56 72 38 Z" opacity=".7"/>
-      <path d="M58 64 70 82 60 100 40 100 28 82 38 64 Z" opacity=".7"/>
-      <path d="M28 38 40 56 30 74 10 74 -2 56 8 38 Z" opacity=".45" transform="translate(6 0)"/>
-    </g>
-    <rect x="49" y="49" width="22" height="22" fill="currentColor"/>
-    <rect x="44" y="44" width="32" height="32" stroke="currentColor" stroke-width="2" opacity=".5"/>
-  `;
+  const emblem = buildEmblem("dc-back__emblem");
 
   const mark = el("div", "dc-back__mark");
   mark.append(emblem, el("p", "dc-back__word", "Daglings"));
@@ -403,7 +420,64 @@ const SHOWCASE_MS = 900;
 const SHOWCASE_SPIN_MS = 1800;
 const SHOWCASE_EASE = "cubic-bezier(.2,.8,.25,1)";
 
+/* A hand-flipped card does not turn on a perfect axis. The Y angles are
+   deliberately off the even quarters, a little X wobble eases through and
+   settles level at the landing, and the card swells slightly as it comes
+   past the camera. The spin runs on the Web Animations API rather than a
+   transition because a transition can only interpolate between two states,
+   and a wobble needs the middle of the turn to be somewhere the ends are
+   not. */
+const SPIN_KEYS = [
+  { transform: "rotateY(0deg) rotateX(0deg) scale(1)" },
+  { transform: "rotateY(97deg) rotateX(-4.6deg) scale(1.035)", offset: 0.26 },
+  { transform: "rotateY(185deg) rotateX(2.9deg) scale(1.05)", offset: 0.52 },
+  { transform: "rotateY(277deg) rotateX(-1.7deg) scale(1.025)", offset: 0.77 },
+  { transform: "rotateY(360deg) rotateX(0deg) scale(1)" },
+];
+
 let openCard = null;
+
+/* ---- thickness that answers the pointer ---------------------------------
+   One delegated listener for every card on the page, not one per card: it
+   writes two numbers on a rAF, so a grid of twenty-one costs what one does.
+   The slab offset is modulated by these, which is what makes the edge grow
+   on the side tilting away instead of sitting there as a fixed border. */
+let edgeCard = null;
+let edgeRaf = 0;
+let edgeX = 0;
+let edgeY = 0;
+
+function clearEdge(card) {
+  card?.style.removeProperty("--edge-x");
+  card?.style.removeProperty("--edge-y");
+}
+
+function writeEdge() {
+  edgeRaf = 0;
+  if (!edgeCard) return;
+  edgeCard.style.setProperty("--edge-x", edgeX.toFixed(3));
+  edgeCard.style.setProperty("--edge-y", edgeY.toFixed(3));
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      if (e.pointerType === "touch") return;
+      const card = e.target?.closest?.(".dc-card") ?? null;
+      if (card !== edgeCard) {
+        clearEdge(edgeCard);
+        edgeCard = card;
+      }
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      edgeX = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      edgeY = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      if (!edgeRaf) edgeRaf = requestAnimationFrame(writeEdge);
+    },
+    { passive: true }
+  );
+}
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -418,6 +492,11 @@ function closeShowcase() {
   const finish = () => {
     unit.style.transition = "";
     unit.style.transform = "";
+    // A filled animation keeps applying after it ends, so it has to be
+    // cancelled or the card stays stuck at the landing transform once it is
+    // back in the grid.
+    state.spin?.cancel();
+    state.unspin?.cancel();
     if (flip) {
       flip.style.transition = "";
       flip.style.transform = "";
@@ -440,8 +519,15 @@ function closeShowcase() {
   unit.style.transition = `transform 380ms ${SHOWCASE_EASE}`;
   unit.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
   if (flip) {
-    flip.style.transition = `transform 380ms ${SHOWCASE_EASE}`;
-    flip.style.transform = "rotateY(0deg)";
+    // Unwind from wherever the spin has got to — read the matrix first,
+    // because cancelling removes it — so closing mid-turn eases back to
+    // face-front instead of snapping.
+    const at = getComputedStyle(flip).transform;
+    state.spin?.cancel();
+    state.unspin = flip.animate(
+      [{ transform: at === "none" ? "rotateY(0deg)" : at }, { transform: "none" }],
+      { duration: 380, easing: SHOWCASE_EASE, fill: "forwards" }
+    );
   }
   unit.addEventListener("transitionend", finish, { once: true });
   setTimeout(finish, 600); // belt and braces if the transition never fires
@@ -483,18 +569,22 @@ function openShowcase(card) {
 
     unit.style.transition = "none";
     unit.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
-    if (flip) {
-      flip.style.transition = "none";
-      flip.style.transform = "rotateY(0deg)";
-    }
 
     requestAnimationFrame(() => {
       overlay.classList.add("is-open");
       unit.style.transition = `transform ${SHOWCASE_MS}ms ${SHOWCASE_EASE}`;
       unit.style.transform = "translate(0, 0) scale(1)";
       if (flip) {
-        flip.style.transition = `transform ${SHOWCASE_SPIN_MS}ms ${SHOWCASE_EASE}`;
-        flip.style.transform = "rotateY(360deg)";
+        // The spin is on the flip holder, the fly on the unit and the pointer
+        // tilt on the .tilt wrapper between them — three separate elements, so
+        // the browser composes them instead of one overwriting another. That
+        // is what keeps the cursor live: moving it mid-spin nudges the axis
+        // the card is turning on.
+        openCard.spin = flip.animate(SPIN_KEYS, {
+          duration: SHOWCASE_SPIN_MS,
+          easing: SHOWCASE_EASE,
+          fill: "forwards",
+        });
       }
     });
   }
@@ -547,12 +637,11 @@ export function createCard(species, roll, opts = {}) {
   const typeColor = TYPE_COLOR[shownType] ?? "#fff";
   card.style.setProperty("--frame", finish.frame);
   card.style.setProperty("--type-color", typeColor);
-  // A windowed card has no foil to identify it, so the outer ring carries the
-  // type colour instead. Set here rather than in CSS because this property is
-  // written inline, and an inline value beats any stylesheet rule.
+  // The printed accent rule inside the border. Type colour on every finish
+  // except gold, which keeps its own — a gold's identity is the gilding.
   card.style.setProperty(
-    "--frame-trim",
-    layout === "windowed" ? typeColor : finish.trim
+    "--rule-color",
+    finishKey === "gold" ? "#f2c94c" : typeColor
   );
   card.setAttribute(
     "aria-label",
@@ -560,24 +649,53 @@ export function createCard(species, roll, opts = {}) {
       `${roll.atk} attack ${roll.def} defense, ${finish.label} finish`
   );
 
-  // The flip holder carries the 3D: front and back are siblings inside it,
-  // the back pre-rotated 180deg, both with their backface hidden. Nothing
-  // rotates until the showcase asks it to.
+  // The flip holder carries the 3D. It is a real box, not two planes: front
+  // and back are pushed half the stock's thickness apart along z, and two
+  // side planes stand between them at the left and right edges. That is why
+  // the card no longer vanishes at 90deg in the showcase — side-on, the side
+  // plane is the face pointing at the camera.
+  //
+  // Only the left and right sides exist. A Y-spin can never expose the top or
+  // bottom edge by more than the few degrees of X wobble, and two more planes
+  // to cover a sliver nobody sees is not worth the layers.
   const flip = el("div", "dc-card__flip");
   const front = el("div", "dc-card__front");
-  flip.append(front, buildBack());
+  flip.append(
+    front,
+    buildBack(),
+    el("div", "dc-card__side dc-card__side--l"),
+    el("div", "dc-card__side dc-card__side--r")
+  );
   card.append(flip);
 
-  // Three stacked chamfered layers make the machined double border:
-  // trim (type/finish colour) > edge (dark hairline) > frame (the card face).
-  // Each is a separate element because clip-path discards borders — see
-  // card.css for the geometry that keeps every ring an even width.
+  // The printed border and the card face.
+  //
+  // The border follows the chamfered cut edge; the face inside it is a
+  // RECTANGLE, exactly as on a real card where the art window is square-cornered
+  // inside a rounded or cut outer edge. That is also what makes a border this
+  // thick possible at all: every inset chamfered ring shrinks the cut by 3.41x
+  // its own width, so a 21px ring would consume the 26px chamfer completely.
+  // A rectangular face also means the accent rule can be a real CSS border
+  // instead of another stacked layer.
+  // trim = the light cut-edge hairline, stock = the card body, frame = the
+  // face. The hairline is its own layer because clip-path discards borders,
+  // so a 1px ring has to be a filled shape with a slightly smaller one on
+  // top of it.
+  //
+  // slab = the thickness seen at rest. Real geometry cannot give you that:
+  // a card lying square to the camera shows no edge at all, which is exactly
+  // why cards rendered as two planes look painted on. So the resting
+  // thickness is drawn — the same silhouette, offset a couple of pixels down
+  // and right behind the face, so a sliver of layered stock shows along the
+  // bottom and one side. It carries the shadows too, because the shadow
+  // belongs to the slab's underside, not to the printed face.
+  const slab = el("div", "dc-card__slab");
   const trim = el("div", "dc-card__trim");
-  const edge = el("div", "dc-card__edge");
+  const stock = el("div", "dc-card__stock");
   const frame = el("div", "dc-card__frame");
-  edge.append(frame);
-  trim.append(edge);
-  front.append(trim);
+  stock.append(frame);
+  trim.append(stock);
+  front.append(slab, trim);
 
   // Click (or Enter/Space) brings the card forward. Wired here so every page,
   // present and future, gets the showcase without opting in.
@@ -618,7 +736,7 @@ export function createCard(species, roll, opts = {}) {
       buildFooter(finish, season, number)
     );
 
-    frame.append(win, panel);
+    frame.append(win, panel, el("div", "dc-grain"));
     return card;
   }
 
@@ -644,7 +762,7 @@ export function createCard(species, roll, opts = {}) {
   );
 
   ui.append(top, bottom);
-  frame.append(grade, foil, ui);
+  frame.append(grade, foil, ui, el("div", "dc-grain"));
 
   return card;
 }
