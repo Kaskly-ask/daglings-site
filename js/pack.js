@@ -68,10 +68,21 @@ const NECK_T = 0.15;    /* how much of the half-height the crease takes */
 const NECK_STEPS = 7;   /* samples through the crease */
 const BULGE_STEPS = 16; /* samples down the pillow */
 
-/* Where the wrapper tears. Stage 2 rips along this line — it is a real
-   element for exactly that reason, and it stays a live layer on the baked
-   body too, so the bake must NOT print one. */
-const TEAR_Y = 11;
+/* Where the wrapper tears: just BELOW the top crimp, on the film rather than
+   on the seal itself. On the crimp the dashed rule fought the corrugation and
+   was unreadable; a printed tear guide sits under the seal anyway, because
+   that is where the film is single-thickness and will actually give.
+
+   Stage 2 rips along this line, which is why it is a real element with a known
+   position, and why the bake must NOT print one. */
+const TEAR_Y = 9.6;
+
+/* Where the gloss hotspot sits with no pointer on the pack: the upper-left
+   shoulder, catching the crimp the way the render's own key light does.
+   Resting it dead centre — which is what 0.5/0.36 did — parks a bright
+   highlight on the creature's face and washes the art out. */
+const REST_LX = 0.2;
+const REST_LY = 0.1;
 
 function el(tag, className, text) {
   const n = document.createElement(tag);
@@ -174,20 +185,55 @@ function silhouette() {
  * constant and only the straight runs move — which is why this is generated
  * per ring rather than scaled.
  */
-function platePolygon(ix) {
+function platePoints(ix) {
   const iy = ix * (2 / 3); // pack width ÷ height — % resolve on different axes
-  const L = 24.5 + ix;
-  const R = 75.5 - ix;
-  const T = 17.3 + iy;
-  const B = 74.0 - iy;
-  const CH = 3.2;          // the render's corners are rounded; chamfer reads
+  /* Set so the innermost ring lands on the render's measured bay:
+     x 23.14–76.86%, y 18.42–74.54%. */
+  const L = 20.1 + ix;
+  const R = 79.9 - ix;
+  const T = 16.4 + iy;
+  const B = 76.5 - iy;
+  const CH = 3.6;          // the render's bay is chamfered, like the cards
   const CHY = CH * (2 / 3);
 
-  const pts = [
+  return [
     [L + CH, T], [R - CH, T], [R, T + CHY], [R, B - CHY],
     [R - CH, B], [L + CH, B], [L, B - CHY], [L, T + CHY],
   ];
-  return `polygon(${pts.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`).join(", ")})`;
+}
+
+function platePolygon(ix) {
+  return `polygon(${platePoints(ix)
+    .map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`)
+    .join(", ")})`;
+}
+
+/**
+ * Mask for the pointer-tracked gloss hotspot: full strength on the foil,
+ * heavily damped over the bay.
+ *
+ * Gloss film throws a tight, bright highlight; recessed print under it does
+ * not, so a hotspot crossing the bay should dim rather than sit on the
+ * creature and wash it out. Built from the same plate geometry as everything
+ * else, so it follows the bay if the bay ever moves.
+ *
+ * The rect and the bay are ONE evenodd path, which punches the bay out as a
+ * hole; a second polygon paints it back at 16%. That gives alpha 1 outside and
+ * 0.16 inside with plain alpha masking — drawing a translucent shape on top of
+ * an opaque rect would just composite back to 1.
+ */
+function glossMask() {
+  const pts = platePoints(0);
+  const bay = pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ");
+  const d =
+    "M0,0H100V100H0Z M" + pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join("L") + "Z";
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" ' +
+    'preserveAspectRatio="none">' +
+    `<path d="${d}" fill="#fff" fill-rule="evenodd"/>` +
+    `<polygon points="${bay}" fill="#fff" fill-opacity="0.16"/>` +
+    "</svg>";
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
 /**
@@ -260,8 +306,8 @@ function addTilt(pack, max = 8) {
   let raf = 0;
   let rx = 0;
   let ry = 0;
-  let lx = 0.5;
-  let ly = 0.36;
+  let lx = REST_LX;
+  let ly = REST_LY;
   const apply = () => {
     raf = 0;
     pack.style.setProperty("--tilt-x", `${rx.toFixed(2)}deg`);
@@ -290,8 +336,8 @@ function addTilt(pack, max = 8) {
   pack.addEventListener("pointerleave", () => {
     rx = 0;
     ry = 0;
-    lx = 0.5;
-    ly = 0.36;
+    lx = REST_LX;
+    ly = REST_LY;
     pack.classList.remove("is-tilting");
     queue();
   });
@@ -373,15 +419,14 @@ function fillBody(body, { art, count, season, baked, onImageError }) {
     host.append(zone);
   }
 
+  // The wordmark and the brand mark live INSIDE the bay, under the art. The
+  // card count does not: this wrapper has a black lower zone beneath the bay
+  // and that is where a real pack prints its count, so it is a separate layer
+  // rather than the last row of the print stack.
   const print = el("div", "pack__print");
-  print.append(el("p", "pack__word", "Daglings"));
-  const foot = el("div", "pack__foot");
-  foot.append(
-    buildEmblem("pack__emblem"),
-    el("p", "pack__meta", `${count} cards · Season ${season}`)
-  );
-  print.append(foot);
+  print.append(el("p", "pack__word", "Daglings"), buildEmblem("pack__emblem"));
   host.append(print);
+  host.append(el("p", "pack__meta", `${count} cards · Season ${season}`));
 
   // Printed on the wrapper, so it sits under the glazing with everything else
   // that is printed.
@@ -391,11 +436,11 @@ function fillBody(body, { art, count, season, baked, onImageError }) {
   // Print sits under the film, so the gloss hotspot and the travelling glare
   // cross the wordmark too. These run over the baked body as well — a still
   // image with live light on it is the whole reason this split works.
-  host.append(
-    el("div", "pack__sheen"),
-    el("div", "pack__gloss"),
-    el("div", "pack__glare")
-  );
+  const gloss = el("div", "pack__gloss");
+  const mask = glossMask();
+  gloss.style.webkitMaskImage = mask;
+  gloss.style.maskImage = mask;
+  host.append(el("div", "pack__sheen"), gloss, el("div", "pack__glare"));
 
   // Seals last: they are the nearest thing to the viewer. The baked wrapper
   // prints its own, so these are part of the CSS body only.

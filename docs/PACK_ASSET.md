@@ -29,15 +29,23 @@ node scripts/cut-pack.mjs --measure  # print the geometry, write nothing
 
 ### How the cut works
 
-A luminance threshold is the obvious approach and the wrong one: the bay
-interior is as dark as the backdrop, so thresholding punches a hole through the
-middle of the pack. The script floods **inward from the image border** instead
-— the backdrop is connected to the border, the bay is not, because the pack
-encloses it. Tolerance is per-**step** rather than measured against the seed, so
-the flood follows the backdrop's vignette without modelling it and stops at the
-pack's dark outline. Then it keeps only the largest connected opaque component,
-which drops the faint light wisps the flood has to travel around (858 of them in
-the first render).
+The Season 1 export ships a transparency **checkerboard baked in as real
+pixels** — it is not alpha. So "backdrop" means bright and achromatic, with a
+wide band because the checker is noisy (whites land 248–255, greys 199–215).
+
+That test also passes on the wrapper's white sashes and its specular
+highlights, which is why the cut is a **flood from the image border** and not a
+global mask. The sashes stop short of the silhouette behind the pack's dark
+rolled edge, so they are never connected to the backdrop and the flood cannot
+reach them. Then two cleanups:
+
+- **Fringe.** The checker is antialiased against the pack, so boundary pixels
+  are a blend of both and fail the test. Left alone they ring the silhouette in
+  a pale halo. One pixel is cut back, but only where the pixel still looks like
+  checker contamination — the pack's own dark rolled edge has to survive or the
+  silhouette loses its outline.
+- **Islands.** Only the largest connected opaque component is kept, which drops
+  stray scraps the flood had to travel around.
 
 **The alpha is the silhouette.** The pack's drop shadow is a `filter:
 drop-shadow` taken from the rendered alpha, so a matte on a rectangle produces
@@ -67,6 +75,14 @@ and every featured Dagling, and the text stays sharp and editable.
 **Do not draw:** the creature, "DAGLINGS", the emblem, the card-count line, the
 tear guide, or any drop shadow (the page adds it).
 
+### Freshness
+
+`assets/pack/` is covered by the same stale-derivative guards as the creature
+art: `npm run assets` re-cuts when the source is newer, `npm run assets:check`
+exits non-zero if it is, and `tools/serve.py` warns at startup and in the
+in-page banner. Replacing the source and forgetting to re-cut leaves the site
+serving the old wrapper, which is exactly as confusing as half-updated art.
+
 Palette is ours, not the reference's: void and Kaspa teal (`#49e0c0`), deep
 `#01070b` shadows, near-white `#dcfff8` specular. Not the reference's blue.
 
@@ -83,42 +99,45 @@ Percentages of the image, pixels at 1400 × 2100.
 ### Silhouette (measured)
 
 The seal is the **widest** part of the pack: film pressed flat between two bars
-spreads. The body is widest just under the seal and tapers slightly toward the
-middle, with puffed shoulders at all four corners.
+spreads. The body tapers in from the seal and puffs at all four corners.
 
 | | % | px |
 | --- | --- | --- |
-| Pack top / bottom | 0.46% / 98.7% | 10 / 2073 |
-| Seal outer edge | 2.05% / 97.85% | 29 / 1370 |
-| Body at mid-height | 10.16% / 89.45% | 142 / 1252 |
+| Pack top / bottom | 0.13% / 98.96% | 3 / 2078 |
+| Seal outer edge | 0.78% / 98.83% | 11 / 1384 |
+| Body at mid-height | 8.69% / 91.31% | 122 / 1278 |
 
 ### The bay (measured — inner face of the emboss)
 
 | | % | px |
 | --- | --- | --- |
-| x | 27.15% – 73.93% | 380 – 1035 |
-| y | 19.3% – 72.4% | 405 – 1520 |
+| x | 23.14% – 76.86% | 324 – 1076 |
+| y | 18.42% – 74.54% | 387 – 1565 |
 
-A single rounded bay, no step. The earlier spec asked for a chamfered shape
-with a narrow upper bay widening into a lower one; the render has neither, so
-the CSS build was changed to match rather than the other way round.
+High-centre, with **chamfered corners** — the same cut as the cards' 26px
+chamfer. Overlays keep a margin wider than the cut so nothing runs into a
+corner.
 
-### Keep-clear zones
+Below the bay the wrapper has a **black lower zone**, roughly y 75–92%. That is
+where the card count prints.
 
-Live layers sit here. Leave them as clean recessed panel — no print, no strong
-gradients that would fight text.
+### Live layers
+
+Leave these areas clean — no print, no strong gradients that would fight text.
 
 | | % | px |
 | --- | --- | --- |
-| Art zone | x 28–72%, y 21–46% | 392–1008, 441–966 |
-| Print zone (wordmark, emblem, meta) | x 28–72%, y 47.5–69.5% | 392–1008, 998–1460 |
-| Tear guide | x 11–89%, y ~11% | 154–1246, ~231 |
+| Art (upper bay) | x 27.5–72.5%, y 21–47% | 385–1015, 441–987 |
+| Wordmark + brand mark (lower bay) | x 27.5–72.5%, y 50–72% | 385–1015, 1050–1512 |
+| Card count (black zone, below the bay) | x 18–82%, y ~79% | 252–1148, ~1659 |
+| Tear guide (just under the top crimp) | x 11–89%, y ~9.6% | 154–1246, ~202 |
 
-The tear guide crosses the film just below the top seal, **outside** the plate.
-Keep that band free of busy detail so a fine dashed rule reads on it.
+The tear guide sits on the film just **below** the top crimp, where the film is
+single-thickness and will actually give. Keep that band free of printed detail
+that would fight a fine dashed rule — on the crimp itself the corrugation won.
 
-The bay is 47% of the pack's width. Type is sized to that — a wordmark set for
-the old 59% bay overflowed the emboss on both sides.
+The bay is 53.7% of the pack's width, and type is sized to the bay rather than
+to the pack. Type set to the pack's width overflows the emboss on both sides.
 
 ## Why the split
 

@@ -29,6 +29,7 @@ import sys
 DEFAULT_PORT = 8731
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ART = ROOT / "assets" / "daglings"
+PACK = ROOT / "assets" / "pack"
 
 
 def stale_derivatives() -> list[str]:
@@ -43,14 +44,22 @@ def stale_derivatives() -> list[str]:
     wondering why.
     """
     stale: list[str] = []
-    if not ART.is_dir():
-        return stale
 
     def check(source: pathlib.Path, *outputs: pathlib.Path) -> None:
         mtime = source.stat().st_mtime
         for out in outputs:
             if not out.exists() or out.stat().st_mtime < mtime:
-                stale.append(f"{source.name} -> {out.relative_to(ART).as_posix()}")
+                stale.append(f"{source.name} -> {out.relative_to(ROOT).as_posix()}")
+
+    # The pack wrapper. Its derivatives come from scripts/cut-pack.mjs rather
+    # than the make-* pair, but the freshness rule is the same one, and a
+    # half-cut pack is exactly as confusing as half-updated art.
+    pack_src = PACK / "pack-body-source.png"
+    if pack_src.exists():
+        check(pack_src, PACK / "pack-body.png", PACK / "pack-body.webp")
+
+    if not ART.is_dir():
+        return stale
 
     for src in sorted(ART.glob("*_[br][le][ud]*.png")):
         webp = src.stem + ".webp"

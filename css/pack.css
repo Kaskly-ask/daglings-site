@@ -25,8 +25,11 @@
 
 /* Registered so the specular set interpolates instead of snapping. */
 @property --gx { syntax: "<number>"; inherits: true; initial-value: 0; }
-@property --lx { syntax: "<number>"; inherits: true; initial-value: 0.5; }
-@property --ly { syntax: "<number>"; inherits: true; initial-value: 0.36; }
+/* Resting light position: the upper-left shoulder, not the middle. Must match
+   REST_LX / REST_LY in pack.js — these are what a pack with no pointer on it
+   (and a pack with tilt disabled entirely) uses. */
+@property --lx { syntax: "<number>"; inherits: true; initial-value: 0.2; }
+@property --ly { syntax: "<number>"; inherits: true; initial-value: 0.1; }
 
 .pack {
   container-type: inline-size;
@@ -38,7 +41,12 @@
   user-select: none;
   --tilt-x: 0deg;
   --tilt-y: 0deg;
-  transition: --gx 0.18s ease-out, --lx 0.18s ease-out, --ly 0.18s ease-out;
+  /* Slow settle back to rest, quick follow while the pointer is on it: the
+     highlight should drift off the bay rather than snap off it. */
+  transition: --gx 0.5s ease-out, --lx 0.5s ease-out, --ly 0.5s ease-out;
+}
+.pack.is-tilting {
+  transition: --gx 0.16s ease-out, --lx 0.16s ease-out, --ly 0.16s ease-out;
 }
 
 .pack__body {
@@ -234,12 +242,15 @@
    Masked to fade out at every edge so it emerges from the film instead of
    sitting on it as a rectangle. Generic: any portrait slots in. */
 /* Positioned off the BAKED RENDER, not off the CSS plate: the bay's inner
-   face sits at x 27.2-73.9% and y 19.3-72.4% of the pack (run
+   face sits at x 23.14-76.86% and y 18.42-74.54% of the pack (run
    `node scripts/cut-pack.mjs --measure` to re-derive). The CSS build's plate
-   was moved to match, so one set of positions serves both bodies. */
+   was moved to match, so one set of positions serves both bodies.
+
+   Everything inside the bay keeps a margin wider than the bay's corner
+   chamfer, so nothing runs into a cut corner. */
 .pack__art {
-  inset: 21% 28% auto;
-  height: 25%;
+  inset: 21% 27.5% auto;
+  height: 26%;
   overflow: hidden;
 }
 .pack__art-img {
@@ -272,8 +283,9 @@
 
 /* --- printed matter ------------------------------------------------------ */
 
+/* Wordmark and brand mark, in the lower half of the bay. */
 .pack__print {
-  inset: 47.5% 28% 30.5%;
+  inset: 50% 27.5% 28%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -285,10 +297,10 @@
   margin: 0;
   font-family: "Chakra Petch", system-ui, sans-serif;
   font-weight: 700;
-  /* The render's bay is 47% of the pack's width, not the 59% the CSS plate
-     used to give, so the wordmark comes down with it — at the old size it
-     overflowed the emboss on both sides. */
-  font-size: 6.6cqw;
+  /* Sized to the bay, not to the pack: the bay is 53.7% of the pack's width
+     and the wordmark sits inside a further margin, so ~45cqw is all there is.
+     Type set to the pack's width overflows the emboss on both sides. */
+  font-size: 7cqw;
   letter-spacing: 0.16em;
   text-indent: 0.16em; /* balance the tracking on the last letter */
   text-transform: uppercase;
@@ -302,29 +314,37 @@
 
 /* The emblem is a brand mark now the art carries the front. It stays large
    only on the card back. */
-.pack__foot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2.4cqw;
-}
 .pack__emblem {
-  width: 8.8cqw;
-  height: 8.8cqw;
+  width: 10cqw;
+  height: 10cqw;
   color: var(--kaspa-teal, #49e0c0);
   opacity: 0.9;
   filter: drop-shadow(0 0.2cqw 0 rgba(0, 0, 0, 0.55));
 }
+
+/* The card count sits BELOW the bay, on the wrapper's black lower zone —
+   where a real pack prints it, and where this render leaves room for it. Not
+   part of the print stack inside the bay. */
 .pack__meta {
   margin: 0;
-  font-size: 2.5cqw;
-  letter-spacing: 0.2em;
+  inset: 79% 18% auto;
+  height: auto;
+  text-align: center;
+  font-size: 2.8cqw;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
   text-transform: uppercase;
-  color: rgba(226, 255, 250, 0.62);
+  color: rgba(226, 255, 250, 0.66);
+  text-shadow: 0 0.12cqw 0.3cqw rgba(0, 0, 0, 0.8);
 }
 
 /* --- glazing --------------------------------------------------------------
    The print is under the film, so the hotspot and the glare cross it. */
+/* The pointer-tracked hotspot. Its mask (set in pack.js) is full strength on
+   the foil and 16% over the bay: gloss film throws a tight bright highlight,
+   recessed matte print does not, so the hotspot dims as it crosses the bay
+   instead of sitting on the creature. Physically right and it keeps the art
+   readable at every hotspot position. */
 .pack__gloss {
   background: radial-gradient(
     42% 32% at calc(var(--lx) * 100%) calc(var(--ly) * 100%),
@@ -333,6 +353,10 @@
     transparent 72%
   );
   mix-blend-mode: screen;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 
 .pack__glare {

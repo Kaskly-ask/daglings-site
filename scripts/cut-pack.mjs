@@ -34,16 +34,66 @@ const WEBP = path.join(ROOT, "assets/pack/pack-body.webp");
 const OUT_W = 1400;
 const OUT_H = 2100;
 
-/** Max per-channel jump for the flood to keep travelling. */
-const STEP_TOL = 13;
-/** The backdrop is dark. Nothing this bright is backdrop, whatever the step
- *  says — without this the flood can creep up a soft edge into the foil. */
-const LUM_CAP = 96;
+/* The approved wrapper exports with a transparency CHECKERBOARD baked in as
+   real pixels — near-white and light-grey squares. So "backdrop" is: bright
+   and achromatic. Both tones are noisy (whites land 248-255, greys 199-215),
+   so this is a band rather than an exact match.
+
+   The pack has white sashes and white specular highlights that pass the same
+   test, which is why this is a flood from the border and not a global mask:
+   the sashes stop short of the silhouette behind a dark rolled edge, so they
+   are never connected to the backdrop. */
+const CHROMA_MAX = 14; /* max - min channel; the checker is grey */
+const BRIGHT_MIN = 185; /* min channel; the grey squares sit around 205 */
+
+const isBackdrop = (r, g, b) =>
+  Math.max(r, g, b) - Math.min(r, g, b) <= CHROMA_MAX &&
+  Math.min(r, g, b) >= BRIGHT_MIN;
 
 const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
+/* The bay reads as dark with a teal cast. The pack's lower half is near-black
+   and neutral, so the cast is what separates them — a plain darkness test
+   selects the whole bottom of the pack instead. */
+const isBay = (r, g, b) => lum(r, g, b) < 110 && b - r >= 10 && g - r >= 10;
+
+/** Same freshness rule as the make-* pair: a derivative is stale when its
+ *  source has been modified more recently. */
+async function isStale() {
+  const { stat } = await import("node:fs/promises");
+  const src = await stat(SRC);
+  for (const out of [OUT, WEBP]) {
+    try {
+      if ((await stat(out)).mtimeMs < src.mtimeMs) return true;
+    } catch {
+      return true; // absent counts as stale
+    }
+  }
+  return false;
+}
+
 async function main() {
   const measureOnly = process.argv.includes("--measure");
+  const checkOnly = process.argv.includes("--check");
+  const force = process.argv.includes("--force");
+
+  if (checkOnly || (!force && !measureOnly)) {
+    const stale = await isStale();
+    if (checkOnly) {
+      console.log(
+        stale
+          ? "pack     STALE  assets/pack/pack-body.{png,webp}\n\n" +
+              "1 stale derivative(s). Run: npm run assets"
+          : "pack     up to date"
+      );
+      process.exit(stale ? 1 : 0);
+    }
+    if (!stale) {
+      console.log("pack     up to date (--force to re-cut)");
+      return;
+    }
+  }
+
   const img = sharp(SRC);
   const meta = await img.metadata();
   const { data, info } = await img
@@ -56,41 +106,24 @@ async function main() {
   // ---- flood the backdrop from every border pixel ------------------------
   const bg = new Uint8Array(W * H);
   const stack = [];
-  const push = (x, y) => {
-    const i = y * W + x;
+  const push = (i) => {
     if (bg[i]) return;
     const p = i * C;
-    if (lum(data[p], data[p + 1], data[p + 2]) > LUM_CAP) return;
+    if (!isBackdrop(data[p], data[p + 1], data[p + 2])) return;
     bg[i] = 1;
     stack.push(i);
   };
-  for (let x = 0; x < W; x++) { push(x, 0); push(x, H - 1); }
-  for (let y = 0; y < H; y++) { push(0, y); push(W - 1, y); }
+  for (let x = 0; x < W; x++) { push(x); push((H - 1) * W + x); }
+  for (let y = 0; y < H; y++) { push(y * W); push(y * W + W - 1); }
 
   while (stack.length) {
     const i = stack.pop();
     const x = i % W;
     const y = (i / W) | 0;
-    const p = i * C;
-    const r = data[p], g = data[p + 1], b = data[p + 2];
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx;
-      const ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-      const ni = ny * W + nx;
-      if (bg[ni]) continue;
-      const np = ni * C;
-      const nr = data[np], ng = data[np + 1], nb = data[np + 2];
-      if (lum(nr, ng, nb) > LUM_CAP) continue;
-      if (
-        Math.abs(nr - r) <= STEP_TOL &&
-        Math.abs(ng - g) <= STEP_TOL &&
-        Math.abs(nb - b) <= STEP_TOL
-      ) {
-        bg[ni] = 1;
-        stack.push(ni);
-      }
-    }
+    if (x > 0) push(i - 1);
+    if (x < W - 1) push(i + 1);
+    if (y > 0) push(i - W);
+    if (y < H - 1) push(i + W);
   }
 
   let cut = 0;
@@ -128,6 +161,30 @@ async function main() {
   for (let i = 0; i < W * H; i++) {
     if (!bg[i] && label[i] !== best) { bg[i] = 1; islands++; }
   }
+
+  /* The checkerboard is antialiased against the pack, so the boundary pixels
+     are a blend of both and fail isBackdrop — left alone they ring the whole
+     silhouette in a pale fringe. Cut one pixel back, but ONLY where the pixel
+     still looks like checker contamination: the pack's own dark rolled edge
+     must survive, or the silhouette loses its outline. */
+  const fringe = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (bg[i]) continue;
+      const touches =
+        (x > 0 && bg[i - 1]) || (x < W - 1 && bg[i + 1]) ||
+        (y > 0 && bg[i - W]) || (y < H - 1 && bg[i + W]);
+      if (!touches) continue;
+      const p = i * C;
+      const r = data[p], g = data[p + 1], b = data[p + 2];
+      if (Math.min(r, g, b) >= 140 && Math.max(r, g, b) - Math.min(r, g, b) <= 40) {
+        fringe.push(i);
+      }
+    }
+  }
+  for (const i of fringe) bg[i] = 1;
+  console.log(`fringe: ${fringe.length} px trimmed`);
   console.log(
     `islands: ${next - 1} dropped, ${islands} px ` +
       `(pack is ${((bestSize / (W * H)) * 100).toFixed(1)}% of the frame)`
@@ -160,24 +217,69 @@ async function main() {
   console.log(`mid-body  x ${pct(midRow[0], W)} .. ${pct(midRow[1], W)}`);
   console.log(`widest    y ${pct(widestY, H)}  x ${pct((W - widestW) / 2, W)}`);
 
-  // The bay: scan out from the centre until the plate ridge's bright line.
-  const at = (x, y) => {
-    const p = (y * W + x) * C;
-    return lum(data[p], data[p + 1], data[p + 2]);
-  };
-  const cy = Math.round(H * 0.5);
-  const cx = Math.round(W * 0.5);
-  const bayLum = at(cx, cy);
-  const JUMP = 26;
-  let bl = cx, br = cx, bt = cy, bb = cy;
-  while (bl > 1 && at(bl, cy) < bayLum + JUMP) bl--;
-  while (br < W - 2 && at(br, cy) < bayLum + JUMP) br++;
-  while (bt > 1 && at(cx, bt) < at(cx, cy) + JUMP) bt--;
-  while (bb < H - 2 && at(cx, bb) < at(cx, cy) + JUMP) bb++;
+  /* The bay, as the largest connected dark-teal region. Scanning outward from
+     the centre for a brightness jump does not survive this render — the bay
+     carries its own glow, so the scan trips on the glow's own falloff long
+     before it reaches the frame. A connected component does not care. */
+  const seen = new Uint8Array(W * H);
+  let bay = null;
+  let baySize = 0;
+  for (let seed = 0; seed < W * H; seed++) {
+    if (seen[seed] || bg[seed]) continue;
+    const sp = seed * C;
+    if (!isBay(data[sp], data[sp + 1], data[sp + 2])) continue;
+    let size = 0;
+    let x0 = W, x1 = 0, y0 = H, y1 = 0;
+    const q = [seed];
+    seen[seed] = 1;
+    while (q.length) {
+      const i = q.pop();
+      size++;
+      const x = i % W;
+      const y = (i / W) | 0;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+      for (const ni of [i - 1, i + 1, i - W, i + W]) {
+        if (ni < 0 || ni >= W * H || seen[ni] || bg[ni]) continue;
+        if (Math.abs((ni % W) - x) > 1) continue; // no wrapping at the edges
+        const np = ni * C;
+        if (!isBay(data[np], data[np + 1], data[np + 2])) continue;
+        seen[ni] = 1;
+        q.push(ni);
+      }
+    }
+    if (size > baySize) { baySize = size; bay = [x0, x1, y0, y1]; }
+  }
 
-  console.log("\n--- bay, inner edge of the emboss (% of image) ---");
-  console.log(`x ${pct(bl, W)} .. ${pct(br, W)}`);
-  console.log(`y ${pct(bt, H)} .. ${pct(bb, H)}`);
+  console.log("\n--- bay, inner face (% of image) ---");
+  if (bay) {
+    const [x0, x1, y0, y1] = bay;
+    console.log(`x ${pct(x0, W)} .. ${pct(x1, W)}   (${x0}..${x1} px)`);
+    console.log(`y ${pct(y0, H)} .. ${pct(y1, H)}   (${y0}..${y1} px)`);
+    // Where the bay's chamfer starts, measured as the inset of the top row
+    // relative to the widest row — the overlays have to respect the cut.
+    const rowSpan = (y) => {
+      let lo = -1, hi = -1;
+      for (let x = x0; x <= x1; x++) {
+        const p = (y * W + x) * C;
+        if (isBay(data[p], data[p + 1], data[p + 2])) { lo = x; break; }
+      }
+      for (let x = x1; x >= x0; x--) {
+        const p = (y * W + x) * C;
+        if (isBay(data[p], data[p + 1], data[p + 2])) { hi = x; break; }
+      }
+      return [lo, hi];
+    };
+    const topSpan = rowSpan(y0 + 2);
+    console.log(
+      `chamfer: top row spans ${pct(topSpan[0], W)}..${pct(topSpan[1], W)}, ` +
+        `so the cut is ~${pct(topSpan[0] - x0, W)} of width`
+    );
+  } else {
+    console.log("not found");
+  }
 
   if (measureOnly) return;
 
