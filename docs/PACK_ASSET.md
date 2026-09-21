@@ -6,14 +6,38 @@ the small-size variant, and every moving layer runs over whichever body loads.
 
 Reference for the material: `docs/pack-reference.png`.
 
-## The file
+## The files
+
+The render arrives on an opaque backdrop at whatever size it came out of the
+renderer. `scripts/cut-pack.mjs` cuts it and writes the two delivered files.
 
 | | |
 | --- | --- |
-| **Path** | `assets/pack/pack-body.png` |
-| **Size** | **1400 × 2100** px (2:3, 4× the 350px display size) |
-| **Format** | PNG-24 **with alpha** |
-| **Background** | Fully transparent outside the pouch |
+| `assets/pack/pack-body-source.png` | the untouched render, so the cut can be redone without re-rendering |
+| `assets/pack/pack-body.png` | **master** — 1400 × 2100, PNG-24 with alpha, lossless |
+| `assets/pack/pack-body.webp` | **served** — same pixels, lossy WebP, ~0.37 MB |
+
+`js/pack.js` loads the **WebP**. The master is nearly 5 MB — a lossless PNG of
+a smooth metallic gradient does not compress — which is not something to put on
+a shop page. At q88 / alphaQuality 92 the WebP is indistinguishable at any size
+the pack is ever drawn.
+
+```
+node scripts/cut-pack.mjs            # cut, scale, write both
+node scripts/cut-pack.mjs --measure  # print the geometry, write nothing
+```
+
+### How the cut works
+
+A luminance threshold is the obvious approach and the wrong one: the bay
+interior is as dark as the backdrop, so thresholding punches a hole through the
+middle of the pack. The script floods **inward from the image border** instead
+— the backdrop is connected to the border, the bay is not, because the pack
+encloses it. Tolerance is per-**step** rather than measured against the seed, so
+the flood follows the backdrop's vignette without modelling it and stops at the
+pack's dark outline. Then it keeps only the largest connected opaque component,
+which drops the faint light wisps the flood has to travel around (858 of them in
+the first render).
 
 **The alpha is the silhouette.** The pack's drop shadow is a `filter:
 drop-shadow` taken from the rendered alpha, so a matte on a rectangle produces
@@ -48,58 +72,53 @@ Palette is ours, not the reference's: void and Kaspa teal (`#49e0c0`), deep
 
 ## Geometry
 
-All figures are percentages of the image, with the pixel equivalent at
-1400 × 2100. The CSS build uses these same numbers, so the live layers land
-correctly on either body.
+**The render is the truth.** These figures were measured off the delivered
+wrapper, not specified in advance — `--measure` re-derives them, and the CSS
+build's plate and every overlay position follow from them. If a new render
+moves the bay, re-measure and move the overlays; do not force a render to hit
+old numbers.
 
-### Silhouette
+Percentages of the image, pixels at 1400 × 2100.
 
-The seal is the **widest** part of the pack. The film is pressed flat between
-two bars so it spreads; the body then creases sharply inward and bulges back
-out around the cards, never quite reaching the seal's width again.
+### Silhouette (measured)
 
-| | % | px |
-| --- | --- | --- |
-| Seal band height (each) | 8% of height | 168 |
-| Seal outer edge | 0.6% / 99.4% of width | 8 / 1392 |
-| Serration teeth per seal | 40 | — |
-| Serration depth | ~0.72% of height | ~15 |
-| Neck (narrowest body point, ends ~14.3% height) | 7.4% / 92.6% | 104 / 1296 |
-| Widest body point (mid-height) | 2.5% / 97.5% | 35 / 1365 |
-
-The crease from seal to neck is a smooth S, not a corner — film creases, it
-does not fold at a point.
-
-### Frame plate (outer edge of the emboss)
-
-Chamfered corners, and one step where the narrow upper bay widens into the
-lower one.
+The seal is the **widest** part of the pack: film pressed flat between two bars
+spreads. The body is widest just under the seal and tapers slightly toward the
+middle, with puffed shoulders at all four corners.
 
 | | % | px |
 | --- | --- | --- |
-| Top | 13.5% | 284 |
-| Bottom | 87% | 1827 |
-| Upper bay sides | 16% / 84% | 224 / 1176 |
-| Lower bay sides | 12.5% / 87.5% | 175 / 1225 |
-| Step between them | 40% → 45% height | 840 → 945 |
-| Corner chamfer | 4.6% of width | 64 |
+| Pack top / bottom | 0.46% / 98.7% | 10 / 2073 |
+| Seal outer edge | 2.05% / 97.85% | 29 / 1370 |
+| Body at mid-height | 10.16% / 89.45% | 142 / 1252 |
 
-The ridge itself runs about **1.6% of width (22px)** wide, with the recessed
-face starting **3% (42px)** in from the plate's outer edge.
+### The bay (measured — inner face of the emboss)
+
+| | % | px |
+| --- | --- | --- |
+| x | 27.15% – 73.93% | 380 – 1035 |
+| y | 19.3% – 72.4% | 405 – 1520 |
+
+A single rounded bay, no step. The earlier spec asked for a chamfered shape
+with a narrow upper bay widening into a lower one; the render has neither, so
+the CSS build was changed to match rather than the other way round.
 
 ### Keep-clear zones
 
-Live layers sit here. Leave them as clean recessed panel — no print, no
-strong gradients that would fight text.
+Live layers sit here. Leave them as clean recessed panel — no print, no strong
+gradients that would fight text.
 
 | | % | px |
 | --- | --- | --- |
-| Art zone | x 20.5–79.5%, y 18.5–52.5% | 287–1113, 388–1102 |
-| Print zone (wordmark, emblem, meta) | x 20.5–79.5%, y 54–81.5% | 287–1113, 1134–1712 |
-| Tear guide | x 11–89%, y ~11.8% | 154–1246, ~248 |
+| Art zone | x 28–72%, y 21–46% | 392–1008, 441–966 |
+| Print zone (wordmark, emblem, meta) | x 28–72%, y 47.5–69.5% | 392–1008, 998–1460 |
+| Tear guide | x 11–89%, y ~11% | 154–1246, ~231 |
 
 The tear guide crosses the film just below the top seal, **outside** the plate.
 Keep that band free of busy detail so a fine dashed rule reads on it.
+
+The bay is 47% of the pack's width. Type is sized to that — a wordmark set for
+the old 59% bay overflowed the emboss on both sides.
 
 ## Why the split
 

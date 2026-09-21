@@ -112,7 +112,11 @@
   100% { transform: rotateX(5.9deg) rotateY(-1.5deg); }
 }
 
-.pack__body > * { position: absolute; inset: 0; pointer-events: none; }
+/* Declared HERE, before the layers that override it. Putting the overlay's
+   copy of this rule further down would outrank .pack__art and .pack__print at
+   equal specificity and snap them both back to inset: 0. */
+.pack__body > *,
+.pack__overlay > * { position: absolute; inset: 0; pointer-events: none; }
 
 /* --- the card block inside -----------------------------------------------
    The film is tented outward by the stack. A soft ridge highlight down each
@@ -229,9 +233,13 @@
 /* --- the featured creature ------------------------------------------------
    Masked to fade out at every edge so it emerges from the film instead of
    sitting on it as a rectangle. Generic: any portrait slots in. */
+/* Positioned off the BAKED RENDER, not off the CSS plate: the bay's inner
+   face sits at x 27.2-73.9% and y 19.3-72.4% of the pack (run
+   `node scripts/cut-pack.mjs --measure` to re-derive). The CSS build's plate
+   was moved to match, so one set of positions serves both bodies. */
 .pack__art {
-  inset: 18.5% 20.5% auto;
-  height: 34%;
+  inset: 21% 28% auto;
+  height: 25%;
   overflow: hidden;
 }
 .pack__art-img {
@@ -265,7 +273,7 @@
 /* --- printed matter ------------------------------------------------------ */
 
 .pack__print {
-  inset: 54% 20.5% 18.5%;
+  inset: 47.5% 28% 30.5%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -277,9 +285,12 @@
   margin: 0;
   font-family: "Chakra Petch", system-ui, sans-serif;
   font-weight: 700;
-  font-size: 10.4cqw;
-  letter-spacing: 0.2em;
-  text-indent: 0.2em; /* balance the tracking on the last letter */
+  /* The render's bay is 47% of the pack's width, not the 59% the CSS plate
+     used to give, so the wordmark comes down with it — at the old size it
+     overflowed the emboss on both sides. */
+  font-size: 6.6cqw;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em; /* balance the tracking on the last letter */
   text-transform: uppercase;
   color: #f2fffc;
   /* Foil-stamped, so it has its own relief rather than lying flat. */
@@ -298,16 +309,16 @@
   gap: 2.4cqw;
 }
 .pack__emblem {
-  width: 13cqw;
-  height: 13cqw;
+  width: 8.8cqw;
+  height: 8.8cqw;
   color: var(--kaspa-teal, #49e0c0);
   opacity: 0.9;
   filter: drop-shadow(0 0.2cqw 0 rgba(0, 0, 0, 0.55));
 }
 .pack__meta {
   margin: 0;
-  font-size: 3.4cqw;
-  letter-spacing: 0.26em;
+  font-size: 2.5cqw;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: rgba(226, 255, 250, 0.62);
 }
@@ -505,6 +516,22 @@
   height: 100%;
   object-fit: fill;
   display: block;
+}
+
+/* Everything printed and glazed, bounded by the wrapper's own alpha. Without
+   this the sheen, the gloss and the travelling glare are rectangles hanging
+   off the sides of the pack — there is no clip-path on a baked body, because
+   the image carries the silhouette. mask-image URL is set in pack.js from
+   PACK_IMAGE, so the path lives in one place. */
+.pack__overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  mask-mode: alpha;
 }
 
 @media (prefers-reduced-motion: reduce) {

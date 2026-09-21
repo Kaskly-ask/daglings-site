@@ -43,8 +43,12 @@ import { buildEmblem } from "./card.js";
    the wordmark and the tear guide are live layers over the top, so one
    wrapper serves every season and every featured creature.
 
+   WebP, not the PNG. The master is a 1400x2100 lossless PNG of a smooth
+   metallic gradient, which is nearly 5MB — not a thing to put on a shop page.
+   scripts/cut-pack.mjs writes both from the untouched render.
+
    Full spec, including where the bay sits, is in docs/PACK_ASSET.md. */
-const PACK_IMAGE = "assets/pack/pack-body.png";
+const PACK_IMAGE = "assets/pack/pack-body.webp";
 
 const TEETH = 40;       /* serration teeth across one seal */
 const TOOTH = 0.72;     /* serration depth, % of height */
@@ -67,7 +71,7 @@ const BULGE_STEPS = 16; /* samples down the pillow */
 /* Where the wrapper tears. Stage 2 rips along this line — it is a real
    element for exactly that reason, and it stays a live layer on the baked
    body too, so the bake must NOT print one. */
-const TEAR_Y = 11.8;
+const TEAR_Y = 11;
 
 function el(tag, className, text) {
   const n = document.createElement(tag);
@@ -153,38 +157,35 @@ function silhouette() {
 }
 
 /**
- * The embossed frame plate: chamfered corners and a step where the narrow
- * upper bay widens into the lower one, same as the reference.
+ * The embossed frame plate.
+ *
+ * THE RENDER IS THE TRUTH. These numbers were measured off the baked wrapper
+ * (`node scripts/cut-pack.mjs --measure` prints them), not chosen: the bay's
+ * inner face sits at x 27.2–73.9% and y 19.3–72.4% of the pack, so the CSS
+ * build puts its plate in the same place. That is what lets one set of
+ * overlay positions land correctly on either body.
+ *
+ * Earlier this was a chamfered shape with a step where a narrow upper bay
+ * widened into a lower one, copied from the reference image. The render has a
+ * single rounded bay and no step, so the step is gone.
  *
  * `ix` is a parallel offset inward, in percent of the pack's WIDTH. A true
  * parallel offset leaves edge directions alone, so the chamfer length is
  * constant and only the straight runs move — which is why this is generated
  * per ring rather than scaled.
- *
- * These numbers are also the asset contract: the baked wrapper prints this
- * same plate, so the art and print layers land inside it either way.
  */
 function platePolygon(ix) {
   const iy = ix * (2 / 3); // pack width ÷ height — % resolve on different axes
-  /* The plate sits well inboard of the pillow crest. If the two bright runs
-     touch, they merge into one wide band and the pouch stops reading as
-     round — there has to be a dark valley between the edge highlight and the
-     embossed ridge. */
-  const L = 12.5 + ix;
-  const R = 87.5 - ix;
-  const Lu = 16 + ix;
-  const Ru = 84 - ix;
-  const T = 13.5 + iy;
-  const B = 87 - iy;
-  const CH = 4.6;
+  const L = 24.5 + ix;
+  const R = 75.5 - ix;
+  const T = 17.3 + iy;
+  const B = 74.0 - iy;
+  const CH = 3.2;          // the render's corners are rounded; chamfer reads
   const CHY = CH * (2 / 3);
-  const S1 = 40;
-  const S2 = 45;
 
   const pts = [
-    [Lu + CH, T], [Ru - CH, T], [Ru, T + CHY], [Ru, S1], [R, S2],
-    [R, B - CHY], [R - CH, B], [L + CH, B], [L, B - CHY], [L, S2],
-    [Lu, S1], [Lu, T + CHY],
+    [L + CH, T], [R - CH, T], [R, T + CHY], [R, B - CHY],
+    [R - CH, B], [L + CH, B], [L, B - CHY], [L, T + CHY],
   ];
   return `polygon(${pts.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`).join(", ")})`;
 }
@@ -324,6 +325,18 @@ function buildFoil() {
  * which body it is looking at.
  */
 function fillBody(body, { art, count, season, baked, onImageError }) {
+  /* Where the printed and glazing layers go.
+     In the CSS build the body's clip-path contains them. The baked body has
+     no clip-path — the image's alpha is the silhouette — so they need their
+     own boundary or the sheen, the glare and the gloss render as rectangles
+     spilling past the pack.
+     They cannot simply be masked ON THE BODY: filters are applied before
+     masks, so the drop-shadow would be computed from the unmasked rectangles
+     and then masked away entirely. Hence a masked wrapper inside the body —
+     the shadow then sees the image's alpha plus the clipped overlay, which is
+     exactly the silhouette. */
+  let host = body;
+
   if (baked) {
     body.classList.add("pack__body--baked");
     body.style.clipPath = "";
@@ -335,6 +348,12 @@ function fillBody(body, { art, count, season, baked, onImageError }) {
     // than showing an empty pack. One listener, fires once.
     img.addEventListener("error", onImageError, { once: true });
     body.append(img);
+
+    host = el("div", "pack__overlay");
+    const mask = `url("${PACK_IMAGE}")`;
+    host.style.webkitMaskImage = mask;
+    host.style.maskImage = mask;
+    body.append(host);
   } else {
     body.classList.remove("pack__body--baked");
     body.style.clipPath = silhouette();
@@ -351,7 +370,7 @@ function fillBody(body, { art, count, season, baked, onImageError }) {
     img.alt = "";
     img.decoding = "async";
     zone.append(img, el("div", "pack__art-rim"));
-    body.append(zone);
+    host.append(zone);
   }
 
   const print = el("div", "pack__print");
@@ -362,17 +381,17 @@ function fillBody(body, { art, count, season, baked, onImageError }) {
     el("p", "pack__meta", `${count} cards · Season ${season}`)
   );
   print.append(foot);
-  body.append(print);
+  host.append(print);
 
   // Printed on the wrapper, so it sits under the glazing with everything else
   // that is printed.
-  body.append(buildTear());
+  host.append(buildTear());
 
   // --- glazing, over everything printed -----------------------------------
   // Print sits under the film, so the gloss hotspot and the travelling glare
   // cross the wordmark too. These run over the baked body as well — a still
   // image with live light on it is the whole reason this split works.
-  body.append(
+  host.append(
     el("div", "pack__sheen"),
     el("div", "pack__gloss"),
     el("div", "pack__glare")

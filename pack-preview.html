@@ -87,21 +87,21 @@
     <span class="tag">Temporary — art direction</span>
     <h1>Booster pack, sealed</h1>
     <p>
-      The pack body is now an <strong>image slot</strong>. The large packs ask
-      for a baked wrapper at <code>assets/pack/pack-body.png</code>; until that
-      asset lands they fall back to the CSS build shown here, which also stays
-      on permanently as the small-size variant. Everything that moves — sheen,
-      glare, gloss, tilt — runs over whichever body loads, and so do the art,
-      the print and the tear guide. Spec: <code>docs/PACK_ASSET.md</code>.
+      <strong>The baked wrapper is live.</strong> Cut to clean alpha —
+      silhouette, both seals and every gap between the serration teeth — and
+      scaled to 1400&times;2100. The overlays were re-aimed at where the bay
+      actually sits in <em>this</em> render (x 27.2&ndash;73.9%,
+      y 19.3&ndash;72.4%), and the CSS build's plate moved to match, so one set
+      of positions lands on either body. Spec and measurements:
+      <code>docs/PACK_ASSET.md</code>; re-cut with
+      <code>node scripts/cut-pack.mjs</code>.
     </p>
     <p>
-      The CSS build itself: seals flared <em>wider</em> than the body, which
-      creases sharply inward below them and bulges back out around the cards —
-      pinched, then bulging, the profile a real sealed pouch has. Crimp ribs
-      are corrugation under one light, each with a lit face and a near-black
-      shadowed face, a hard crease line where the seal folds into the pillow,
-      and a specular sweep across the ribs. <strong>Move your pointer across
-      it</strong> — the crests travel and individual teeth flare.
+      <strong>Move your pointer across it</strong> — the sheen drifts, a glare
+      sweeps, and a gloss hotspot tracks you across the still image. That is
+      the whole reason for the split: a render for the material, live light on
+      top of it. The last slot is the CSS fallback at the same size, which is
+      what shows if the asset ever fails to load.
     </p>
   </div>
 
@@ -119,6 +119,11 @@
     <figure class="slot slot--inventory">
       <div class="row" id="inventory"></div>
       <figcaption>Your packs — 132px</figcaption>
+    </figure>
+
+    <figure class="slot slot--product">
+      <div id="fallback"></div>
+      <figcaption>CSS fallback — no asset</figcaption>
     </figure>
   </div>
 
@@ -151,15 +156,15 @@
   const art = `assets/daglings/${file}${manifest[file] ? `?v=${manifest[file]}` : ""}`;
   const front = { art, name: flagship.name };
 
-  // Stage and product ask for the baked wrapper; until the asset exists they
-  // fall back to the CSS build on their own. Inventory packs are explicitly
-  // unbaked — at 132px the render buys nothing and sharpness buys a lot.
   document.getElementById("stage").append(createPack(front));
   document.getElementById("product").append(createPack(front));
   const inv = document.getElementById("inventory");
   for (let i = 0; i < 3; i++) {
-    inv.append(createPack({ ...front, tilt: false, baked: false }));
+    inv.append(createPack({ ...front, tilt: false }));
   }
+  // The CSS build, shown at the same size for comparison. This is what every
+  // pack falls back to if the wrapper fails to load.
+  document.getElementById("fallback").append(createPack({ ...front, baked: false }));
 
   // Same drifting field as the rest of the site, so the pack is judged
   // against the ground it will actually sit on.
