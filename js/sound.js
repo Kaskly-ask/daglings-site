@@ -31,6 +31,11 @@ const PREF_KEY = "daglings.sound.v1";
 
    Lowercase the extension. Windows does not care and a real web server does. */
 const SFX_DIR = "assets/sfx/";
+/* Extensions tried in order, so a sample is named WITHOUT one at the call
+   site: `preload("gold-reveal")` finds gold-reveal.wav. A miss costs one 404
+   per extension ahead of the hit, which happens once per sample per session.
+   Lowercase, hyphenated — see the naming note in CLAUDE.md. */
+const SFX_EXT = [".mp3", ".wav", ".ogg"];
 
 /** name -> { bytes?, buffer?, window?, decoding?, failed? } */
 const samples = new Map();
@@ -87,8 +92,7 @@ export function preload(...names) {
       // never rejects, because a missing sample is not an error, it is the
       // synth's cue. Returned so callers (and tests) can await readiness
       // instead of polling for it.
-      entry.ready = fetch(`${SFX_DIR}${name}.mp3`)
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+      entry.ready = fetchSample(name)
         .then((bytes) => {
           entry.bytes = bytes;
           return decodeOne(entry);
@@ -127,6 +131,19 @@ function decoder() {
     return null;
   }
   return decoderCtx;
+}
+
+/** Try each known extension until one answers. */
+async function fetchSample(name) {
+  for (const ext of SFX_EXT) {
+    try {
+      const res = await fetch(`${SFX_DIR}${name}${ext}`);
+      if (res.ok) return await res.arrayBuffer();
+    } catch {
+      /* network hiccup on this one — try the next extension */
+    }
+  }
+  throw new Error(`no sample found for ${name}`);
 }
 
 function decodeOne(entry) {
@@ -225,13 +242,24 @@ export function sampleInfo(name) {
  * @returns {boolean} false when there is nothing to play, so the caller can
  *   fall back to its synthesized version.
  */
-function playSample(name, { seconds = 1, peak = 0.4, fade = 0.28 } = {}) {
+function playSample(
+  name,
+  { seconds = 1, peak = 0.4, fade = 0.28, strongest = false } = {}
+) {
   const entry = samples.get(name);
   if (!entry || !entry.buffer || entry.failed) return false;
   const ac = audio(); // null when the toggle is off, so the toggle is honoured
   if (!ac) return false;
 
-  if (!entry.window) entry.window = strongestWindow(entry.buffer, seconds);
+  /* `strongest` picks the loudest window, which is what a texture like a
+     crumple wants — its interesting part is somewhere in the middle. A reveal
+     stinger is the opposite: it is composed to be heard from its attack, and
+     hunting for its loudest second would chop the front off it. */
+  if (!entry.window) {
+    entry.window = strongest
+      ? strongestWindow(entry.buffer, seconds)
+      : { offset: 0, length: entry.buffer.duration, gain: 1 };
+  }
   const { offset, length, gain: norm } = entry.window;
   const dur = Math.min(seconds, length);
 
@@ -365,7 +393,9 @@ export function crinkle() {
   // A real recording beats anything synthesized here. If it is loaded, use
   // its strongest second; if not, the synth below is indistinguishable from
   // what shipped before and nobody sees an error.
-  if (playSample("crinkle", { seconds: 1, peak: 0.42, fade: 0.3 })) return;
+  if (playSample("crinkle", { seconds: 1, peak: 0.42, fade: 0.3, strongest: true })) {
+    return;
+  }
 
   const ac = audio();
   if (!ac) return;
@@ -475,6 +505,7 @@ export function bloom(best = "plain") {
     holo: { notes: [329.63, 493.88, 659.25], level: 0.17 },
     red: { notes: [392, 587.33, 784], level: 0.22 },
     gold: { notes: [392, 587.33, 784, 1046.5], level: 0.24 },
+    purple: { notes: [392, 587.33, 784, 1046.5, 1318.5], level: 0.26 },
   }[best] ?? { notes: [261.63, 392], level: 0.13 };
 
   set.notes.forEach((hz, i) => {
@@ -514,12 +545,33 @@ export function tick() {
   src.stop(t + 0.06);
 }
 
+/** Which finishes have a recorded reveal. Red deliberately does not — its
+ *  synth sting is the one that was already right. */
+const REVEAL_SAMPLE = {
+  holo: "blue-holo-reveal",
+  gold: "gold-reveal",
+  purple: "purple-pull",
+};
+
 /** A rare card holding centre stage. */
 export function shine(finish) {
+  const sample = REVEAL_SAMPLE[finish];
+  if (sample) {
+    // Played from its attack, not from its loudest point: these are composed
+    // stingers. Long enough to breathe under the card's hold, faded so it
+    // does not run into the card landing.
+    const played = playSample(sample, {
+      seconds: finish === "holo" ? 1.4 : 2.2,
+      peak: finish === "holo" ? 0.34 : 0.46,
+      fade: 0.45,
+    });
+    if (played) return;
+  }
+
   const ac = audio();
   if (!ac) return;
   const t = ac.currentTime;
-  const grand = finish === "red" || finish === "gold";
+  const grand = finish === "red" || finish === "gold" || finish === "purple";
   const osc = ac.createOscillator();
   osc.type = "sine";
   osc.frequency.setValueAtTime(grand ? 880 : 660, t);

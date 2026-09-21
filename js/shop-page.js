@@ -162,7 +162,10 @@ function renderInventory() {
    that sequence reaches the sweep (a tear and a glow beat later) it has had
    seconds to arrive and decode. Repeat calls are free. */
 function warmSfx() {
-  sound.preload("crinkle");
+  // The reveal stingers are the big ones (gold-reveal is a couple of MB), and
+  // they are wanted latest, so they ride along with the sweep's fetch here
+  // rather than being chased when a rare card is already on screen.
+  sound.preload("crinkle", "blue-holo-reveal", "gold-reveal", "purple-pull");
 }
 
 function openOne() {

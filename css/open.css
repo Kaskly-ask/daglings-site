@@ -211,6 +211,10 @@
 .opening__glow.is-holo  { filter: brightness(1.42) saturate(1.2); }
 .opening__glow.is-red   { filter: hue-rotate(-150deg) saturate(1.7) brightness(1.35); }
 .opening__glow.is-gold  { filter: hue-rotate(-70deg) saturate(1.8) brightness(1.5); }
+/* Purple outranks gold, so it swings furthest and burns brightest. */
+.opening__glow.is-purple {
+  filter: hue-rotate(155deg) saturate(2.1) brightness(1.65);
+}
 
 .opening__ember {
   position: absolute;

@@ -45,13 +45,15 @@ const TYPE_COLOR = {
   Coolant: "var(--t-coolant)",
 };
 
-const FINISH_ORDER = ["plain", "holo", "red", "gold"];
+const FINISH_ORDER = ["plain", "holo", "red", "gold", "purple"];
 const FINISH_NOTE = {
   plain:
     "Consensus, and the only windowed layout — full art is exclusive to holo finishes.",
   holo: "The same canonical block, surfaced with a foil on it. Roughly one in twenty.",
   red: "The chain ran red the block it was mined. Every red is holo, and prints the type its species normally beats.",
-  gold: "The rarest state of a red: level 10 or higher with a true extreme roll. No unique art — a red under a gold grade.",
+  gold: "The rarest state of a red: level 10 to 15 with a true extreme roll. No unique art — a red under a gold grade.",
+  purple:
+    "The apex: a red at level 16 exactly with a true extreme roll — purple instead of gold. No species band reaches 16 yet, so purple is unpullable until the first Titan-band species ships.",
 };
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

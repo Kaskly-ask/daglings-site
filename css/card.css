@@ -659,7 +659,8 @@
    -------------------------------------------------------------------------- */
 
 .dc-grade { position: absolute; inset: 0; display: none; }
-.dc-card--gold .dc-grade { display: block; }
+.dc-card--gold .dc-grade,
+.dc-card--purple .dc-grade { display: block; }
 
 .dc-grade__color {
   position: absolute;
@@ -676,6 +677,12 @@
   opacity: 0.45;
 }
 
+/* Purple grade — the same two-layer construction as gold, violet hues. Only
+   the colours change: the blend modes and opacities are what make a grade
+   read as a metal rather than a tint, and they are shared on purpose. */
+.dc-card--purple .dc-grade__color { background: #9b5de5; }
+.dc-card--purple .dc-grade__soft { background: #3a1070; }
+
 /* ==========================================================================
    §3 HOLO — LOCKED recipe ("barberpole"). Two layers between art and UI.
    ========================================================================== */
@@ -688,7 +695,8 @@
   pointer-events: none;
 }
 .dc-card--foil-rainbow .dc-foil,
-.dc-card--foil-gold .dc-foil { display: block; }
+.dc-card--foil-gold .dc-foil,
+.dc-card--foil-violet .dc-foil { display: block; }
 
 /* --- A. Band layer -------------------------------------------------------
    Angle MUST be 135deg: screen-periodic angles are the only ones that tile
@@ -734,9 +742,26 @@
   );
 }
 
-/* Opacity: 0.30 blue/gold, 0.26 red (§3) */
+/* Violet spectrum — purple's exclusive foil. IDENTICAL geometry to gold's:
+   135deg, stops at 236px, cycle 1180px. Those numbers each encode a fixed bug
+   (see the band-layer note above) and are not a per-finish choice — only the
+   stop COLOURS change, through violet, magenta and indigo. */
+.dc-card--foil-violet .dc-foil__bands {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(168, 96, 245, 0.6) 0px,
+    rgba(236, 186, 255, 0.6) 236px,
+    rgba(120, 58, 220, 0.6) 472px,
+    rgba(255, 138, 236, 0.6) 708px,
+    rgba(86, 64, 200, 0.6) 944px,
+    rgba(168, 96, 245, 0.6) 1180px
+  );
+}
+
+/* Opacity: 0.30 blue/gold/purple, 0.26 red (§3) */
 .dc-card--holo .dc-foil__bands,
-.dc-card--gold .dc-foil__bands { opacity: 0.3; }
+.dc-card--gold .dc-foil__bands,
+.dc-card--purple .dc-foil__bands { opacity: 0.3; }
 .dc-card--red  .dc-foil__bands { opacity: 0.26; }
 
 @keyframes dc-bands {
@@ -930,6 +955,7 @@
 }
 .dc-card--red  .dc-finish-badge { color: #ff5a5a; }
 .dc-card--gold .dc-finish-badge { color: #f2c94c; }
+.dc-card--purple .dc-finish-badge { color: #b06cf0; }
 
 .dc-band {
   margin-left: auto;
@@ -1003,6 +1029,7 @@
   line-height: 0.9;
 }
 .dc-card--gold .dc-stat__num { color: #f2c94c; } /* gold stats (§2) */
+.dc-card--purple .dc-stat__num { color: #b06cf0; } /* purple stats */
 
 /* Footer — DAGLINGS · SEASON n · ### · finish | KASPA L1 */
 .dc-card .dc-footer {

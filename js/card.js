@@ -75,11 +75,29 @@ export const FINISHES = {
     trim: "#f2c94c",
     type: "opposite",
     badge: "HOLOGRAPHIC",
-    foil: "gold", // the rarest finish is the only one with its own foil
+    foil: "gold", // gold gets its own foil
     footer: "GOLD",
     // Gold still PREFERS the red art (a gold is a gilded red), but the gold
     // grade flattens the difference between red and blue source art to
     // near-nothing, so a missing red is not worth announcing here.
+    announceRedMissing: false,
+  },
+  /* PURPLE — the apex, above gold. Built exactly as gold is: no unique art,
+     the red art under a programmatic grade, its own exclusive foil. The foil
+     reuses the locked band geometry and only swaps the spectrum, because the
+     135deg angle and the 236px/1180px numbers encode fixed bugs (spec §3) and
+     are not a style choice any finish gets to make. */
+  purple: {
+    label: "Purple",
+    layout: "fullart",
+    art: "red", // no unique purple art: red art + programmatic grade
+    frame: "#140b1a",
+    trim: "#b06cf0",
+    type: "opposite",
+    badge: "HOLOGRAPHIC",
+    foil: "violet",
+    footer: "PURPLE",
+    // Same reasoning as gold: the grade swamps the source art's difference.
     announceRedMissing: false,
   },
 };
@@ -672,12 +690,11 @@ export function createCard(species, roll, opts = {}) {
   const typeColor = TYPE_COLOR[shownType] ?? "#fff";
   card.style.setProperty("--frame", finish.frame);
   card.style.setProperty("--type-color", typeColor);
-  // The printed accent rule inside the border. Type colour on every finish
-  // except gold, which keeps its own — a gold's identity is the gilding.
-  card.style.setProperty(
-    "--rule-color",
-    finishKey === "gold" ? "#f2c94c" : typeColor
-  );
+  /* The printed accent rule inside the border. Type colour on every finish
+     except the two graded ones, which keep their own — a gold's identity is
+     the gilding, and a purple's is the violet. */
+  const RULE_OVERRIDE = { gold: "#f2c94c", purple: "#b06cf0" };
+  card.style.setProperty("--rule-color", RULE_OVERRIDE[finishKey] ?? typeColor);
   card.setAttribute(
     "aria-label",
     `${species.name}, level ${roll.level} ${shownType} ${species.class}, ` +

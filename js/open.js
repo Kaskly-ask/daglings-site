@@ -67,7 +67,7 @@ const SEGMENTS = 3;
 const SEG_SHARE = [0.22, 0.33, 0.45];
 
 const GLOW_MS = 600;
-const RARE = new Set(["holo", "red", "gold"]);
+const RARE = new Set(["holo", "red", "gold", "purple"]);
 const GRID_COLS = 5;
 
 const reduced = () =>
@@ -629,7 +629,7 @@ export class PackOpening {
     const card = this.cards[this.index];
     const node = this.current;
     const isRare = RARE.has(card.finish);
-    const grand = card.finish === "red" || card.finish === "gold";
+    const grand = rank(card.finish) >= 2; // red, gold, purple
 
     if (isRare && !reduced()) {
       // Hold centre so the foil can catch the light. Red and gold get longer
@@ -733,5 +733,5 @@ export class PackOpening {
 }
 
 function rank(finish) {
-  return { plain: 0, holo: 1, red: 2, gold: 3 }[finish] ?? 0;
+  return { plain: 0, holo: 1, red: 2, gold: 3, purple: 4 }[finish] ?? 0;
 }

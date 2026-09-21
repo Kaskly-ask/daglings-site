@@ -220,15 +220,37 @@ no-build way to version art URLs per file.
 oscillators, so the site ships no audio it has to wait on.
 
 **Any synth sound can be overridden by a recording.** Drop a file at
-`assets/sfx/<name>.mp3`, `preload("<name>")` it somewhere ahead of the moment
-it is needed, and the matching export plays the sample instead — falling back
-to its synth silently if the file is missing, 404s or will not decode.
+`assets/sfx/<name>`, `preload("<name>")` it somewhere ahead of the moment it is
+needed, and the matching export plays the sample instead — falling back to its
+synth silently if the file is missing, 404s or will not decode.
 
-The sample is not played whole. `playSample()` finds the **highest-energy
-window** of the buffer by scanning summed squares, trims to that, fades the
-tail in code, and normalises so its peak sits on the same level ladder as the
-synths. That means a file can be replaced with a longer, quieter or differently
--topped-and-tailed take without anyone touching an offset.
+The name carries **no extension**: `.mp3`, `.wav` and `.ogg` are tried in that
+order, so `preload("gold-reveal")` finds `gold-reveal.wav`. Names are
+lowercase and hyphenated.
+
+Wired today:
+
+| sample | plays as |
+| --- | --- |
+| `crinkle.mp3` | the pack being swept away |
+| `blue-holo-reveal.wav` | a holo's pause-and-shine |
+| `gold-reveal.wav` | a gold's |
+| `purple-pull.wav` | a purple's |
+
+Red keeps its synthesized sting deliberately — it was already right.
+
+The sample is not necessarily played whole, and there are two modes:
+
+- `strongest: true` finds the **highest-energy window** of the buffer by
+  scanning summed squares, trims to it, and normalises so its peak sits on the
+  same ladder as the synths. Right for a *texture* — the crumple's interesting
+  part is somewhere in the middle, and this survives the file being replaced
+  with a longer or quieter take.
+- the default plays **from the attack**. Right for a *stinger*: a reveal sound
+  is composed to be heard from its start, and hunting for its loudest second
+  would chop the front off it.
+
+Either way the tail is faded in code to fit the moment it plays under.
 
 Two rules that apply to sound the same way they apply to art:
 

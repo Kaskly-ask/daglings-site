@@ -150,36 +150,62 @@ export function rollFor(species, seed) {
    Holo and red are flat per-card rates, straight from RULES §3c:
    blue holo 1/20, red 1/100.
 
-   GOLD IS NOT A FINISH AND HAS NO RATE. RULES §3c, locked:
+   GOLD AND PURPLE ARE NOT FINISHES AND HAVE NO RATES. RULES §3c, locked:
 
      "Gold — a red card, level 10 or higher, with a true extreme roll
       (x/0 or 0/x). Emergent from red x extreme x level gate, not assigned.
       A red extreme below level 10 is still red, not gold."
 
-   So gold is the rarest STATE OF A RED, decided by three independent rolls
-   that already exist — the finish roll, the level roll and the split roll.
-   There is nothing here to tune: its frequency is
-   1/100 x P(level >= 10) x EXTREME_RATE, and it moves only if one of those
-   three moves. That makes a natural gold astronomically rare, which is the
-   point — gold is the mythic tier and ?force=gold covers demos.
+     "Purple — a red card at level 16 exactly with a true extreme roll.
+      Purple INSTEAD of gold, so gold's range is 10 to 15."
+
+   So both are STATES OF A RED, decided by three rolls that already exist —
+   the finish roll, the level roll and the split roll. There is nothing here
+   to tune: gold's frequency is 1/100 x P(10 <= level <= 15) x EXTREME_RATE,
+   purple's is 1/100 x P(level = 16) x EXTREME_RATE, and they move only if
+   one of those moves. That makes a natural gold astronomically rare, which
+   is the point — and purple rarer still.
+
+   PURPLE IS CURRENTLY UNPULLABLE, ON PURPOSE. No species band reaches 16, so
+   P(level = 16) is zero and no pack can produce one. It debuts with the first
+   Titan-band species; until then the finish exists, renders and is legal, and
+   nothing can roll it. Do not "fix" this by widening a band.
 
    THERE IS NO PACK GUARANTEE. Finishes roll purely at their own rates, so a
    pack with no foil in it is a normal outcome and happens often at ten cards.
 */
 export const PULL_RATES = { red: 1 / 100, holo: 1 / 20 };
 
-/** The level half of the gold gate (RULES §3c). */
+/** The level floor of the gold gate (RULES §3c). */
 export const GOLD_LEVEL = 10;
+/** PURPLE — the apex. A red extreme at exactly the maximum level. */
+export const PURPLE_LEVEL = 16;
+
+/** A true extreme roll: all the points on one side (x/0 or 0/x). */
+const isExtreme = (roll) => roll.atk === 0 || roll.def === 0;
 
 /**
- * Does this individual satisfy the two roll-side halves of the gold gate?
+ * Purple: a red, at level 16 exactly, with a true extreme split.
  *
- * Exported because it is the definition of a legal gold, and more than one
- * place needs it — the roll engine to produce them and the ledger to check
- * that none of the impossible ones are still sitting in a deck.
+ * It is not a rarer gold, it is INSTEAD of gold — which is why gold's own
+ * gate now has a ceiling. Both are emergent states of a red, decided by the
+ * individual underneath, and neither has a rate of its own.
+ */
+export function isPurpleRoll(roll) {
+  return roll.level === PURPLE_LEVEL && isExtreme(roll);
+}
+
+/**
+ * Gold: a red extreme from level 10 up to but NOT including 16 — 16 is
+ * purple's.
+ *
+ * Exported alongside isPurpleRoll because these two are the definition of a
+ * legal gold and a legal purple, and more than one place needs them: the roll
+ * engine to produce them, and the ledger to check that none of the impossible
+ * ones are sitting in a deck.
  */
 export function isGoldRoll(roll) {
-  return roll.level >= GOLD_LEVEL && (roll.atk === 0 || roll.def === 0);
+  return roll.level >= GOLD_LEVEL && roll.level < PURPLE_LEVEL && isExtreme(roll);
 }
 
 /** Cards in a sealed pack. */
@@ -193,9 +219,14 @@ export const PACK_SIZE = 10;
  */
 export function rollFinish(rng, roll) {
   const r = rng();
-  // One roll decides red; gold is then simply what a red is called when the
-  // individual underneath it happens to be level 10+ and a true extreme.
-  if (r < PULL_RATES.red) return isGoldRoll(roll) ? "gold" : "red";
+  // One roll decides red. Gold and purple are simply what a red is CALLED
+  // when the individual underneath it clears their gates — purple first,
+  // because it takes the top of gold's range away from it.
+  if (r < PULL_RATES.red) {
+    if (isPurpleRoll(roll)) return "purple";
+    if (isGoldRoll(roll)) return "gold";
+    return "red";
+  }
   if (r < PULL_RATES.red + PULL_RATES.holo) return "holo";
   return "plain";
 }
@@ -226,21 +257,39 @@ export function openPack(species, opts = {}) {
       (b, c, i) => (rank[c.finish] > rank[cards[b].finish] ? i : b),
       0
     );
-    if (opts.force === "gold") {
-      /* A forced gold has to be a LEGAL gold, not a gold label stuck on
+    if (opts.force === "gold" || opts.force === "purple") {
+      /* A forced gold or purple has to be a LEGAL one, not a label stuck on
          whatever was there. Stamping the finish alone mints a card the rules
-         say cannot exist — level under 10, or a split that is not a true
-         extreme — and then the ledger is holding an impossible card. So the
-         individual is rebuilt to satisfy the gate: a species whose band can
-         actually reach level 10, at that level, with a true extreme split. */
-      const eligible = species.filter((s) => s.band.max >= GOLD_LEVEL);
-      if (eligible.length) {
+         say cannot exist, and then the ledger is holding an impossible card.
+         So the individual is rebuilt to satisfy the gate: a species whose
+         band can actually reach the level, at that level, extreme split. */
+      const purple = opts.force === "purple";
+      const want = purple ? PURPLE_LEVEL : GOLD_LEVEL;
+      const eligible = species.filter(
+        (s) => s.band.max >= want && (purple || s.band.min < PURPLE_LEVEL)
+      );
+      if (!eligible.length) {
+        /* SAY SO rather than fabricate. No species band reaches 16 yet, so a
+           legal purple cannot exist — that is intentional, not a bug: purple
+           debuts with the first Titan-band species. Forcing it must leave the
+           pack alone rather than mint a card the rules forbid. */
+        console.warn(
+          `[roll] ?force=${opts.force}: no species has a band reaching level ` +
+            `${want}, so a legal ${opts.force} cannot be fabricated. ` +
+            (purple
+              ? "Purple is unpullable until a band-16 species ships."
+              : "") +
+            " The pack was left as rolled."
+        );
+      } else {
         const sp = eligible[Math.floor(rng() * eligible.length)];
-        const level = Math.max(GOLD_LEVEL, sp.band.min);
+        const level = purple
+          ? PURPLE_LEVEL
+          : Math.min(PURPLE_LEVEL - 1, Math.max(GOLD_LEVEL, sp.band.min));
         cards[best] = {
           speciesId: sp.id,
           roll: { level, atk: 2 * level, def: 0 },
-          finish: "gold",
+          finish: opts.force,
         };
       }
     } else {

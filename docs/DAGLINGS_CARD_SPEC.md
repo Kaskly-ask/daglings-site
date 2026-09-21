@@ -47,10 +47,27 @@ The card picks `square/` when it exists and falls back to `sq/` otherwise, decid
 | Blue holo | full art | blue variant | dark navy | own type | — (HOLO in footer) | rainbow |
 | Red | full art | red/inverted variant | red-shift #170f14 | OPPOSITE type | HOLOGRAPHIC (red) | rainbow (always) |
 | Gold | full art | red variant + gold grade | gold trim #f2c94c, gold stats | OPPOSITE type | HOLOGRAPHIC (gold) | GOLD foil (exclusive) |
+| **Purple** | full art | red variant + **violet grade** | violet trim #b06cf0, violet stats | OPPOSITE type | HOLOGRAPHIC (purple) | **VIOLET foil (exclusive)** |
 
 - **Missing red art — red announces, gold does not.** Red and gold both want `<id>_red.png`, and both fall back to the blue art when a species has none. On a **red**, that stand-in is plainly the wrong art, so the card prints a visible RED ART MISSING banner naming the file it wants. On a **gold**, the gold grade flattens the difference between red and blue source art to near-nothing, so the fallback is silent. Gold still prefers the red file wherever it exists — a gold is a gilded red.
 - Red rule (replaces "reversed wheel"): a red card BECOMES the type its species normally beats. Opposite mapping: Heat→Root, Root→Ground, Ground→Surge, Surge→Coolant, Coolant→Heat. Same stats, same ability. The card simply prints the opposite type; no special mechanic to teach. (A red may carry its origin type's signature ability — the tell of what it was.)
-- Gold gate: red + level 10+ + true extreme (x/0 or 0/x). Unchanged.
+- **Gold gate: red + level 10–15 + true extreme (x/0 or 0/x).** The upper bound
+  is new: level 16 is purple's, and purple is *instead of* gold, not on top of
+  it.
+- **PURPLE gate — the apex: red + level EXACTLY 16 + true extreme.** Built the
+  same way gold is and for the same reason: no unique art, the red variant
+  under a programmatic grade (color-blend `#9b5de5` @0.92 + soft-light
+  `#3a1070` @0.45), a violet frame and stats, and its own exclusive foil. Like
+  gold it is emergent — it is never assigned, it is what a red *is* when the
+  individual underneath it clears the gate.
+- **PURPLE IS CURRENTLY UNPULLABLE, AND THAT IS THE DESIGN.** No species band
+  reaches 16, so `P(level = 16)` is zero and no pack can produce one. The
+  finish exists, renders, is legal and is enforced everywhere — and nothing
+  can roll it until the first **Titan-band** species ships. Do not "fix" this
+  by widening a band; purple debuts with that species.
+- `?force=purple` therefore **refuses and says so** rather than fabricating an
+  illegal card: forcing a finish means rebuilding the individual to clear the
+  gate, and with no band-16 species there is nothing legal to build.
 - Gold art pipeline: NO unique gold art. Gold = red-variant art + programmatic gold grade (color-blend #e8b84b @0.92 + soft-light #8a5f14 @0.45) + gold frame. Zero extra art cost, perfectly consistent.
 
 ## 3. Holo effect — LOCKED recipe (the "barberpole" construction)
@@ -61,8 +78,9 @@ Two layers between art and UI chips:
 - Angle MUST be 135° (or 45°): screen-periodic angles are the only ones that tile seamlessly. (115° caused the original seam — structural, unfixable.)
 - Stops in px. Rainbow spectrum: cyan(80,220,255) → mint(120,255,200) → gold(255,230,120) → pink(255,120,200) → violet(140,120,255) → wrap, 236px apart, cycle P=1180px, alpha 0.55.
 - Gold foil spectrum: gold(255,215,110) → cream(255,245,200) → amber(240,180,70) → pale gold(255,230,150) → deep amber(230,160,60) → wrap, same geometry, alpha 0.6.
+- Violet foil spectrum (purple's exclusive): violet(168,96,245) → pale lilac(236,186,255) → indigo(120,58,220) → magenta(255,138,236) → deep indigo(86,64,200) → wrap, **same geometry**, alpha 0.6. The 135deg angle and the 236px/1180px numbers are not a per-finish choice — they each encode a fixed bug, so a new finish changes the stop COLOURS and nothing else.
 - background-size: exactly P×√2 square (1668.77px). Loop: background-position 0 → P√2 horizontally. Both are required for zero seam and zero loop-pop.
-- Speed: one full cycle per 4s, linear. Blend: color-dodge. Opacity 0.30 (blue/gold), 0.26 (red).
+- Speed: one full cycle per 4s, linear. Blend: color-dodge. Opacity 0.30 (blue/gold/purple), 0.26 (red).
 
 **B. Glare layer** — white sheen bar, 45% card width, rotated 18°, gradient transparent→white(0.18)→transparent, blend overlay, crossing every 6s ease-in-out.
 - CRITICAL: keyframe endpoints must place the bar FULLY off-card on both sides (rotation widens its footprint; use ≈ −120% → +380% translateX). On-card endpoints cause a periodic flash — this was the hardest-to-diagnose bug of the build.

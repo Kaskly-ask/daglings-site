@@ -22,7 +22,24 @@
  * refers to as a card id.
  */
 
-import { isGoldRoll } from "./roll.js";
+import { isGoldRoll, isPurpleRoll } from "./roll.js";
+
+/**
+ * The finish an individual is ENTITLED to, given what it rolled.
+ *
+ * Gold and purple are not assigned, they are emergent states of a red, so a
+ * red carrying the right roll is not merely allowed to be gold — it IS gold,
+ * and a gold without the roll is not a card the rules can describe. One
+ * function so the ledger and the sweep cannot disagree about which.
+ */
+function entitledFinish(card) {
+  if (card.finish !== "red" && card.finish !== "gold" && card.finish !== "purple") {
+    return card.finish; // plain and holo are never gated
+  }
+  if (isPurpleRoll(card.roll)) return "purple";
+  if (isGoldRoll(card.roll)) return "gold";
+  return "red";
+}
 
 const STORAGE_KEY = "daglings.ledger.v1";
 
@@ -66,42 +83,39 @@ function clone(value) {
  * independently of red, which minted golds on ordinary splits — cards that
  * are now sitting in decks and cannot legally be there.
  *
- * Both directions of the rule are enforced, because "if and only if" cuts
- * both ways and either violation is an impossible card:
+ * Every direction is enforced, because "if and only if" cuts every way and
+ * any mismatch is a card the rules cannot describe:
  *
- *   gold without the gate  ->  red
- *   red that meets the gate ->  gold
+ *   gold or purple without its gate  ->  red
+ *   red that meets the gold gate     ->  gold
+ *   red or gold that meets 16        ->  purple
  *
- * The downgrade goes to RED specifically. The finish roll is not persisted,
- * so "what it actually rolled" is not recoverable; red is gold's parent class
- * under the rule, which makes it the nearest legitimate state and never
- * better than what the holder already had.
+ * Anything that loses its gate falls back to RED specifically. The finish
+ * roll is not persisted, so "what it actually rolled" is not recoverable;
+ * red is the parent class of both under the rule, which makes it the nearest
+ * legitimate state and never better than what the holder already had.
  *
  * This runs once at load, on whatever is in storage, so it fixes a deck
  * without anyone having to do anything.
  */
 function sweepImpossibleFinishes(data) {
-  let downgraded = 0;
-  let upgraded = 0;
+  const fixes = [];
   for (const cards of Object.values(data)) {
     for (const card of cards) {
-      const legal = isGoldRoll(card.roll);
-      if (card.finish === "gold" && !legal) {
-        card.finish = "red";
-        downgraded++;
-      } else if (card.finish === "red" && legal) {
-        card.finish = "gold";
-        upgraded++;
+      const should = entitledFinish(card);
+      if (should !== card.finish) {
+        fixes.push(`${card.serial}: ${card.finish} -> ${should}`);
+        card.finish = should;
       }
     }
   }
-  if (downgraded || upgraded) {
+  if (fixes.length) {
     console.warn(
-      `[ledger] gold gate swept: ${downgraded} impossible gold(s) put back to ` +
-        `red, ${upgraded} red(s) that meet the gate promoted to gold.`
+      `[ledger] ${fixes.length} card(s) carried a finish the rules cannot ` +
+        `describe and were put right:\n  ${fixes.join("\n  ")}`
     );
   }
-  return downgraded + upgraded;
+  return fixes.length;
 }
 
 function load() {
@@ -199,8 +213,7 @@ export function mint(address, cards) {
     ...clone(card),
     // Last line of defence. The sweep above fixes history; this stops an
     // impossible card being written in the first place, whoever asks.
-    finish:
-      card.finish === "gold" && !isGoldRoll(card.roll) ? "red" : card.finish,
+    finish: entitledFinish(card),
     serial: nextSerial(),
   }));
   next[address] = [...(next[address] ?? []), ...minted];
