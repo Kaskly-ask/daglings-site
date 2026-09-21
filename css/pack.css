@@ -13,14 +13,12 @@
      tent      the card block pushing the film outward through the middle
      creases   vertical micro-creases in the foil
      crest     the moving half of the specular, shifted by --gx on tilt
-     sheen     drifting foil bands
      plate     three clipped rings: lit outer slope, dark inner slope,
                recessed face — an embossed frame pressed INTO the film
      print     art and wordmark, inside the plate
      gloss     the pointer-tracked hotspot, over the print because the print
-               is under the film
-     glare     a travelling highlight
-     crimps    individually faceted pleats, a fold specular and a fold shadow
+               is under the film. The ONLY moving light left — see below.
+     crimps    corrugated ribs, a fold shadow and a specular run across them
    ========================================================================== */
 
 /* Registered so the specular set interpolates instead of snapping. */
@@ -179,38 +177,13 @@
   mix-blend-mode: screen;
 }
 
-/* --- the foil sheen -------------------------------------------------------
-   Same 135deg band geometry as the card foil, at a fraction of the opacity:
-   on a card it is the finish, here it is film catching light. Masked to the
-   crown so it is compressed into the shadowed edges rather than ignoring the
-   curvature. */
-.pack__sheen {
-  inset: -20%;
-  background-image: repeating-linear-gradient(
-    135deg,
-    rgba(80, 220, 255, 0.5) 0px,
-    rgba(120, 255, 200, 0.5) 236px,
-    rgba(255, 230, 120, 0.42) 472px,
-    rgba(120, 255, 200, 0.5) 708px,
-    rgba(80, 220, 255, 0.5) 944px,
-    rgba(80, 220, 255, 0.5) 1180px
-  );
-  background-size: 1668.77px 1668.77px;
-  mix-blend-mode: color-dodge;
-  opacity: 0.13;
-  -webkit-mask-image: linear-gradient(
-    90deg, transparent 0%, rgba(0,0,0,.3) 20%, #000 50%, rgba(0,0,0,.3) 80%, transparent 100%
-  );
-  mask-image: linear-gradient(
-    90deg, transparent 0%, rgba(0,0,0,.3) 20%, #000 50%, rgba(0,0,0,.3) 80%, transparent 100%
-  );
-  animation: pack-sheen 18s linear infinite;
-  will-change: background-position;
-}
-@keyframes pack-sheen {
-  from { background-position: 0 0; }
-  to   { background-position: 1668.77px 0; }
-}
+/* The drifting foil sheen (135deg bands, color-dodge) and the travelling
+   glare both lived here. Both are GONE, deliberately.
+   They existed to help the hand-authored CSS body read as film. The baked
+   wrapper has its own highlights, and three moving lights on one object is
+   noise on top of lighting that already works. What is left is the
+   pointer-tracked hotspot below — the one thing a still render cannot do —
+   plus the idle breathe. */
 
 /* --- the embossed frame plate ---------------------------------------------
    A ridge is a lit slope next to a dark one. Lit from the top-left, so the
@@ -339,7 +312,7 @@
 }
 
 /* --- glazing --------------------------------------------------------------
-   The print is under the film, so the hotspot and the glare cross it. */
+   The print is under the film, so the hotspot crosses it. */
 /* The pointer-tracked hotspot. Its mask (set in pack.js) is full strength on
    the foil and 16% over the bay: gloss film throws a tight bright highlight,
    recessed matte print does not, so the hotspot dims as it crosses the bay
@@ -357,25 +330,6 @@
   mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-}
-
-.pack__glare {
-  inset: -30% auto -30% 0;
-  width: 40%;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(228, 255, 252, 0.3) 48%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  mix-blend-mode: screen;
-  transform: rotate(12deg) translateX(-150%);
-  animation: pack-glare 9s ease-in-out infinite;
-  will-change: transform;
-}
-@keyframes pack-glare {
-  0%   { transform: rotate(12deg) translateX(-150%); }
-  100% { transform: rotate(12deg) translateX(330%); }
 }
 
 /* --- the crimped seals ----------------------------------------------------
@@ -543,7 +497,7 @@
 }
 
 /* Everything printed and glazed, bounded by the wrapper's own alpha. Without
-   this the sheen, the gloss and the travelling glare are rectangles hanging
+   this the gloss hotspot is a rectangle hanging
    off the sides of the pack — there is no clip-path on a baked body, because
    the image carries the silhouette. mask-image URL is set in pack.js from
    PACK_IMAGE, so the path lives in one place. */
@@ -559,8 +513,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pack__body,
-  .pack__sheen,
-  .pack__glare { animation: none; }
+  .pack__body { animation: none; }
   .pack__body { transform: rotateX(5deg); transition: none; }
 }

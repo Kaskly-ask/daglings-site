@@ -214,6 +214,36 @@ This is a dev convenience only. Real cache-busting for a CDN wants content-hashe
 or a generated manifest — the component cannot know a file's mtime at runtime, so there is no
 no-build way to version art URLs per file.
 
+## Sound
+
+`js/sound.js` synthesizes everything from filtered noise and a couple of
+oscillators, so the site ships no audio it has to wait on.
+
+**Any synth sound can be overridden by a recording.** Drop a file at
+`assets/sfx/<name>.mp3`, `preload("<name>")` it somewhere ahead of the moment
+it is needed, and the matching export plays the sample instead — falling back
+to its synth silently if the file is missing, 404s or will not decode.
+
+The sample is not played whole. `playSample()` finds the **highest-energy
+window** of the buffer by scanning summed squares, trims to that, fades the
+tail in code, and normalises so its peak sits on the same level ladder as the
+synths. That means a file can be replaced with a longer, quieter or differently
+-topped-and-tailed take without anyone touching an offset.
+
+Two rules that apply to sound the same way they apply to art:
+
+- **Lowercase the extension.** `crinkle.MP3` works on Windows and 404s on a
+  real web server. A case-only rename needs a two-step through a temp name or
+  Git and the filesystem disagree about what changed.
+- **Never before first interaction.** The AudioContext is not constructed
+  until something asks to play, by which point a click has happened. Sample
+  *bytes* are fetched without one (that needs no gesture) and decoded as soon
+  as a context exists.
+
+The audio toggle lives on the opening overlay, persists in `localStorage`, and
+turning it off closes the context — which invalidates every decoded buffer, so
+they are dropped and re-decoded from the kept bytes if it is turned back on.
+
 ## Asset pipeline
 
 The **site** has no build step — it is static files and vanilla ES modules. The **art** does

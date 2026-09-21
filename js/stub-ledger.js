@@ -22,6 +22,8 @@
  * refers to as a card id.
  */
 
+import { isGoldRoll } from "./roll.js";
+
 const STORAGE_KEY = "daglings.ledger.v1";
 
 /** The stub wallet's address. Kept here because the ledger is keyed by it. */
@@ -55,14 +57,69 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+/**
+ * Put right any card whose finish the rules say cannot exist.
+ *
+ * RULES §3c locks gold as EMERGENT: a red, level 10 or higher, with a true
+ * extreme split (x/0 or 0/x). It is not a finish that can be assigned. An
+ * earlier build of the roll engine gated gold on level alone and rolled it
+ * independently of red, which minted golds on ordinary splits — cards that
+ * are now sitting in decks and cannot legally be there.
+ *
+ * Both directions of the rule are enforced, because "if and only if" cuts
+ * both ways and either violation is an impossible card:
+ *
+ *   gold without the gate  ->  red
+ *   red that meets the gate ->  gold
+ *
+ * The downgrade goes to RED specifically. The finish roll is not persisted,
+ * so "what it actually rolled" is not recoverable; red is gold's parent class
+ * under the rule, which makes it the nearest legitimate state and never
+ * better than what the holder already had.
+ *
+ * This runs once at load, on whatever is in storage, so it fixes a deck
+ * without anyone having to do anything.
+ */
+function sweepImpossibleFinishes(data) {
+  let downgraded = 0;
+  let upgraded = 0;
+  for (const cards of Object.values(data)) {
+    for (const card of cards) {
+      const legal = isGoldRoll(card.roll);
+      if (card.finish === "gold" && !legal) {
+        card.finish = "red";
+        downgraded++;
+      } else if (card.finish === "red" && legal) {
+        card.finish = "gold";
+        upgraded++;
+      }
+    }
+  }
+  if (downgraded || upgraded) {
+    console.warn(
+      `[ledger] gold gate swept: ${downgraded} impossible gold(s) put back to ` +
+        `red, ${upgraded} red(s) that meet the gate promoted to gold.`
+    );
+  }
+  return downgraded + upgraded;
+}
+
 function load() {
+  let data = clone(SEED);
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) data = JSON.parse(raw);
   } catch {
     /* fall through to a fresh ledger */
   }
-  return clone(SEED);
+  if (sweepImpossibleFinishes(data)) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      /* the fix will simply be reapplied next load */
+    }
+  }
+  return data;
 }
 
 let ledger = load();
@@ -122,8 +179,110 @@ export function transfer(moves) {
   return { ok: true };
 }
 
+/**
+ * Bring new instances into existence in someone's holdings.
+ *
+ * Separate from transfer() because it is a different event: transfer moves
+ * cards that already exist and conserves the total, mint creates them. A real
+ * implementation is a mint transaction, not a send, and the two fail in
+ * different ways — so collapsing them into one call would hide that.
+ *
+ * @param {string} address
+ * @param {Array<{speciesId: string, roll: object, finish: string}>} cards
+ *   without serials; this allocates them, because the chain decides.
+ * @returns {{ok: true, cards: Array} | {ok: false, error: string}}
+ */
+export function mint(address, cards) {
+  if (!address) return { ok: false, error: "no address" };
+  const next = clone(ledger);
+  const minted = cards.map((card) => ({
+    ...clone(card),
+    // Last line of defence. The sweep above fixes history; this stops an
+    // impossible card being written in the first place, whoever asks.
+    finish:
+      card.finish === "gold" && !isGoldRoll(card.roll) ? "red" : card.finish,
+    serial: nextSerial(),
+  }));
+  next[address] = [...(next[address] ?? []), ...minted];
+  ledger = next;
+  persist();
+  return { ok: true, cards: minted };
+}
+
+/* Serials are allocated from a counter that survives a reload, so two packs
+   opened in one session cannot collide and neither can a pack opened after a
+   refresh. High start so it never runs into the seeded balances above. */
+const SERIAL_KEY = "daglings.serial.v1";
+function nextSerial() {
+  let n = 100000;
+  try {
+    n = Number(localStorage.getItem(SERIAL_KEY)) || n;
+  } catch {
+    /* fall back to the floor; collisions only matter across reloads */
+  }
+  n += 1;
+  try {
+    localStorage.setItem(SERIAL_KEY, String(n));
+  } catch {
+    /* the demo simply will not survive a reload */
+  }
+  return `S1-${String(n).padStart(6, "0")}`;
+}
+
+/* ---------------------------------------------------------------- packs ----
+   Sealed packs are owned items too, so they live on the ledger rather than in
+   page state — My Deck and Shop Packs both read them, and an unopened pack has
+   to survive a reload the same way a card does.
+
+   Their own storage key rather than a new shape for `ledger`, so an existing
+   card ledger in a browser is not invalidated by this feature landing. */
+const PACKS_KEY = "daglings.packs.v1";
+
+function loadPacks() {
+  try {
+    return JSON.parse(localStorage.getItem(PACKS_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
+let packs = loadPacks();
+
+function persistPacks() {
+  try {
+    localStorage.setItem(PACKS_KEY, JSON.stringify(packs));
+  } catch {
+    /* as above */
+  }
+}
+
+/** @returns {number} sealed packs this address holds. */
+export function packsOf(address) {
+  return packs[address] ?? 0;
+}
+
+export function addPacks(address, n = 1) {
+  packs = { ...packs, [address]: (packs[address] ?? 0) + n };
+  persistPacks();
+  return packsOf(address);
+}
+
+/**
+ * Consume one sealed pack. Returns false when there is none, and the caller
+ * must not open anything in that case — this is the check that keeps the
+ * inventory honest when two tabs are open on the same wallet.
+ */
+export function takePack(address) {
+  if ((packs[address] ?? 0) < 1) return false;
+  packs = { ...packs, [address]: packs[address] - 1 };
+  persistPacks();
+  return true;
+}
+
 /** Test/demo affordance: back to opening balances. */
 export function resetLedger() {
   ledger = clone(SEED);
   persist();
+  packs = {};
+  persistPacks();
 }

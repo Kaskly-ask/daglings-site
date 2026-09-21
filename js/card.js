@@ -570,23 +570,30 @@ function openShowcase(card) {
     unit.style.transition = "none";
     unit.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
 
-    requestAnimationFrame(() => {
-      overlay.classList.add("is-open");
-      unit.style.transition = `transform ${SHOWCASE_MS}ms ${SHOWCASE_EASE}`;
-      unit.style.transform = "translate(0, 0) scale(1)";
-      if (flip) {
-        // The spin is on the flip holder, the fly on the unit and the pointer
-        // tilt on the .tilt wrapper between them — three separate elements, so
-        // the browser composes them instead of one overwriting another. That
-        // is what keeps the cursor live: moving it mid-spin nudges the axis
-        // the card is turning on.
-        openCard.spin = flip.animate(SPIN_KEYS, {
-          duration: SHOWCASE_SPIN_MS,
-          easing: SHOWCASE_EASE,
-          fill: "forwards",
-        });
-      }
-    });
+    /* Commit the start state, then release — synchronously.
+       This used to release inside a requestAnimationFrame, which has two
+       problems. A backgrounded tab produces no frames, so the card would be
+       left stuck at its shrunken fly-in transform until the tab came back.
+       And the one-frame gap was a real race: the showcase could be closed
+       inside it by a fast Escape or a second click, leaving openCard null and
+       throwing on the spin handle. Forcing layout does the same job with no
+       gap for either to happen in. */
+    void unit.offsetWidth;
+    overlay.classList.add("is-open");
+    unit.style.transition = `transform ${SHOWCASE_MS}ms ${SHOWCASE_EASE}`;
+    unit.style.transform = "translate(0, 0) scale(1)";
+    if (flip) {
+      // The spin is on the flip holder, the fly on the unit and the pointer
+      // tilt on the .tilt wrapper between them — three separate elements, so
+      // the browser composes them instead of one overwriting another. That is
+      // what keeps the cursor live: moving it mid-spin nudges the axis the
+      // card is turning on.
+      openCard.spin = flip.animate(SPIN_KEYS, {
+        duration: SHOWCASE_SPIN_MS,
+        easing: SHOWCASE_EASE,
+        fill: "forwards",
+      });
+    }
   }
 
   overlay.addEventListener("click", (e) => {
@@ -598,7 +605,35 @@ function openShowcase(card) {
 // One document-level key handler, however many cards exist.
 if (typeof document !== "undefined") {
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && openCard) closeShowcase();
+    if (e.key !== "Escape" || !openCard) return;
+    // The showcase is the frontmost modal, so Escape belongs to it and must
+    // not also reach whatever is underneath. Without this, pressing Escape on
+    // a card showcased from the pack-opening reveal closed the showcase AND
+    // tore down the whole opening sequence behind it.
+    e.stopImmediatePropagation();
+    closeShowcase();
+  });
+}
+
+/**
+ * Make a card clickable-to-showcase after the fact.
+ *
+ * createCard wires this itself unless `showcase: false`. It is exported
+ * because a card can start as a control and become an ordinary card later —
+ * the pack reveal seats each card as a click target that advances the
+ * sequence, then hands it its own click back once it has landed in the grid.
+ */
+export function enableShowcase(card) {
+  if (card.dataset.showcase === "on") return;
+  card.dataset.showcase = "on";
+  card.classList.remove("dc-card--static");
+  card.tabIndex = 0;
+  card.addEventListener("click", () => openShowcase(card));
+  card.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openShowcase(card);
+    }
   });
 }
 
@@ -704,14 +739,7 @@ export function createCard(species, roll, opts = {}) {
   // control — a selectable mini in a picker needs its click for selecting,
   // and two meanings on one click is a trap.
   if (opts.showcase !== false) {
-    card.tabIndex = 0;
-    card.addEventListener("click", () => openShowcase(card));
-    card.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        openShowcase(card);
-      }
-    });
+    enableShowcase(card);
   } else {
     card.classList.add("dc-card--static");
   }

@@ -142,6 +142,114 @@ export function rollFor(species, seed) {
   return { level, atk, def };
 }
 
+/* ---------------------------------------------------------------- packs ----
+   PULL RATES ARE A LIVE DESIGN DECISION, NOT A DOC LOOKUP. The rules docs do
+   not state any, so these are set here and this is the one place to change
+   them.
+
+   Holo and red are flat per-card rates, straight from RULES §3c:
+   blue holo 1/20, red 1/100.
+
+   GOLD IS NOT A FINISH AND HAS NO RATE. RULES §3c, locked:
+
+     "Gold — a red card, level 10 or higher, with a true extreme roll
+      (x/0 or 0/x). Emergent from red x extreme x level gate, not assigned.
+      A red extreme below level 10 is still red, not gold."
+
+   So gold is the rarest STATE OF A RED, decided by three independent rolls
+   that already exist — the finish roll, the level roll and the split roll.
+   There is nothing here to tune: its frequency is
+   1/100 x P(level >= 10) x EXTREME_RATE, and it moves only if one of those
+   three moves. That makes a natural gold astronomically rare, which is the
+   point — gold is the mythic tier and ?force=gold covers demos.
+
+   THERE IS NO PACK GUARANTEE. Finishes roll purely at their own rates, so a
+   pack with no foil in it is a normal outcome and happens often at ten cards.
+*/
+export const PULL_RATES = { red: 1 / 100, holo: 1 / 20 };
+
+/** The level half of the gold gate (RULES §3c). */
+export const GOLD_LEVEL = 10;
+
+/**
+ * Does this individual satisfy the two roll-side halves of the gold gate?
+ *
+ * Exported because it is the definition of a legal gold, and more than one
+ * place needs it — the roll engine to produce them and the ledger to check
+ * that none of the impossible ones are still sitting in a deck.
+ */
+export function isGoldRoll(roll) {
+  return roll.level >= GOLD_LEVEL && (roll.atk === 0 || roll.def === 0);
+}
+
+/** Cards in a sealed pack. */
+export const PACK_SIZE = 10;
+
+/**
+ * @param {() => number} rng
+ * @param {{level: number, atk: number, def: number}} roll  gold is a property
+ *   of the individual, so the finish cannot be rolled before it exists.
+ * @returns {"plain"|"holo"|"red"|"gold"}
+ */
+export function rollFinish(rng, roll) {
+  const r = rng();
+  // One roll decides red; gold is then simply what a red is called when the
+  // individual underneath it happens to be level 10+ and a true extreme.
+  if (r < PULL_RATES.red) return isGoldRoll(roll) ? "gold" : "red";
+  if (r < PULL_RATES.red + PULL_RATES.holo) return "holo";
+  return "plain";
+}
+
+/**
+ * Roll a whole pack.
+ *
+ * Unseeded by default — a real pack is not reproducible. Pass a seed only for
+ * tests; `force` upgrades the best card in the pack, for walking the rare
+ * moments without opening a hundred packs.
+ *
+ * @param {Array} species  the roster
+ * @param {{seed?: string|number, force?: "holo"|"red"|"gold"}} [opts]
+ * @returns {Array<{speciesId: string, roll: object, finish: string}>}
+ */
+export function openPack(species, opts = {}) {
+  const rng = makeRng(opts.seed ?? `${Date.now()}-${Math.random()}`);
+  const cards = [];
+  for (let i = 0; i < PACK_SIZE; i++) {
+    const sp = species[Math.floor(rng() * species.length)];
+    const roll = rollFor(sp, `${sp.id}-${rng()}`);
+    cards.push({ speciesId: sp.id, roll, finish: rollFinish(rng, roll) });
+  }
+
+  if (opts.force) {
+    const rank = { plain: 0, holo: 1, red: 2, gold: 3 };
+    const best = cards.reduce(
+      (b, c, i) => (rank[c.finish] > rank[cards[b].finish] ? i : b),
+      0
+    );
+    if (opts.force === "gold") {
+      /* A forced gold has to be a LEGAL gold, not a gold label stuck on
+         whatever was there. Stamping the finish alone mints a card the rules
+         say cannot exist — level under 10, or a split that is not a true
+         extreme — and then the ledger is holding an impossible card. So the
+         individual is rebuilt to satisfy the gate: a species whose band can
+         actually reach level 10, at that level, with a true extreme split. */
+      const eligible = species.filter((s) => s.band.max >= GOLD_LEVEL);
+      if (eligible.length) {
+        const sp = eligible[Math.floor(rng() * eligible.length)];
+        const level = Math.max(GOLD_LEVEL, sp.band.min);
+        cards[best] = {
+          speciesId: sp.id,
+          roll: { level, atk: 2 * level, def: 0 },
+          finish: "gold",
+        };
+      }
+    } else {
+      cards[best].finish = opts.force;
+    }
+  }
+  return cards;
+}
+
 /**
  * The invariants a roll must satisfy. The card component renders whatever it
  * is handed, so this is for callers, tests and future booster code.

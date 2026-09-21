@@ -1030,7 +1030,15 @@
 .dc-showcase {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  /* TOP OF THE PAGE, whatever else is on it. This was 60, which put it under
+     the sticky nav (100) on every page and — once the pack opening existed —
+     under the opening overlay (200). Both are fixed children of <body> like
+     this one, so they stack in the root context by z-index alone: the card
+     was being reparented into the showcase correctly and then drawn behind an
+     opaque sheet, which reads as the card vanishing.
+     A showcased card is the frontmost thing the site ever shows. Anything new
+     that overlays the page belongs below this number, not above it. */
+  z-index: 300;
   display: grid;
   place-items: center;
   padding: 4vmin;

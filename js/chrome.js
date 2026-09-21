@@ -19,6 +19,7 @@ import {
 const PAGES = [
   { id: "home", label: "Home", href: "index.html" },
   { id: "roster", label: "Roster", href: "roster.html" },
+  { id: "shop", label: "Shop Packs", href: "shop.html" },
   { id: "trade", label: "Trading", href: "trade.html" },
   { id: "deck", label: "My Deck", href: "deck.html" },
 ];

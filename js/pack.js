@@ -14,7 +14,7 @@
  *   - the SMALL-SIZE VARIANT, where the material subtleties do not read
  *     anyway and staying resolution-independent is worth more.
  *
- * Either way the same layers run OVER the body — sheen, glare, gloss, tilt,
+ * Either way the same layers run OVER the body — the gloss hotspot, the tilt,
  * the art zone, the print and the tear guide — so nothing downstream has to
  * know which body it got. See PACK_IMAGE below for the asset contract.
  *
@@ -34,6 +34,10 @@
  */
 
 import { buildEmblem } from "./card.js";
+/* The printed card count comes from the roll engine, not a literal here —
+   two places both claiming to know how many cards are in a pack is how a
+   wrapper ends up advertising a number the pack does not contain. */
+import { PACK_SIZE } from "./roll.js";
 
 /* ------------------------------------------------------------------ asset
    THE BAKED WRAPPER.
@@ -75,7 +79,7 @@ const BULGE_STEPS = 16; /* samples down the pillow */
 
    Stage 2 rips along this line, which is why it is a real element with a known
    position, and why the bake must NOT print one. */
-const TEAR_Y = 9.6;
+export const TEAR_Y = 9.6;
 
 /* Where the gloss hotspot sits with no pointer on the pack: the upper-left
    shoulder, catching the crimp the way the render's own key light does.
@@ -172,7 +176,7 @@ function silhouette() {
  *
  * THE RENDER IS THE TRUTH. These numbers were measured off the baked wrapper
  * (`node scripts/cut-pack.mjs --measure` prints them), not chosen: the bay's
- * inner face sits at x 27.2–73.9% and y 19.3–72.4% of the pack, so the CSS
+ * inner face sits at x 23.14–76.86% and y 18.42–74.54% of the pack, so the CSS
  * build puts its plate in the same place. That is what lets one set of
  * overlay positions land correctly on either body.
  *
@@ -374,7 +378,7 @@ function fillBody(body, { art, count, season, baked, onImageError }) {
   /* Where the printed and glazing layers go.
      In the CSS build the body's clip-path contains them. The baked body has
      no clip-path — the image's alpha is the silhouette — so they need their
-     own boundary or the sheen, the glare and the gloss render as rectangles
+     own boundary or the gloss hotspot renders as a rectangle
      spilling past the pack.
      They cannot simply be masked ON THE BODY: filters are applied before
      masks, so the drop-shadow would be computed from the unmasked rectangles
@@ -433,14 +437,18 @@ function fillBody(body, { art, count, season, baked, onImageError }) {
   host.append(buildTear());
 
   // --- glazing, over everything printed -----------------------------------
-  // Print sits under the film, so the gloss hotspot and the travelling glare
-  // cross the wordmark too. These run over the baked body as well — a still
-  // image with live light on it is the whole reason this split works.
+  // ONE light, not three. The drifting foil sheen and the travelling glare
+  // both came out before the bake, when the CSS body needed help reading as
+  // film; against the render's own highlights they were noise on top of
+  // lighting that already works. What is left is the pointer-tracked hotspot,
+  // which the render cannot do because it is a still image.
+  //
+  // Print sits under the film, so the hotspot crosses the wordmark too.
   const gloss = el("div", "pack__gloss");
   const mask = glossMask();
   gloss.style.webkitMaskImage = mask;
   gloss.style.maskImage = mask;
-  host.append(el("div", "pack__sheen"), gloss, el("div", "pack__glare"));
+  host.append(gloss);
 
   // Seals last: they are the nearest thing to the viewer. The baked wrapper
   // prints its own, so these are part of the CSS body only.
@@ -451,7 +459,7 @@ function fillBody(body, { art, count, season, baked, onImageError }) {
  * @param {object} [opts]
  * @param {string} [opts.art]    portrait URL for the featured creature
  * @param {string} [opts.name]   who is on the front, for the label
- * @param {number} [opts.count]  cards in the pack
+ * @param {number} [opts.count]  cards in the pack (defaults to PACK_SIZE)
  * @param {number} [opts.season]
  * @param {boolean} [opts.tilt]  pointer tilt (default true)
  * @param {boolean} [opts.baked] load the rendered wrapper (default true).
@@ -463,7 +471,7 @@ function fillBody(body, { art, count, season, baked, onImageError }) {
 export function createPack({
   art = null,
   name = null,
-  count = 20,
+  count = PACK_SIZE,
   season = 1,
   tilt = true,
   baked = true,
