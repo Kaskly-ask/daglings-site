@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daglings — Pack preview</title>
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/card.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/pack.css">
+<style>
+  /* TEMPORARY art-direction page. Not linked from the nav; delete once the
+     pack design is signed off and the real Shop Packs page exists. */
+  main { position: relative; z-index: 1; }
+
+  .preview-head { padding: clamp(28px, 5vh, 56px) 0 0; }
+  .preview-head h1 {
+    font-size: clamp(26px, 4vw, 40px);
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+  }
+  .preview-head p { margin: 14px 0 0; max-width: 60ch; color: var(--muted); }
+  .preview-head .tag {
+    display: inline-block;
+    margin-bottom: 14px;
+    padding: 5px 12px;
+    background: rgba(255, 209, 102, 0.12);
+    border-left: 2px solid #ffd166;
+    color: #ffd166;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .rail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: clamp(40px, 7vw, 96px);
+    padding: clamp(40px, 7vh, 90px) 0 clamp(60px, 9vh, 120px);
+  }
+  .slot figcaption {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .slot { margin: 0; }
+
+  /* The three contexts the one component has to serve. */
+  .slot--stage .pack { width: 340px; }
+  .slot--product .pack { width: 210px; }
+  .slot--inventory .pack { width: 132px; }
+
+  .row { display: flex; gap: 18px; }
+
+  .notes {
+    max-width: 68ch;
+    margin: 0 0 clamp(50px, 8vh, 96px);
+    padding: 22px 26px;
+    background: rgba(255, 255, 255, 0.035);
+    border-left: 2px solid var(--teal);
+    font-size: 14.5px;
+    color: var(--muted);
+  }
+  .notes h2 {
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin-bottom: 10px;
+  }
+  .notes li { margin: 6px 0; }
+</style>
+</head>
+<body>
+
+<div class="pagevoid" id="pagevoid" aria-hidden="true"></div>
+
+<main>
+  <div class="wrap preview-head">
+    <span class="tag">Temporary — art direction</span>
+    <h1>Booster pack, sealed</h1>
+    <p>
+      The pack body is now an <strong>image slot</strong>. The large packs ask
+      for a baked wrapper at <code>assets/pack/pack-body.png</code>; until that
+      asset lands they fall back to the CSS build shown here, which also stays
+      on permanently as the small-size variant. Everything that moves — sheen,
+      glare, gloss, tilt — runs over whichever body loads, and so do the art,
+      the print and the tear guide. Spec: <code>docs/PACK_ASSET.md</code>.
+    </p>
+    <p>
+      The CSS build itself: seals flared <em>wider</em> than the body, which
+      creases sharply inward below them and bulges back out around the cards —
+      pinched, then bulging, the profile a real sealed pouch has. Crimp ribs
+      are corrugation under one light, each with a lit face and a near-black
+      shadowed face, a hard crease line where the seal folds into the pillow,
+      and a specular sweep across the ribs. <strong>Move your pointer across
+      it</strong> — the crests travel and individual teeth flare.
+    </p>
+  </div>
+
+  <div class="wrap rail">
+    <figure class="slot slot--stage">
+      <div id="stage"></div>
+      <figcaption>Centre stage — 340px</figcaption>
+    </figure>
+
+    <figure class="slot slot--product">
+      <div id="product"></div>
+      <figcaption>Shop product — 210px</figcaption>
+    </figure>
+
+    <figure class="slot slot--inventory">
+      <div class="row" id="inventory"></div>
+      <figcaption>Your packs — 132px</figcaption>
+    </figure>
+  </div>
+
+  <div class="wrap">
+    <div class="notes">
+      <h2>Open questions for you</h2>
+      <ul>
+        <li><strong>Specular width.</strong> The crests are deliberately narrow — a gloss highlight lobe is tight, and widening it is what made earlier passes read as matte. Narrower still is glossier but starts to look like a drawn line.</li>
+        <li><strong>Saturation.</strong> The reference is one saturated blue. Ours runs teal through the midtones; it could push further toward the reference's electric read, at the cost of sitting further from the site palette.</li>
+        <li><strong>Plate shape.</strong> Chamfered corners plus one step where the narrow upper bay widens, copied from the reference. It could instead echo the card's 26px chamfer exactly.</li>
+        <li><strong>Crimp.</strong> 26 serration teeth in the silhouette, 13 shaded pleats, tipped back 13 degrees. Chunkier or finer?</li>
+        <li><strong>Bulge.</strong> 3% of the width past the seal. More makes a fatter, more inflated pouch.</li>
+        <li><strong>DAGnight.</strong> The nav now leads with DAGNIGHT; the pack currently prints DAGLINGS only.</li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+  import { createPack } from "./js/pack.js";
+  import { VOID_DENSITY } from "./js/chrome.js";
+  import { loadRoster } from "./js/data.js";
+
+  // The art zone is generic — the flagship is passed in, not baked in, so a
+  // future season or pack variant can front a different Dagling.
+  const { species } = await loadRoster();
+  const flagship = species.find((s) => s.id === "coaxolotl");
+  const manifest = await fetch("assets/daglings/manifest.json").then((r) => r.json()).catch(() => ({}));
+  const file = flagship.art;
+  const art = `assets/daglings/${file}${manifest[file] ? `?v=${manifest[file]}` : ""}`;
+  const front = { art, name: flagship.name };
+
+  // Stage and product ask for the baked wrapper; until the asset exists they
+  // fall back to the CSS build on their own. Inventory packs are explicitly
+  // unbaked — at 132px the render buys nothing and sharpness buys a lot.
+  document.getElementById("stage").append(createPack(front));
+  document.getElementById("product").append(createPack(front));
+  const inv = document.getElementById("inventory");
+  for (let i = 0; i < 3; i++) {
+    inv.append(createPack({ ...front, tilt: false, baked: false }));
+  }
+
+  // Same drifting field as the rest of the site, so the pack is judged
+  // against the ground it will actually sit on.
+  const host = document.getElementById("pagevoid");
+  const d = VOID_DENSITY.deck;
+  const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+  for (let i = 0; i < d.count; i++) {
+    const b = document.createElement("i");
+    const dur = rand(18, 34);
+    const speed = rand(2.8, 5.6);
+    b.style.setProperty("--x", `${rand(2, 96).toFixed(2)}%`);
+    b.style.setProperty("--y", `${rand(4, 94).toFixed(2)}%`);
+    b.style.setProperty("--s", `${rand(d.size[0], d.size[1]).toFixed(1)}px`);
+    b.style.setProperty("--dx", `${rand(-26, 26).toFixed(1)}px`);
+    b.style.setProperty("--rise", `${(dur * speed).toFixed(0)}px`);
+    b.style.setProperty("--peak", rand(d.peak[0], d.peak[1]).toFixed(3));
+    b.style.setProperty("--dur", `${dur.toFixed(1)}s`);
+    b.style.setProperty("--delay", `${(-rand(0, dur)).toFixed(1)}s`);
+    host.append(b);
+  }
+</script>
+</body>
+</html>
