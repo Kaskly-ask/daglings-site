@@ -271,7 +271,12 @@ function playSample(
   const level = norm * peak;
   gain.gain.setValueAtTime(0.0001, t);
   gain.gain.linearRampToValueAtTime(level, t + 0.008); // no click on entry
-  gain.gain.setValueAtTime(level, t + Math.max(0.02, dur - fade));
+  /* The fade is capped to a fraction of what is actually playing. A 0.45s
+     tail on a 0.34s sample starts fading before the sound has begun, turning
+     a sting into a swell away from the listener — and short stingers are
+     exactly the ones that cannot afford it. */
+  const tail = Math.min(fade, dur * 0.45);
+  gain.gain.setValueAtTime(level, t + Math.max(0.01, dur - tail));
   gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
   src.connect(gain);
@@ -545,13 +550,22 @@ export function tick() {
   src.stop(t + 0.06);
 }
 
-/** Which finishes have a recorded reveal. Red deliberately does not — its
- *  synth sting is the one that was already right. */
+/**
+ * The reveal ladder, now fully sampled: every rare finish has a recording.
+ *
+ * Length and level climb with the tier, so the ladder is audible as well as
+ * visible — a purple should not sound like a holo that went on a bit longer.
+ * The synth below still covers all four if a file is missing.
+ */
 const REVEAL_SAMPLE = {
-  holo: "blue-holo-reveal",
-  gold: "gold-reveal",
-  purple: "purple-pull",
+  holo: { name: "blue-holo-reveal", seconds: 1.4, peak: 0.34 },
+  red: { name: "red-reveal", seconds: 1.8, peak: 0.4 },
+  gold: { name: "gold-reveal", seconds: 2.2, peak: 0.46 },
+  purple: { name: "purple-pull", seconds: 2.4, peak: 0.5 },
 };
+
+/** Every sample the reveal can call for, for preloading in one go. */
+export const REVEAL_SAMPLE_NAMES = Object.values(REVEAL_SAMPLE).map((s) => s.name);
 
 /** A rare card holding centre stage. */
 export function shine(finish) {
@@ -560,9 +574,9 @@ export function shine(finish) {
     // Played from its attack, not from its loudest point: these are composed
     // stingers. Long enough to breathe under the card's hold, faded so it
     // does not run into the card landing.
-    const played = playSample(sample, {
-      seconds: finish === "holo" ? 1.4 : 2.2,
-      peak: finish === "holo" ? 0.34 : 0.46,
+    const played = playSample(sample.name, {
+      seconds: sample.seconds,
+      peak: sample.peak,
       fade: 0.45,
     });
     if (played) return;

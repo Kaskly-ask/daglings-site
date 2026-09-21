@@ -164,8 +164,9 @@ function renderInventory() {
 function warmSfx() {
   // The reveal stingers are the big ones (gold-reveal is a couple of MB), and
   // they are wanted latest, so they ride along with the sweep's fetch here
-  // rather than being chased when a rare card is already on screen.
-  sound.preload("crinkle", "blue-holo-reveal", "gold-reveal", "purple-pull");
+  // rather than being chased when a rare card is already on screen. The list
+  // comes from sound.js so adding a finish cannot leave its sample unfetched.
+  sound.preload("crinkle", ...sound.REVEAL_SAMPLE_NAMES);
 }
 
 function openOne() {

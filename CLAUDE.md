@@ -234,10 +234,17 @@ Wired today:
 | --- | --- |
 | `crinkle.mp3` | the pack being swept away |
 | `blue-holo-reveal.wav` | a holo's pause-and-shine |
+| `red-reveal.mp3` | a red's |
 | `gold-reveal.wav` | a gold's |
 | `purple-pull.wav` | a purple's |
 
-Red keeps its synthesized sting deliberately — it was already right.
+The reveal ladder is fully sampled. Length and level climb with the tier
+(1.4s/0.34 for holo up to 2.4s/0.50 for purple) so the ladder is audible as
+well as visible. The synth reveals are still there and still cover all four if
+a file goes missing.
+
+`sound.REVEAL_SAMPLE_NAMES` is the list to preload — take it from there rather
+than retyping the names, so adding a finish cannot leave its sample unfetched.
 
 The sample is not necessarily played whole, and there are two modes:
 
