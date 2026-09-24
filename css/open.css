@@ -85,6 +85,73 @@
   font: 400 15px/1.5 "IBM Plex Sans", system-ui, sans-serif;
 }
 
+/* --- the pack, sealed: nothing plays until it is asked to -----------------
+   The opening arrives on THIS, not mid-tear. A button rather than a div so
+   the keyboard reaches it for free — the whole stage is clickable, but a tap
+   target the player can see needs to be a control they can also focus. */
+
+/* NOT `.opening__sealed` — that name is already taken, by the copy of the
+   wrapper the TEAR clips to "the strip still stuck down" (see runTear). Using
+   it here put this screen's geometry onto that copy for the whole tear, which
+   is a class collision no test would have caught: both elements exist, both
+   are pack-shaped, and the tear simply came out wrong. */
+.opening__unopened {
+  position: relative;
+  /* The same box the torn pack occupies, so the tear starts exactly where the
+     unopened pack was standing instead of jumping to a new size. */
+  width: clamp(200px, 30vh, 320px);
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 1200px;
+}
+.opening__unopened > .pack { position: absolute; inset: 0; }
+.opening__unopened:focus-visible {
+  outline: 2px solid var(--kaspa-teal, #49e0c0);
+  outline-offset: 10px;
+}
+
+/* THE IDLE, for a device with no cursor. The pack's own pointer tilt is what
+   gives it life on a desktop (js/open.js passes `tilt` only there) and it can
+   never play on touch, so the pack drifts instead — slow, small, and in `both`
+   axes so it reads as something held rather than something sliding. This is
+   the same trade js/tilt.js makes for a showcased card. */
+.opening__unopened.is-floating {
+  animation: opening-unopened-float 7s ease-in-out infinite;
+}
+@keyframes opening-unopened-float {
+  0%,
+  100% { transform: translateY(0) rotate(-1.1deg); }
+  50%  { transform: translateY(-10px) rotate(1.1deg); }
+}
+
+.opening__stage.is-unopened { cursor: pointer; }
+
+/* THE PROMPT RIDES UNDER THE PACK, not at the foot of the screen where the
+   reveal's hint sits. The bottom of a phone is where the install banner lives,
+   and measured at 390x844 it covered this line completely — a call to action
+   that another element can sit on top of is not one. Derived from the pack's
+   own box (2/3 aspect, so half its height is 0.75 x its width) rather than
+   guessed, so the two cannot drift apart at any viewport. */
+.opening__prompt {
+  bottom: auto;
+  top: calc(50% + clamp(200px, 30vh, 320px) * 0.75 + 22px);
+}
+
+/* Done, from the sealed screen. Mirrors the mute button across the stage, so
+   the two ways out of this screen sit at its two top corners. */
+.opening__leave {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  left: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening__unopened.is-floating { animation: none; }
+}
+
 /* --- the pack, mid-tear --------------------------------------------------- */
 
 .opening__pack {

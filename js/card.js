@@ -302,13 +302,20 @@ function buildBack() {
     el("p", "dc-back__tcg", "TCG")
   );
 
-  const mark = el("div", "dc-back__mark");
-  mark.append(emblem, el("p", "dc-back__word", "Daglings"));
-
-  /* The moving highlight. A translating element rather than a gradient whose
-     stops are recomputed from --edge-x, because the front's tilt response is
-     a transform and transforms are the cheap half of this. */
-  face.append(blocks, mark, el("div", "dc-back__sheen"));
+  /* THE WORDMARK AND THE EMBLEM ARE SIBLINGS ON THE FACE, not a stacked pair
+     inside one box. They were a column, which is why the mark could only ever
+     be centred within that column: "centred on the card" has to mean the
+     card. Each is positioned against the face now — the wordmark across the
+     top inside the trim, the mark on the card's own centre. */
+  face.append(
+    blocks,
+    el("p", "dc-back__word", "Daglings"),
+    emblem,
+    /* The moving highlight. A translating element rather than a gradient whose
+       stops are recomputed from --edge-x, because the front's tilt response is
+       a transform and transforms are the cheap half of this. */
+    el("div", "dc-back__sheen")
+  );
   trim.append(face);
   back.append(slab, trim);
   return back;

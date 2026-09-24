@@ -437,28 +437,37 @@
   .dc-back__sheen { transition: none; }
 }
 
-/* The mark sits in the upper-middle, clear of the block field below it. */
-.dc-back__mark {
+/* The wordmark rides the TOP of the card, centred inside the trim. It used to
+   sit under the emblem in a shared column; it is positioned against the face
+   now so that moving it cannot move the emblem, and vice versa. */
+.dc-card .dc-back__word {
   position: absolute;
-  inset: 0 0 26% 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6cqw;
+  top: 7cqw;
+  left: 0;
+  right: 0;
+  text-align: center;
 }
 
-/* The emblem: the Kaspa mark over "TCG", occupying the box the house emblem
-   used to. The box keeps its old 46cqw so nothing else on the back moves. */
+/* The emblem: the Kaspa mark with "TCG" directly under it.
+
+   THE MARK IS WHAT IS CENTRED, not the mark-and-TCG column. Centring the
+   group would leave the mark sitting high of the card's middle by half of
+   TCG plus the gap, and the mark is the thing the eye centres on. So the
+   group hangs from the card's centre, pulled up by half the MARK only —
+   which puts the mark's own midpoint exactly on 50/50 and lets TCG fall
+   below it. --back-mark is the single source for both that offset and the
+   image's box, so the two cannot drift apart. */
 .dc-back__emblem {
-  width: 46cqw;
-  height: 46cqw;
+  --back-mark: 31cqw;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, calc(var(--back-mark) / -2));
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  /* The mark's clear space. In cqw, so it holds at every size the card is
-     drawn at rather than only at the one it was eyeballed on. */
+  /* The mark's clear space, unchanged. In cqw, so it holds at every size the
+     card is drawn at rather than only at the one it was eyeballed on. */
   gap: 4.5cqw;
 }
 
@@ -468,8 +477,8 @@
    inside the card — the trap documented in CLAUDE.md. */
 .dc-card .dc-back__kaspa {
   display: block;
-  width: 31cqw;
-  height: 31cqw;
+  width: var(--back-mark, 31cqw);
+  height: var(--back-mark, 31cqw);
   flex: none;
 }
 
@@ -477,7 +486,9 @@
   margin: 0;
   font-family: "Chakra Petch", system-ui, sans-serif;
   font-weight: 700;
-  font-size: 8cqw;
+  /* 60% of the 8cqw it was: it is a qualifier under the mark, not a partner
+     to it, and at 8cqw it competed with the wordmark now at the top. */
+  font-size: 4.8cqw;
   letter-spacing: 0.34em;
   text-indent: 0.34em; /* balance the tracking on the last letter */
   text-transform: uppercase;
@@ -1799,6 +1810,24 @@
      leftover space and shrinks to the plates, or the panel holds a column of
      nothing above them. */
   .dc-card--windowed .dc-textzone { flex: none; height: var(--emblem-h); }
+
+  /* THE EMBLEMS CLOSE UP, AND THIS IS THE EMPTY BOX.
+     `.dc-emblems` is `justify-content: space-between`, which is right while
+     the text box is there to fill the middle — ATK rides its left edge and
+     DEF its right. Hide the box and the same rule pins the two plates to the
+     ends of a band of bare printed stock, so the windowed card prints an
+     empty panel at exactly the width where the full-art card prints a solid
+     ATK/DEF bar. The plates fill the row instead, which is what `.dc-stats`
+     does on the other layout. */
+  .dc-card--windowed .dc-emblems { justify-content: stretch; gap: 1.2cqw; }
+  .dc-card--windowed .dc-emblem { flex: 1; width: auto; }
+  /* Same content at the same width means the same SIZE too. `.dc-stats` sets
+     4.4cqw / 11cqw just below; the emblems were staying at the full card's
+     2cqw / 6.4cqw and reading as specks next to it. The zone grows to hold
+     them — it is `height: var(--emblem-h)` above, so this is the one number. */
+  .dc-card--windowed .dc-textzone { --emblem-h: 14cqw; }
+  .dc-card .dc-emblem__label { font-size: 4.4cqw; }
+  .dc-card .dc-emblem__num { font-size: 11cqw; }
   /* The name is the one word that has to survive, so it takes the room the
      class line gave up. */
   .dc-card .dc-name__name { font-size: 7.4cqw; line-height: 1.2; }
@@ -1836,6 +1865,20 @@
      The Kaspa mark stays — a shape survives what type does not. */
   .dc-card .dc-back__word,
   .dc-card .dc-back__tcg { display: none; }
+
+  /* AND THE WINDOWED PANEL GOES WITH THEM. The rules above have just hidden
+     the type line, the text zone and the emblems — which is everything the
+     panel prints, the footer having gone at 150. What was left was a band of
+     bare stock roughly 45cqw deep where the panel still held its place: the
+     same empty box as the tier above, now with nothing in it at all.
+
+     The full-art card at this size is art, name and level with the art
+     running the whole card. The window grows to match instead of the card
+     keeping a blank shelf under it. `flex: 1` rather than a hand-set --win-h,
+     so it takes exactly what the hidden rows gave up and cannot drift if one
+     of them comes back. */
+  .dc-card--windowed .dc-panel { display: none; }
+  .dc-card--windowed .dc-window { flex: 1; height: auto; }
 }
 
 /* --- under ~76px: the art IS the identification ------------------------

@@ -193,12 +193,33 @@ a { color: inherit; }
 }
 
 .brand {
+  /* THE MARK IS SIZED TO THE WORDMARK'S CAP HEIGHT, and the box it needs to
+     get there is NOT the cap height — because 43% of the Kaspa file's viewBox
+     is transparent padding.
+
+       measured: cap height / font-size  = 0.7368  (Chakra Petch 700, DAGNIGHT)
+       measured: inked height / viewBox  = 0.5689  (a `fill:none` spacer rect
+                                                    pads the artwork out)
+       so: box = 1em * 0.7368 / 0.5689   = 1.295em = 24.6px at the brand's 19px
+
+     This was a 13px box to match the teal square it replaced, which put only
+     **7.4px of actual mark** on screen — right at the ~8px where the glyph
+     inside the disc collapses and the whole thing reads as a teal bullet
+     rather than as Kaspa. That is the same threshold that keeps the mark off
+     the card footer (HANDOFF §14); it applies here for the same reason.
+
+     Derived in `em`, so it holds at every breakpoint by construction rather
+     than needing a value per query. */
+  --mark-cap-ratio: 0.7368;
+  --mark-ink-ratio: 0.5689;
+  --mark-box: calc(1em * var(--mark-cap-ratio) / var(--mark-ink-ratio));
+
   display: inline-flex;
   align-items: center;
-  /* The mark's own clear space, not a round number that happens to look like
-     it. 0.6em is what `.kaspamark` uses everywhere else, and in `em` it scales
-     with the wordmark it sits beside instead of holding at 12px. */
-  gap: 0.6em;
+  /* Half the mark's width, as asked — and it lands within a hair of the
+     0.6em clear space `.kaspamark` uses everywhere else on the site, which is
+     the convergence you want between a rule of thumb and a house rule. */
+  gap: calc(var(--mark-box) / 2);
   font-family: "Chakra Petch", system-ui, sans-serif;
   font-weight: 700;
   font-size: 19px;
@@ -221,18 +242,25 @@ a { color: inherit; }
 @media (max-width: 560px) {
   .brand__secondary { display: none; }
 }
-/* The Kaspa mark keeps the box the teal square had — 13px, vertically centred
-   on the wordmark by the `align-items: center` above. `flex: none` and the disc
-   lift come from `.kaspamark__logo`, which the img also carries.
+/* Vertically centred on the wordmark by the `align-items: center` above.
+   `flex: none` comes from `.kaspamark__logo`, which the img also carries.
 
    WRITTEN AS A DESCENDANT SELECTOR ON PURPOSE. `.kaspamark__logo` sets
    `1.35em` and lives ~2500 lines further down this file, so a bare
    `.brand__mark` would tie on specificity and LOSE on document order — the
-   mark would render at 26px and this rule would silently do nothing. (0,2,0)
-   settles it wherever either rule moves to. */
+   rule would silently do nothing. (0,2,0) settles it wherever either moves to. */
 .brand .brand__mark {
-  width: 13px;
-  height: 13px;
+  width: var(--mark-box);
+  height: var(--mark-box);
+  /* The lift behind the disc is scaled to the DARK CORE rather than left to
+     fill the whole box. `.kaspamark__logo` paints a full-box circle, which was
+     invisible at 13px and is a visible grey halo at 24.6px — the core is only
+     41.6% of the viewBox, so that is all it ever needed to lift. */
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 255, 255, 0.07) 0 21%,
+    transparent 22%
+  );
 }
 
 .nav__links {

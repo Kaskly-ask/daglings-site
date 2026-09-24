@@ -167,8 +167,11 @@ function buildNav(current) {
     className: "brand__mark kaspamark__logo",
     src: "assets/brand/Kaspa-logo.svg",
     alt: "",
-    width: 13,
-    height: 13,
+    /* Nominal only — css/site.css derives the real box from the wordmark's cap
+       height (see `--mark-box` there). These keep the intrinsic ratio square
+       so nothing jumps if the stylesheet is slow. */
+    width: 25,
+    height: 25,
     decoding: "async",
   });
   brand.append(mark, words);

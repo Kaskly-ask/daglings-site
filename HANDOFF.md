@@ -57,7 +57,7 @@ longer untracked; it went into the first commit.
 | `deck-build.js` | The two-pane deck builder. |
 | `card-sort.js` | One sort order for cards, used by every list that shows them. |
 | `card-viewer.js` | Showcase a card from a page whose cards are controls. |
-| `tilt.js` | The pointer tilt. Was four copies; `home.js`, `open.js` and `pack.js` still have their own. |
+| `tilt.js` | The pointer tilt, **and the idle sway for cursorless devices** (§17b). `addTilt(scene, max, {sway})`, `tilted(card, max, {sway})`. Was four copies; `open.js` and `pack.js` still have their own. |
 | `dag-flow.js` | The animated blockDAG on the home page. Emits `dagwidth`; changes nothing outside its canvas. |
 | `deck.js`, `shop-page.js`, `trade-page.js`, `gallery.js`, `open.js`, `pack.js` | Per-page controllers. |
 | `wallet.js`, `trade.js`, `stub-ledger.js` | **Stubs.** See CLAUDE.md. |
@@ -109,22 +109,21 @@ tests.** For the rest, the verification method is: node scripts against
 
 ### Git
 
-```
-HEAD  c98dcbe  Art drop: four new creatures with reds and squares, plus weldpeck's red
-```
-
-The working tree is **large and uncommitted**, and **the index has 10 staged
-files** (the gunkra→pitchling art renames/deletes, staged via `git mv` /
-`git rm --cached` and never committed). Check `git status` before doing
-anything — do not assume a clean tree.
-
-Modified but unstaged: `card-material-preview.html`, `css/card.css`,
-`css/open.css`, `css/site.css`, `data/daglings.json`,
-`docs/DAGLINGS_CARD_SPEC.md`, `index.html`, `js/card.js`, `js/home.js`,
-`js/pack.js`, `js/roll.js`, `js/roster.js`, plus ~90 untracked art files and
-derivatives.
-
-**Nothing in this batch has been committed.** It is blocked — see §5.
+> **This section is superseded. Go to §16 — "Where things stand".**
+>
+> Everything §2 and §5 describe as an uncommitted batch **has since been
+> committed and pushed.** The working tree is clean and the branches are
+> listed in §16. Both sections are kept because the reasoning in them is
+> still worth reading; their *state* is not.
+>
+> Of §5's three blockers: the split (3) went away when the batch was
+> committed whole, and `docs/SESSION_HANDOFF.md` (2) is tracked. The
+> thickness dial (1) is **half done** — the values are baked
+> (`--card-thickness: 1.8667cqw`, `--card-edge-reveal: 0.9cqw`, card.css:23)
+> but `attachThicknessDial()` and the `.dc-dial` rules are still in the tree.
+> Deleting both halves is still open; see §16.
+>
+> Current: `card-back-kaspa` at `81c9df9`, clean, pushed. `sw.js` is at `v5`.
 
 ### Tabs
 
@@ -156,9 +155,10 @@ with the card the player is trying to track.
 
 ### Half-done / in flight
 
-- **Card thickness is not tuned.** `--card-thickness` and `--card-edge-reveal`
-  in `css/card.css` are placeholder values, deliberately ~4× too thick. A dev
-  slider (`attachThicknessDial()` in `js/card.js`) is live for tuning.
+- ~~**Card thickness is not tuned.**~~ **Done** — the values are baked
+  (`--card-thickness: 1.8667cqw`, `--card-edge-reveal: 0.9cqw`, card.css:23).
+  The dev slider `attachThicknessDial()` and the `.dc-dial` rules are still in
+  the tree and should now be deleted; §16 open item 3.
 - **The windowed layout redesign** is built and verified but unreviewed.
 - **Overlay alpha change** on full-art chips is built and unreviewed.
 
@@ -276,6 +276,10 @@ construction rather than by eye.
 
 ## 5. Open items / TODO
 
+> **State superseded — see §16 "Open items".** The batch this section blocked
+> was committed whole long ago. Of the three below, only the thickness dial's
+> *deletion* is still outstanding. The reasoning is kept; the status is not.
+
 **Blocking the whole uncommitted batch:**
 
 1. **Two thickness dial values.** `--card-thickness` and `--card-edge-reveal`,
@@ -294,8 +298,10 @@ construction rather than by eye.
 **Other:**
 
 - `css/open.css` holo-glow fix is unrelated to the batch and wants its own commit.
-- `addTilt` is duplicated 4× (`roster.js`, `home.js`, `open.js`, `pack.js`).
-  Consolidate at least the three card ones.
+- `addTilt` was duplicated 4×. `js/tilt.js` is the shared one and `home.js`
+  uses it; **`open.js` and `pack.js` still have their own.** The pack's copy is
+  fairly argued (different shape, different pivot); the pack-opening grid's is
+  not. Note the idle sway lives only in the shared module.
 - `gold-reveal.wav` (2.5MB) and `purple-pull.wav` (1.1MB) are still WAV. Dropping
   MP3s alongside is picked up automatically.
 - Foil band paint animation is a perf watch on the roster grid; the new
@@ -986,9 +992,9 @@ A `ResizeObserver` plus one `requestAnimationFrame(resize)` at mount covers the
 case where layout has not settled yet. Verified square at both widths: 1440 gives
 `sx:1 sy:1`, 390 gives `css 390×180 / buf 780×360, sx:2 sy:2`.
 
-**Mobile was slow and cramped.** `METRICS` now carries per-breakpoint `colGap`
-and `speed` — desktop `{34, 26}`, mobile `{68, 45}`, so the phone gets ~1.7× the
-speed and double the column gap.
+**Mobile was slow and cramped.** `METRICS` now carries per-breakpoint `colGap`,
+`rowGap` and `speed`, so the phone gets a faster scroll and double the column
+gap. **The values here have since moved twice — §16 has the current table.**
 
 ### Three bugs a real phone found that a narrow window did not
 
@@ -1117,20 +1123,31 @@ CLAUDE.md).
 
 ### Branches
 
-All three branches are at commit `b1c84c8`. **`mobile-and-pwa` has nothing
-outstanding on it**: it was fast-forward merged into `main` and both are pushed,
-so the two are the same commit. It is kept only because its Cloudflare preview
-URL has been shared around; it can be deleted whenever that stops mattering.
+**The working tree is clean and everything is pushed.** `main` and
+`mobile-and-pwa` are both still at `b1c84c8`: `mobile-and-pwa` was
+fast-forward merged into `main`, so the two are the same commit, and it is
+kept only because its Cloudflare preview URL has been shared around.
 
-| branch | state |
-| --- | --- |
-| `main` | pushed, **live on daglings.com** |
-| `mobile-and-pwa` | pushed, identical to `main`, merged |
-| `card-back-kaspa` | branched from `main`; carries the work in §17 |
+| branch | at | state |
+| --- | --- | --- |
+| `main` | `b1c84c8` | pushed, **live on daglings.com** |
+| `mobile-and-pwa` | `b1c84c8` | pushed, identical to `main`, merged |
+| **`card-back-kaspa`** | **`81c9df9`** | **the live branch.** Two commits ahead of `main`; §17 |
 
-`card-back-kaspa` has **not been reviewed on localhost yet** — it was committed
-and pushed so nothing lived only in one session, not because it was signed off.
-That review is the next thing anyone should do with it.
+```
+81c9df9  Idle sway on touch, the Kaspa mark in the nav, and a shorter DAG
+053433e  Kaspa card back, back-face depth, and the compact card tiers
+b1c84c8  (main) 404 page, daglings.kas in the footer, an un-clipped wallet button
+```
+
+**Preview: <https://card-back-kaspa.daglings.pages.dev>** — a branch push is
+the preview, no extra step (§15).
+
+**`card-back-kaspa` has still not been reviewed by eye on a real device.**
+Every number in §17 came from a measurement, and the three suites pass on it,
+but nobody has looked at it and said yes. That review is the next thing
+anyone should do with this branch, and it is what stands between it and a
+merge to `main`.
 
 ### The deploy flow
 
@@ -1140,7 +1157,7 @@ See §15 for the whole of it. The two things that bite:
   preview at `https://<branch>.daglings.pages.dev`.** No build step.
 - **Bump `VERSION` in `sw.js` in the same commit as any css or js change.**
   Everything but art is cache-first with no content hash, so the cache name is
-  the only thing that tells an installed reader to re-fetch. It is at `v3`.
+  the only thing that tells an installed reader to re-fetch. **It is at `v5`.**
 
 ### What is verified, and by what
 
@@ -1155,8 +1172,9 @@ npm run check:pwa             # 24 checks, real install criteria
 node scripts/check-mobile.mjs # 7 pages x 2 viewports: overflow, 44px, 12px
 ```
 
-All three pass on `card-back-kaspa`: `npm test` ok, check-pwa **24/24**,
-check-mobile **0 issues**.
+All three pass on `card-back-kaspa` at `81c9df9`: `npm test` ok, check-pwa
+**24 pass, 0 fail** (cache reported as `daglings-shell-v5`), check-mobile
+**0 issues** across seven pages at both viewports.
 
 **Not covered by any of them**, and therefore only ever checked by eye or by a
 throwaway script: how a card looks at a given size, where the record panel's
@@ -1182,12 +1200,26 @@ lowering a grid's card size, check it against this table.**
 
 **The DAG canvas** (`js/dag-flow.js`) derives its own height so the widest
 column always fits — `data-height` is an optional minimum and is not set on the
-page. Per breakpoint:
+page. `METRICS` at the top of the module is the whole dial. Per breakpoint:
 
 | | colGap | rowGap | speed | canvas height |
 | --- | --- | --- | --- | --- |
-| desktop | 34 | 42 | 52 px/s | 646px |
+| desktop | 34 | **28** | 52 px/s | **436px** |
 | mobile (≤768) | 68 | 14 | 45 px/s | 226px |
+
+**The height is DERIVED and must stay that way.** `heightFor(rowGap)` is
+`(16 - 1) * rowGap + BLOCK + GLOW * 2`, so a 16-wide column always fits:
+change the row gap and the canvas follows it, with no second number to keep
+in step. That is a bug fix, not a convenience — the height used to be a
+hand-set `data-height="180"` against a row gap of 14, which needs 222, so the
+widest columns (the ones the whole rarity story is about) were clipping off
+the top and bottom at every breakpoint.
+
+Desktop's gap was 42 and its canvas 646px, which took most of the fold; 28
+is the same lattice at a height a desktop can spend on one figure. **Mobile's
+14 is deliberately not scaled with it** — at 28 a 390px viewport would get a
+436px canvas to say the same thing. Revisit only if the two start to read as
+different diagrams.
 
 **The record panel is side by side at every width.** It is one figure — a card
 with lines running to the rows that describe it — and stacked it is two
@@ -1205,13 +1237,14 @@ Ordered by how likely they are to matter.
    scroll once already (§14). At 46px a type pill renders at about 1.3px. The
    ≤90 and ≤76 tiers exist for this. Fixing it means redesigning the board, not
    retuning a number.
-2. **The desktop DAG canvas is 646px tall**, which is a lot of the fold. That is
-   forced by the row gap: 16 rows at 42px span 630px. It is a design call that
-   has not been made — either accept it or lower the row gap.
-3. **Mobile's DAG row gap is 14 where desktop's is 42**, so the lattice has a
-   different vertical scale on a phone. Deliberate: tripling it would give a
-   390px viewport a 646px canvas. Revisit if the two start to read as different
-   diagrams.
+2. **`card-back-kaspa` has never been looked at by a human.** See "Branches"
+   above. Everything on it is measured and every suite passes; none of that
+   is the same as someone saying it looks right. It blocks the merge.
+3. **The thickness dial is still in the tree.** The values are baked
+   (`--card-thickness`, `--card-edge-reveal`, css/card.css:23), so the dial
+   has done its job — but `attachThicknessDial()` in `js/card.js` and the
+   `.dc-dial` rules in `css/card.css` are still shipping. Delete **both**
+   halves. This is the last of §5's blockers still standing.
 4. **At 1366x768 the pack deals 147px cards**, three pixels under the flavor
    threshold, so a common laptop sees no flavor text. Nudging the height term
    in `--g-w` fixes it but tightens the three-row fit on a 950px screen.
@@ -1225,12 +1258,27 @@ Ordered by how likely they are to matter.
    stub: `CHAIN_PATHS` in `sw.js` is speculative, and the record panel's MINTED
    and HOLDER rows are placeholders rendered in a dimmed `is-todo` style so
    nobody reads them as live data.
+9. `gallery.html` is dead weight and **nothing links to it any more** (checked:
+   zero references across the html and js). It can simply be deleted.
+10. **`addTilt` is still duplicated in `js/open.js` and `js/pack.js`.**
+   `js/tilt.js` is the shared one and `home.js` uses it; the pack's copy is
+   fairly argued (a pack is a different shape with a different pivot), the
+   pack-opening grid's is not. Note the idle sway lives only in the shared
+   module, so open.js's revealed cards do not get it.
 
 ---
 
 ## 17. What is on `card-back-kaspa`
 
-Six changes. Eight files, no test or doc changes beyond this section.
+Two commits. **`053433e` is §17a**, the card back and the compact tiers;
+**`81c9df9` is §17b**, the idle sway, the nav mark and the shorter DAG. No
+test or doc changes beyond this section.
+
+---
+
+## 17a. `053433e` — the card back and the tiers
+
+Six changes. Eight files.
 
 ### The card back prints the Kaspa mark
 
@@ -1280,7 +1328,8 @@ inside the preserve-3d holder, so they were always on both sides.
 ### DAG canvas: roomier and faster on desktop
 
 Row gap 14 -> 42, speed 26 -> 52. Square at both widths (`scaleX === scaleY`).
-Numbers in §16.
+**The row gap was then taken to 28 in `81c9df9` — see §17b.** Current numbers
+are in §16.
 
 **It derives its own height now**, and that fixed a latent bug: `rowY()` spreads
 a column `(w-1)*rowGap` tall, so 16 rows at the old gap of 14 needed 222px
@@ -1360,3 +1409,142 @@ evenly.
 115 / 125 / 138px at 360 / 390 / 430, all printing name, level, type and stats.
 Three cards cannot reach 150px on a phone — that needs a 414px row inside a
 358px one — so flavor drops, which is the tier working rather than the bug.
+
+---
+
+## 17b. `81c9df9` — the idle sway, the nav mark, the shorter DAG
+
+Three changes. Eight files: `js/tilt.js`, `js/home.js`, `js/card-viewer.js`,
+`js/chrome.js`, `js/dag-flow.js`, `css/site.css`, `css/card.css`, `sw.js`.
+
+### The idle sway — the tilt for a device with no cursor
+
+A touch device fires no usable hover, so `js/tilt.js`'s pointer handler never
+ran and **every showcased card sat dead flat on the device most readers
+arrive on.** The one place a card is meant to read as an object was the one
+place it read as a picture. Those cards now sway instead: a slow continuous
+rotation driven by a clock rather than by a cursor that is not there.
+
+| | |
+| --- | --- |
+| amplitude | ±6° on Y, ±3° on X |
+| period | 7s, one full there-and-back |
+| shape | `sin`/`cos` a quarter cycle apart — a shallow ellipse, not a rock along one line |
+| easing | the sine itself: slowest at the extremes, where a hanging object dwells |
+
+**It is opt-in** — `addTilt(scene, max, { sway: true })`, and `tilted()`
+forwards a third argument for it. Who gets it:
+
+| gets it | does not |
+| --- | --- |
+| the hero card | Daglabs, My Deck, Battle and the deck builder grids |
+| the three story cards | **the record panel's card** |
+| the name fan (all three) | the pack-opening grid (`js/open.js` has its own `addTilt`) |
+| the card viewer (`js/card-viewer.js`) | the booster pack (`js/pack.js`, different pivot) |
+
+A grid does not get it because sixteen cards breathing at once is a page that
+will not hold still, and on the battle board a moving card is one you are
+trying to aim at.
+
+**The record panel's card is the one showcased card deliberately left out,
+and it must stay out.** Its connector lines are measured off the card's own
+`.dc-name__name` / `.dc-lv` / `.dc-stats` / footer and redrawn on resize,
+font load and art load — **not per frame**. A card that never stops moving
+would walk those anchors out from under wires that are not following them,
+and the panel's whole claim is that each line lands on the thing it
+describes. The pointer tilt is safe there because it returns to rest.
+
+**The light follows the sway the way it follows the cursor, and literally
+so.** `js/card.js` derives `--edge-x`/`--edge-y` from where the pointer sits
+across the card, and the tilt derives `--ry`/`--rx` from the same two numbers
+(`ry = edgeX * max`, `rx = -edgeY * max`). The sway inverts that relation, so
+the slab and the back's sheen get exactly the reading a cursor sitting where
+the card points would have given. Measured max error **0.002**. (The foil's
+travelling glare is an autonomous 6s CSS sweep in both modes and needs
+nothing from the tilt — it never tracked the pointer.)
+
+**Phases are spread by the golden ratio, not by a fixed step.** 0.618 of a
+cycle apart stays spread for any number of cards; a fixed step lines them up
+again as soon as the count divides the cycle. The name fan's own float keeps
+its hand-picked negative delays — a different layer, so the two compose.
+
+Three things worth not undoing:
+
+- **One rAF for the whole page**, the same economy the pointer tilt buys with
+  its single delegated listener. It stops itself when nothing is both
+  on-screen and unpaused, so a card scrolled away costs nothing rather than
+  costing a cheap frame.
+- **A swayer whose scene has left the document evicts itself.**
+  `js/card-viewer.js` builds a fresh scene on every open, so without that
+  check the set would grow for as long as the page is up.
+- **`.tilt--sway` (site.css) and `.dc-card--swaying` (card.css) drop the
+  0.14s ease-out while the clock is driving.** That easing exists to smooth a
+  pointer that jumps between frames; a clock does not jump, so against it
+  each one is a transition restarted sixty times a second — it damps the sway
+  below its stated amplitude and pays for the privilege. Both come off when
+  the sway pauses, so the card still *eases* to square for the hero flip
+  rather than snapping to it. The card-side class is in `card.css` on
+  purpose: page CSS must never style card internals.
+
+Paused for the hero flip through the `{pause, resume}` handle the flip
+already held, parked off-screen by an IntersectionObserver, and **off
+entirely under `prefers-reduced-motion`** — `addTilt` already returned a noop
+handle there, so both halves of the movement stop together.
+
+### The nav wordmark prints the Kaspa mark
+
+The teal square before DAGNIGHT is `assets/brand/Kaspa-logo.svg` now, used as
+supplied, in the 13px box the square had, vertically centred on the wordmark.
+The clear space to the text is the mark's own `0.6em` (11.4px at the brand's
+19px) rather than a fixed 12px, so it scales with the wordmark. `· Daglings`
+keeps its alignment and its 560px drop.
+
+It is built in `buildNav()` in `js/chrome.js`, so it lands on **every page
+including `404.html`** from one place — and 404.html's `<base href="/">`
+resolves the relative `src` correctly (§15). It borrows `.kaspamark__logo`
+for the two things every placement of the mark needs: `flex: none`, so a
+tight header cannot squash it out of square, and the `rgba(255,255,255,.06)`
+lift behind the disc, because the mark's own core is `#1a1a1a` and all but
+vanishes on the void. **Not `loading="lazy"`**, unlike the footer's — this
+one is above the fold on every page.
+
+**`.brand .brand__mark` is a descendant selector on purpose.**
+`.kaspamark__logo` sets `1.35em` and lives some 2500 lines further down
+`site.css`, so a bare `.brand__mark` would tie on specificity and **lose on
+document order** — the mark would render at 26px and the rule would silently
+do nothing. (0,2,0) settles it wherever either rule moves to. This is the
+same class of trap as the container-query one in CLAUDE.md.
+
+**One thing to look at in the review:** at 13px the mark is a dark disc with
+a small teal glyph, where the old teal square was a solid bright accent. It
+is well clear of the ~8px at which the glyph collapses (which is why the card
+footer stays plain "KASPA L1" text, §14), but it is quieter in the bar than
+what it replaced. 13px was asked for explicitly; if it reads too faint on a
+real screen, the lever is the box size in `css/site.css`.
+
+### The DAG is shorter
+
+Desktop row gap **42 → 28**, which takes the derived canvas height from 646px
+to **436px** — most of a fold back. Mobile stays at 14 and 226px. Nothing
+else moves: the height has been derived from the gap since `053433e`, so this
+is genuinely the one number. Full table and the reasoning in §16.
+
+### Verified
+
+In a real browser at 390 / 768 / 1440 with touch emulation — **not** an
+iframe, which cannot report `pointer: coarse` (§12). `isMobile: true,
+hasTouch: true` is what makes the browser report coarse; puppeteer's
+`emulateMediaFeatures` does not accept `pointer` at all.
+
+| | |
+| --- | --- |
+| DAG | 436px desktop / 226px mobile, square at both (`scaleX === scaleY`), `data-height` unset |
+| nav mark | loaded, 13×13 from a 150×150 source, square, and unmodified — `filter: none, transform: none, opacity: 1, mixBlendMode: normal` — on index, daglabs, battle **and 404** |
+| sway amplitude | `--ry` exactly −6.00..6.00, `--rx` −3.00..3.00, one cycle per 7s |
+| sway ↔ light | max error 0.002 between `--edge-x`/`--edge-y` and the sway |
+| phases | all 7 swaying cards at distinct angles; the fan's three up to 11.2° apart |
+| excluded | 0 swaying of 35 cards in Daglabs, 0 of 50 in My Deck, 0 of 11 in Battle, 0 on the record card |
+| off switches | 0 swaying under `prefers-reduced-motion`; 0 on a fine pointer; frozen while off-screen; square (`0deg`) during the flip and moving again after |
+
+`npm test` ok, `npm run check:pwa` **24 pass / 0 fail**,
+`node scripts/check-mobile.mjs` **0 issues**. `sw.js` `VERSION` v4 → v5.

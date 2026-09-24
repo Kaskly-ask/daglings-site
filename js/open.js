@@ -239,25 +239,6 @@ export class PackOpening {
   async start() {
     const { mount, species, front, take, mint, force, onDone } = this.o;
 
-    // Consume first. Rolling a pack we then cannot pay for would show the
-    // player cards they do not own.
-    if (!take()) {
-      this.fail(mount, "No sealed packs.");
-      return;
-    }
-
-    const rolled = openPack(species, force ? { force } : {});
-    const result = mint(rolled);
-    if (!result.ok) {
-      this.fail(mount, result.error ?? "Could not mint the pack.");
-      return;
-    }
-    this.cards = result.cards;
-    this.best = this.cards.reduce(
-      (b, c) => (rank(c.finish) > rank(b) ? c.finish : b),
-      "plain"
-    );
-
     const overlay = el("div", "opening");
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
@@ -290,9 +271,116 @@ export class PackOpening {
     this.onDone = onDone;
     document.addEventListener("keydown", this.onKey);
 
+    /* NOTHING PLAYS ON ARRIVAL. The pack sits sealed until it is asked to
+       open. The tear is the payoff of this screen, and starting it while the
+       player is still arriving spends it on an empty room — they land already
+       halfway through the one moment they came for. */
+    if (!(await this.runSealed(front))) return;
+
+    /* CONSUMED AT THE TAP, NOT ON ARRIVAL. The original order took and minted
+       in start(), which was right when start() *was* the opening — but a pack
+       that can now be looked at and walked away from must not be spent by
+       looking at it. Take still precedes mint, and both still precede any
+       card being drawn, which is the property that ordering was protecting:
+       rolling a pack we cannot pay for would show cards the player does not
+       own. */
+    if (!take()) {
+      this.close();
+      this.fail(mount, "No sealed packs.");
+      return;
+    }
+
+    const rolled = openPack(species, force ? { force } : {});
+    const result = mint(rolled);
+    if (!result.ok) {
+      this.close();
+      this.fail(mount, result.error ?? "Could not mint the pack.");
+      return;
+    }
+    this.cards = result.cards;
+    this.best = this.cards.reduce(
+      (b, c) => (rank(c.finish) > rank(b) ? c.finish : b),
+      "plain"
+    );
+
     await this.runTear(front);
     await this.runGlow();
     this.runReveal();
+  }
+
+  /* ---- stage 1: sealed --------------------------------------------------
+     The pack, centred and closed, with an idle and a prompt.
+
+     THE IDLE IS THE SAME TRADE js/tilt.js MAKES FOR A CARD: the pack's own
+     pointer tilt where there is a pointer, a slow float where there is not,
+     because a touch device fires no hover and the tilt would never play. Both
+     are idle motion — something resting, not something playing out. Neither
+     runs under prefers-reduced-motion, which leaves the pack simply present.
+
+     Resolves TRUE when the player asks to open it and FALSE when they leave,
+     which is why Done is built here rather than only on the summary bar: this
+     is a state a player can sit in, so it needs its own way out. Leaving from
+     here costs nothing — nothing has been taken or minted yet. */
+  runSealed(front) {
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    const still = reduced();
+
+    const holder = el("button", "opening__unopened");
+    holder.type = "button";
+    holder.setAttribute("aria-label", "Open this pack");
+    holder.append(createPack({ ...front, tilt: !coarse && !still }));
+    if (coarse && !still) holder.classList.add("is-floating");
+
+    const prompt = el(
+      "p",
+      "opening__hint opening__prompt",
+      // The site already says "Click to reveal" on the next beat, so the verb
+      // follows the device rather than being one word on both.
+      coarse ? "Tap to open" : "Click to open"
+    );
+
+    const leave = el("button", "opening__done opening__leave", "Done");
+    leave.type = "button";
+
+    this.stage.append(holder, prompt, leave);
+    this.stage.classList.add("is-unopened");
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const go = (opening) => {
+        if (settled) return;
+        settled = true;
+        this.stage.removeEventListener("click", onStage);
+        this.stage.classList.remove("is-unopened");
+        holder.remove();
+        prompt.remove();
+        leave.remove();
+        if (!opening) this.close();
+        resolve(opening);
+      };
+
+      /* The whole stage opens it, not just the pack — the pack is a small
+         target on a phone and there is nothing else on this screen to hit.
+         The two buttons that mean something else are excluded by name rather
+         than by stopPropagation, so neither has to know this listener is here. */
+      const onStage = (e) => {
+        if (e.target.closest(".opening__done, .opening__mute")) return;
+        go(true);
+      };
+      this.stage.addEventListener("click", onStage);
+      leave.addEventListener("click", () => go(false));
+
+      /* Escape closes from here too, and it goes through close(), which knows
+         nothing about this promise — so hand it the way to settle one. Without
+         it the awaited start() would sit pending forever on a torn-down
+         overlay: harmless, but a leak that outlives the screen. */
+      this.abortSealed = () => {
+        if (settled) return;
+        settled = true;
+        this.stage.removeEventListener("click", onStage);
+        resolve(false);
+      };
+    });
   }
 
   onKey = (e) => {
@@ -778,6 +866,8 @@ export class PackOpening {
   close() {
     document.removeEventListener("keydown", this.onKey);
     narrowGrid.removeEventListener("change", this.relayoutGrid);
+    // Settles the sealed screen's promise if that is where we were.
+    this.abortSealed?.();
     this.overlay?.remove();
     this.onDone?.();
   }
