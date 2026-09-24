@@ -1178,13 +1178,27 @@ CLAUDE.md).
 
 ### Branches
 
-> **Superseded again — this is the current state. Detail is in §23 and §24.**
+> **Superseded again — this is the current state. Detail is in §25–§28.**
 >
-> **There is one branch: `main`, and it is live on daglings.com.** It carries
-> §23 — the Kaspa mark on the booster pack's footer line, the card back rebuilt
-> around the house emblem, the 8px ink gate, the pictured deck, the rendered
-> card backs on the battle board — and **§24, the lore page**. `sw.js` is at
-> **`v19`**.
+> **One branch, `main`, live on daglings.com.** `sw.js` is at **`v22`**.
+> Recent work went straight to main rather than through a branch, because the
+> last four pieces were live breaks or the checks that catch them:
+>
+> | | |
+> | --- | --- |
+> | §25 | the play sheet's controls were dead — **had been since it shipped** |
+> | §26 | the trade picker's Post offer and Cancel were dead |
+> | §27 | a click check for every flow, in `npm test` |
+> | §28 | the nav sat under the notch, worst in the installed PWA |
+>
+> **Two dead controls on two tabs in two weeks**, both from a click that never
+> reached the thing that would have acted on it, neither throwing, neither
+> logging. §27 is the answer to that and it found the second one.
+>
+> **`npm test` needs a browser now.** `puppeteer-core` is a real devDependency
+> (5.8MB, downloads no browser of its own), so a plain `npm install` is enough.
+>
+> Everything below about §23 and §24 still stands.
 >
 > `lore-page` was fast-forward merged and **deleted, locally and on origin**,
 > so `https://lore-page.daglings.pages.dev` now 404s. Same as every branch
@@ -3669,3 +3683,72 @@ this suite exists to prevent.
 playing a whole game against a live opponent** — a dev hook in the spirit of
 `?demo=` on My Deck. That is the open item; it is not a reason to weaken the
 assertion.
+
+---
+
+## 28. The nav sat under the notch
+
+**Live break, fixed directly on `main`.** Reported off a real phone.
+
+Every page ships `viewport-fit=cover`, which is what lets the void field reach
+the screen edges — and it means the page starts at the physical top. The header
+never put the inset back, so the wordmark, Connect and the hamburger sat UNDER
+the status bar and **their top edge could not be tapped**.
+
+**Worst once installed.** In a browser tab the URL bar happens to occupy
+roughly the space the padding should have taken, so the bug is close to
+invisible; in standalone there is no browser chrome and the page really does
+begin at pixel zero. The site looked fine in a tab and was broken as an app.
+
+```css
+.page-head { padding-top: env(safe-area-inset-top, 0px); }
+```
+
+**Padding, not a margin, and on the header rather than the nav inside it**, so
+the header's own background and bottom rule cover the inset. A margin would
+leave a transparent strip with the void field showing through above a bar that
+claims to be the top of the site.
+
+### THE HOME PAGE HAS NO `.page-head` AT ALL
+
+`index.html` mounts the nav straight into `.hero`. The header rule missed the
+one page most people arrive on and the one most likely to be installed — and
+the first version of the fix shipped past it, because five of six pages passed.
+
+`.hero` carries the inset itself. Padding there too: `.hero` has no top border
+or padding of its own, so a child's top margin would **collapse straight out of
+it** and push the hero down rather than insetting the nav within it.
+
+Everything else with a top edge pinned to the viewport got the same treatment:
+
+| | |
+| --- | --- |
+| `.skip` | the skip link pins itself to the top corner |
+| `.toc` (rules, lore) | the sticky contents BAR at ≤900px, was `top: 0` |
+| `html` | `scroll-padding-top`, so an anchor jump does not land under the bar |
+| `.rule__h`, `.lore__head` | `scroll-margin-top` now adds the inset |
+
+The bottom insets were already right — `.foot`, `.installbar`, `.dc-showcase`
+and the battle sheet all had them.
+
+### `npm run check:safearea`
+
+iPhone 14 Pro preset (393×852 dpr3, 59px top, 34px bottom), six pages, **in
+both display modes** — a check that only ran in a tab would have called the
+broken version fine.
+
+Chrome and Edge do not expose iOS's `env()` values, so the inset is injected at
+those figures. That limits what this can honestly prove, so it proves it two
+ways: it **reads the stylesheet text** to assert the declarations exist and are
+`env()` calls, and it **measures positions** with the inset applied. The first
+is what actually catches a removed rule, since the injection would otherwise
+mask it — confirmed by reverting `css/site.css`: 4 failures, each naming its
+missing declaration.
+
+It also **fails a page where it finds fewer than three top controls**, because
+a selector that stops matching would otherwise report a green line for a page
+it never measured. That guard was added after the first version printed
+"0 top control(s)" and still said ok.
+
+Verified: 3 controls on all six pages, all at y=81 (59 inset + 22 nav padding),
+in browser and standalone. `check-mobile` 0 issues, `check:pwa` 24/0.
