@@ -9,6 +9,12 @@
  * Adding a creature takes a PNG and a JSON entry (then the two asset scripts).
  */
 
+/* The back's fine print. One builder for every Kaspa lockup on the site, so
+   the mark's file, its alt text and the wording rule have a single home — see
+   js/kaspa-mark.js. The module imports nothing, which is what lets a component
+   use it. */
+import { buildKaspaMark } from "./kaspa-mark.js";
+
 /** Type wheel: each type beats the next (DAGLINGS_TYPES_AND_CLASSES.md). */
 export const OPPOSITE_TYPE = {
   Heat: "Root",
@@ -235,13 +241,83 @@ export function buildEmblem(className) {
   return svg;
 }
 
+/* A tiny deterministic LCG, for the block field below. Local, like the copies
+   in js/pack.js and js/stub-ledger.js — this is four lines, and reaching into
+   js/roll.js for it would tie the card component to the mint path. */
+function backRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/* ---- the block field on the back ---------------------------------------
+   Sediment: densest along the bottom, thinning as it rises, gone before the
+   emblem. Size and opacity both fall off with height, so the field reads as
+   something that settled rather than as a scatter.
+
+   ONE FIELD, SHARED BY EVERY BACK. It is generated once here, at module load,
+   from a fixed seed, and every card gets the same list. That is not an
+   optimisation — a back that differed per card would be a fingerprint on a
+   face-down card, and createCardBack() exists precisely so a rival's card has
+   nothing in it to read. Seeded rather than hand-typed so the distribution can
+   be stated as a rule; seeded rather than Math.random() so the field is
+   identical on every render, in every tab, for everyone.
+
+   THE TWO LIMITS ARE LOAD-BEARING, and both are y measured from the top.
+
+   TOP (63.5%) is set just under the emblem. The emblem is --back-mark (31cqw)
+   tall and centred on a card 140cqw tall, so its bottom edge lands at
+   50% + 15.5/140 = 61.1%; the smallest blocks rise about 1.6% above their own
+   bottom edge, which puts the highest ink at ~61.9% and leaves the emblem
+   clear space all round. "Fading to nothing about halfway up" is the brief and
+   this is the nearest a centred 31cqw emblem allows — at a true 50% the field
+   would lap over the emblem's lower half.
+
+   BOTTOM (92.5%) stops above the fine print rather than at the card's edge,
+   for the same kind of reason: KASPA L1 prints across the bottom inside the
+   trim, and teal micro-type over teal-bordered blocks is unreadable at every
+   size a card is drawn.
+
+   Blocks are positioned by their BOTTOM edge, not their top, because the field
+   sits on a floor — anchoring by top would let a big block hang down into the
+   print and a small one leave a gap. */
+const BACK_FIELD_TOP = 63.5;
+const BACK_FIELD_BOTTOM = 92.5;
+
+const BACK_BLOCKS = (() => {
+  const rnd = backRng(0x5eed1e55);
+  const N = 34;
+  const out = [];
+  for (let i = 0; i < N; i++) {
+    /* t is height within the band: 0 at the floor, 1 at the ceiling. Squaring
+       a uniform draw piles most of the blocks onto the floor, which is the
+       density gradient — the size and alpha ramps below then make the few that
+       do climb small and faint, so thinning is not carried by count alone. */
+    const t = rnd() ** 2;
+    const y = BACK_FIELD_BOTTOM - (BACK_FIELD_BOTTOM - BACK_FIELD_TOP) * t;
+    /* x is stratified — one block per column of the card, jittered inside its
+       own column — which spreads the field evenly without the clumping pure
+       random gives at this count. Same trick as the page void in chrome.js. */
+    const x = ((i + rnd()) / N) * 100;
+    const size = (6.4 - 4.2 * t) * (0.86 + rnd() * 0.28);
+    /* Fades to nothing at the ceiling by construction: the (1-t) term is zero
+       there whatever the jitter does. */
+    const alpha = (1 - t) ** 1.5 * (0.72 + rnd() * 0.28);
+    out.push({ x, y, size, alpha });
+  }
+  return out;
+})();
+
 /**
  * The card back. One uniform design for every card — it must never carry
  * species, finish or roll information, or it stops being a back.
  *
  * Drawn in CSS at the same 750x1050 proportions and 26px corner radius as the
- * face: the Kaspa mark over TCG, DAGLINGS beneath, over a near-black void with
- * blocks gathering toward the bottom the way the art style does.
+ * face: DAGLINGS across the top, the house emblem on the card's own centre,
+ * KASPA L1 in fine print across the bottom, over a near-black void with the
+ * block field settled along the lower half.
  *
  * Every card on the site carries this — createCard(), createCardSilhouette()
  * and createCardBack() all call it — so changing it here changes the rival's
@@ -265,52 +341,45 @@ function buildBack() {
   const face = el("div", "dc-back__face");
 
   const blocks = el("div", "dc-back__blocks");
-  // Fixed, hand-placed positions: a back is the same on every card, so these
-  // must not be random or two cards would differ.
-  // Kept below the wordmark so nothing crowds it, and gathering toward the
-  // bottom edge the way the generated art does.
-  const spots = [
-    [10, 78, 5], [24, 90, 4], [41, 84, 6], [58, 93, 4.5], [74, 80, 5],
-    [88, 89, 3.5], [17, 96, 4], [67, 87, 3.5], [33, 97, 4.5], [50, 76, 3.5],
-    [81, 96, 4], [94, 82, 3.5], [3, 88, 3],
-  ];
-  for (const [x, y, s] of spots) {
+  for (const { x, y, size, alpha } of BACK_BLOCKS) {
     const b = el("i");
-    b.style.cssText = `left:${x}%;top:${y}%;width:${s}cqw;height:${s}cqw`;
+    b.style.cssText =
+      `left:${x.toFixed(2)}%;bottom:${(100 - y).toFixed(2)}%;` +
+      `width:${size.toFixed(2)}cqw;height:${size.toFixed(2)}cqw;` +
+      `opacity:${alpha.toFixed(3)}`;
     blocks.append(b);
   }
 
-  /* The centre emblem is the Kaspa mark over "TCG".
-     The house emblem buildEmblem() draws is still the brand mark and still
-     prints on the booster pack — this is the one surface where the chain the
-     cards live on is the thing being stated, so it is the mark itself rather
-     than a house symbol.
-     THE LOGO IS USED AS SUPPLIED: assets/brand/Kaspa-logo.svg carries its own
-     two colours, and nothing here recolours, mirrors, rotates or stretches it.
-     The gap below it is its clear space and scales with the card, so the mark
-     is never crowded at any size the card is drawn. */
+  /* THE CENTRE MARK IS THE HOUSE EMBLEM — the same buildEmblem() the booster
+     pack prints, so the object a player turns over carries the game's own mark
+     rather than the chain's. The Kaspa mark that used to sit here, over "TCG",
+     is gone from the centre; the chain is still stated on this face, but as
+     fine print along the bottom where the face puts it too. A back is the
+     game's furniture, and the house symbol is what belongs at its middle.
+     Same box and same centring the Kaspa mark had: --back-mark, on 50/50. */
   const emblem = el("div", "dc-back__emblem");
-  emblem.append(
-    Object.assign(document.createElement("img"), {
-      className: "dc-back__kaspa",
-      src: "assets/brand/Kaspa-logo.svg",
-      alt: "",
-      width: 64,
-      height: 64,
-      decoding: "async",
-    }),
-    el("p", "dc-back__tcg", "TCG")
-  );
+  emblem.append(buildEmblem("dc-back__mark"));
 
-  /* THE WORDMARK AND THE EMBLEM ARE SIBLINGS ON THE FACE, not a stacked pair
-     inside one box. They were a column, which is why the mark could only ever
-     be centred within that column: "centred on the card" has to mean the
+  /* The fine print, centred across the bottom inside the trim. Set in the FACE
+     FOOTER'S type — 2.1cqw, 0.14em tracking, uppercase, teal — because it is
+     the same statement the front makes, printed on the other side of the same
+     card, and two different treatments of one line would read as two claims.
+     The mark leads it at the line's own cap height; css/card.css derives the
+     box, and styles this lockup outright rather than borrowing `.kaspamark`
+     from css/site.css, because card.css has to stand on its own. */
+  const fine = buildKaspaMark("dc-back__l1", "Kaspa L1");
+
+  /* THE WORDMARK, THE EMBLEM AND THE FINE PRINT ARE SIBLINGS ON THE FACE, not
+     a stacked column. They were a column, which is why the mark could only
+     ever be centred within that column: "centred on the card" has to mean the
      card. Each is positioned against the face now — the wordmark across the
-     top inside the trim, the mark on the card's own centre. */
+     top inside the trim, the emblem on the card's own centre, the fine print
+     across the bottom — so moving any one of them cannot move the others. */
   face.append(
     blocks,
     el("p", "dc-back__word", "Daglings"),
     emblem,
+    fine,
     /* The moving highlight. A translating element rather than a gradient whose
        stops are recomputed from --edge-x, because the front's tilt response is
        a transform and transforms are the cheap half of this. */

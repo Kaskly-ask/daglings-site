@@ -375,8 +375,12 @@
     linear-gradient(180deg, #0c1322 0%, #080e1b 55%, #050810 100%);
 }
 
-/* Blocks gathering toward the bottom, as the art style does. Fixed positions,
-   not random — every back is identical. */
+/* The block field: sediment along the bottom, thinning and fading as it rises,
+   gone before the emblem. Position, size and per-block opacity are all written
+   inline by js/card.js from one seeded list — see BACK_BLOCKS there for the
+   distribution and for why every back gets the identical field. Each block is
+   anchored by its BOTTOM edge, so the floor of the field is a straight line
+   whatever size the blocks on it are. */
 .dc-back__blocks { position: absolute; inset: 0; }
 .dc-back__blocks i {
   position: absolute;
@@ -448,52 +452,104 @@
   text-align: center;
 }
 
-/* The emblem: the Kaspa mark with "TCG" directly under it.
+/* The centre mark: the HOUSE EMBLEM, the same one the booster pack prints.
 
-   THE MARK IS WHAT IS CENTRED, not the mark-and-TCG column. Centring the
-   group would leave the mark sitting high of the card's middle by half of
-   TCG plus the gap, and the mark is the thing the eye centres on. So the
-   group hangs from the card's centre, pulled up by half the MARK only —
-   which puts the mark's own midpoint exactly on 50/50 and lets TCG fall
-   below it. --back-mark is the single source for both that offset and the
-   image's box, so the two cannot drift apart. */
+   It replaced the Kaspa mark over "TCG", at the same --back-mark box and on
+   the same spot. The offset arithmetic went with TCG: with nothing under it
+   the emblem is simply centred, so the translate is a plain -50%/-50% and the
+   box's own midpoint lands on 50/50 — which is where the old rule was trying
+   to put the mark by pulling the column up by half of it. One element, no
+   column, nothing to drift. */
 .dc-back__emblem {
   --back-mark: 31cqw;
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, calc(var(--back-mark) / -2));
+  transform: translate(-50%, -50%);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  /* The mark's clear space, unchanged. In cqw, so it holds at every size the
-     card is drawn at rather than only at the one it was eyeballed on. */
-  gap: 4.5cqw;
 }
 
-/* THE LOGO IS USED AS SUPPLIED. No filter, no recolour, no mirroring, and
-   the box is square so it can never be scaled non-uniformly. Prefixed with
-   .dc-card because a page stylesheet's `img { … }` would otherwise reach
-   inside the card — the trap documented in CLAUDE.md. */
-.dc-card .dc-back__kaspa {
+/* The emblem draws in currentColor (js/card.js, buildEmblem), so the colour is
+   set here rather than inside the SVG — the same teal and the same weight the
+   pack gives it, because it is the same mark on the same brand's goods.
+   Prefixed with .dc-card because a page stylesheet's `svg { … }` would
+   otherwise reach inside the card — the trap documented in CLAUDE.md. */
+.dc-card .dc-back__mark {
   display: block;
   width: var(--back-mark, 31cqw);
   height: var(--back-mark, 31cqw);
   flex: none;
+  color: var(--kaspa-teal);
+  opacity: 0.9;
 }
 
-.dc-card .dc-back__tcg {
-  margin: 0;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-weight: 700;
-  /* 60% of the 8cqw it was: it is a qualifier under the mark, not a partner
-     to it, and at 8cqw it competed with the wordmark now at the top. */
-  font-size: 4.8cqw;
-  letter-spacing: 0.34em;
-  text-indent: 0.34em; /* balance the tracking on the last letter */
+/* The fine print across the bottom, inside the trim.
+
+   THE TYPE IS THE FACE FOOTER'S, restated rather than shared: 2.1cqw at 0.14em
+   in the face's teal, matching `.dc-footer` / `.dc-footer__right` further down
+   this file. It is the same claim the front makes, so it is set the same way.
+
+   THE MARK IS AT THIS LINE'S CAP HEIGHT, and the box it needs to get there is
+   not the cap height — the Kaspa file pads its artwork out with a `fill:none`
+   spacer rect, so only --mark-ink-ratio of the box is ink:
+
+       box = 1em * cap-height-ratio / ink-ratio
+
+   0.698 is IBM Plex Sans's cap height, which is what .dc-card sets. The ink
+   ratio comes from :root in css/site.css with the measurement repeated here as
+   a fallback, because THIS STYLESHEET HAS TO STAND ON ITS OWN — gallery.html
+   loads card.css without site.css, and a card that only draws correctly
+   alongside the page chrome is not a component.
+
+   That is also why the lockup is spelled out here instead of borrowing
+   `.kaspamark` from site.css. js/card.js still builds it with the shared
+   buildKaspaMark(), so the file, the alt text and the wording rule stay in one
+   place; only the presentation is local.
+
+   The box is then DROPPED onto the baseline. The ink sits centred in the box,
+   so left alone the mark rides high over the caps by half the padding. With
+   `align-items: baseline` a flex item aligns on its bottom MARGIN edge, which
+   is why a negative bottom margin is the lever — `vertical-align` does nothing
+   to a flex item and would be silently ignored. */
+.dc-card .dc-back__l1 {
+  --l1-cap: 0.698;
+  --l1-box: calc(1em * var(--l1-cap) / var(--mark-ink-ratio, 0.5689));
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5cqw;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  /* The mark's clear space. In em, so it holds at every size the card is drawn
+     at — the same 0.6em the rest of the site gives it. */
+  gap: 0.6em;
+  font-size: 2.1cqw;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   line-height: 1;
-  color: #fff;
+  color: var(--kaspa-teal);
+}
+
+/* THE LOGO IS USED AS SUPPLIED. No filter, no recolour, no mirroring, and the
+   box is square so it can never be scaled non-uniformly. */
+.dc-card .dc-back__l1 > .kaspamark__logo {
+  display: block;
+  flex: none;
+  width: var(--l1-box);
+  height: var(--l1-box);
+  margin-bottom: calc((1em * var(--l1-cap) - var(--l1-box)) / 2);
+  /* The mark's own centre is #1a1a1a, which all but disappears on the back's
+     near-black field. A hair of lift behind it keeps the core readable without
+     touching a single colour in the file, scaled to the DARK CORE — 41.6% of
+     the viewBox — rather than left to fill the whole box as a grey halo. */
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 255, 255, 0.07) 0 21%,
+    transparent 22%
+  );
 }
 
 .dc-card .dc-back__word {
