@@ -215,6 +215,23 @@ stats or flavor. `createCardSilhouette()` builds it from the art alone. Hiding t
 CSS would make the catalogue a spoiler with a stylesheet over it. Same reasoning as
 `createCardBack()`, which the battle page uses for a rival's face-down cards.
 
+## A delegated handler and a stopPropagation in the same subtree is a silent kill
+
+The battle page has **one** click handler, delegated on `#dg-battle`, and every
+control says what it is with `data-act`. `#dg-sheet` is inside that element, so a
+`stopPropagation()` anywhere between a control and the root means the control
+simply never fires. Nothing throws, nothing logs, no test sees it — the play
+sheet shipped that way and stayed dead for the whole life of the battle tab
+(HANDOFF §25).
+
+**Do not stop click propagation inside `#dg-battle`.** If a click needs to not
+trigger an ancestor's action, decide that in the handler — the `close-sheet` case
+is the worked example: the backdrop carries the action, so it closes only when
+`e.target` is the backdrop itself.
+
+`npm run check:battle` plays one card in each mode and fails if any cannot be
+played. Run it after touching the battle page's markup, handler or sheets.
+
 ## A card back may never say which card it is
 
 The battle board's face-down cards use **rendered back art**, one of a set listed in

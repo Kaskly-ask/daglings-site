@@ -17,7 +17,8 @@
     "check:sw": "node scripts/check-sw.mjs",
     "check:pwa": "node scripts/check-pwa.mjs \"http://localhost:8731/index.html?sw=1\"",
     "perf:mobile": "node scripts/perf-mobile.mjs",
-    "lore": "node scripts/build-lore.mjs"
+    "lore": "node scripts/build-lore.mjs",
+    "check:battle": "node scripts/check-battle.mjs"
   },
   "devDependencies": {
     "sharp": "^0.35.4"

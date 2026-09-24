@@ -417,7 +417,15 @@ root.addEventListener("click", (e) => {
     case "mode": return act({ type: "changeMode", player: HUMAN, cardId: d.id });
     case "flip": return act({ type: "flip", player: HUMAN, cardId: d.id });
     case "play": return onPlayOption(d.opt);
-    case "close-sheet": resetSel(); render(); return;
+    case "close-sheet":
+      /* THE BACKDROP CARRIES THIS TOO, so "did the reader click the backdrop,
+         or something inside the panel that simply has no action of its own?"
+         has to be answered here. `closest()` walks up from the target, so a
+         click on the sheet's card art — which opens the showcase and must not
+         also close the sheet — finds the backdrop and would otherwise dismiss
+         the panel under it. Only the backdrop itself closes. */
+      if (el2.classList.contains("dg-sheet-back") && e.target !== el2) return;
+      resetSel(); render(); return;
     case "grave": ui.graveView = Number(d.p); render(); return;
     case "discard-confirm":
       if (mustDiscard() && ui.discardPick) {
@@ -806,8 +814,21 @@ function sheet(labelText, { wide = false } = {}) {
   inner.setAttribute("role", "dialog");
   inner.setAttribute("aria-modal", "true");
   inner.setAttribute("aria-label", labelText);
-  // Clicks inside the panel are the panel's; only the backdrop closes.
-  inner.addEventListener("click", (e) => e.stopPropagation());
+  /* NO stopPropagation HERE. There used to be one — "clicks inside the panel
+     are the panel's; only the backdrop closes" — and it made every control in
+     every sheet dead from the day the battle tab landed.
+
+     The page has ONE delegated click handler, on #dg-battle, and #dg-sheet is
+     inside it. Stopping the event at this element meant a click on a play
+     option, on Cancel, on New game, on the graveyard's close — anything inside
+     the panel — never reached that handler. The symptom was a play sheet that
+     opened, offered five enabled options, and did nothing when you picked one.
+     No console error, because nothing threw: the event simply stopped here.
+
+     What it was protecting is real and is handled in the `close-sheet` case
+     instead: the backdrop carries data-act="close-sheet", so a click on dead
+     space inside the panel would otherwise walk up to it and close the sheet.
+     That case now closes only when the backdrop ITSELF was clicked. */
   framed.append(inner);
   back.append(framed);
   return { back, inner };

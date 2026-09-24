@@ -1418,6 +1418,14 @@ measured from live geometry, never written down.
 
 Ordered by how likely they are to matter.
 
+00. **Nothing else on this site has an interaction check, and the battle tab
+   just proved what that costs.** §25 was a total break that shipped with the
+   feature and survived every suite, because every suite tests the engine, the
+   markup or the layout — never a click. `npm run check:battle` now covers one
+   path on one page. The pack opening, the deck builder, the trade flow and the
+   wallet connect are all still only ever exercised by hand, and all of them
+   are click-driven. **Assume the same class of bug is sitting in one of them.**
+
 0. **`assets/daglings/terrorbyte_red.png` does not exist, and the lore page
    needs it.** "The Rejected" (§24) is a **red Terrorbyte** because the copy
    names the species and the finish, and Terrorbyte is one of the 25 species
@@ -3429,3 +3437,107 @@ two separate things on this project.
 
 `npm test` ok (58 shell files), `check:pwa` **24/0**, `check-mobile` **0
 issues across nine pages**, `assets:check` clean.
+
+---
+
+## 25. The play sheet was dead, and had been since it shipped
+
+**Live break, fixed directly on `main`.** `sw.js` is at **`v20`**.
+
+You could draw. You could not play a card, in any mode.
+
+### The cause
+
+`sheet()` in `js/battle-page.js` wrapped every panel in
+
+```js
+inner.addEventListener("click", (e) => e.stopPropagation());
+```
+
+*"Clicks inside the panel are the panel's; only the backdrop closes."*
+
+**The page has ONE delegated click handler, on `#dg-battle`, and `#dg-sheet` is
+inside it.** So the event stopped at `.framed__in` and never reached the
+handler. **Every control in every sheet was dead** — the five play options,
+Cancel, New game on the game-over sheet, the graveyard's close. Nothing threw,
+so the console was clean and no unit test could see it.
+
+### It is not a regression, and that is the uncomfortable part
+
+`git log -- js/battle-page.js` has three commits and **the line is in the first
+of them**. The battle tab has never been playable through the sheet.
+
+§6 already said *"Interaction is not automatically tested … clicking through a
+turn in a browser is not"*, and §16 said none of §17 had been looked at on a
+real device. **This is what that gap was hiding**, for the whole life of the
+feature, on a tab that is one of six in the nav.
+
+None of the obvious suspects was involved, and all were checked first:
+
+| suspect | what was actually true |
+| --- | --- |
+| the card component swap dropped `data-act`/`data-id` | hand cards carry `data-act="card"` and a real `data-id` |
+| the roll unification broke engine fields | `checkPlay` returned **null** for all five options — they rendered **enabled**, with their normal hints, not refusals |
+| the active-deck path passes unaffordable specs | the generated deck is affordable; a level-1 card costs 1 against a bank of 2 |
+| a busy/animation lock never clears | there is no such lock; the draw completes and the phase moves to `main` |
+
+### How it was proved, not guessed
+
+Listeners at each level of the bubble path: the click reaches the button, then
+`.framed__in`, and **stops**. `reachedDelegatedHandler: false`. Then the control
+test — remove that one listener and the identical click plays the card: board
+0 → 1, hand 6 → 5, sheet closes, lane reads *"You played Megabyte (Lv 1) in
+attack mode."*
+
+### The guard was not pointless, so it was not simply deleted
+
+The backdrop carries `data-act="close-sheet"`, and `closest()` walks **up** from
+the target — so a click on the sheet's card art (which opens the showcase) would
+bubble to the backdrop and dismiss the panel under it. That decision moved to
+where it belongs:
+
+```js
+case "close-sheet":
+  if (el2.classList.contains("dg-sheet-back") && e.target !== el2) return;
+```
+
+**Only the backdrop itself closes.** All four dismissal behaviours verified: the
+card inside the panel stays open, dead space inside the panel stays open, the
+backdrop closes, Cancel closes.
+
+### `npm run check:battle` — the check that should have existed
+
+`scripts/check-battle.mjs` drives the real page the way a player does: load, tap
+**your own** deck, tap a hand card, pick a mode. It asserts the card left the
+hand and arrived on the board with the slot's `is-def` and the card's `dg-fd`
+matching the mode. **One fresh game per mode**, so a failure names one mode
+rather than one sequence.
+
+Two things it had to get right to be worth having:
+
+- **It taps a card the page marks `.is-playable`.** Turn 1 banks two blocks and
+  a play costs the card's **level** (`playCost` — mode and facing do not change
+  it). Without that it was reporting *"Needs 14 blocks — you have 2"*, which is
+  the engine working, not the page failing.
+- **A deal with nothing affordable is re-dealt up to eight times and then
+  FAILS.** A check that can quietly test nothing is worse than no check.
+
+**It was confirmed to catch the real bug**: with the fix stashed it reports all
+four modes as `THE CARD WAS NOT PLAYED. Board 0 -> 0, hand 6 -> 6, sheet still
+open`. With the fix, 0 failures.
+
+Like `check:pwa` and `check-mobile` it needs a running dev server and
+puppeteer-core (`npm install --no-save lighthouse`), so it is **not** in
+`npm test`, which stays browser-free.
+
+### The standing lesson
+
+**A delegated handler and a `stopPropagation` in the same subtree is a silent
+kill.** Nothing errors, nothing logs, and the feature simply does not respond.
+If a control inside a panel on this page stops working, look for an ancestor
+that stops the event before `#dg-battle` sees it — that is the second time this
+codebase has been bitten by an event that never arrives (the first being the
+CSS comment in §4 that deleted a rule).
+
+`npm test` ok, `npm run sim` clean (median 37, p90 68), `check:battle` 4/4,
+`check:pwa` 24/0, `check-mobile` 0 issues.
