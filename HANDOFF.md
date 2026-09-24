@@ -123,7 +123,8 @@ tests.** For the rest, the verification method is: node scripts against
 > but `attachThicknessDial()` and the `.dc-dial` rules are still in the tree.
 > Deleting both halves is still open; see §16.
 >
-> Current: `card-back-kaspa` at `1eee051`, clean, pushed. `sw.js` is at `v6`.
+> Current: **one branch, `main`, at `38c54a6`**, clean, pushed and live.
+> `sw.js` is at `v7`.
 
 ### Tabs
 
@@ -1123,32 +1124,40 @@ CLAUDE.md).
 
 ### Branches
 
-**The working tree is clean and everything is pushed.** `main` and
-`mobile-and-pwa` are both still at `b1c84c8`: `mobile-and-pwa` was
-fast-forward merged into `main`, so the two are the same commit, and it is
-kept only because its Cloudflare preview URL has been shared around.
+**There is one branch: `main`. The working tree is clean and everything is
+pushed.**
 
 | branch | at | state |
 | --- | --- | --- |
-| `main` | `b1c84c8` | pushed, **live on daglings.com** |
-| `mobile-and-pwa` | `b1c84c8` | pushed, identical to `main`, merged |
-| **`card-back-kaspa`** | **`1eee051`** | **the live branch.** Three commits ahead of `main`; §17 |
+| `main` | `38c54a6` | pushed, **live on daglings.com** |
+
+`card-back-kaspa` and `mobile-and-pwa` were both fast-forward merged into
+`main` and then **deleted, locally and on origin**. Nothing was lost — every
+commit either carried is in `main`'s history — but two consequences are worth
+knowing:
+
+- **Their Cloudflare preview URLs are gone.** A preview exists only while its
+  branch does, so `card-back-kaspa.daglings.pages.dev` and
+  `mobile-and-pwa.daglings.pages.dev` now 404. `mobile-and-pwa`'s had been
+  shared around, which is the only reason it had been kept this long.
+- **The next piece of work starts a new branch off `main`.** Pushing it is
+  the preview, no extra step (§15).
 
 ```
+38c54a6  Windowed panel: the same two rows as full-art below 150px
+7e2c11e  Bring HANDOFF back in step with the branch
 1eee051  Packs open on a tap, the nav mark reads, and two empty boxes go
 81c9df9  Idle sway on touch, the Kaspa mark in the nav, and a shorter DAG
 053433e  Kaspa card back, back-face depth, and the compact card tiers
-b1c84c8  (main) 404 page, daglings.kas in the footer, an un-clipped wallet button
+b1c84c8  404 page, daglings.kas in the footer, an un-clipped wallet button
 ```
 
-**Preview: <https://card-back-kaspa.daglings.pages.dev>** — a branch push is
-the preview, no extra step (§15).
-
-**`card-back-kaspa` has still not been reviewed by eye on a real device.**
-Every number in §17 came from a measurement, and the three suites pass on it,
-but nobody has looked at it and said yes. That review is the next thing
-anyone should do with this branch, and it is what stands between it and a
-merge to `main`.
+**None of §17 has been reviewed by eye on a real device.** Every number in it
+came from a measurement and the three suites pass, but it went to production
+on the strength of that rather than on somebody looking at it and saying yes.
+The windowed panel in §17c is what that costs: it measured correct and was
+visibly wrong, and it shipped to `daglings.com` before it was caught. **Look
+at the site on a phone.**
 
 ### The deploy flow
 
@@ -1158,7 +1167,7 @@ See §15 for the whole of it. The two things that bite:
   preview at `https://<branch>.daglings.pages.dev`.** No build step.
 - **Bump `VERSION` in `sw.js` in the same commit as any css or js change.**
   Everything but art is cache-first with no content hash, so the cache name is
-  the only thing that tells an installed reader to re-fetch. **It is at `v6`.**
+  the only thing that tells an installed reader to re-fetch. **It is at `v7`.**
 
 ### What is verified, and by what
 
@@ -1173,7 +1182,7 @@ npm run check:pwa             # 24 checks, real install criteria
 node scripts/check-mobile.mjs # 7 pages x 2 viewports: overflow, 44px, 12px
 ```
 
-All three pass on `card-back-kaspa` at `1eee051`: `npm test` ok, check-pwa
+All three pass on `main` at `38c54a6`: `npm test` ok, check-pwa
 **24 pass, 0 fail**, check-mobile **0 issues** across seven pages at both
 viewports.
 
@@ -1262,9 +1271,12 @@ Ordered by how likely they are to matter.
    scroll once already (§14). At 46px a type pill renders at about 1.3px. The
    ≤90 and ≤76 tiers exist for this. Fixing it means redesigning the board, not
    retuning a number.
-2. **`card-back-kaspa` has never been looked at by a human.** See "Branches"
-   above. Everything on it is measured and every suite passes; none of that
-   is the same as someone saying it looks right. It blocks the merge.
+2. **§17 is live and has never been looked at by a human.** See "Branches"
+   above. It is all measured and every suite passes; none of that is the same
+   as someone saying it looks right, and the windowed panel proved it — it
+   measured correct, was visibly wrong, and reached `daglings.com` before
+   anyone spotted it. **Open the site on a phone**; this no longer blocks a
+   merge, it is already out.
 3. **The thickness dial is still in the tree.** The values are baked
    (`--card-thickness`, `--card-edge-reveal`, css/card.css:23), so the dial
    has done its job — but `attachThicknessDial()` in `js/card.js` and the
@@ -1298,13 +1310,18 @@ Ordered by how likely they are to matter.
 
 ---
 
-## 17. What is on `card-back-kaspa`
+## 17. What shipped from `card-back-kaspa`
 
-Three commits. **`053433e` is §17a**, the card back and the compact tiers;
+> **All of this is on `main` and live.** The branch it was built on is gone —
+> see §16. The section is kept because it is the record of *why* these
+> decisions are what they are, not because anything is still in flight.
+
+Four commits. **`053433e` is §17a**, the card back and the compact tiers;
 **`81c9df9` is §17b**, the idle sway, the nav mark and the shorter DAG;
-**`1eee051` is §17c**, the pack screen, the nav mark's real size, the windowed
-layout's empty boxes and the card back's new arrangement. No test or doc
-changes beyond this section.
+**`1eee051` and `38c54a6` are §17c**, the pack screen, the nav mark's real
+size, the card back's new arrangement, and the windowed panel — which took
+both commits, the first of them wrong. No test or doc changes beyond this
+section.
 
 ---
 
@@ -1583,7 +1600,7 @@ hasTouch: true` is what makes the browser report coarse; puppeteer's
 
 ---
 
-## 17c. `1eee051` — the pack screen, the mark's real size, two empty boxes
+## 17c. `1eee051` + `38c54a6` — the pack screen, the mark's real size, the windowed panel
 
 ### The pack opening arrives CLOSED
 
@@ -1655,34 +1672,87 @@ core is only 41.6% of the viewBox, so that is all it ever needed to lift.
 **If it ever needs resizing, the lever is `--mark-box` in `css/site.css`** —
 and remember that 43%: a box is not the mark.
 
-### Two empty boxes on the windowed layout
+### The windowed panel below 150px — THE RULE
 
-Same cause twice: **parts of the printed panel kept their place after the
-tier hid their contents.**
+> **This took two commits and the first one was wrong.** `1eee051` fixed the
+> box sizes and declared victory on box measurements; `38c54a6` fixed what was
+> actually in them. The boxes had been the right size and the contents wrong
+> the whole time — which is precisely what measuring boxes cannot see. What is
+> written below is the state after `38c54a6`.
 
-**Under 150px.** The flavor box goes, and `.dc-emblems` is
-`justify-content: space-between` — right while the box is there to fill the
-middle, and exactly an empty panel once it is not, with ATK pinned to one end
-and DEF to the other across bare stock. The plates fill the row now, the way
-`.dc-stats` does on the full-art card, and take the tier's own type scale
-(4.4cqw / 11cqw) instead of staying at the full card's 2cqw / 6.4cqw and
-reading as specks beside it.
+**THE RULE: below 150px the windowed layout's lower panel renders the same
+rows as the full-art card at the same width — one line with the type pill on
+the left, then one ATK/DEF bar, and nothing else.** Anything more is a bug.
 
-**Under 90px.** The type line, text zone and emblems are all hidden — which
-is everything the panel prints, the footer having gone at 150 — and what was
-left was a band of bare stock about 45cqw deep. The panel is `display: none`
-now and the window takes the space with `flex: 1` rather than a hand-set
-`--win-h`, so it absorbs exactly what the hidden rows gave up.
+Four things were needed, and they are easy to reintroduce one at a time.
 
-Measured against the full-art layout at **190 / 140 / 100 / 85**: same content
-at the same widths, and the same sizes.
+**1. The band line goes.** `.dc-typeline__text` — "DAGLING · W 1–4" — was
+still printing above the stats at 3.6px, where the full-art card prints
+nothing. The tier hid `.dc-footer` and this is a **different element that
+merely reads like a footer at that size**. It carries what the band already
+says, so it is `display: none` here.
+
+**2. Which also left-aligns the pill — one cause, two symptoms.**
+`.dc-typeline` is `justify-content: space-between`, so the band text held the
+left and pushed the pill into the right corner, where it clipped ("SUR").
+Measured at 124.8px: pill at **x=82.6** on a 110.5px bar against the full-art
+pill's **x=8.4**. With the text gone, `space-between` leaves the single
+remaining child at the start — **x=10.9**. No alignment rule was needed.
+
+**3. The plates are a ROW, not a column.** `.dc-emblem__inner` is
+`flex-direction: column`, which is right at full size where the plate is tall
+and narrow and wrong once this tier has made it a wide bar: it put **19.2px of
+content inside a 17.5px plate**, overflowing the chamfer, and it disagreed
+with the `.dc-stat` beside it. ATK reads label-then-number and DEF
+number-then-label (`row-reverse`), mirroring `.dc-stat--atk` / `.dc-stat--def`
+so the numbers sit inboard and the labels at the outer edges. Content is
+16.6px in a 17.5px plate now.
+
+**4. The panel hangs from the BOTTOM.** `.dc-panel` is `flex: 1`, so it
+reserves the whole band under the art window while holding two short rows.
+Top-aligned, that left the stat bar floating ~12px high of the full-art
+card's with a dead strip beneath it. `justify-content: flex-end` collects the
+slack under the art instead, where there is already a printed gap.
+
+Measured against the full-art card at the same 124.8px, after:
+
+| | windowed (Kiwatt) | full-art (Brontle) |
+| --- | --- | --- |
+| type row | y=129.3 | y=130.2 |
+| stat bar | y=148.2 | y=147.1 |
+| pill x | 10.9 | 8.4 |
+
+**It was NOT a specificity problem**, and that is worth recording given this
+file's history: every rule matching `.dc-typeline`, `.dc-emblems`,
+`.dc-emblem` and `.dc-textzone` was dumped in cascade order and the tier's
+rules were winning in all four. They simply did not cover these things. Dump
+the cascade before assuming the trap — it is not always the trap.
+
+**One difference is left standing and is not a bug.** The windowed plates are
+chamfered and outlined in the type colour because the windowed panel is
+printed stock; the full-art stat chip is a plain translucent bar. That is the
+existing distinction between the two layouts (see "Card internals" in §3).
+
+### Under 90px: the panel goes entirely
+
+The type line, text zone and emblems are all hidden — everything the panel
+prints, the footer having gone at 150 — and what was left was a band of bare
+stock about 45cqw deep. The panel is `display: none` now and the window takes
+the space with `flex: 1` rather than a hand-set `--win-h`, so it absorbs
+exactly what the hidden rows gave up.
+
+Tiers re-checked at **190 / 140 / 100 / 85**:
 
 | width | windowed | full-art |
 | --- | --- | --- |
-| 190 | flavor + ATK/DEF 169×21 | flavor + ATK/DEF 165×21 |
-| 140 | no flavor, ATK/DEF **124×20** | no flavor, ATK/DEF 121×20 |
-| 100 | no flavor, ATK/DEF **88×14** | no flavor, ATK/DEF 86×14 |
+| 190 | band line, flavor, ATK/DEF 169×21 | flavor, ATK/DEF 165×21 |
+| 140 | pill left, ATK/DEF **124×20** | pill left, ATK/DEF 121×20 |
+| 100 | pill left, ATK/DEF **88×14** | pill left, ATK/DEF 86×14 |
 | 85 | **panel gone**, art + name + level | art + name + level |
+
+**Screenshot the fan at 390 and compare the two side by side before calling
+this fixed.** The box numbers agreed with the full-art card while the card
+was still visibly wrong; only the picture showed it.
 
 ### The card back is relaid out
 
