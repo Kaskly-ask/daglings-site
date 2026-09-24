@@ -30,6 +30,7 @@ DEFAULT_PORT = 8731
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ART = ROOT / "assets" / "daglings"
 PACK = ROOT / "assets" / "pack"
+BRAND = ROOT / "assets" / "brand"
 
 
 def stale_derivatives() -> list[str]:
@@ -57,6 +58,13 @@ def stale_derivatives() -> list[str]:
     pack_src = PACK / "pack-body-source.png"
     if pack_src.exists():
         check(pack_src, PACK / "pack-body.png", PACK / "pack-body.webp")
+
+    # The deck stack, cut by scripts/cut-deck.mjs from the same kind of render
+    # and with the same freshness rule. A stale one is the shop and the battle
+    # board both picturing a deck that no longer matches the card back.
+    deck_src = BRAND / "deck-stack-source.png"
+    if deck_src.exists():
+        check(deck_src, BRAND / "deck-stack.png", BRAND / "deck-stack.webp")
 
     if not ART.is_dir():
         return stale

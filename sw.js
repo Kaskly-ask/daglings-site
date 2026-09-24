@@ -30,7 +30,7 @@
 /* Bump on any deploy that changes a shell file. css/js are cache-first and
    carry no content hash (only art does), so an installed reader keeps serving
    the old chrome.js until the cache name changes underneath them. */
-const VERSION = "v16";
+const VERSION = "v17";
 const SHELL = `daglings-shell-${VERSION}`;
 const RUNTIME = `daglings-runtime-${VERSION}`;
 
@@ -80,6 +80,7 @@ const SHELL_FILES = [
   "./js/data.js",
   "./js/deck-build.js",
   "./js/deck.js",
+  "./js/deck-stack.js",
   "./js/decks.js",
   "./js/discovery.js",
   "./js/gallery.js",
@@ -119,6 +120,13 @@ const SHELL_FILES = [
   // The Kaspa mark is nav AND footer chrome on every page, so it is shell, not
   // art — and being nav chrome it is now above the fold, not lazy.
   "./assets/brand/Kaspa-logo.svg",
+  /* The pictured deck. Shell rather than art: it is furniture on the battle
+     board and in the shop, not a creature, and at 41KB it costs the precache
+     almost nothing. Only the WebP — every browser that ships a service worker
+     ships WebP, so the PNG fallback can never run for an installed reader and
+     precaching both would double the cost for a path that cannot be taken.
+     The PNG is still served normally to anyone who does need it. */
+  "./assets/brand/deck-stack.webp",
 ];
 
 /** Anything that reads ownership. See the TODO above. */

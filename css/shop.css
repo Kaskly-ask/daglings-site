@@ -14,24 +14,22 @@
 .shop__packshot { width: clamp(180px, 24vw, 260px); flex: none; }
 
 /* --- the starter deck's shot ----------------------------------------------
-   THREE OF THE SITE'S OWN CARD BACKS, stacked. The starter deck has no box
-   render yet, and this is the honest placeholder: a sealed deck really is a
-   stack of those, built from the real component rather than drawn for this
-   page, so nothing here can drift from what a card back actually looks like.
+   THE RENDERED DECK STACK, from js/deck-stack.js — the same picture the battle
+   board's draw pile uses, so a deck looks like the same deck wherever it is
+   shown as an object.
 
-   The layers are absolutely positioned off the first one, which keeps its
-   place in flow — a stack sized by its own contents rather than by a number
-   written here, so it follows the card's 5:7 whatever width it is given. */
+   It replaced three of the site's own card backs offset behind each other.
+   Those were the honest placeholder while no render existed, and a sealed deck
+   really is a stack of backs, but three of them read as three cards; the render
+   has the stock's edge and its thickness, which is what says fifty.
+
+   SIZED BY WIDTH ONLY. The render is not a card's 5:7 — a stack in perspective
+   is its own shape — so the height follows the image and nothing here states a
+   ratio. 190px is the largest the stack is drawn anywhere on the site, which is
+   what sets the delivered asset's 380px (2x) in scripts/cut-deck.mjs: raise one
+   and raise the other. */
 .shop__packshot--deck { display: flex; justify-content: center; }
-.deckshot { position: relative; width: min(190px, 100%); }
-.deckshot__layer { position: relative; }
-.deckshot__layer + .deckshot__layer {
-  position: absolute;
-  inset: 0;
-}
-.deckshot__layer:nth-child(1) { transform: translate(-10px, -6px) rotate(-3.5deg); }
-.deckshot__layer:nth-child(2) { transform: translate(-2px, 0) rotate(-1deg); }
-.deckshot__layer:nth-child(3) { transform: translate(8px, 6px) rotate(2.5deg); }
+.deckshot { width: min(190px, 100%); }
 .deckshot--small { width: 108px; }
 
 .shop__buy { flex: 1 1 320px; min-width: 0; }

@@ -39,7 +39,7 @@
 import { mountChrome, VOID_DENSITY } from "./chrome.js";
 import { loadRoster } from "./data.js";
 import { createPack } from "./pack.js";
-import { createCardBack } from "./card.js";
+import { buildDeckStack } from "./deck-stack.js";
 import { PackOpening } from "./open.js";
 import * as wallet from "./wallet.js";
 import * as sound from "./sound.js";
@@ -365,11 +365,7 @@ function productShot(product) {
   const figure = el("div", "shop__packshot");
   if (product.art === "deck") {
     const stack = el("div", "deckshot");
-    for (let i = 0; i < 3; i++) {
-      const layer = el("div", "deckshot__layer");
-      layer.append(createCardBack({ label: `${product.name}, sealed` }));
-      stack.append(layer);
-    }
+    stack.append(buildDeckStack({ label: `${product.name}, sealed` }));
     figure.append(stack);
     figure.classList.add("shop__packshot--deck");
     return figure;
@@ -537,11 +533,7 @@ function renderInventory() {
     for (let i = 0; i < Math.min(decks, 6); i++) {
       const slot = el("div", "inv__slot inv__slot--locked");
       const stack = el("div", "deckshot deckshot--small");
-      for (let k = 0; k < 3; k++) {
-        const layer = el("div", "deckshot__layer");
-        layer.append(createCardBack({ label: `${deckName}, sealed` }));
-        stack.append(layer);
-      }
+      stack.append(buildDeckStack({ label: `${deckName}, sealed` }));
       slot.append(stack, el("span", "inv__locked", "Opening not built yet"));
       row.append(slot);
     }

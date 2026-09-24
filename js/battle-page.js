@@ -24,6 +24,7 @@
  */
 
 import { createCard, createCardBack, setArtManifest } from "./card.js";
+import { buildDeckStack } from "./deck-stack.js";
 import { tilted } from "./tilt.js";
 import { viewCard } from "./card-viewer.js";
 import { loadRoster } from "./data.js";
@@ -632,11 +633,15 @@ function renderPiles() {
       "aria-label",
       `${p === HUMAN ? "Your" : "Rival's"} deck, ${pl.deck.length} cards${drawNow ? " — tap to draw" : ""}`
     );
-    // The pile is the site's card back, stacked. Three of them, so it reads
-    // as a stack of stock rather than one card lying there.
+    /* The pile is the RENDERED deck stack, not three offset card backs — the
+       render carries the stock's edge and thickness, which is what says
+       "fifty cards" rather than "three". js/deck-stack.js is the one builder,
+       shared with the shop, so a deck looks like the same deck everywhere.
+       The wrapper stays: `.is-empty` thins it and the count badge and the
+       "Tap to draw" pulse are its siblings on the button. */
     const stack = el("div", "dg-stack");
     stack.setAttribute("aria-hidden", "true"); // the button already says what it is
-    for (let i = 0; i < 3; i++) stack.append(createCardBack({ label: "" }));
+    stack.append(buildDeckStack());
     deck.append(stack, el("span", "dg-pile-count", String(pl.deck.length)), el("span", "dg-pile-label", drawNow ? "Tap to draw" : "Deck"));
 
     // No `cut` on the graveyard: clip-path throws borders away, and its dashed

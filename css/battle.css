@@ -250,10 +250,14 @@
 #dg-battle .dg-pile--grave { border: 1px dashed rgba(255, 255, 255, 0.14); }
 #dg-battle .dg-pile .dc-card,
 #dg-battle .dg-pile .dg-stack { position: absolute; inset: 0; }
-/* The deck is three backs offset behind each other: a stack of stock, not one
-   card lying there. */
-#dg-battle .dg-stack .dc-card:nth-child(1) { transform: translate(-6px, 6px); }
-#dg-battle .dg-stack .dc-card:nth-child(2) { transform: translate(-3px, 3px); }
+/* The deck is the RENDERED stack (js/deck-stack.js), fitted to the slot's
+   WIDTH with its own height following — it is not a card's 5:7, so it sits
+   shorter than the 5:7 slot and is centred in it rather than stretched to it.
+   It replaced three card backs offset behind each other; the render carries
+   the stock's edge and thickness, which is what says fifty cards.
+   The `.deckstack` sizing itself lives in css/site.css, shared with the shop's
+   product shot — a deck is the same object on both pages. */
+#dg-battle .dg-pile .dg-stack { display: grid; place-items: center; }
 #dg-battle .dg-pile--grave .dc-card { filter: saturate(0.55) brightness(0.8); }
 
 #dg-battle .dg-pile.is-draw { animation: dg-pulse-warm 1.2s ease-in-out infinite; }
