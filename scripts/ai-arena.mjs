@@ -1,7 +1,10 @@
 /**
  * DAGLINGS — AI tier arena.
  *
- *   node scripts/ai-arena.mjs [games] [--tiers easy,hard,ultra] [--budget 150]
+ *   node scripts/ai-arena.mjs [games] [--tiers easy,hard,ultra] [--budget 400]
+ *
+ * `--budget` is a count of EVALUATED STATES, not milliseconds — see the note on
+ * STATE_BUDGET in js/ai-search.js for why the search is capped in work.
  *
  * Plays each tier against MEDIUM and reports the win rate. Medium is the
  * yardstick because it is the default and the one every other tier is defined
@@ -33,7 +36,7 @@ const flag = (name, fallback) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
 };
 const TIERS = flag("tiers", "easy,hard,ultra").split(",").filter(Boolean);
-const BUDGET = Number(flag("budget", String(AI.ULTRA_BUDGET_MS)));
+const BUDGET = Number(flag("budget", String(AI.BUDGET)));
 const BASE = "medium";
 
 /* `--reply 0.35` re-weights how much of an Ultra plan's value comes from the
@@ -62,7 +65,7 @@ function play(tiers, seed) {
   while (!s.over && guard++ < 20000) {
     const p = s.discardDue != null ? s.discardDue : s.active;
     const t0 = performance.now();
-    const a = AI.next(s, p, { tier: tiers[p], budgetMs: BUDGET });
+    const a = AI.next(s, p, { tier: tiers[p], budget: BUDGET });
     ms += performance.now() - t0;
     decisions++;
     const r = E.dispatch(s, a);
@@ -82,7 +85,7 @@ const illegal = {};
 
 console.log(
   `ai-arena: ${GAMES} games per pairing against ${BASE}, sides swapped, ` +
-    `ultra budget ${BUDGET}ms\n`
+    `ultra budget ${BUDGET} evaluated states\n`
 );
 
 const rows = [];

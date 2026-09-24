@@ -17,6 +17,16 @@
  * Math.random anywhere below, every enumeration is in a fixed order, and every
  * tie is broken by a stable key rather than by whichever candidate the engine
  * happened to produce first.
+ *
+ * AND THE SEARCH IS CAPPED IN WORK, NOT IN TIME. Ultra used to stop at a
+ * 150ms wall clock, which is the ordinary way to bound a search and is wrong
+ * for this one. A clock makes the AI's move a function of the machine: the
+ * same state and the same seed on a slower phone searches less and can choose
+ * differently, so a match logged on one device would not replay on the server
+ * that has to validate it. The budget below is a COUNT OF EVALUATED STATES —
+ * the same number everywhere, so the same position always produces the same
+ * move, and "how long does that take" becomes a property of the device rather
+ * than of the game. Sized in STATE_BUDGET's note.
  */
 
 import * as E from "./battle-engine.js";
@@ -219,6 +229,65 @@ function step(s, a) {
   return r.error ? null : r.state;
 }
 
+/* ======================================================================
+   The work budget
+
+   One evaluated state = one dispatch plus the score of what came out. That is
+   where essentially all the cost is, so counting it is close enough to
+   counting milliseconds to be worth swapping the clock for — with the one
+   difference that matters: the count is the same on every machine.
+   ====================================================================== */
+
+/** @param {number} n states this decision may evaluate */
+function budget(n) {
+  return {
+    left: n,
+    spent: 0,
+    /** Spend one. False means the search must stop where it is. */
+    take() {
+      if (this.left <= 0) return false;
+      this.left--;
+      this.spent++;
+      LAST_COST = this.spent;
+      return true;
+    },
+  };
+}
+
+/* What the last decision actually cost. DIAGNOSTIC ONLY — nothing reads it to
+   decide anything, which is why it can be module state without making a
+   decision depend on what came before it. scripts/ai-arena.mjs reports it, and
+   it is how ULTRA_BUDGET below was sized rather than guessed. */
+let LAST_COST = 0;
+export const lastCost = () => LAST_COST;
+
+/**
+ * The cap on any one decision, and where the number comes from.
+ *
+ * MEASURED, NOT GUESSED. Over 40 games each on this machine, with the cap
+ * lifted so the numbers describe the natural search:
+ *
+ *   | tier  | states p50 | p99 | max | ms p50 | p99 |
+ *   | Hard  |          7 |  44 |  65 |   3.15 |  21 |
+ *   | Ultra |         52 | 324 | 484 |  18.34 | 145 |
+ *
+ * So a state costs about 0.4ms here — almost all of it `structuredClone`
+ * inside `dispatch` — and 400 states is a shade under 170ms at the very top.
+ * A mid phone runs this kind of work roughly 3-5x slower, which puts the
+ * MEDIAN Ultra decision at 55-90ms there, comfortably inside the 150ms the
+ * brief asked for, and leaves this cap doing what a cap is for: bounding the
+ * tail. It bites on well under 1% of positions and never on Hard, whose whole
+ * search is six times smaller than the budget.
+ *
+ * AND WHEN IT DOES BITE IT BITES EVERYWHERE THE SAME, which is the entire
+ * reason for counting states instead of milliseconds. The old 150ms deadline
+ * had exactly the failure this table exposes: Ultra's p99 was already 145ms on
+ * a desktop, so on a phone the clock was cutting the search short constantly
+ * and silently — the AI played measurably worse there and nothing said so, and
+ * no match played on a phone would have replayed on a server.
+ */
+export const STATE_BUDGET = 400;
+
 /**
  * The best single action, scored one move deep.
  *
@@ -226,8 +295,13 @@ function step(s, a) {
  * it this way: the AI stops attacking when stopping scores better than the
  * attack it has left, instead of running down a list of heuristics until one
  * of them says no.
+ *
+ * @param {object} s
+ * @param {number} p
+ * @param {object} [b] a shared budget. Ultra passes its own so that a rollout
+ *                     spends from the same allowance as the search around it.
  */
-export function hard(s, p) {
+export function hard(s, p, b = budget(STATE_BUDGET)) {
   const list = actions(s, p);
   if (!list.length) return { type: "endTurn", player: p };
   if (list.length === 1) return list[0];
@@ -236,6 +310,11 @@ export function hard(s, p) {
   let bestScore = -Infinity;
   let bestKey = "";
   for (const a of list) {
+    /* Out of budget stops the loop rather than skipping the candidate, so
+       what got considered is always a PREFIX of the fixed enumeration order —
+       which is what keeps an exhausted search as deterministic as a complete
+       one. */
+    if (!b.take()) break;
     const next = step(s, a);
     if (!next) continue;
     const v = score(next, p);
@@ -283,8 +362,14 @@ export function setReplyWeight(w) {
  * This is one ply for them, not a whole turn — a full reply search doubles the
  * cost for a much smaller correction, and their turn is played from OUR
  * redacted view anyway, so the extra depth would be depth into a model.
+ *
+ * Returns `null` if the budget ran out before every reply was examined. The
+ * caller needs to know that rather than get a partial minimum, because a
+ * partial minimum is a DIFFERENT SCALE from a complete one — a candidate that
+ * only got half its answers looks better than one that heard all of them, and
+ * the shortlist would be ranking on which candidate got interrupted.
  */
-function replyValue(s, p, budget) {
+function replyValue(s, p, b) {
   const them = 1 - p;
   if (s.over) return score(s, p);
   if (s.active !== them) return score(s, p);
@@ -292,13 +377,14 @@ function replyValue(s, p, budget) {
   // Their draw is forced; take it so the reply is scored from a real turn.
   let base = s;
   if (base.phase === "draw") {
+    if (!b.take()) return null;
     const drawn = step(base, { type: "draw", player: them });
     if (drawn) base = drawn;
   }
   const list = actions(base, them);
   let worst = Infinity; // worst for us = best for them
   for (const a of list) {
-    if (Date.now() > budget) break;
+    if (!b.take()) return null;
     const next = step(base, a);
     if (!next) continue;
     const v = score(next, p);
@@ -333,12 +419,20 @@ function replyValue(s, p, budget) {
  * asks again once the engine has applied it, so a plan can never be followed
  * off a cliff after the board moved under it.
  *
- * @param {object} s         redacted state
+ * THE REPLY IS ALL-OR-NOTHING ACROSS THE SHORTLIST. Either every candidate is
+ * judged on its own finished turn plus the rival's answer, or every candidate
+ * is judged on its finished turn alone. Mixing the two was a real bug in the
+ * first version of this — candidates that never paid for the answer outscored
+ * candidates that did — and a budget that runs out partway through the reply
+ * pass would reintroduce it, so a budget that runs out throws the whole pass
+ * away instead.
+ *
+ * @param {object} s        redacted state
  * @param {number} p
- * @param {number} budgetMs  wall-clock cap for this decision
+ * @param {number} states   how many states this decision may evaluate
  */
-export function ultra(s, p, budgetMs = 150) {
-  const deadline = Date.now() + budgetMs;
+export function ultra(s, p, states = STATE_BUDGET) {
+  const b = budget(states);
   const first = actions(s, p);
   if (!first.length) return { type: "endTurn", player: p };
   if (first.length === 1) return first[0];
@@ -346,6 +440,7 @@ export function ultra(s, p, budgetMs = 150) {
   // Rank the candidates the way Hard would, so the shortlist contains its pick.
   const scored = [];
   for (const a of first) {
+    if (!b.take()) break;
     const next = step(s, a);
     if (!next) continue;
     scored.push({ a, next, k: key(a), immediate: score(next, p) });
@@ -353,22 +448,33 @@ export function ultra(s, p, budgetMs = 150) {
   if (!scored.length) return { type: "endTurn", player: p };
   scored.sort((x, y) => y.immediate - x.immediate || (x.k < y.k ? -1 : 1));
 
+  // ---- every candidate's turn, played out ---------------------------------
+  const plans = [];
+  for (const cand of scored.slice(0, BEAM)) {
+    const end = rollout(cand.next, p, b);
+    plans.push({ ...cand, end, own: score(end, p) });
+  }
+
+  // ---- and then, if it is affordable for all of them, the answer -----------
+  const replies = [];
+  for (const pl of plans) {
+    const r = replyValue(pl.end, p, b);
+    if (r === null) { replies.length = 0; break; }
+    replies.push(r);
+  }
+  const heard = replies.length === plans.length;
+
   let best = null;
   let bestValue = -Infinity;
   let bestKey = "";
-  for (const cand of scored.slice(0, BEAM)) {
-    const end = rollout(cand.next, p, deadline);
-    const own = score(end, p);
-    const v =
-      Date.now() < deadline
-        ? own * (1 - REPLY_WEIGHT) + replyValue(end, p, deadline) * REPLY_WEIGHT
-        : own;
-    if (v > bestValue || (v === bestValue && cand.k < bestKey)) {
-      best = cand.a;
+  plans.forEach((pl, i) => {
+    const v = heard ? pl.own * (1 - REPLY_WEIGHT) + replies[i] * REPLY_WEIGHT : pl.own;
+    if (v > bestValue || (v === bestValue && pl.k < bestKey)) {
+      best = pl.a;
       bestValue = v;
-      bestKey = cand.k;
+      bestKey = pl.k;
     }
-  }
+  });
   return best ?? scored[0].a;
 }
 
@@ -379,12 +485,12 @@ export function ultra(s, p, budgetMs = 150) {
  * trust, because a policy that somehow never ends its own turn would otherwise
  * hang the page rather than play badly.
  */
-function rollout(s, p, deadline) {
+function rollout(s, p, b) {
   let cur = s;
   for (let i = 0; i < MAX_PLIES; i++) {
     if (cur.over || cur.active !== p || cur.discardDue === 1 - p) break;
-    if (Date.now() > deadline) break;
-    const a = hard(cur, p);
+    if (b.left <= 0) break;
+    const a = hard(cur, p, b);
     if (a.type === "endTurn") {
       const done = step(cur, a);
       return done ?? cur;
@@ -393,7 +499,7 @@ function rollout(s, p, deadline) {
     if (!next) break;
     cur = next;
   }
-  // Ran out of plies or clock: end the turn so the reply is asked of a real
+  // Ran out of plies or budget: end the turn so the reply is asked of a real
   // position rather than of a half-played one.
   return step(cur, { type: "endTurn", player: p }) ?? cur;
 }

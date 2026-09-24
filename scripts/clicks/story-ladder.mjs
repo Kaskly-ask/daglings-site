@@ -1,0 +1,221 @@
+﻿/**
+ * Story Mode: the mode switch, the opening, the ladder, and starting a duel.
+ *
+ * WHAT A PLAYER WOULD NOTICE, in the order they would notice it: the Battle tab
+ * offers two modes; Story shows the opening once; the ladder shows ten
+ * opponents with only the first one open and the last one a silhouette; tapping
+ * the first plays their intro; answering it deals a duel against THEM — their
+ * name on the rival HUD, their difficulty in the panel, their deck on the table.
+ *
+ * THE ASSERTION MOST WORTH HAVING is the last one. Everything before it could
+ * pass with the ladder wired to nothing: it is `dealt against the duelist the
+ * player picked` that fails if the campaign deck, the tier or the portrait is
+ * not actually reaching the board — which is the whole join between the story
+ * and the game.
+ *
+ * Seeded with ?demo= and ?demodeck=, the dev hooks deck.html already carries.
+ * The campaign refuses to start without a legal 50-card deck of owned cards,
+ * and collecting one by hand is fifty clicks.
+ */
+import { open, resetState, until, wait, report, cutBeat } from "./harness.mjs";
+
+export const name = "story: ladder, opening, and starting a duel";
+
+const ladderState = () => ({
+  modes: [...document.querySelectorAll("#dg-modes .pill")].map((b) => b.textContent.trim()),
+  on: [...document.querySelectorAll("#dg-modes .pill")]
+    .filter((b) => b.getAttribute("aria-pressed") === "true")
+    .map((b) => b.textContent.trim()),
+  storyShown: document.getElementById("dg-story") && !document.getElementById("dg-story").hidden,
+  duelShown: document.getElementById("dg-duel") && !document.getElementById("dg-duel").hidden,
+  tiles: [...document.querySelectorAll(".dg-duelist")].map((t) => ({
+    name: t.querySelector(".dg-duelist__name")?.textContent ?? "",
+    state: t.querySelector(".dg-duelist__state")?.textContent ?? "",
+    locked: t.classList.contains("is-locked"),
+    concealed: t.classList.contains("is-concealed"),
+    clickable: t.tagName === "BUTTON",
+  })),
+  notice: document.querySelector(".dg-story__notice")?.textContent.trim() ?? "",
+});
+
+/* `cutBeat` (harness.mjs) waits for the typewriter to finish before reading a
+   beat. This one reads the box as it stands, for the loop that clicks through
+   looking for the player's own line. */
+const cutState = () => {
+  const cut = document.querySelector(".dg-cut");
+  if (!cut) return null;
+  return {
+    choice: cut.querySelector(".dg-cut__choice:not([hidden])")?.textContent.trim() ?? null,
+  };
+};
+
+export async function run(page) {
+  const r = report(name);
+  await resetState(page);
+
+  // A wallet with a legal 50-card active deck, which the campaign requires.
+  await open(page, "deck.html?demo=60&demodeck=50", { settle: 3600 });
+  await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 10000 });
+
+  // --- the mode switch -----------------------------------------------------
+  await open(page, "battle.html", { settle: 3000 });
+  let s = await until(page, () => {
+    const pills = document.querySelectorAll("#dg-modes .pill");
+    return pills.length ? true : null;
+  }, { timeout: 12000 });
+  r.expect(!!s, "the battle tab offers a mode switch");
+  if (!s) return r;
+
+  s = await page.evaluate(ladderState);
+  r.eq(s.modes.join(","), "Quick Duel,Story", "both modes are offered, in order");
+  r.eq(s.on[0], "Quick Duel", "Quick Duel is the default");
+  r.expect(s.duelShown, "the board is showing in Quick Duel");
+  r.expect(!s.storyShown, "and the ladder is not");
+
+  // --- opening the story ---------------------------------------------------
+  await page.evaluate(() => {
+    [...document.querySelectorAll("#dg-modes .pill")].find((b) => b.textContent.trim() === "Story")?.click();
+  });
+
+  /* THE OPENING PLAYS ONCE, the first time Story is opened — not on page load,
+     which would ambush someone who came for a quick duel. */
+  const opening = await cutBeat(page);
+  r.expect(!!opening, "the opening cutscene plays the first time Story is opened");
+  if (opening) {
+    r.expect(opening.caption, "it is a caption scene, with no speaker", `who read ${JSON.stringify(opening.who)}`);
+    r.expect(opening.hasSkip, "Skip is available from the first frame");
+    r.expect(
+      /november|2021|block/i.test(opening.text),
+      "it opens on the scripted first caption",
+      `text read ${JSON.stringify(opening.text)}`
+    );
+    r.note(`opening line: ${JSON.stringify(opening.text.slice(0, 60))}`);
+    await page.evaluate(() => document.querySelector(".dg-cut__skip")?.click());
+    await wait(700);
+  }
+  r.expect(
+    await page.evaluate(() => !document.querySelector(".dg-cut")),
+    "Skip closes the scene"
+  );
+
+  // --- the ladder ----------------------------------------------------------
+  const built = await until(page, () => document.querySelectorAll(".dg-duelist").length > 0, {
+    timeout: 12000,
+  });
+  s = await page.evaluate(ladderState);
+  r.expect(!!built, "the ladder renders its duelists", `notice read ${JSON.stringify(s.notice)}`);
+  if (!built) return r;
+  r.expect(s.storyShown, "the ladder is showing");
+  r.expect(!s.duelShown, "and the board is put away");
+  r.eq(s.tiles.length, 10, "ten duelists on the ladder");
+  r.eq(s.tiles[0].name, "Pell", "the first rung is Pell");
+  r.expect(s.tiles[0].clickable, "the first rung can be challenged");
+  r.expect(!s.tiles[0].locked, "and is not locked");
+
+  r.expect(s.tiles[1].locked, "the second rung is locked until the first is beaten");
+  r.expect(
+    /beat pell/i.test(s.tiles[1].state),
+    "and says who to beat first",
+    `state read ${JSON.stringify(s.tiles[1].state)}`
+  );
+
+  /* WREN IS A SILHOUETTE, not a locked portrait. The dialogue doc's own rule:
+     hidden until 1-9 are beaten, so the tile must not carry her name. */
+  const last = s.tiles[9];
+  r.expect(last.concealed, "the tenth rung is concealed, not merely locked");
+  r.expect(
+    !/wren|achterberg/i.test(last.name),
+    "and does not give away who it is",
+    `name read ${JSON.stringify(last.name)}`
+  );
+  r.expect(!s.notice, "nothing is in the way of playing", `notice read ${JSON.stringify(s.notice)}`);
+
+  // --- the intro scene -----------------------------------------------------
+  await page.evaluate(() => document.querySelector('[data-duelist="pell"]')?.click());
+  const intro = await cutBeat(page);
+  r.expect(!!intro, "challenging a duelist plays their intro");
+  if (intro) {
+    r.expect(intro.hasPortrait, "the duelist's portrait is on screen");
+    r.eq(intro.who, "Pell", "the speaker is named");
+    r.expect(
+      /new one|jar|noise/i.test(intro.text),
+      "and says their scripted first line",
+      `text read ${JSON.stringify(intro.text)}`
+    );
+  }
+
+  /* Advance to the player's own line. It is rendered as a CHOICE BUTTON, not
+     as a fourth voice — the doc calls it the player's silent prompt. */
+  let choice = null;
+  for (let i = 0; i < 14 && !choice; i++) {
+    await page.evaluate(() => document.querySelector(".dg-cut")?.click());
+    await wait(320);
+    choice = (await page.evaluate(cutState))?.choice ?? null;
+  }
+  r.expect(!!choice, "the player's own line is offered as a choice button");
+  r.note(`choice: ${JSON.stringify(choice)}`);
+
+  // --- and it deals a duel against THEM ------------------------------------
+  await page.evaluate(() => document.querySelector(".dg-cut__choice")?.click());
+  await wait(500);
+  // The scene may have one more beat after the choice; click through to the end.
+  for (let i = 0; i < 10; i++) {
+    const still = await page.evaluate(() => !!document.querySelector(".dg-cut"));
+    if (!still) break;
+    await page.evaluate(() => document.querySelector(".dg-cut")?.click());
+    await wait(320);
+  }
+
+  const duel = await until(
+    page,
+    () => {
+      const hud = document.getElementById("dg-hud-1");
+      if (!hud || document.getElementById("dg-duel")?.hidden) return null;
+      return {
+        rival: hud.querySelector(".dg-who")?.textContent ?? "",
+        face: hud.querySelector(".dg-who__face")?.getAttribute("src") ?? null,
+        opponent: document.getElementById("dg-difficulty")?.textContent ?? "",
+        tiers: document.querySelectorAll(".dg-tiers .pill").length,
+        leave: document.querySelector('[data-act="story-leave"]')?.textContent ?? null,
+        hand: document.querySelectorAll("#dg-hand .dc-card").length,
+      };
+    },
+    { timeout: 15000 }
+  );
+
+  r.expect(!!duel, "answering the intro deals the duel");
+  if (duel) {
+    r.expect(/Pell/.test(duel.rival), "the rival is the duelist", `HUD read ${JSON.stringify(duel.rival)}`);
+    r.expect(
+      /LabTech_Pell/.test(duel.face ?? ""),
+      "their portrait is on the rival HUD",
+      `src read ${JSON.stringify(duel.face)}`
+    );
+    r.expect(
+      /Pell/.test(duel.opponent) && /Easy/i.test(duel.opponent),
+      "the panel names them and the difficulty they play at",
+      `panel read ${JSON.stringify(duel.opponent.replace(/\s+/g, " ").slice(0, 90))}`
+    );
+    /* The difficulty PICKER is gone. In a campaign duel the tier is the
+       duelist's, so offering the control would be offering one that does
+       nothing — the failure this whole suite exists to catch. */
+    r.eq(duel.tiers, 0, "the difficulty picker is not offered in a campaign duel");
+    r.expect(!!duel.leave, "there is a way back out of the duel");
+    r.expect(duel.hand > 0, "and a hand was dealt", `hand had ${duel.hand} cards`);
+  }
+
+  // --- the mode is remembered ---------------------------------------------
+  await open(page, "battle.html", { settle: 3000 });
+  await until(page, () => document.querySelectorAll("#dg-modes .pill").length > 0, { timeout: 12000 });
+  // The opening has been seen, so nothing should be playing this time.
+  await wait(1200);
+  const back = await page.evaluate(ladderState);
+  r.eq(back.on[0], "Story", "the chosen mode is remembered across a reload");
+  r.expect(
+    await page.evaluate(() => !document.querySelector(".dg-cut")),
+    "and the opening does not play a second time"
+  );
+  r.expect(back.storyShown, "it comes back to the ladder");
+
+  return r;
+}

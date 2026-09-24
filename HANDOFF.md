@@ -1178,9 +1178,56 @@ CLAUDE.md).
 
 ### Branches
 
-> **Superseded again — this is the current state. Detail is in §25–§28.**
+> **Current state. Detail is in §30.**
 >
-> **One branch, `main`, live on daglings.com.** `sw.js` is at **`v22`**.
+> **Two branches.** `main` is live on daglings.com; **`story-mode`** carries
+> Story Mode and is at `sw.js` **`v24`**. Pushing it is the preview (§15):
+> `https://story-mode.daglings.pages.dev`.
+>
+> **Story Mode lives under the Battle tab**, not beside it — the nav still has
+> one Battle entry, and `battle.html` carries a Quick Duel / Story switch.
+> `story.html` is a redirect to `battle.html?mode=story`.
+>
+> **The AI's search is capped in evaluated states, not milliseconds** (§30a).
+> That is a determinism requirement, not a performance one: a clock made the
+> opponent's move a function of the machine, so a match played on a phone would
+> not have replayed on the server that has to validate it. It cost nothing —
+> Hard 67.5%, Ultra 71.0% against Medium after the change.
+>
+> `npm test` now also runs the campaign drift check, the deck check, the trigger
+> check and two story click flows: **9/9 gating flows**, and the usually-flaky
+> `battle-turn` passes too now that the boot path is lighter.
+>
+> **Superseded — this was the state before §30. Detail is in §29.**
+>
+> **One branch, `main`, live on daglings.com.** `sw.js` was at **`v23`**.
+>
+> `ai-difficulty` was fast-forward merged into `main` and **deleted, locally and
+> on origin**, so `https://ai-difficulty.daglings.pages.dev` now 404s — the same
+> fate as every branch before it, with the same consequence: the preview links in
+> §29 are dead. Nothing was lost; the work is in `main`'s history.
+>
+> ```
+> d5a51a9  Four AI difficulties, and the hidden-information rule made structural
+> 31e9a6a  The nav under the notch, and the check that would have caught it  <- was main
+> ```
+>
+> **The battle page has an opponent picker now** — Easy, Medium, Hard, Ultra,
+> default Medium, remembered across reloads, locked at deal so a game in progress
+> keeps the opponent it was dealt against. Two new modules, `js/ai-view.js` and
+> `js/ai-search.js`, are precached.
+>
+> **The rule §29 exists to enforce: the AI reads only what its player can see.**
+> It is enforced structurally — every tier decides on a redacted state — not by
+> discipline at the call sites. CLAUDE.md carries it.
+>
+> The suites pass on the merged tip: `npm test` (7/7 gating click flows, the
+> hidden-information test among them), and `npm run sim` returns the §6 baseline
+> unchanged, which is what says Medium still plays exactly as it did.
+>
+> **Superseded — this was the state before §29. Detail is in §25–§28.**
+>
+> **One branch, `main`, live on daglings.com.** `sw.js` was at **`v22`**.
 > Recent work went straight to main rather than through a branch, because the
 > last four pieces were live breaks or the checks that catch them:
 >
@@ -2375,6 +2422,44 @@ suggestion.** The client's number is never trusted. The rule:
 All five numbers the server needs are in `data/pricing.json`, which is why
 `serverTolerance` and `quoteTtlSeconds` are in that file rather than in the
 module — **one file, both sides**.
+
+### The campaign server's side of a duel — WRITE THIS WHEN THE SERVER IS BUILT
+
+Story Mode hands out a card for a first win (§30), which makes a win worth
+lying about. It sits here, beside the quote contract, because it is the same
+rule in a different costume: **everything that decides whether something is
+minted runs on the server, and the client's claim is a request, not a result.**
+
+1. **The server issues the match seed.** Not the client. `js/battle-page.js`
+   currently does `Math.random()` and the line says so — a player who picks
+   their own seed picks their own opening hand, and picks again until they like
+   it. The seed goes out with the duel and comes back in the match log.
+2. **The server reads the player's deck from their chain holdings**, not from
+   the request. `activeDeckSpecs()` in `js/decks.js` is the browser's copy of
+   that question; the answer that counts is the one the chain gives.
+3. **Each action is validated as it arrives, with the engine's own checks.**
+   `checkPlay`, `checkAttack`, `checkChangeMode`, `checkFlip`, `checkDiscard` —
+   the same functions, not a second implementation of the rules. A second
+   implementation is a second set of rules and they will differ.
+4. **The full log is replayed to confirm the win.** `replay()` and
+   `replayWithAI()` in `js/match-log.js` do exactly this and are already under
+   test (`scripts/battle-rules.test.mjs`); the opponent's moves are re-asked
+   from the replayed position and must match what was recorded. **This is why
+   the AI is capped in evaluated states rather than in milliseconds** — see
+   §30a. A clock would make the replay's answer depend on the server's speed.
+5. **Only then is anything minted.** The client's win state is never trusted.
+6. **One mint per (wallet, duelist), enforced server-side.** `hasReward()` in
+   `js/campaign.js` is a client-side courtesy so the UI does not offer a reward
+   twice. It is not the enforcement and must never be mistaken for it.
+7. **The mint wallet pays the fee.** A reward the player has to pay to receive
+   is not a reward.
+
+**Progress moves server-side with it.** Today `js/campaign.js` keeps
+`{beaten, seen}` in `localStorage` keyed by address, and anyone can open
+devtools and mark the ladder complete. That is acceptable only for as long as a
+win is worth a line of dialogue; the moment it is worth a card, the record has
+to be the server's. The module is written as a cache of what the server will
+say — `readProgress()` is the one function that changes.
 
 ### The stub, and what is left
 
@@ -3920,3 +4005,240 @@ brief's four handicaps doing exactly what they say — a 30% wrong-card rate, no
 double-teams, no Rush, and swinging at face-down cards with anything. If Easy
 should be easier than that, the lever is the mistake rate in `EASY` rather than
 anything structural.
+
+---
+
+## 30. Story Mode
+
+Branch `story-mode`. `sw.js` at **`v24`**.
+
+Ten duelists, a ladder, a cutscene player, and a card for a first win. The copy
+is `docs/DAGLINGS_CAMPAIGN_DIALOGUE.md` and the register is
+`docs/DAGLINGS_CAMPAIGN_CAST.md`; both are generated into `data/campaign.json`
+by `scripts/build-campaign.mjs`, with a drift check in `npm test`. **No prose
+was written for this feature.** Every line on screen came out of a doc.
+
+### 30a. Determinism first: the search is capped in WORK, not in time
+
+This had to come before anything else, and it is the piece most worth
+understanding, because it is invisible and it was wrong.
+
+Ultra used to stop searching at a **150ms wall clock**. That is the ordinary way
+to bound a search and it is exactly wrong for this one: it makes the AI's move a
+function of the machine. The same position and the same seed on a slower phone
+searches less and can choose differently — so **a match played on a phone would
+not have replayed on the server that has to validate it**, and nothing would
+have said so.
+
+It is now a **count of evaluated states** (`STATE_BUDGET` in `js/ai-search.js`),
+which is the same number everywhere. Sized from measurement, not taste — with
+the cap lifted, over 40 games each on this machine:
+
+| tier | states p50 | p99 | max | ms p50 | p99 |
+| --- | --- | --- | --- | --- | --- |
+| Hard | 7 | 44 | 65 | 3.2 | 21 |
+| Ultra | 52 | 324 | 484 | 18.3 | 145 |
+
+A state costs about **0.4ms** here, almost all of it `structuredClone` inside
+`dispatch`. **`STATE_BUDGET` is 400**, a shade under 170ms at the very top. A
+mid phone runs this kind of work 3–5× slower, putting the *median* Ultra
+decision at 55–90ms there — inside the 150ms the brief asked for — and leaving
+the cap doing what a cap is for, bounding the tail. It bites on well under 1% of
+positions and never on Hard.
+
+**Read the Ultra row again: p99 was already 145ms on a desktop.** The old clock
+was cutting the search short constantly on a phone, silently, and Ultra played
+measurably worse there.
+
+**It cost nothing.** 200 games against Medium, sides swapped, after the change:
+**Hard 67.5%** (was 66.4%), **Ultra 71.0%** (was 70.5%), no illegal actions.
+
+`js/match-log.js` is the other half: every duel records
+`{ v, seed, names, decks, ai: {player, tier}, actions[] }`, which is everything
+needed to play it again from nothing. `replay()` re-dispatches it; `replayWithAI()`
+**re-asks the AI at every one of its own moves** and fails if it answers
+differently. That second one is the check that matters — a replay that only
+re-dispatches proves the *engine* is a function of its inputs and says nothing
+about the half that searches. Both run in `npm test` across all four tiers, plus
+a JSON round-trip, because a log that only replays while the original objects
+are in memory will fail on the server for reasons nobody can reproduce locally.
+
+### 30b. Where it lives: under Battle, not beside it
+
+**The nav still has one Battle entry.** `battle.html` carries a mode switch —
+**Quick Duel** and **Story** — and the ladder, the cutscenes and the reward all
+render inside that page. The last mode chosen is remembered
+(`daglings.battle.mode`).
+
+Two pieces of state, and they are not the same thing: `mode` is what the switch
+is set to, `campaign` is the duelist of the game in progress. **The board shows
+whenever `campaign` is set, whatever the mode** — the ladder is where Story Mode
+*sits*; a duel is something it *does*. Leaving mid-duel is a button, not the
+switch, because it is a decision rather than a slip.
+
+`story.html` is kept as a **redirect** to `battle.html?mode=story`, the same
+arrangement `roster.html` has with Daglabs and for the same reason: `/story` is
+an obvious URL to link to, and there is no build step to make a 301 with.
+`battle.html?duelist=<id>` starts that duel directly.
+
+**Story Mode is loaded on demand.** `js/campaign.js`, `js/story.js` and
+`js/campaign-triggers.js` are dynamic imports (`ensureStory()`), not static
+ones. Imported statically they cost enough boot time to push the board's first
+render past the point `scripts/clicks/battle-sheets.mjs` was looking for it —
+which is the measurable version of "the page felt slower". **Someone who opened
+this tab for a quick duel should not wait for the campaign.**
+
+### 30c. The portraits, and the one rule about them
+
+Ten PNGs in `assets/NpcDuelests/`, cut to WebP at 360w and 720w by
+`scripts/cut-portraits.mjs`, now part of `npm run assets` and `assets:check`.
+
+**Eight arrived with real alpha and two did not** — Marrow Vey and Odile Rask
+came back as three-channel images with the transparency checkerboard flattened
+in as ordinary pixels. So the script *asks each file which it is*
+(`hasBakedBackdrop`) rather than assuming, because assuming either way mangles
+half the cast. The flood-cut is lifted into `scripts/lib/cut-backdrop.mjs`; the
+three existing cuts (pack, deck, card backs) are **left alone** — they are
+shipped and tuned to their own renders, and rewriting three working cuts to
+prove a point is a way to break three working cuts.
+
+**One thing that file does which the older three do not:** a second pass for
+**enclosed pockets**. Odile holds a card away from her body and the gap between
+her arm and her chest came out as a square of checkerboard in the middle of the
+portrait — a border flood cannot reach it, and the largest-component pass cannot
+drop it either, because those pixels *are* adjacent to the figure. It is cut by
+its signature: a pocket is only removed when it carries **both** of the two
+tones the checkerboard alternates between, sampled from that image's own border.
+A white shirt has one tone and survives. That test is doing real work — Odile's
+shirt is white and is still there.
+
+**THE SITE COMPOSITES THE BACKGROUND, NOT THE IMAGE.** Halloran's red void,
+Seraphine's gold frame and everyone else's blue one are CSS on the slot
+(`css/story.css`), so the file is a cut-out figure and nothing else. That is
+what lets one portrait serve the ladder tile, the cutscene and the battle HUD
+without three versions of it.
+
+The 360w set is precached (~450KB, read from `campaign.json` rather than listed,
+like the card backs). **The 720w cutscene portraits are not** — another 1.4MB,
+left to the runtime cache exactly as card art is. Precaching them would make
+Story Mode cost more to install than every creature on the roster.
+
+### 30d. The decks are placeholders and the data says so
+
+Every duelist's deck carries `"placeholder": true`. **What is real is the
+shape** — 50 cards (RULES §7), their own species, a curve you can play out of,
+one marked signature. **What is not real is the list**; nobody has designed
+these. `deck.cards` is a plain array of the specs `newGame` takes, so swapping
+in a designed decklist is a data edit and touches no code.
+
+The cast doc describes decks the way a person does — "the Wattson line",
+"Bedrock-type walls", "double-team heavy" — so `build-campaign.mjs` carries three
+small tables (`LINES`, `ROLES`, `STYLE`) where that prose is resolved,
+deliberately, somewhere it can be read and argued with. **Anything the doc names
+as a species is not guessed**: it is matched against the roster and the build
+*fails* if it does not resolve, so a renamed creature breaks loudly instead of
+quietly dropping out of somebody's deck.
+
+Two decisions worth knowing:
+
+- **Brother Tam plays Root *and* Ground.** Root is three species on this roster,
+  none reaching past level 7, so a pure Root deck cannot put a single card above
+  level 9 on the board and Tam would be the one rung that cannot fight back.
+  Ground is what Root beats (RULES §4), so walls to stall behind while the drain
+  works is the natural second colour rather than an arbitrary one.
+- **Wren plays Coolant only**, even though her signature Forgekin is Heat. Her
+  theme is "walls that never move, one hammer" — *one*. Letting Heat into the
+  filler pool gave her twenty Heat cards and turned the last duel on the ladder
+  into generic aggro.
+
+**The fill is round-robin, not random.** A uniform draw gave Brother Tam
+fourteen Bramblets and thirteen cards above level 8: a small pool sampled fifty
+times clumps badly, and a deck that is a quarter one creature is an accident
+rather than a theme.
+
+**A finding worth inheriting: the AI mostly plays cheap cards, and that is the
+engine, not these decks.** Blocks accrue at 2 a turn and every tier spends them
+as soon as it has a legal play, so the bank rarely reaches ten. Measured on the
+site's *own* generated deck, Hard against Hard over six games: 111 cards played,
+**median level 2, p90 level 6**. `scripts/campaign-decks.test.mjs` therefore
+asserts the top end as *composition* (deterministic) and only asserts mid-curve
+play in a game — asserting the top end got *played* would be measuring the AI's
+spending habits under the name of deck quality. **A real decklist should revisit
+the whole economy.**
+
+### 30e. The dialogue triggers, and the check that they can ever fire
+
+`js/campaign-triggers.js` decides which `during` lines a moment earned. It is a
+**pure function in its own file** so it can be tested without a browser; it lived
+inside `battle-page.js` first, where it could only have been tested by playing a
+duel by hand.
+
+**It reads the state, never the log.** The engine's log is prose written for a
+person, and matching on it would mean that rewording "Rival attacks directly"
+silently costs a line of dialogue nobody would notice missing. Every trigger is
+a comparison of the state before an action with the state after it.
+
+`scripts/campaign-triggers.test.mjs` checks the thing no other suite can see:
+**a line written for `play:carapex` in a deck with no Carapex is a line nobody
+will ever hear, and nothing about the data is wrong.** The deck is legal, the
+trigger is spelt right, the scene parses, every other check is green. So it asks
+each duelist's fifty cards whether the moment is *possible*, and separately
+drives every branch of `triggersFor` with hand-built states.
+
+**The first version of that test played eight duels per duelist and asserted
+every line fired in one of them. It was slow and it was wrong** — `low-life`
+only fires if the duelist nearly loses, and a signature card is one copy in
+fifty on purpose. It reported as broken lines that were merely *rare*, and would
+have reported different ones on a different day. **Rarity is a design decision;
+impossibility is a bug.** All 50 written lines are reachable; a single duel fires
+1–4 of a given duelist's own lines, which is the right feel for "each line at
+most once per duel".
+
+### 30f. What is checked by a click
+
+Two gating flows, both in `npm test`:
+
+- **`story-ladder.mjs`** — the switch offers both modes, the opening plays *the
+  first time Story is opened* (not on page load, which would ambush someone who
+  came for a quick duel), the ladder shows ten with only the first open and the
+  tenth a silhouette that does not carry Wren's name, the intro plays with a
+  named speaker and a portrait, the player's own line is a **choice button**, and
+  answering it deals a duel **against them** — their name on the HUD, their
+  portrait, their tier in the panel, and **no difficulty picker**, because in a
+  campaign duel the tier is theirs and offering the control would be offering
+  one that does nothing.
+- **`story-reward.mjs`** — the win scene, the ladder updating *before* the scene
+  is read out, "Take one." with five face-down cards, the flip, **the card really
+  arriving in the wallet tagged `source: "campaign:pell"`**, a rematch paying
+  nothing, and Pell's three lore entries unlocking while Marrow Vey's stay shut.
+
+`story-reward` calls `finishDuel` directly rather than playing a duel out. That
+is stated in its header along with what it leaves uncovered — one line in
+`battle-page.js` — because a check that quietly tests less than it claims is
+worse than no check. Playing it out would take minutes and turn on whether the
+AI happened to lose, which is not what is being tested.
+
+**Three bugs this pass caught, all the same bug:** `[hidden]` loses to a class
+selector that sets `display`. The duel board sat *under* the ladder fully
+interactive, an empty choice button sat under every line of speech, and "Take
+it" showed before anything was picked. `css/story.css` now states it explicitly
+at the top, scoped to the panes that switch.
+
+### 30g. Known limits
+
+- **Progress is in `localStorage` and is editable.** See the campaign server
+  contract above. This is the biggest open item in the feature.
+- **No audio exists**, so no play button appears on any lore entry. The unlock
+  seam is visible from the other side: a locked entry says *who opens it*.
+  Unlocked entries with no recording get no control, because a control that does
+  nothing is worse than no control — the rule `js/lore.js` already followed.
+- **The two docs disagree in one place** and the build prints it rather than
+  picking silently: the dialogue doc gives Wren `opening` as an unlock, which is
+  not a lore block; the cast doc's UNLOCK MAP gives `discovery`, which is. The
+  cast doc wins (`UNLOCK_OVERRIDES`).
+- **Signature lines are rare by design.** One gold Overvolt in fifty cards, at
+  level 15, will not turn up most duels. That is the card being special, not the
+  line being broken.
+- **Two portrait files were renamed** to match the paths the dialogue doc gives:
+  `SeraphineOkoro.png` → `CrescendoMiner_SeraphineOkoro.png`, and a UUID-named
+  file → `Archivist_KestrelDuane.png`.

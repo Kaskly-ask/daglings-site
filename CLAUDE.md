@@ -285,10 +285,46 @@ running `dispatch` on cloned states.
   weaken it.
 - **No `Math.random` in the decision path.** Easy's misplays are seeded off the
   state so a game replays identically.
+- **Cap the search in WORK, never in time.** `STATE_BUDGET` in `js/ai-search.js`
+  is a count of evaluated states, and a wall clock must never come back. A clock
+  makes the move a function of the machine: the same position on a slower phone
+  searches less and picks differently, so a match played there would not replay
+  on the server that has to validate it (HANDOFF §30a). `Date.now()` in a
+  decision path is a bug however fast it is.
 
 `npm run arena` plays each tier against Medium and reports win rates. See
 HANDOFF §29, particularly for why Ultra is a greedy rollout and not the beam it
 started as.
+
+## Story Mode: the client never decides anything that is worth money
+
+Ten duelists under the Battle tab (`battle.html`, Quick Duel / Story switch).
+Beating one for the first time hands out a **minted card**, which makes a win
+worth lying about.
+
+> **A duel must stay replayable from `{ seed, decks, actions[] }`.** Every game
+> records itself through `js/match-log.js`; `replayWithAI()` re-asks the AI at
+> each of its own moves and fails if it answers differently. The server replays
+> the log before it mints, and the client's win state is never trusted. The full
+> contract is in HANDOFF beside the quote contract.
+
+- **The campaign's copy lives in two docs** and is generated into
+  `data/campaign.json` by `scripts/build-campaign.mjs`, with a drift check in
+  `npm test` — the same rule the lore page follows. **Never type a line of
+  dialogue into JSON or into a page.**
+- **The site draws the portrait's background, not the image.** Every portrait
+  file is a cut-out figure; the blue void, Halloran's red one and Seraphine's
+  gold frame are CSS on the slot. One file serves the ladder, the cutscene and
+  the battle HUD.
+- **Progress is `localStorage` today and is editable.** `js/campaign.js` is
+  written as a cache of what the server will say. `hasReward()` is a UI
+  courtesy, not an enforcement, and must never become one.
+- **A dialogue trigger reads state, never the log.** `js/campaign-triggers.js`
+  compares before with after; matching on log prose means a rewording silently
+  costs a line nobody notices missing.
+- `[hidden]` **loses to a class that sets `display`.** Three controls shipped
+  visible because of it in one afternoon. If a pane or button is toggled with
+  `hidden`, give it an explicit `[hidden] { display: none }`.
 
 ## A card back may never say which card it is
 

@@ -246,6 +246,60 @@ export async function until(page, fn, { timeout = 8000, step = 150, arg } = {}) 
   }
 }
 
+/**
+ * Wait for a cutscene beat to finish appearing, and read it.
+ *
+ * THE LINE IS STILL BEING TYPED WHEN THE SCENE APPEARS. A player sees a
+ * typewriter; a script that reads the box the instant it exists reads "Novemb"
+ * and asserts against half a sentence. `.dg-cut__more` — the "Tap to continue"
+ * hint — is unhidden only once the reveal finishes, so that is the page's own
+ * signal that the beat has landed, and waiting on it beats sleeping for as long
+ * as the longest line in the campaign.
+ *
+ * A CHOICE BEAT TYPES NOTHING: the player's own line is a button, not speech,
+ * so it is settled as soon as the button is there. Everything else needs text
+ * in the box as well as the hint — an empty box with the hint showing means the
+ * scene has not started, not that it has finished.
+ *
+ * @returns the beat, or null if none settled in time
+ */
+export function cutBeat(page, { timeout = 12000 } = {}) {
+  return until(
+    page,
+    () => {
+      const cut = document.querySelector(".dg-cut");
+      if (!cut) return null;
+      const choice = cut.querySelector(".dg-cut__choice:not([hidden])");
+      const more = cut.querySelector(".dg-cut__more");
+      const text = cut.querySelector(".dg-cut__text")?.textContent.trim() ?? "";
+      if (!(choice ? true : more && !more.hidden && text.length > 0)) return null;
+      return {
+        who: cut.querySelector(".dg-cut__who")?.textContent.trim() ?? "",
+        text,
+        choice: choice?.textContent.trim() ?? null,
+        hasSkip: !!cut.querySelector(".dg-cut__skip"),
+        hasPortrait: !!cut.querySelector(".dg-cut__face"),
+        caption: cut.classList.contains("is-caption"),
+      };
+    },
+    { timeout }
+  );
+}
+
+/** Read a cutscene to its end, answering any choice beats on the way. */
+export async function readScene(page, { max = 30 } = {}) {
+  for (let i = 0; i < max; i++) {
+    if (!(await page.evaluate(() => !!document.querySelector(".dg-cut")))) return true;
+    await cutBeat(page, { timeout: 6000 });
+    await page.evaluate(() => {
+      const c = document.querySelector(".dg-cut__choice:not([hidden])");
+      (c ?? document.querySelector(".dg-cut"))?.click();
+    });
+    await wait(220);
+  }
+  return !(await page.evaluate(() => !!document.querySelector(".dg-cut")));
+}
+
 /* ---------------------------------------------------------- the reporting */
 
 /** One flow's result. `expect` records, it does not throw — a flow should say

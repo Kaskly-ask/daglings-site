@@ -469,8 +469,12 @@ for (const [atk, def, expect] of [[3, 5, 'attacker dies'], [5, 5, 'nothing'], [7
 
   let sawRealMove = false;
   for (const tier of AI.TIERS.map((t) => t.id)) {
-    const before = AI.next(s, viewer, { tier, budgetMs: 400 });
-    const after = AI.next(tampered, viewer, { tier, budgetMs: 400 });
+    /* No budget override. Ultra used to need a generous one here so that a
+       slow moment on the test machine could not change its answer; a budget
+       counted in evaluated states cannot be affected by the machine at all, so
+       the shipped default is now the honest thing to test. */
+    const before = AI.next(s, viewer, { tier });
+    const after = AI.next(tampered, viewer, { tier });
     if (before.type !== 'draw') sawRealMove = true;
     assert.deepEqual(
       after,
@@ -488,4 +492,95 @@ for (const [atk, def, expect] of [[3, 5, 'attacker dies'], [5, 5, 'nothing'], [7
   assert.deepEqual(e2, e1, 'easy is not deterministic on a repeated state');
 
   console.log(`ai hidden-information ok — ${hidden.length} hidden cards rewritten, all 4 tiers unmoved`);
+}
+
+/* ---------------------------------------------------------------------------
+   A LOGGED MATCH REPLAYS TO THE SAME MATCH, AI INCLUDED.
+
+   The campaign hands out a card for a first win, so a win is worth lying
+   about, so the server has to replay the match rather than believe the client
+   (HANDOFF; js/match-log.js). That is only possible if a duel is a pure
+   function of (seed, decks, actions) — and the half of it most likely to stop
+   being pure is the opponent, because the opponent SEARCHES, and a search is
+   where a wall clock or a Math.random hides.
+
+   Which is what this catches. Ultra used to stop at a 150ms deadline: the same
+   position on a slower machine searched fewer candidates and could pick a
+   different move, so a match played on a phone would not have replayed on a
+   server, and nothing said so. It is capped in evaluated states now, and this
+   is the check that says the cap held.
+
+   Played at every tier, because they fail differently: Easy has the seeded
+   rng in it, Hard and Ultra have the search, Medium has neither and is the
+   control that proves the harness itself works.
+   --------------------------------------------------------------------------- */
+{
+  const AI = await import('../js/battle-ai.js');
+  const { newLog, record, replay, replayWithAI } = await import('../js/match-log.js');
+  const { registerRoster } = await import('../js/battle-pool.js');
+  const roster = JSON.parse(readFileSync(new URL('data/daglings.json', root), 'utf8'));
+  const pool = registerRoster(roster);
+
+  /** One whole game, AI on both seats, written down as it goes. */
+  const playAndLog = (seed, tier) => {
+    const decks = [pool.deckFor(seed ^ 0x51ed270b), pool.deckFor(seed ^ 0x9e3779b9)];
+    const names = ['A', 'B'];
+    /* Seat 1 is the one the log claims for the AI and the one replayWithAI
+       re-asks. Seat 0 is also played by an AI here — it stands in for the
+       human, whose moves a replay takes as given. */
+    const log = newLog({ seed, decks, names, aiPlayer: 1, tier });
+    let s = E.newGame({ seed, names, decks });
+    let guard = 0;
+    while (!s.over && guard++ < 4000) {
+      const p = s.discardDue != null ? s.discardDue : s.active;
+      const a = AI.next(s, p, { tier: p === 1 ? tier : 'medium' });
+      const r = E.dispatch(s, a);
+      if (r.error) {
+        const pass = { type: 'endTurn', player: s.active };
+        record(log, pass);
+        s = E.dispatch(s, pass).state;
+        continue;
+      }
+      record(log, a);
+      s = r.state;
+    }
+    return { log, end: s };
+  };
+
+  let totalChecked = 0;
+  for (const tier of AI.TIERS.map((t) => t.id)) {
+    const { log, end } = playAndLog(4242, tier);
+    assert(log.actions.length > 40, `${tier}: the logged match is too short to prove anything`);
+
+    // The engine half: the same inputs reach the same ending.
+    const again = replay(log);
+    assert(again.ok, `${tier}: the logged match would not replay — ${again.error} at ${again.at}`);
+    assert.equal(again.state.turn, end.turn, `${tier}: replay ended on a different turn`);
+    assert.equal(again.state.winner, end.winner, `${tier}: replay produced a different winner`);
+    assert.deepEqual(
+      again.state.players.map((pl) => pl.life),
+      end.players.map((pl) => pl.life),
+      `${tier}: replay produced different life totals`
+    );
+
+    // The AI half: re-asked at every one of its own moves, it says the same.
+    const checked = replayWithAI(log, AI);
+    assert(checked.ok, `${tier}: ${checked.error}`);
+    assert(
+      checked.checked > 15,
+      `${tier}: only ${checked.checked} AI moves were re-asked — not enough to mean anything`
+    );
+    totalChecked += checked.checked;
+  }
+
+  /* And the record is portable, not just re-runnable in this process: round-trip
+     it through JSON the way a request body would, and replay THAT. A log that
+     only replays while the original objects are still in memory is a log that
+     will fail on the server for reasons nobody can reproduce locally. */
+  const { log } = playAndLog(99881, 'ultra');
+  const posted = JSON.parse(JSON.stringify(log));
+  const overWire = replayWithAI(posted, AI);
+  assert(overWire.ok, `a JSON round-tripped match did not replay: ${overWire.error}`);
+
+  console.log(`ai replay ok — 4 tiers, ${totalChecked} AI decisions re-asked and identical`);
 }

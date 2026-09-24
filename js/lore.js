@@ -26,6 +26,8 @@ import { createCard, watchFoils } from "./card.js";
 import { tilted } from "./tilt.js";
 import { rollFor, validateRoll } from "./roll.js";
 import { mountToc } from "./toc.js";
+import { getHoldings, subscribe as onWallet } from "./wallet.js";
+import * as Campaign from "./campaign.js";
 
 mountChrome("lore");
 
@@ -90,7 +92,26 @@ function prose(text, className = "lore__p") {
    intention. */
 let playing = null;
 
+/* ------------------------------------------------------- what is unlocked --
+   THE CAMPAIGN IS WHAT OPENS AN ENTRY'S RECORDING. Beating a duelist unlocks
+   the blocks listed against them in the cast doc, and two of them open a
+   second way — by HOLDING the card the entry is about (a gold Overvolt for the
+   Gauge, a red Terrorbyte for the Rejected), because someone who pulled one
+   from a pack has the thing the page is describing.
+
+   THE BUTTON'S STATE IS THE SEAM, and today the seam is all there is: no
+   narration has been recorded, so `audio` is null on every block and no play
+   button appears anywhere yet. What the lock does show is the OTHER half —
+   a locked entry says who opens it. That is deliberate rather than a
+   half-measure: an unlocked entry with no recording gets no control, because a
+   control that does nothing is worse than no control (the rule this file
+   already followed), while a locked entry gets a line of information, which is
+   not a control at all. When the audio lands, the buttons appear on exactly
+   the entries this set already governs and nothing else changes. */
+let unlocked = new Set();
+
 function buildPlay(block) {
+  if (!unlocked.has(block.id)) return buildLocked(block);
   if (!block.audio) return null;
 
   const btn = el("button", "lore__play");
@@ -124,6 +145,29 @@ function buildPlay(block) {
   });
 
   return btn;
+}
+
+/**
+ * A locked entry says who opens it.
+ *
+ * Shown on hover as a `title` and, on a touch screen where there is no hover,
+ * printed — so the answer is not behind a gesture a phone cannot make. It is a
+ * `<p>`, not a button: there is nothing to press and pretending otherwise
+ * would be the dead control this file has always refused.
+ */
+function buildLocked(block) {
+  const { by, held } = Campaign.unlockedBy(block.id);
+  if (!by.length && !held) return null; // nothing unlocks it yet — say nothing
+
+  const parts = [];
+  if (by.length) parts.push(`beating ${by.join(" or ")}`);
+  if (held) parts.push(`holding ${held}`);
+  const how = `Unlocked by ${parts.join(", or by ")}.`;
+
+  const note = el("p", "lore__locked");
+  note.append(el("span", "lore__locked-icon"), el("span", "lore__locked-text", how));
+  note.title = how;
+  return note;
 }
 
 /* ----------------------------------------------------------------- cards --
@@ -291,27 +335,58 @@ const LAYOUTS = {
 const body = document.getElementById("lore-body");
 const tocList = document.getElementById("toc-list");
 
-for (const section of lore.sections) {
-  const id = `sec-${section.numeral ? section.numeral.toLowerCase() : section.blocks[0]}`;
+function renderAll() {
+  body.textContent = "";
+  tocList.textContent = "";
 
-  const node = el("section", `lore__section lore__section--${section.kind}`);
-  node.id = id;
-  node.dataset.tocSection = "";
+  for (const section of lore.sections) {
+    const id = `sec-${section.numeral ? section.numeral.toLowerCase() : section.blocks[0]}`;
 
-  const head = el("header", "lore__head");
-  if (section.numeral) head.append(el("p", "lore__numeral", section.numeral));
-  head.append(el("h2", "lore__h", section.title));
-  if (section.intro) head.append(...prose(section.intro, "lore__standfirst"));
-  node.append(head);
+    const node = el("section", `lore__section lore__section--${section.kind}`);
+    node.id = id;
+    node.dataset.tocSection = "";
 
-  node.append((LAYOUTS[section.kind] ?? proseSection)(section));
-  body.append(node);
+    const head = el("header", "lore__head");
+    if (section.numeral) head.append(el("p", "lore__numeral", section.numeral));
+    head.append(el("h2", "lore__h", section.title));
+    if (section.intro) head.append(...prose(section.intro, "lore__standfirst"));
+    node.append(head);
 
-  const li = el("li");
-  const a = el("a", null, section.title);
-  a.href = `#${id}`;
-  li.append(a);
-  tocList.append(li);
+    node.append((LAYOUTS[section.kind] ?? proseSection)(section));
+    body.append(node);
+
+    const li = el("li");
+    const a = el("a", null, section.title);
+    a.href = `#${id}`;
+    li.append(a);
+    tocList.append(li);
+  }
+
+  mountToc({ sections: ".lore__section[id]" });
 }
 
-mountToc({ sections: ".lore__section[id]" });
+/* The campaign decides which entries are open, so the page waits for it — but
+   only just: a failure to load it leaves `unlocked` empty, which shows every
+   entry as locked WITH ITS PROSE STILL THERE. The lock governs the recording,
+   never the reading; nothing on this page is hidden behind the ladder. */
+try {
+  await Campaign.loadCampaign();
+} catch {
+  /* No campaign data: every entry simply says nothing about how it opens. */
+}
+
+/* Re-rendered on a wallet change rather than computed once, because the two
+   held-card unlocks depend on what the wallet holds and someone can connect
+   while reading. Cheap enough — this is a static page of text and cards. */
+let lastKey = null;
+onWallet(async (state) => {
+  const holdings = state.connected ? await getHoldings() : [];
+  unlocked = Campaign.unlockedBlocks(holdings, state.address);
+  /* Only redraw when the answer actually changed. wallet.subscribe fires on
+     every state transition, and rebuilding 35 cards on "connecting" would be a
+     visible stutter for no change. */
+  const key = [...unlocked].sort().join(",");
+  if (key === lastKey) return;
+  lastKey = key;
+  renderAll();
+});

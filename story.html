@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daglings — Story Mode</title>
+<meta name="color-scheme" content="dark">
+<!--
+  Story Mode is a VIEW OF THE BATTLE TAB, not a tab of its own. The nav shows
+  one Battle entry; the mode switch at the top of battle.html chooses between
+  Quick Duel and Story, and the ladder, the cutscenes and the reward all render
+  inside that page.
+
+  This file is kept as the ROUTE, and nothing else — the same arrangement
+  roster.html has with daglabs.html, and for the same reasons: there is no build
+  step and tools/serve.py is a static file server, so a 301 is not available and
+  this is the redirect the site can actually make. It is worth keeping because
+  /story is the obvious URL for someone to type or link to.
+
+  The canonical tag stops the two URLs being read as duplicate pages, and the
+  meta refresh covers anything that does not run the script. The query string is
+  carried across, so /story.html?duelist=pell still opens that duel.
+-->
+<link rel="canonical" href="battle.html?mode=story">
+<meta name="robots" content="noindex, follow">
+<meta http-equiv="refresh" content="0; url=battle.html?mode=story">
+<script>
+  // replace(), not assign(): the redirect must not become a history entry, or
+  // Back from Battle lands here and bounces straight forward again.
+  (function () {
+    var q = new URLSearchParams(location.search);
+    q.set("mode", "story");
+    location.replace("battle.html?" + q.toString() + location.hash);
+  })();
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0e16">
+<link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32">
+<link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daglings"></head>
+<body style="margin:0;background:#05080e;color:#eef3fb;font:16px/1.6 system-ui,sans-serif">
+  <p style="padding:40px">
+    Story Mode is under <a href="battle.html?mode=story" style="color:#49e0c0">Battle</a>.
+  </p>
+<script type="module" src="js/pwa.js"></script>
+</body>
+</html>

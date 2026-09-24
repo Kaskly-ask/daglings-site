@@ -225,6 +225,52 @@
 .lore__play:hover { color: var(--ink); border-color: var(--teal); }
 .lore__play:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
 
+/* LOCKED: who opens this entry's recording.
+   Not a button — there is nothing to press, and a disabled control where a
+   sentence belongs is the dead control this page has always refused. It sits
+   in the same place the play button will, so the swap is a swap and not a
+   reflow. Printed rather than hover-only: a phone has no hover. */
+.lore__locked {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  max-width: 260px;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  color: var(--faint);
+  /* 12px, not 11.5 — scripts/check-mobile.mjs holds a 12px floor on a coarse
+     pointer and it is right to: this is the sentence that tells someone how to
+     open the entry, which is exactly the text not to make smaller. */
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+/* A shackle: the body of a padlock with its bow above it. Drawn, for the same
+   reason the play triangle is — it has to read at 11px. */
+.lore__locked-icon {
+  flex: none;
+  position: relative;
+  width: 9px;
+  height: 8px;
+  margin-top: 4px;
+  border: 1px solid currentColor;
+  border-radius: 1px;
+}
+
+.lore__locked-icon::before {
+  content: "";
+  position: absolute;
+  left: 1.5px;
+  bottom: 100%;
+  width: 4px;
+  height: 4px;
+  border: 1px solid currentColor;
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+
 /* A triangle that becomes two bars. Drawn rather than an emoji or an icon
    font: it is two states of one control and it has to be legible at 12px. */
 .lore__play-icon {

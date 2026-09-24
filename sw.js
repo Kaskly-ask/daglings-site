@@ -30,7 +30,7 @@
 /* Bump on any deploy that changes a shell file. css/js are cache-first and
    carry no content hash (only art does), so an installed reader keeps serving
    the old chrome.js until the cache name changes underneath them. */
-const VERSION = "v23";
+const VERSION = "v24";
 const SHELL = `daglings-shell-${VERSION}`;
 const RUNTIME = `daglings-runtime-${VERSION}`;
 
@@ -54,6 +54,9 @@ const SHELL_FILES = [
   "./gallery.html",
   "./card-material-preview.html",
   "./pack-preview.html",
+  /* Story Mode is a view of battle.html; this is the route that redirects to
+     it, kept in the shell so the redirect works offline too. */
+  "./story.html",
   // Precached so the offline app has an error page of its own rather than
   // falling through to the cached home page for a path it cannot serve.
   "./404.html",
@@ -67,6 +70,7 @@ const SHELL_FILES = [
   "./css/rules.css",
   "./css/shop.css",
   "./css/lore.css",
+  "./css/story.css",
 
   "./js/ai-search.js",
   "./js/ai-view.js",
@@ -75,10 +79,13 @@ const SHELL_FILES = [
   "./js/battle-page.js",
   "./js/battle-pool.js",
   "./js/burn.js",
+  "./js/campaign.js",
+  "./js/campaign-triggers.js",
   "./js/card-sort.js",
   "./js/card-viewer.js",
   "./js/card.js",
   "./js/chrome.js",
+  "./js/cutscene.js",
   "./js/dag-flow.js",
   "./js/daglabs.js",
   "./js/data.js",
@@ -91,6 +98,7 @@ const SHELL_FILES = [
   "./js/home.js",
   "./js/kaspa-mark.js",
   "./js/lore.js",
+  "./js/match-log.js",
   "./js/open.js",
   "./js/pack.js",
   "./js/paginate.js",
@@ -101,6 +109,7 @@ const SHELL_FILES = [
   "./js/rules.js",
   "./js/shop-page.js",
   "./js/sound.js",
+  "./js/story.js",
   "./js/stub-ledger.js",
   "./js/tilt.js",
   "./js/toc.js",
@@ -125,6 +134,10 @@ const SHELL_FILES = [
   /* The lore page is entirely data-driven — lore.html carries no copy at all —
      so without this it is an empty shell offline. */
   "./data/lore.json",
+  /* The campaign: the ladder, every line of dialogue and the duelists' decks.
+     Precached for the same reason as lore.json — the story view is entirely
+     data-driven and without this it is an empty page offline. */
+  "./data/campaign.json",
   "./assets/brand/icon-192.png",
   "./assets/brand/icon-512.png",
   "./assets/brand/icon-maskable-512.png",
@@ -190,6 +203,37 @@ self.addEventListener("install", (event) => {
         );
       } catch {
         /* No list, no precached backs. The site still renders them. */
+      }
+
+      /* THE DUELISTS' FACES, READ FROM THE CAMPAIGN rather than listed here,
+         for the same reason as the card backs: the ladder's length is a
+         property of data/campaign.json and writing it down twice is writing
+         down one of them wrong eventually.
+
+         THE LADDER SIZE ONLY (360w, about 450KB for ten). The 720w cutscene
+         portraits are another 1.4MB and are left to the runtime cache, which
+         is exactly how the site already treats card art — the thing this
+         gallery is made of. Precaching them would make Story Mode cost more to
+         install than every creature on the roster does.
+
+         Spelled out rather than derived from the png path, so a change to how
+         cut-portraits.mjs names its output shows up as a miss here and not as
+         a silently unversioned URL. */
+      try {
+        const res = await fetch(new Request("./data/campaign.json", { cache: "reload" }));
+        const campaign = await res.json();
+        await Promise.all(
+          (campaign.duelists ?? []).map(async (d) => {
+            if (!d?.portrait?.w360) return;
+            try {
+              await cache.add(new Request(`./${d.portrait.w360}`, { cache: "reload" }));
+            } catch {
+              /* Fetched on first use instead. */
+            }
+          })
+        );
+      } catch {
+        /* No campaign, no precached faces. The ladder still loads online. */
       }
     })()
   );

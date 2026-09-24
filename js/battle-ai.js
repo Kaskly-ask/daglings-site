@@ -40,7 +40,12 @@
 
 import * as E from "./battle-engine.js";
 import { redact } from "./ai-view.js";
-import { hard, ultra, actions as legalActions } from "./ai-search.js";
+import {
+  hard,
+  ultra,
+  actions as legalActions,
+  STATE_BUDGET,
+} from "./ai-search.js";
 
 /** The tiers, in order, with the copy the battle page prints. */
 export const TIERS = [
@@ -69,8 +74,13 @@ export const TIERS = [
 export const DEFAULT_TIER = "medium";
 export const isTier = (t) => TIERS.some((x) => x.id === t);
 
-/** Ultra's per-decision wall-clock cap, in ms. */
-export const ULTRA_BUDGET_MS = 150;
+/**
+ * The per-decision cap, counted in EVALUATED STATES rather than in
+ * milliseconds. See the note at the top of js/ai-search.js: a clock makes the
+ * move a function of the machine, and this game has to replay identically on a
+ * server that never saw the phone it was played on.
+ */
+export const BUDGET = STATE_BUDGET;
 
 /* Easy's handicaps, as switches the heuristic reads rather than a second copy
    of the heuristic. A separate easy AI would drift from the medium one the
@@ -92,8 +102,10 @@ const MEDIUM = {
  * @param {object} s  the REAL state; this function redacts it
  * @param {number} p
  * @param {object} [opts]
- * @param {string} [opts.tier]      easy | medium | hard | ultra
- * @param {number} [opts.budgetMs]  Ultra's cap; ignored by the others
+ * @param {string} [opts.tier]    easy | medium | hard | ultra
+ * @param {number} [opts.budget]  Ultra's cap in evaluated states; ignored by
+ *                                the others. Changing it changes what the AI
+ *                                plays, so a replay has to use the same one.
  */
 export function next(s, p, opts = {}) {
   const tier = isTier(opts.tier) ? opts.tier : DEFAULT_TIER;
@@ -101,7 +113,7 @@ export function next(s, p, opts = {}) {
   switch (tier) {
     case "easy": return easy(view, p);
     case "hard": return hard(view, p);
-    case "ultra": return ultra(view, p, opts.budgetMs ?? ULTRA_BUDGET_MS);
+    case "ultra": return ultra(view, p, opts.budget ?? BUDGET);
     default: return heuristic(view, p, MEDIUM);
   }
 }

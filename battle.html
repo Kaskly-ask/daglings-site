@@ -12,6 +12,10 @@
 <link rel="stylesheet" href="css/card.css">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/battle.css">
+<!-- Story Mode is a view of this tab: the ladder, the cutscene player and the
+     reward pick. See the header of css/story.css for the two rules it keeps —
+     no page CSS inside a card, and the page draws the portrait's background. -->
+<link rel="stylesheet" href="css/story.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a0e16">
 <link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32">
@@ -41,7 +45,16 @@
       <!-- Everything below is scoped under #dg-battle. That scope is what keeps
            battle styles off the shared card component; see css/battle.css. -->
       <div id="dg-battle">
-        <div class="dg-wrap">
+        <!-- Quick Duel or Story. Built by js/battle-page.js so the two modes
+             cannot drift apart in markup; the last one chosen is remembered.
+             Story Mode is a VIEW of this tab, not a tab of its own — the ladder,
+             the cutscenes and the reward all render inside this page. -->
+        <div id="dg-modes"></div>
+
+        <!-- The ladder. Mounted by js/story.js the first time Story is opened. -->
+        <div id="dg-story" hidden></div>
+
+        <div class="dg-wrap" id="dg-duel">
           <section class="dg-table framed cut" aria-label="Battle table">
             <div class="framed__in cut dg-table__in">
               <div class="dg-hud" data-p="1" id="dg-hud-1"></div>
@@ -88,7 +101,11 @@
                  AI.TIERS, so adding a tier is a change in one place and never
                  a change here. The choice is remembered; a game keeps the
                  opponent it was dealt against, so changing it mid-duel says
-                 so and takes over on the next game. -->
+                 so and takes over on the next game.
+
+                 In a campaign duel this is replaced by the duelist's card: the
+                 tier is theirs, not the player's, so offering the picker would
+                 be offering a control that does nothing. -->
             <div class="dg-box framed cut">
               <div class="framed__in cut">
                 <h4>Opponent</h4>

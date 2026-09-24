@@ -34,6 +34,18 @@ import { getHoldings, subscribe as onWallet } from "./wallet.js";
 import { activeDeckSpecs } from "./decks.js";
 import * as E from "./battle-engine.js";
 import * as AI from "./battle-ai.js";
+import { newLog, record } from "./match-log.js";
+/* STORY MODE IS LOADED ON DEMAND, not imported here.
+   It pulls in the campaign data, the ladder, the cutscene player and the card
+   component's showcase path — and someone who opened this tab for a quick duel
+   should not wait for any of it before the board appears. Imported statically
+   it cost enough boot time to push the first render past the point a check was
+   looking for it, which is the measurable version of "the page felt slower".
+   `ensureStory()` below loads the three modules once, the first time the ladder
+   is actually asked for. */
+let Story = null;
+let C = null;
+let triggersFor = null;
 
 const root = document.getElementById("dg-battle");
 const $ = (id) => document.getElementById(id);
@@ -66,6 +78,44 @@ function loadTier() {
 let tierPref = loadTier();
 let gameTier = tierPref;
 
+/* ---- Quick Duel or Story ------------------------------------------------
+   STORY MODE IS A VIEW OF THIS TAB, NOT A TAB. The nav has one Battle entry;
+   this switch chooses what is under it. Two pieces of state, and they are not
+   the same thing:
+
+     `mode`      what the switch is set to — quick or story. Remembered.
+     `campaign`  the duelist of the game in progress, or null for a quick duel.
+
+   A campaign duel is played on THIS board, with these piles and this play
+   sheet. There is no second copy of the game for the story to use, which is the
+   whole reason the ladder was built as a view rather than a page: two boards
+   would be two sets of bugs. */
+const MODE_KEY = "daglings.battle.mode";
+const MODES = [
+  { id: "quick", label: "Quick Duel", blurb: "Pick an opponent and play." },
+  { id: "story", label: "Story", blurb: "Ten duelists. Beat one to reach the next." },
+];
+const isMode = (m) => MODES.some((x) => x.id === m);
+
+function loadMode() {
+  const q = new URLSearchParams(location.search);
+  // A deep link wins over the remembered choice, and `?duelist=` implies story.
+  if (q.get("duelist")) return "story";
+  if (isMode(q.get("mode"))) return q.get("mode");
+  try {
+    const saved = localStorage.getItem(MODE_KEY);
+    if (isMode(saved)) return saved;
+  } catch {
+    /* Private window, or site data blocked. The default is not a failure. */
+  }
+  return "quick";
+}
+
+let mode = loadMode();
+let storyMounted = false;
+/** The campaign duelist this game is against, or null. */
+let campaign = null;
+
 function setTier(id) {
   if (!AI.isTier(id) || id === tierPref) return;
   tierPref = id;
@@ -81,6 +131,7 @@ const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let S = null;
 let ui = null;
+let matchLog = null;
 let aiTimer = null;
 let pool = null;
 let season = 1;
@@ -154,17 +205,40 @@ function newGame() {
   clearTimeout(aiTimer);
   aiTimer = null;
   // The opponent is fixed for the game from here on.
-  gameTier = tierPref;
+  gameTier = campaign ? campaign.tier : tierPref;
+  /* THE SEED IS THE CLIENT'S ONLY BECAUSE THERE IS NO SERVER YET. For a
+     campaign duel the server issues it — a player who picks their own seed
+     picks their own opening hand, and picks it again until they like it. The
+     match log records whichever seed was used, so swapping the source later
+     changes this line and nothing downstream (HANDOFF; js/match-log.js). */
   const seed = (Math.random() * 2 ** 32) >>> 0;
   const mine = pool ? playerDeck(seed) : { specs: undefined, note: null };
   deckNote = mine.note;
   deckName = mine.name ?? null;
+  const decks = pool
+    ? [mine.specs, campaign ? campaign.deck.cards : pool.deckFor(seed ^ 0x9e3779b9)]
+    : undefined;
+  said.clear();
+  bubble(null);
   S = E.newGame({
     seed,
-    names: ["You", "Rival"],
-    // The rival always draws a generated deck from the same real-species pool.
-    decks: pool ? [mine.specs, pool.deckFor(seed ^ 0x9e3779b9)] : undefined,
+    names: ["You", campaign ? campaign.name : "Rival"],
+    // Outside the campaign the rival draws a generated deck from the same pool.
+    decks,
   });
+  /* Every duel writes itself down. Nothing on this page reads it back yet —
+     the campaign will hand it to a server, which replays it rather than
+     believing the client about who won (HANDOFF, and js/match-log.js). It is
+     here now because a record that starts being kept later is a record with a
+     hole in it. */
+  matchLog = newLog({
+    seed,
+    decks,
+    names: ["You", campaign ? campaign.name : "Rival"],
+    aiPlayer: CPU,
+    tier: gameTier,
+  });
+  if (campaign) matchLog.duelist = campaign.id;
   ui = freshUI();
   if (deckNote) say(deckNote);
   render();
@@ -197,16 +271,22 @@ function act(a) {
  * had been drawn on it, so the splat would land on an empty slot.
  */
 function finish(r, a) {
+  /* One place, because every accepted action on this page — human, AI, and the
+     endTurn the AI falls back to — arrives here and nowhere else. */
+  record(matchLog, a);
   const hits = r.hits || [];
   const apply = () => {
+    const before = S;
     S = r.state;
     if (r.events.length) say(r.events[r.events.length - 1]);
     if (a.type === "endTurn") say(S.active === HUMAN ? "Your turn. Tap your deck to draw." : "Rival's turn.");
     if (a.type === "draw" && S.active === HUMAN) say(`Drew a card, +${E.CONFIG.blocksPerTurn} blocks.`);
     if (mustDiscard()) say(`Your hand is over ${E.CONFIG.maxHand}. Tap a card to discard it.`);
     busy = false;
+    if (campaign) fireTriggers(before, a, r);
     render();
     if (!S.over && (S.active === CPU || S.discardDue === CPU)) scheduleAI();
+    if (campaign && S.over) endCampaign();
   };
   if (!hits.length || reduced) return apply();
   busy = true;
@@ -446,6 +526,8 @@ root.addEventListener("click", (e) => {
       else if (S.active === HUMAN && !S.over) { say("Already drew this turn."); render(); }
       return;
     case "tier": return setTier(d.tier);
+    case "mode-switch": return void setMode(d.mode);
+    case "story-leave": return leaveCampaign();
     case "cancel": resetSel(); say(myTurn() ? "Cancelled." : ui.msg); render(); return;
     case "view": e.stopPropagation(); return openViewer(d.id);
     case "hand": return onHand(d.id);
@@ -632,6 +714,8 @@ function abilityTargetsValid() {
    ====================================================================== */
 
 function render() {
+  renderModes();
+  if (!S) return;
   renderHuds();
   renderPiles();
   renderBoards();
@@ -647,6 +731,179 @@ function render() {
   noteEl.hidden = !deckNote;
 }
 
+/* ======================================================================
+   Campaign duels: the duelist on the HUD, and the lines they say
+   ====================================================================== */
+
+/** Triggers already heard this duel. The doc's rule: each line, once. */
+const said = new Set();
+let bubbleTimer = null;
+
+/** Start a campaign duel against `id`. Called by the ladder. */
+function startCampaign(id) {
+  const d = C.duelist(id);
+  if (!d) return;
+  campaign = d;
+  refreshThenDeal();
+  $("dg-battle")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+}
+
+/** Leave a campaign duel without finishing it. */
+function leaveCampaign() {
+  clearTimeout(aiTimer);
+  aiTimer = null;
+  campaign = null;
+  newGame();
+  render();
+}
+
+/**
+ * The duel ended. Hand the result to the ladder and go back to it.
+ *
+ * A DRAW IS NOT A WIN. The turn limit is reachable and a ladder that counted it
+ * as a pass would let a player stall their way up. It plays the loss scene,
+ * which is the honest reading of "you did not beat them".
+ */
+async function endCampaign() {
+  const d = campaign;
+  if (!d) return;
+  const won = !S.draw && S.winner === HUMAN;
+  const seed = S.seed;
+  campaign = null;
+  bubble(null);
+  render();
+  await Story.finishDuel({ duelist: d.id, won, seed });
+  /* Back at the ladder, with a fresh quick duel behind it. Leaving the
+     finished campaign board in place would mean that switching to Quick Duel
+     showed somebody else's game over. */
+  newGame();
+  render();
+}
+
+/** A line from the duelist, beside their portrait. Never more than one. */
+function bubble(text) {
+  const host = $("dg-hud-1");
+  clearTimeout(bubbleTimer);
+  const old = host?.parentElement?.querySelector(".dg-bubble");
+  if (old) old.remove();
+  if (!text || !host) return;
+  const b = el("div", "dg-bubble", text);
+  b.setAttribute("role", "status");
+  host.parentElement.append(b);
+  requestAnimationFrame(() => b.classList.add("is-in"));
+  // Long enough to read a long line; the next trigger replaces it anyway.
+  bubbleTimer = setTimeout(() => b.classList.remove("is-in"), 6000);
+}
+
+/** Say the first line this action earned that has not been said yet. */
+function fireTriggers(before, a, r) {
+  if (!campaign) return;
+  for (const t of triggersFor(before, a, r.state, campaign, { me: HUMAN, them: CPU })) {
+    if (said.has(t)) continue;
+    const scene = campaign.scenes.during.find((x) => x.trigger === t);
+    said.add(t); // marked whether or not there is a line, so it is asked once
+    if (!scene) continue;
+    const who = campaign.speakers[scene.lines[0].who] ?? campaign.name;
+    const text = scene.lines.map((l) => l.text).join(" ");
+    bubble(scene.lines.length > 1 ? `${who}: ${text}` : text);
+    return; // one line at a time; the rest of this action's triggers wait
+  }
+}
+
+/* ======================================================================
+   The mode switch
+   ====================================================================== */
+
+/**
+ * Quick Duel | Story, and which half of the page is showing.
+ *
+ * THE BOARD IS SHOWN IN STORY MODE TOO, while a campaign duel is running —
+ * `campaign` is what decides, not `mode`. The ladder is where story mode SITS;
+ * a duel is something it does.
+ */
+function renderModes() {
+  const host = $("dg-modes");
+  if (host) {
+    const row = el("div", "dg-modes__row");
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", "Battle mode");
+    for (const m of MODES) {
+      const b = el("button", "pill cut", m.label);
+      b.type = "button";
+      b.dataset.act = "mode-switch";
+      b.dataset.mode = m.id;
+      b.setAttribute("aria-pressed", String(m.id === mode));
+      b.title = m.blurb;
+      row.append(b);
+    }
+    host.replaceChildren(row);
+
+    /* While a campaign duel is on, the way back to the ladder is a button and
+       not the mode switch — leaving mid-duel is a decision, and the switch
+       would make it a slip. */
+    if (campaign) {
+      const back = el("button", "btn btn--small cut dg-modes__back", `Leave — ${campaign.name}`);
+      back.type = "button";
+      back.dataset.act = "story-leave";
+      host.append(back);
+    }
+  }
+
+  const duel = $("dg-duel");
+  const story = $("dg-story");
+  const sheet = $("dg-sheet");
+  const showBoard = mode === "quick" || !!campaign;
+  if (duel) duel.hidden = !showBoard;
+  if (sheet) sheet.hidden = !showBoard;
+  if (story) story.hidden = showBoard;
+}
+
+async function setMode(id) {
+  if (!isMode(id) || id === mode || campaign) return;
+  mode = id;
+  try {
+    localStorage.setItem(MODE_KEY, id);
+  } catch {
+    /* Not remembered. The switch still works this session. */
+  }
+  render();
+  if (id === "story") await openStory();
+}
+
+/** Load Story Mode's modules. Once, and only if the ladder is opened. */
+async function ensureStory() {
+  if (Story) return true;
+  try {
+    const [campaign, story, triggers] = await Promise.all([
+      import("./campaign.js"),
+      import("./story.js"),
+      import("./campaign-triggers.js"),
+    ]);
+    C = campaign;
+    Story = story;
+    triggersFor = triggers.triggersFor;
+    return true;
+  } catch {
+    /* Offline with nothing cached, or a bad deploy. Say so where the ladder
+       would have been rather than leaving an empty panel and a dead switch. */
+    const host = $("dg-story");
+    if (host) host.textContent = "Story Mode could not be loaded. Try again in a moment.";
+    return false;
+  }
+}
+
+/** Mount the ladder the first time it is asked for, then let it play its opening. */
+async function openStory() {
+  if (!(await ensureStory())) return;
+  if (!storyMounted) {
+    storyMounted = true;
+    // mountStory reads the wallet itself — see the note there on why it is not
+    // handed one.
+    await Story.mountStory({ mount: $("dg-story"), onChallenge: startCampaign });
+  }
+  await Story.playOpeningOnce();
+}
+
 /**
  * The difficulty picker.
  *
@@ -658,6 +915,19 @@ function render() {
 function renderDifficulty() {
   const host = $("dg-difficulty");
   if (!host) return;
+
+  /* In a campaign duel the opponent is not a setting. Their name, their title
+     and the difficulty they happen to be, stated — not offered. */
+  if (campaign) {
+    const t = AI.TIERS.find((x) => x.id === campaign.tier);
+    const who = el("p", "dg-tiers__who");
+    who.append(el("b", null, campaign.name), el("small", null, campaign.title));
+    host.replaceChildren(
+      who,
+      el("p", "dg-tiers__blurb", `Plays at ${t ? t.label : campaign.tier}. ${t ? t.blurb : ""}`)
+    );
+    return;
+  }
 
   const row = el("div", "dg-tiers");
   row.setAttribute("role", "group");
@@ -699,6 +969,18 @@ function renderHuds() {
     const h = $(`dg-hud-${p}`);
     const pl = S.players[p];
     const who = el("div", "dg-who");
+    /* The duelist's face on their side of the table. Small — this is a name
+       badge, not a portrait shot; the portrait's own scene is the cutscene. */
+    if (campaign && p === CPU) {
+      const pic = el("img", "dg-who__face");
+      pic.src = campaign.portrait.w360;
+      pic.alt = "";
+      pic.width = 34;
+      pic.height = 34;
+      pic.decoding = "async";
+      who.classList.add(`dg-who--${campaign.frame}`);
+      who.append(pic);
+    }
     who.append(document.createTextNode(pl.name), el("small", null, S.active === p && !S.over ? "Taking a turn" : "Waiting"));
     const life = el("div", "dg-life");
     life.append(el("b", null, String(pl.life)), el("small", null, "life"));
@@ -933,20 +1215,25 @@ function overSheet() {
   const won = S.winner === HUMAN;
   const { back, inner } = sheet("Game over");
   inner.classList.add("dg-over");
-  const again = el("button", "btn btn--primary cut", "New game");
-  again.type = "button";
-  again.dataset.act = "new";
   inner.append(
-    el("h3", null, S.draw ? "Draw" : won ? "You win" : "Rival wins"),
+    el("h3", null, S.draw ? "Draw" : won ? "You win" : `${S.players[1].name} wins`),
     el(
       "p",
       null,
       S.draw
         ? "Turn limit reached."
         : `Finished on turn ${S.turn}. Life ${S.players[0].life}–${S.players[1].life}.`
-    ),
-    again
+    )
   );
+  /* A campaign duel has somewhere to go: the scene that follows it, which
+     endCampaign() is already playing. Offering "New game" here would deal a
+     quick duel over the top of a story beat. */
+  if (!campaign) {
+    const again = el("button", "btn btn--primary cut", "New game");
+    again.type = "button";
+    again.dataset.act = "new";
+    inner.append(again);
+  }
   return back;
 }
 
@@ -1120,7 +1407,35 @@ let dealt = false;
 onWallet(async (state) => {
   wallet = state;
   holdings = state.connected ? await getHoldings() : [];
+  // The ladder needs the wallet too: progress is per address, and a campaign
+  // duel needs a valid deck of owned cards before it will start. Only once it
+  // has been loaded — this must not be what pulls Story Mode in.
+  if (storyMounted && Story) await Story.setWallet(state);
   if (dealt) return;
   dealt = true;
   newGame();
+  if (mode === "story") await openStory();
+  await openDeepLink();
 });
+
+/**
+ * `battle.html?duelist=<id>` — start that duel directly.
+ *
+ * The route story.html redirects to, and the one the ladder's own links would
+ * use. It plays no intro scene: a deep link is somebody arriving at a fight,
+ * and the scene belongs to walking up to it. It still refuses a duelist who is
+ * not unlocked, because a URL is not a key.
+ */
+async function openDeepLink() {
+  const id = new URLSearchParams(location.search).get("duelist");
+  if (!id) return;
+  await openStory();
+  if (!C || !C.duelist(id)) return;
+  if (!C.isOpen(id)) {
+    say(`${C.duelist(id).name} is not open yet.`, true);
+    render();
+    return;
+  }
+  if (!Story.canPlay()) return; // the ladder is already saying why
+  startCampaign(id);
+}
