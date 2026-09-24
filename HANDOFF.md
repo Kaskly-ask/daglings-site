@@ -1001,10 +1001,18 @@ is true.
 | footer, every page | Built on Kaspa → `https://kaspa.org` | 16px |
 | `index.html` hero, under the h1 | Minted on Kaspa | 12px, caption-quiet |
 | the record panel's title | ON-CHAIN RECORD | 14px, replaced the generic hex |
-| **card footer** | — | **not used** |
+| **card face's footer** | — | **not used** |
+| booster pack footer line | KASPA L1 | cap height of a 2.7cqw line — **§23b** |
+| card back, fine print | KASPA L1 | cap height of a 2.1cqw line — **§23c** |
 
-The footer mark is built by `buildKaspaMark()` in `js/chrome.js`, so it lands on
-every page from one place, the same way the nav does.
+The footer mark is built by `buildKaspaMark()`, which has since **moved to
+`js/kaspa-mark.js`** so the pack and the card can use it too — see §23a. It
+still lands on every page from one place, the same way the nav does.
+
+**The last two rows are under the ~8px collapse threshold this section is
+about**, at 1.5–5.8px of ink. They were added on request, at cap height, and
+the consequence is measured and unresolved in **§23e**. Nothing else should
+join them until that is settled.
 
 **Why the card footer prints "KASPA L1" with no mark.** The footer's type is
 7.5px, so the mark would be ~8px. Rendered at 4× and looked at: at that size the
@@ -1170,7 +1178,13 @@ CLAUDE.md).
 
 ### Branches
 
-> **Superseded — this is the current state.**
+> **Superseded again — go to §23.** There are now two branches:
+> `main` at `5bae1de`, and **`pack-footer-kaspa-mark`** two commits ahead of it,
+> pushed and previewing at `https://pack-footer-kaspa-mark.daglings.pages.dev`.
+> `sw.js` is at **`v16`** on the branch. **It has not been merged**, and §23e is
+> an open decision that ought to be settled before it is.
+>
+> **Superseded — this was the state before §23.**
 >
 > **There is one branch: `main`, and it is live on daglings.com.** It carries
 > everything in §19–§22: the rules page, the DAG cubes and the round-robin tip
@@ -2727,3 +2741,208 @@ still in the inventory with its locked slot, burn panel intact, console clean.
 **The home page has no in-page anchor nav** — only the skip link and the one
 `#the-rumor` story link — so there was nothing for the Burned section to be
 added to. It has `id="burned"` and is linkable.
+
+---
+
+## 23. `pack-footer-kaspa-mark` — the mark on the pack, and the card back rebuilt
+
+Two commits on a branch off `main`.
+
+```
+f4342d1  Card back: the house emblem at the centre, KASPA L1 at the foot, a sediment field
+0f76c0c  The Kaspa mark on the booster pack's footer line
+```
+
+`sw.js` is at **`v16`**. `npm test` ok (53 shell files), `npm run check:pwa`
+**24 pass, 0 fail**, `node scripts/check-mobile.mjs` **0 issues**.
+
+### 23a. The shared mark builder
+
+`buildKaspaMark()` moved out of `js/chrome.js` into **`js/kaspa-mark.js`**.
+`pack.js` and `card.js` both needed it and **neither could import `chrome.js`**,
+which imports `js/wallet.js` — a printed object on a shop page has no business
+depending on the wallet. The new module imports nothing. Its signature took an
+options bag on the way (`{ asLink, lazy }`); the nav's own mark is still built
+inline in `chrome.js` because it is not a mark-plus-word lockup.
+
+`--mark-ink-ratio: 0.5689` — the inked height of `Kaspa-logo.svg` over its
+viewBox, 43% of which is a `fill:none` spacer rect — was hoisted to `:root` in
+`css/site.css`. It describes the **asset**, not a placement, and `.brand` had
+the only other copy. Re-measure it if the file is ever replaced; nothing else
+changes.
+
+**`.kaspamark--cap`** is the cap-height variant, for a mark set inside a line of
+running text rather than in a lockup of its own:
+
+```
+box = 1em * cap-height-ratio / ink-ratio
+```
+
+so that the **ink**, not the box, stands one cap tall. The caller supplies
+`--mark-cap-ratio` because cap height belongs to the font: **Chakra Petch
+0.7368, IBM Plex Sans 0.698**. The box is then dropped onto the baseline with a
+negative `margin-bottom` of `(cap - box) / 2` — the ink is centred in the box,
+so left alone the mark rides high over the caps by half the padding.
+**`vertical-align` is not the lever and would be silently ignored**: these are
+flex items, and a flex item aligns on its bottom margin edge under
+`align-items: baseline`.
+
+### 23b. The pack's footer line
+
+It reads `10 CARDS · SEASON 1 · [mark] KASPA L1`. Built by `buildMeta()` in
+`js/pack.js`; one call site, so the shop card, the sealed pack on the open
+screen and the inventory thumbnails all get it.
+
+**The house emblem did not move.** It stays in the bay under the wordmark. That
+is the game's own mark and it is what the pack is branded with; the Kaspa mark
+states which chain the cards live on, which is a different claim, so it joins
+the words at the foot. Putting the two marks in one lockup would read as a
+co-brand, which "Built on Kaspa" specifically is not (CLAUDE.md).
+
+**DO NOT WIDEN THE PRINT ZONE TO FIT A LONGER LINE.** `x 18–82%`
+(docs/PACK_ASSET.md) is clearance, not slack. It was tried at 12% to buy room
+for the credit and the ends of the line landed on the **specular crests down
+the pillowed edges** — "10" and "L1" over near-white highlights, illegible at
+4x. The room has to come out of the type, and did: `2.8cqw / 0.24em` →
+**`2.7cqw / 0.15em`**, a little off each rather than a lot off one, because the
+type size also sets the mark's cap height and the tracking is what makes the
+line read as printed micro-type. The line lands at ~59.5% of the pack's width
+inside the zone's 64%.
+
+`white-space: nowrap` is on `.pack__meta` deliberately and does **not** make a
+long line fit — it makes one that does not fit spill sideways instead of quietly
+becoming a second row, which would sit off the black zone and onto the film.
+
+Measured in a real browser at 1440 and 390:
+
+| surface | pack | type | mark ink | line / zone |
+| --- | --- | --- | --- | --- |
+| shop card | 260px | 7.02px | **5.01px** | 154 / 166 |
+| sealed pack, open screen | 300px | 8.10px | **5.80px** | 178 / 192 |
+| inventory thumbnail | 140px | 3.78px | **2.66px** | 83 / 90 |
+| shop card @390 | 180px | 4.86px | **3.43px** | 106 / 115 |
+| sealed pack @390 | 256px | 6.84px | **4.89px** | 150 / 162 |
+| inventory @390 | 104px | 2.81px | **1.97px** | 61 / 67 |
+
+One line on every surface with 7–9% slack, mark ink on cap height to within a
+hundredth of a pixel, box square, clear space 0.60em.
+
+### 23c. The card back
+
+`buildBack()` in `js/card.js`. One function, so the hero flip, the battle
+board's face-down cards, the battle deck piles and
+`card-material-preview.html` all changed at once — **all four were confirmed**,
+not inferred. (`shop.html`'s starter-deck packshot builds backs too, but the
+starter is withdrawn so it renders none.)
+
+- **The centre mark is the house emblem**, the same `buildEmblem()` the pack
+  prints, at the `--back-mark` box and on the spot the Kaspa mark had.
+- **"TCG" is gone.** DAGLINGS still rides the top.
+- **`KASPA L1` is fine print across the bottom** inside the trim, set in the
+  face footer's own type (2.1cqw, 0.14em, uppercase, teal), with the mark
+  leading it at the line's cap height.
+
+The old emblem rule — hang the column from the centre and pull it up by half
+the mark — **went with TCG**. With nothing under it the emblem is simply
+centred, `translate(-50%, -50%)`, which is where that arithmetic was trying to
+put the mark anyway. Measured at 50.0% on every surface.
+
+**`css/card.css` spells the fine-print lockup out rather than borrowing
+`.kaspamark` from `css/site.css`**, and repeats the ink ratio as a fallback to
+`:root`'s. `gallery.html` loads `card.css` **without** `site.css`, and a card
+that only draws correctly alongside the page chrome is not a component.
+`js/card.js` still builds it with the shared `buildKaspaMark()`, so the asset,
+the alt text and the wording rule stay in one place; only the presentation is
+local.
+
+### 23d. The block field is generated now, not typed
+
+Thirteen hand-placed triples became `BACK_BLOCKS` in `js/card.js`: densest
+along the bottom, thinning as it rises, **size and opacity both falling off
+with height**, so the field reads as sediment rather than as a scatter. A
+squared draw piles the count onto the floor; the size and alpha ramps make the
+few that do climb small and faint, so thinning is not carried by count alone.
+x is stratified — one block per column, jittered inside it — which spreads the
+field without the clumping pure random gives at 34 blocks.
+
+**ONE FIELD, SHARED BY EVERY BACK**, generated once at module load from a fixed
+seed. This is the one thing here not to loosen. A back that differed per card
+would be **a fingerprint on a face-down card**, and `createCardBack()` exists
+precisely so a rival's card has nothing in it to read (§6, CLAUDE.md). Seeded
+rather than `Math.random()` so the field is identical on every render, in every
+tab, for everyone — which is also what "stable across renders" asks for.
+
+The two limits are load-bearing, both y from the top:
+
+| | | why |
+| --- | --- | --- |
+| `BACK_FIELD_TOP` | **63.5%** | just under the emblem, whose bottom edge is at 61.1% (31cqw tall, centred, on a card 140cqw tall). The smallest blocks rise ~1.6% above their own bottom edge, so the highest ink is ~61.9%. |
+| `BACK_FIELD_BOTTOM` | **92.5%** | above the fine print, not at the card's edge. Teal micro-type over teal-bordered blocks is unreadable at every size a card is drawn. |
+
+**"Fading to nothing about halfway up" could not be taken literally.** The
+emblem is centred and 31cqw tall, so its lower half reaches to 61.1%; a field
+ending at a true 50% laps over it and the brief also asks for the emblem to sit
+in clear space. 63.5% is the nearest the two get to agreeing. If the emblem
+ever shrinks, this can come down with it.
+
+Blocks are anchored by their **bottom** edge, not their top, because the field
+sits on a floor — anchoring by top lets a big block hang into the print and a
+small one leave a gap.
+
+Measured: 34 blocks, field 62.8–92.3%, density 15/14/5 across the lower, middle
+and upper thirds of its band, opacity 0.94 down to 0.00, clear of both the
+emblem and the print on every surface.
+
+### 23e. Open — the mark is under its own collapse threshold
+
+**This is the one thing in §23 that wants a decision, and it was left as
+briefed rather than resolved.**
+
+§14 and the `.brand` comment in `css/site.css` both record that below **~8px of
+actual ink** the glyph inside the Kaspa disc collapses and the mark reads as a
+teal bullet. That is the whole reason the mark is kept off the card face's
+footer. Sized to cap height, as asked, it lands under that on every surface it
+was just added to:
+
+| | mark ink | verdict |
+| --- | --- | --- |
+| sealed pack, open screen | 5.80px | a dot |
+| shop card | 5.01px | a dot |
+| card back, preview page (287px card) | 4.25px | a dot |
+| shop card @390 | 3.43px | a dot |
+| inventory thumbnail | 2.66px | a dot |
+| card back, battle board (103px card) | 1.52px | a dot |
+| inventory @390 | 1.97px | a dot |
+
+At 4x it is plainly the Kaspa mark and the lockup is correct — cap height,
+baseline, clear space, unmodified. At 1x on the real surfaces it is a teal dot
+beside the words. **The geometry is right and the outcome is the thing §14
+forbids**; the two are not in conflict, because cap height is simply small on a
+line of pack micro-type.
+
+Three ways out, none taken:
+
+1. **Break cap height** — size the mark to ~8px of ink and let it stand above
+   the caps. Cheapest, and it is the only one that fixes the inventory
+   thumbnail. Costs the typographic rule the placement was specified around.
+2. **Grow the line** — bigger type on the footer, which moves the cap and the
+   mark with it. Needs ~1.6x on the shop card and ~3x on the thumbnail, which
+   the print zone cannot hold.
+3. **Drop the mark where it cannot read** and keep the words, as the card face
+   already does — e.g. mark on the open screen and the card back, text-only on
+   the shop card and the thumbnails. Costs the "same on every surface" property.
+
+### 23f. Also worth knowing
+
+- **The starter deck box does not exist.** `data/pricing.json` marks the
+  starter `available: false` (its decklists do not exist yet, §22), and
+  `productShot()` in `js/shop-page.js` renders `art: "deck"` as **three of the
+  site's own card backs, stacked** — the honest placeholder. So "the same on
+  the starter deck box" landed on it anyway, through §23c: those backs are the
+  component. When a real box render arrives it takes the footer line from
+  `buildMeta()`'s pattern; the mark builder is already shared.
+- The card back's upper half — between DAGLINGS and the emblem — is emptier
+  than it was, because TCG used to sit below the mark. That is the brief, not a
+  regression, but it is the first thing anyone will notice.
+- `.dc-back__kaspa` and `.dc-back__tcg` are gone from both `js/card.js` and
+  `css/card.css`, with no references left anywhere.

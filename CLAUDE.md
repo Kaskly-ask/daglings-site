@@ -45,9 +45,29 @@ keeps a tight row from squashing it out of square.
 **"Built on Kaspa"** — there is nobody to be *official* with or *partnered* to,
 and neither word may appear anywhere on the site.
 
-It is not printed on the card footer. At the footer's 7.5px the mark renders
-about 8px, where the glyph inside the disc collapses and it reads as a teal
-bullet rather than as Kaspa. The footer stays plain "KASPA L1" text.
+`buildKaspaMark()` in **`js/kaspa-mark.js`** builds every mark-plus-word lockup
+on the site. It imports nothing, which is what lets a component use it — the
+booster pack and the card back both do, and neither could import `chrome.js`,
+where it used to live, because that imports the wallet.
+
+**Cap-height placements** use `.kaspamark--cap`: the box is derived as
+`1em * cap-height-ratio / ink-ratio` so the mark's **ink**, not its box, stands
+one cap tall, then dropped onto the baseline. `--mark-ink-ratio` is on `:root`
+in `css/site.css` — it measures the file (43% of the viewBox is a `fill:none`
+spacer), so there is one copy. The cap ratio belongs to the font and is
+supplied per placement: Chakra Petch 0.7368, IBM Plex Sans 0.698.
+
+It is not printed on the **card face's** footer. At the footer's 7.5px the mark
+renders about 8px, where the glyph inside the disc collapses and it reads as a
+teal bullet rather than as Kaspa. That footer stays plain "KASPA L1" text.
+
+**That threshold is currently being crossed on two surfaces, knowingly.** The
+booster pack's footer line and the card back's fine print both print the mark at
+cap height on request, which puts 1.5–5.8px of ink on screen — a teal dot at
+every size either is actually drawn. The lockup is correct and the outcome is
+what the rule above exists to prevent. HANDOFF §23e has the measurements per
+surface and the three ways out; none has been chosen, so **do not treat those
+two as precedent for a third placement.**
 
 ### Type colors
 
