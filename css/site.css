@@ -1082,6 +1082,24 @@ a { color: inherit; }
 .foot__links a { text-decoration: none; }
 .foot__links a:hover { color: var(--teal); }
 .foot__built { color: var(--teal); }
+/* The right end of the bar: the Kaspa credit and the site's Kaspa name. */
+.foot__brand { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; }
+/* 404: the two ways out, on one line until they have no room for it. */
+.notfound__ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 24px;
+  margin-top: 26px;
+}
+/* An ADDRESS, not a label, so it keeps its own case while the bar around it is
+   uppercase. A domain set in caps reads as a heading; set as typed, it reads as
+   something you could paste into a wallet — which is what it is. */
+.foot__kas {
+  text-transform: none;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
 
 /* ==========================================================================
    Wallet control + My Deck
@@ -1181,13 +1199,15 @@ a { color: inherit; }
   .nav__toggle { display: block; }
 
   /* The bar is tight at 390. The toggle is fixed at 44 and the wallet is
-     what yields, rather than the toggle being pushed off the edge. */
+     what yields, rather than the toggle being pushed off the edge.
+     It yields by dropping a WORD, not by truncating: the button is inline-flex
+     for its 44px tap target, so `text-overflow: ellipsis` cannot apply and the
+     centred label was being clipped at both ends instead. */
+  .wallet__word { display: none; }
   .nav__end { min-width: 0; }
   .wallet { min-width: 0; }
   .wallet__btn {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
 

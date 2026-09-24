@@ -36,7 +36,12 @@ const BASE = process.argv[2] ?? "http://localhost:8731";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const CHROME = process.env.CHROME_PATH ?? EDGE;
 
-const PAGES = ["index.html", "daglabs.html", "shop.html", "trade.html", "deck.html", "battle.html"];
+const PAGES = [
+  "index.html", "daglabs.html", "shop.html", "trade.html", "deck.html", "battle.html",
+  // The error page is a real page with real chrome, and it is the one a reader
+  // is most likely to meet on a phone, from a stale link.
+  "404.html",
+];
 const VIEWPORTS = [
   { name: "phone 390", width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 3 },
   { name: "tablet 768", width: 768, height: 1024, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },

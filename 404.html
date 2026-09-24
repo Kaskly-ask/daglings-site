@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--
+  Cloudflare Pages serves this file, with a real 404 status, for any path that
+  does not match a file. Without it Pages falls back to index.html at status
+  200, so a mistyped art URL returned the home page and the service worker's
+  cache-first rule would happily store an HTML document under an image URL.
+
+  BASE. Pages serves this content AT THE REQUESTED URL, so a request for
+  /assets/brand/nope.webp renders this page with that as the document URL, and
+  every relative link in it — including the ones js/chrome.js injects — would
+  resolve against /assets/brand/. `<base href="/">` fixes all of them at once.
+  Its one side effect is that in-page anchors retarget at the home page; the
+  skip link is the only one on this page and the script below repoints it.
+-->
+<base href="/">
+<title>Daglings — Nothing at this address</title>
+<meta name="description" content="That page is not here.">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/card.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0e16">
+<link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32">
+<link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daglings">
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="page-head">
+  <div class="wrap"><div id="nav-mount"></div></div>
+</header>
+
+<main id="main">
+  <section class="section section--top">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="kicker">404</p>
+        <h2>Nothing at this address.</h2>
+        <p>This page was renamed, or it never existed. Nothing you own is
+          affected — the chain is the record of that, not this page.</p>
+        <p class="notfound__ways">
+          <a class="btn btn--primary" href="index.html">Back to the home page</a>
+          <a class="story__link" href="daglabs.html">or open Daglabs</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="footer-mount"></div>
+
+<script type="module">
+  import { mountChrome } from "/js/chrome.js";
+  mountChrome("notfound");
+
+  /* `<base href="/">` above retargets in-page anchors at the home page, which
+     would make the skip link a navigation away. Point it back at whatever URL
+     actually produced this page. */
+  const skip = document.querySelector(".skip");
+  if (skip) skip.href = `${location.pathname}${location.search}#main`;
+</script>
+
+</body>
+</html>

@@ -1029,3 +1029,84 @@ and the flip button's 11px label sat under the 12px floor.
 shell file.** css and js are cache-first and carry no content hash — only art
 does — so without a bump an already-installed reader keeps serving the old
 `chrome.js` and never sees a word of this.
+
+---
+
+## 15. Deployment
+
+The site is hosted on **Cloudflare Pages**.
+
+| push | lands at |
+| --- | --- |
+| `main` | **https://daglings.com** — production |
+| any other branch | `https://<branch>.daglings.pages.dev` — a preview |
+
+So a branch push is a shareable preview with no extra step, and merging to
+`main` is the deploy. There is no build command: Pages serves the repo as-is,
+which is the same thing `tools/serve.py` does locally.
+
+### Bump `sw.js` VERSION on any css/js change
+
+`VERSION` at the top of `sw.js` names both caches, and changing it is the only
+thing that makes an installed reader re-fetch the shell. **Everything except
+art is cache-first with no content hash** — only art URLs carry `?v=` from
+`assets/daglings/manifest.json` — so without a bump someone who installed the
+app keeps running the old `css/site.css` and `js/chrome.js` indefinitely and
+sees nothing you deployed.
+
+It is a one-character edit and the cost of forgetting is invisible, which is
+the bad combination. Bump it with the change, in the same commit.
+
+**This goes away when the precache gets content hashes.** The real fix is the
+same one the art pipeline already has: hash the contents of each shell file
+into its URL, at which point a changed file is a changed URL and the cache can
+never serve a stale one. Until then, the version string is doing that job by
+hand.
+
+### 404.html
+
+Pages serves `404.html`, with a real 404 status, for any path that matches no
+file. **Before it existed, Pages fell back to `index.html` at status 200** —
+`/definitely-not-a-real-file.webp` returned the home page. That is worse than
+cosmetic here: `sw.js` is cache-first for everything that is not a navigation
+or a chain read, so one mistyped art URL would put an HTML document in the
+cache under an image URL and keep serving it.
+
+Two things about the file are load-bearing:
+
+- **`<base href="/">`.** Pages renders this page *at the requested URL*, so a
+  request for `/assets/brand/nope.webp` gives the document that path, and every
+  relative link in it — including all the ones `js/chrome.js` injects — would
+  resolve against `/assets/brand/`. The base tag fixes all of them at once. It
+  does mean the site would need editing to live under a subpath, which
+  `manifest.webmanifest` otherwise allows for.
+- **The skip link is repointed in script**, because `<base>` also retargets
+  in-page anchors — `#main` would become a navigation to the home page.
+
+It is precached like any other page, so the installed app has its own error
+page rather than falling through to the cached home page.
+
+### The footer carries two Kaspa facts
+
+`Built on Kaspa` (a link to kaspa.org) and **`daglings.kas`**, which is
+deliberately **not a link**: a `.kas` name does not resolve in a normal
+browser, so linking it would hand most readers a dead end. It is printed, the
+way an address is printed on a card. It also keeps its own lowercase while the
+bar around it is uppercase — a domain set in caps reads as a heading rather
+than as something you could paste into a wallet.
+
+### One bug this turn found on its way past
+
+The nav's wallet button was shipping clipped at 390px on **every page** —
+"ONNECT WALLE". The label wants 176px in a 137px button, and the
+`text-overflow: ellipsis` meant to handle that could never fire: the tap-target
+pass had made the button `inline-flex` for its 44px minimum, and text-overflow
+needs a block box. Centred overflow then clips both ends rather than one.
+
+It now drops a word instead of truncating — `Connect Wallet` becomes `Connect`
+below 960px, via a `.wallet__word` span, the same split the wordmark already
+uses for `· Daglings`. **If you make a control narrow and it still overflows,
+check whether something made it a flex container** — that is the second time
+this exact interaction has cost an afternoon (the first was `-webkit-line-clamp`
+on the card's flavor text, §"Two rules that have each bitten twice" in
+CLAUDE.md).

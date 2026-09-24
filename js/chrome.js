@@ -58,6 +58,10 @@ export const VOID_DENSITY = {
      place perceptually. */
   home: { count: 30, peak: [0.5, 0.85], size: [6, 18] },
   daglabs: { count: 16, peak: [0.26, 0.46], size: [5, 14] },
+  /* The 404 gets a field so it reads as part of the site rather than as the
+     host's error page, but a quiet one — nothing on it is worth competing
+     with the one sentence explaining what happened. */
+  notfound: { count: 14, peak: [0.24, 0.44], size: [5, 14] },
   /* Battle has no entry on purpose. Every other page is read; that one is
      PLAYED, and a field of blocks blinking behind the board competes with the
      one thing the player is meant to be tracking — which card just moved. */
@@ -112,13 +116,22 @@ function buildWallet() {
       return;
     }
 
-    const btn = el(
-      "button",
-      "wallet__btn cut",
-      state.status === "connecting" ? "Connecting…" : "Connect Wallet"
-    );
+    const connecting = state.status === "connecting";
+    const btn = el("button", "wallet__btn cut");
     btn.type = "button";
-    btn.disabled = state.status === "connecting";
+    btn.disabled = connecting;
+    if (connecting) {
+      btn.textContent = "Connecting…";
+    } else {
+      /* Two words, the second droppable. At 390px the full label wants 176px
+         in a 137px button, and the ellipsis meant to handle that never fires:
+         the tap-target pass made this button `inline-flex`, and text-overflow
+         needs a block box. Centred overflow then clips BOTH ends, which is
+         how the bar came to read "ONNECT WALLE". "Connect" alone is plain
+         enough beside a wallet-less nav, and it is the same split the wordmark
+         already uses to drop "· Daglings". */
+      btn.append("Connect", el("span", "wallet__word", " Wallet"));
+    }
     btn.addEventListener("click", () => {
       // A real wallet can be refused; the seam already returns a rejection.
       connect().catch(() => {});
@@ -302,7 +315,16 @@ function buildFooter() {
     a.href = l.href;
     links.append(a);
   }
-  bar.append(links, buildKaspaMark("foot__built", "Built on Kaspa", true));
+  /* The two Kaspa facts travel together at the right end: what the site is
+     built on, and where it lives. `daglings.kas` is deliberately NOT a link —
+     a .kas name does not resolve in a normal browser, so linking it would
+     hand most readers a dead end. It is printed, like an address on a card. */
+  const brand = el("div", "foot__brand");
+  brand.append(
+    buildKaspaMark("foot__built", "Built on Kaspa", true),
+    el("span", "foot__kas", "daglings.kas")
+  );
+  bar.append(links, brand);
 
   wrap.append(head, scale, bar);
   foot.append(wrap);
@@ -398,7 +420,7 @@ async function warnIfStaleArt() {
 }
 
 /**
- * @param {"home"|"daglabs"|"shop"|"trade"|"deck"|"battle"} current
+ * @param {"home"|"daglabs"|"shop"|"trade"|"deck"|"battle"|"notfound"} current
  */
 export function mountChrome(current) {
   const density = VOID_DENSITY[current];

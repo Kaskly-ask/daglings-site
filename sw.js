@@ -30,7 +30,7 @@
 /* Bump on any deploy that changes a shell file. css/js are cache-first and
    carry no content hash (only art does), so an installed reader keeps serving
    the old chrome.js until the cache name changes underneath them. */
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL = `daglings-shell-${VERSION}`;
 const RUNTIME = `daglings-runtime-${VERSION}`;
 
@@ -52,6 +52,9 @@ const SHELL_FILES = [
   "./gallery.html",
   "./card-material-preview.html",
   "./pack-preview.html",
+  // Precached so the offline app has an error page of its own rather than
+  // falling through to the cached home page for a path it cannot serve.
+  "./404.html",
   "./manifest.webmanifest",
 
   "./css/card.css",

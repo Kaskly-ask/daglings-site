@@ -331,6 +331,24 @@ This is a dev convenience only. Real cache-busting for a CDN wants content-hashe
 or a generated manifest — the component cannot know a file's mtime at runtime, so there is no
 no-build way to version art URLs per file.
 
+### Deploying — and the one thing to remember
+
+Cloudflare Pages, no build command. **A push to `main` deploys
+https://daglings.com; a push to any other branch gets a preview at
+`https://<branch>.daglings.pages.dev`.**
+
+**STANDING INSTRUCTION — bump `VERSION` in `sw.js` in the same commit as any
+css or js change.** Everything but art is cache-first with no content hash (only
+art URLs carry `?v=`), so the cache name is the only thing that tells an
+installed reader to re-fetch. Forget it and they keep running the old
+stylesheet forever, with nothing in the browser to say so. This stops being
+necessary once the precache gets content hashes, and not before.
+
+`404.html` exists so Pages stops answering unknown paths with `index.html` at
+status 200 — which, under a cache-first worker, meant a typo'd art URL could
+park an HTML document in the cache under an image URL. It needs its
+`<base href="/">`; see HANDOFF §15.
+
 ## Sound
 
 `js/sound.js` synthesizes everything from filtered noise and a couple of
