@@ -123,7 +123,7 @@ tests.** For the rest, the verification method is: node scripts against
 > but `attachThicknessDial()` and the `.dc-dial` rules are still in the tree.
 > Deleting both halves is still open; see §16.
 >
-> Current: `card-back-kaspa` at `81c9df9`, clean, pushed. `sw.js` is at `v5`.
+> Current: `card-back-kaspa` at `1eee051`, clean, pushed. `sw.js` is at `v6`.
 
 ### Tabs
 
@@ -1132,9 +1132,10 @@ kept only because its Cloudflare preview URL has been shared around.
 | --- | --- | --- |
 | `main` | `b1c84c8` | pushed, **live on daglings.com** |
 | `mobile-and-pwa` | `b1c84c8` | pushed, identical to `main`, merged |
-| **`card-back-kaspa`** | **`81c9df9`** | **the live branch.** Two commits ahead of `main`; §17 |
+| **`card-back-kaspa`** | **`1eee051`** | **the live branch.** Three commits ahead of `main`; §17 |
 
 ```
+1eee051  Packs open on a tap, the nav mark reads, and two empty boxes go
 81c9df9  Idle sway on touch, the Kaspa mark in the nav, and a shorter DAG
 053433e  Kaspa card back, back-face depth, and the compact card tiers
 b1c84c8  (main) 404 page, daglings.kas in the footer, an un-clipped wallet button
@@ -1157,7 +1158,7 @@ See §15 for the whole of it. The two things that bite:
   preview at `https://<branch>.daglings.pages.dev`.** No build step.
 - **Bump `VERSION` in `sw.js` in the same commit as any css or js change.**
   Everything but art is cache-first with no content hash, so the cache name is
-  the only thing that tells an installed reader to re-fetch. **It is at `v5`.**
+  the only thing that tells an installed reader to re-fetch. **It is at `v6`.**
 
 ### What is verified, and by what
 
@@ -1172,9 +1173,22 @@ npm run check:pwa             # 24 checks, real install criteria
 node scripts/check-mobile.mjs # 7 pages x 2 viewports: overflow, 44px, 12px
 ```
 
-All three pass on `card-back-kaspa` at `81c9df9`: `npm test` ok, check-pwa
-**24 pass, 0 fail** (cache reported as `daglings-shell-v5`), check-mobile
-**0 issues** across seven pages at both viewports.
+All three pass on `card-back-kaspa` at `1eee051`: `npm test` ok, check-pwa
+**24 pass, 0 fail**, check-mobile **0 issues** across seven pages at both
+viewports.
+
+**None of them covers a card's layout, the pack screens, or the nav mark.**
+Everything in §17b and §17c was measured by a throwaway puppeteer script
+against the real pages — `isMobile: true, hasTouch: true` for a genuine
+`pointer: coarse`, since puppeteer's `emulateMediaFeatures` does not accept
+`pointer` at all. Two traps worth inheriting:
+
+- **The pack reveal is click-driven** ("Click to reveal", one card per click),
+  so a script that only waits measures an empty grid and concludes the layout
+  is broken. Click the stage once per card.
+- **`.inv__count` on shop.html sits behind the opening overlay** and is only
+  repainted when it closes, so it reads stale during an opening. Assert
+  against `packsOf()` in the ledger, not against the DOM.
 
 **Not covered by any of them**, and therefore only ever checked by eye or by a
 throwaway script: how a card looks at a given size, where the record panel's
@@ -1197,6 +1211,17 @@ it scales perfectly and illegibly. Three thresholds, at the end of `css/card.css
 Every threshold is a promise to every grid on the site, because a container
 query fires on whatever got small without that layout opting in. **Before
 lowering a grid's card size, check it against this table.**
+
+**BOTH LAYOUTS HAVE TO BE LISTED IN EVERY TIER, and the windowed one is the
+easy half to forget.** Its parts have different names: the type pill is in
+`.dc-typeline` (not `.dc-type`), the ATK/DEF plates are `.dc-emblems` (not
+`.dc-stats`), and the prose is `.dc-textbox` inside `.dc-textzone` (not
+`.dc-text`). Hiding a windowed part is only half a tier — **the container it
+sat in keeps its place unless it is collapsed too**, which is how the same
+layout came to print an empty panel at two separate tiers. The rule now is
+that a tier says what the card PRINTS, and anything with nothing left in it
+collapses: under 90px the windowed panel is `display: none` and the art
+window takes the space with `flex: 1`.
 
 **The DAG canvas** (`js/dag-flow.js`) derives its own height so the widest
 column always fits — `data-height` is an optional minimum and is not set on the
@@ -1260,7 +1285,12 @@ Ordered by how likely they are to matter.
    nobody reads them as live data.
 9. `gallery.html` is dead weight and **nothing links to it any more** (checked:
    zero references across the html and js). It can simply be deleted.
-10. **`addTilt` is still duplicated in `js/open.js` and `js/pack.js`.**
+10. **The PWA install banner paints over the pack-opening overlay.** Seen at
+   390×844 while building §17c: `.installbar` is fixed and outranks
+   `.opening`'s `z-index: 200`, so it sits on top of a modal. The prompt was
+   moved out from under it, but the banner is still over the overlay and
+   would cover the summary bar too. Not investigated.
+11. **`addTilt` is still duplicated in `js/open.js` and `js/pack.js`.**
    `js/tilt.js` is the shared one and `home.js` uses it; the pack's copy is
    fairly argued (a pack is a different shape with a different pivot), the
    pack-opening grid's is not. Note the idle sway lives only in the shared
@@ -1270,9 +1300,11 @@ Ordered by how likely they are to matter.
 
 ## 17. What is on `card-back-kaspa`
 
-Two commits. **`053433e` is §17a**, the card back and the compact tiers;
-**`81c9df9` is §17b**, the idle sway, the nav mark and the shorter DAG. No
-test or doc changes beyond this section.
+Three commits. **`053433e` is §17a**, the card back and the compact tiers;
+**`81c9df9` is §17b**, the idle sway, the nav mark and the shorter DAG;
+**`1eee051` is §17c**, the pack screen, the nav mark's real size, the windowed
+layout's empty boxes and the card back's new arrangement. No test or doc
+changes beyond this section.
 
 ---
 
@@ -1548,3 +1580,151 @@ hasTouch: true` is what makes the browser report coarse; puppeteer's
 
 `npm test` ok, `npm run check:pwa` **24 pass / 0 fail**,
 `node scripts/check-mobile.mjs` **0 issues**. `sw.js` `VERSION` v4 → v5.
+
+---
+
+## 17c. `1eee051` — the pack screen, the mark's real size, two empty boxes
+
+### The pack opening arrives CLOSED
+
+It used to start tearing the moment the screen appeared, which spends the one
+moment the player came for while they are still arriving. `runSealed()` in
+`js/open.js` is a new first stage: the pack centred and sealed, an idle, a
+prompt, and **nothing plays until it is asked to**.
+
+- **The idle** is the same trade `js/tilt.js` makes for a card — the pack's
+  own pointer tilt where there is a pointer, a slow float (`.is-floating`,
+  7s) where there is not. Neither under `prefers-reduced-motion`.
+- **The prompt** is "Tap to open" on a coarse pointer and "Click to open" on
+  a fine one, matching the "Click to reveal" already on the next beat.
+- **It rides under the pack**, not at the foot of the screen like the
+  reveal's hint: measured at 390×844 the PWA install banner covered that line
+  completely, and a call to action another element can sit on is not one.
+
+**The pack is consumed at the TAP, not on arrival**, and that is the one
+behavioural change to be careful with. A screen that can be looked at and
+walked away from must not spend a pack by being looked at. `take()` still
+precedes `mint()` and both still precede any card being drawn — the property
+the original ordering protected. Verified **against the ledger, not the DOM**:
+5 packs before, 5 while sealed, 5 after Done, 4 after the tap.
+
+**Done is built on this screen as well as on the summary**, because it is a
+state a player can sit in and it needs its own way out; it sits top-left,
+mirroring the mute button top-right. Escape works from here too, which is why
+`close()` calls `abortSealed()` — without it the awaited `start()` would sit
+pending forever on a torn-down overlay.
+
+"Open another" lands on the next pack **closed**, with Done still there.
+
+**A class collision, and the kind no test catches.** The sealed screen was
+first written as `.opening__sealed` — which `runTear()` already uses for the
+copy of the wrapper clipped to "the strip still stuck down". Both elements
+exist, both are pack-shaped, and the new screen's geometry was landing on the
+tear's strip for the whole tear. It is **`.opening__unopened`** now. It only
+surfaced in a frame-by-frame trace of the transition; the tear simply came
+out wrong. **Check `js/open.js` for the name before adding an `opening__`
+class** — that file already owns about twenty of them.
+
+### The nav Kaspa mark was a dot, and the file says why
+
+**43% of `Kaspa-logo.svg`'s viewBox is a `fill:none` spacer rect.** So the
+13px box §17b gave it put **7.4px of actual mark** on screen — right at the
+~8px where the glyph inside the disc collapses and the whole thing reads as a
+teal bullet, which is the same threshold that keeps the mark off the card
+footer (§14). The box was matching the teal square it replaced; the *mark*
+was less than half of it.
+
+The box is derived now, from two measured ratios:
+
+```
+cap height / font-size  = 0.7368   (Chakra Petch 700, DAGNIGHT)
+inked height / viewBox  = 0.5689   (the spacer rect pads the artwork)
+box = 1em * 0.7368 / 0.5689 = 1.295em = 24.6px at the brand's 19px
+```
+
+which puts **exactly 14px of inked mark against a 14px cap**. In `em`, so it
+holds at every breakpoint by construction rather than needing a value per
+query. Clear space is half the mark's width, which lands within a hair of the
+`0.6em` `.kaspamark` uses everywhere else.
+
+**The disc lift is scaled to the dark core**, not left to fill the box.
+`.kaspamark__logo` paints a full-box circle at `rgba(255,255,255,.06)`, which
+was invisible at 13px and would have been a visible grey halo at 24.6px; the
+core is only 41.6% of the viewBox, so that is all it ever needed to lift.
+
+**If it ever needs resizing, the lever is `--mark-box` in `css/site.css`** —
+and remember that 43%: a box is not the mark.
+
+### Two empty boxes on the windowed layout
+
+Same cause twice: **parts of the printed panel kept their place after the
+tier hid their contents.**
+
+**Under 150px.** The flavor box goes, and `.dc-emblems` is
+`justify-content: space-between` — right while the box is there to fill the
+middle, and exactly an empty panel once it is not, with ATK pinned to one end
+and DEF to the other across bare stock. The plates fill the row now, the way
+`.dc-stats` does on the full-art card, and take the tier's own type scale
+(4.4cqw / 11cqw) instead of staying at the full card's 2cqw / 6.4cqw and
+reading as specks beside it.
+
+**Under 90px.** The type line, text zone and emblems are all hidden — which
+is everything the panel prints, the footer having gone at 150 — and what was
+left was a band of bare stock about 45cqw deep. The panel is `display: none`
+now and the window takes the space with `flex: 1` rather than a hand-set
+`--win-h`, so it absorbs exactly what the hidden rows gave up.
+
+Measured against the full-art layout at **190 / 140 / 100 / 85**: same content
+at the same widths, and the same sizes.
+
+| width | windowed | full-art |
+| --- | --- | --- |
+| 190 | flavor + ATK/DEF 169×21 | flavor + ATK/DEF 165×21 |
+| 140 | no flavor, ATK/DEF **124×20** | no flavor, ATK/DEF 121×20 |
+| 100 | no flavor, ATK/DEF **88×14** | no flavor, ATK/DEF 86×14 |
+| 85 | **panel gone**, art + name + level | art + name + level |
+
+### The card back is relaid out
+
+DAGLINGS across the top inside the trim, the Kaspa mark dead centre, TCG
+directly under it at **60%** of its old size (8cqw → 4.8cqw) with its clear
+space kept. Everything else — block field, teal trim, slab, sheen — is
+untouched.
+
+**The wordmark and the emblem are siblings on the face now**, not a stacked
+column inside `.dc-back__mark` (which is gone). "Centred on the card" has to
+mean the card, and in a shared column the mark could only ever be centred
+within the column.
+
+**The group hangs from the centre pulled up by half the MARK, not half the
+group.** Centring the group would leave the mark high of the middle by half
+of TCG plus the gap, and the mark is what the eye centres on. `--back-mark`
+is the one source for both that offset and the image's box, so the two cannot
+drift apart.
+
+Measured: wordmark **5.0% down the face**, centred to **0.00px**; mark centred
+to **0.00px on both axes**; mark still `filter: none` / `transform: none`.
+One component, so confirmed on every surface that builds a back — **hero flip
+(8), battle face-down and deck pile (11), Daglabs silhouettes (35),
+card-material-preview (19)**. `pack-preview.html` renders packs, not cards,
+and correctly has none.
+
+### The pack grid was checked and NOT changed
+
+Reported as still dealing five columns at ~105px. **It does not, on this
+branch.** Reached the way a player reaches it — `shop.html`, buy, open,
+clicking through the reveal — it deals:
+
+| viewport | cols × rows | card | prints |
+| --- | --- | --- | --- |
+| 1440×950 | 4 × 3 | 187px | name, type, stats, flavor |
+| 1366×768 | 4 × 3 | 147px | name, type, stats |
+| 390×844 | 3 × 4 | 116.6px | name, type, stats |
+
+`shop.html` and `pack-preview.html` do **not** share grid code, but that is
+not the explanation either: `js/shop-page.js` imports `PackOpening` from
+`js/open.js`, which is the code `053433e` fixed, and `pack-preview.html` does
+not load `css/open.css` at all. **Five across at ~105px is what `main` still
+does** — `main` is three commits behind and does not have `053433e`. If the
+old layout appears again, check `--g-cols` on `.opening__stage` in devtools:
+4 (or 3 under 700px) is this branch, 5 is a build without it.
