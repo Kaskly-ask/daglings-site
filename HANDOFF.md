@@ -31,6 +31,8 @@ longer untracked; it went into the first commit.
 | `deck.html` | My Deck — the only page that renders real individuals. |
 | `battle.html` | Battle — a duel against the house AI. |
 | `rules.html` | **Rules** — the player-facing rules. A rewrite of what `docs/DAGLINGS_RULES.md` settles, not a render of it. See §19. |
+| `data/pricing.json` | **The prices.** A list of products; one edit changes what one costs, on both sides. §20, §22c. |
+| `data/chain.json` | **The addresses.** The burn address, and `TODO`s for treasury / mint / identity. §22d. |
 | `gallery.html` | **Superseded by daglabs.html.** Delete once nothing links to it. |
 | `card-material-preview.html` | Temporary art-direction page. Not in nav. |
 | `pack-preview.html` | Pack art-direction page. Not in nav. |
@@ -1169,10 +1171,16 @@ CLAUDE.md).
 ### Branches
 
 > **Out of date as of §19.** `main` has moved on to `578a953` ("One roll
-> engine: roll.js is the single source of truth") and there is now a second
-> branch, **`rules-page-and-dag-cubes`**, carrying the rules page and the DAG
-> cubes. Preview at `https://rules-page-and-dag-cubes.daglings.pages.dev`.
-> `sw.js` is at **`v12`**. Read §19 for what is on it.
+> engine: roll.js is the single source of truth"), and there are two branches
+> now, stacked:
+>
+> | branch | off | carries | preview |
+> | --- | --- | --- | --- |
+> | `rules-page-and-dag-cubes` | `main` | the rules page, the DAG cubes, pack pricing, the mobile perf pass | `rules-page-and-dag-cubes.daglings.pages.dev` |
+> | `pricing-and-burn` | the above | two products, the burn, the doc fixes | `pricing-and-burn.daglings.pages.dev` |
+>
+> **`pricing-and-burn` is the tip and contains everything.** `sw.js` is at
+> **`v14`**. Read §19–§22.
 
 **There is one branch: `main`. The working tree is clean and everything is
 pushed.**
@@ -2071,11 +2079,10 @@ player actually meets.** Each is commented at the place it lands, in
 | 6 | RULES §9: abilities cost blocks. Silent on an empty bank at the moment of reveal | `doAttack` checks the bank and **skips the ability** if it cannot be paid | a trap is only armed while you have the blocks |
 | 7 | RULES §7: a mode change is not allowed "after it has attacked this turn" | `checkChangeMode` only blocks it while the card is **still in attack mode** | identical in practice; noted only because it is a narrower guard than the doc |
 
-**Three of these are one-line doc edits (1, 2, 3) and I have not made them** —
-the docs are yours and #3 in particular is a missing section, not a typo.
-**#4 is the one that is actually a decision:** 20 vs 10 cards a pack is a
-product question, not a stale number, and both the code and the printed pack
-art say 10.
+> **ALL SEVEN ARE CLOSED — see §22b.** They were fixed **in the doc**, on the
+> `pricing-and-burn` branch, on your instruction. The engine was right in every
+> one and none of it changed. The table is kept as the record of what was
+> found and why each went the way it did.
 
 **And one real gap, which is not a disagreement:** **no entry in
 `data/daglings.json` carries the optional printed `ability` prose.** Every card
@@ -2150,8 +2157,8 @@ scroll (the section's IntersectionObserver never fires otherwise).
 
 - **Nothing about the rules page has been looked at on a real device**, only at
   a real 390px viewport in puppeteer. §16 open item 2's warning applies.
-- The three doc edits in §19d (gold's ceiling, the 1/30 rate, the missing §3c)
-  and the 20-vs-10 pack-size decision.
+- ~~The three doc edits in §19d and the 20-vs-10 pack-size decision.~~
+  **Done — §22b.**
 - `data/daglings.json` carries no printed `ability` prose on any species.
 - The battle tab does not yet use `typeWheel()` / `turnOrderStrip()`. They were
   built to be reused there and nothing consumes them but `rules.html`.
@@ -2418,6 +2425,11 @@ canvas is not what is drawn into it.** It is the surface — clearing, rastering
 and compositing a full-width canvas. Only two levers have ever moved it: how
 often it draws, and how big it is.
 
+> **§21's "index is ~10% behind main" is SUPERSEDED — see §22.** The tip rule
+> was made cheap on the `pricing-and-burn` branch and index is now *ahead* of
+> main: mean **35ms** against 42.7, p95 **66.6ms** against 83.3, **28.5 fps**
+> against 23.6. Everything else in this section still stands.
+
 ### THE CAVEAT, AND IT IS A BIG ONE
 
 **`--disable-gpu` forces software rasterisation, and headless Edge on this
@@ -2464,3 +2476,212 @@ did not make it for you.
 console clean. The canvas was re-checked by eye at 1440 and 390 after the cube
 shrank: the 2.5px of daylight between cubes in a 16-wide column is still there,
 and the mesh still has no loose ends.
+
+---
+
+## 22. `pricing-and-burn` — two products, the burn, and the doc caught up
+
+Branch off `rules-page-and-dag-cubes`. Preview:
+`https://pricing-and-burn.daglings.pages.dev`. `sw.js` `VERSION` is at **`v14`**.
+
+### 22a. The tip rule got cheap, and index is now FASTER than main
+
+§19a referenced **every** tip from every block — literally GHOSTDAG, and
+quadratic: `w_prev × w_new` edges a column pair, up to 256 between two 16-wide
+columns. §21 recorded that as a 10% regression it could not fully pay back.
+
+**The tips are dealt ROUND-ROBIN now.** Tip 0 to block 0, tip 1 to block 1,
+wrapping. Every tip still gets a child — which is the whole invariant, and the
+no-dangling guarantee is untouched — but it gets **one** rather than all of
+them. Each block then takes one or two extra parents on top, so the pair costs
+`max(w_prev, w_new)` plus about 1.5 per block instead of their product.
+
+```
+main (578a953)                 mean 42.7ms   p95 83.3ms    23.6 fps
+rules-page-and-dag-cubes       mean 47.2ms   p95 100.0ms   21.3 fps
+this branch (round-robin)      mean 35.2ms   p95 66.6ms    28.5 fps
+```
+
+**It is 18% faster than `main` was** — and that is on a page which has since
+grown a whole extra section with a chain read in it. The `anchor` special case
+is gone; round-robin covers every tip by construction, so there is nothing for
+an all-red column to strand.
+
+**What is lost, said plainly:** a column no longer reads as "everybody saw
+everything". It reads as a chain where the work was shared out. At 68px column
+spacing behind a paragraph that difference is invisible, and the mesh is
+arguably better for it — the edges read as individual references rather than
+as a wash. If this ever becomes a diagram OF consensus rather than a figure
+beside one, the quadratic version is three lines away and the comment says so.
+
+### 22b. The rules doc is no longer behind the engine
+
+**Every discrepancy in §19d's table is closed, in the DOC.** The engine was
+right in all of them and none of it changed:
+
+- **§2** — booster is **10 cards**, with a note saying it changed from 20 and
+  that 10 was always the built and printed answer.
+- **§3b** — gold is **10–15**, and says where the ceiling comes from.
+- **§3c** — **exists now**, as a real section. Both the doc and `js/roll.js`
+  had been citing a §3c that was not in the file; purple's rule lived only in
+  a code comment. It covers the gate, the rate (it has none), the fact that
+  reachability is a *band* decision and only two species have one, the display,
+  and **the foil as the one genuinely open thing** — the violet recipe in
+  `css/card.css` reuses gold's locked geometry and swaps the stops, and the
+  spectrum has never been specified. Marked as a placeholder rather than left
+  to look decided.
+- **Open-items table** — extreme rate is **1/200**, with a line on where the
+  stale 1/30 came from (the engine's old second copy).
+- **§8** — gained two paragraphs the doc never had: **a direct attack gets no
+  type bonus** (a player has no type to be strong or weak against), and **an
+  on-reveal ability the defender cannot pay for does not fire**.
+
+`js/roll.js`, `js/stub-ledger.js` and the three `ENGINE WINS` comment blocks in
+`rules.html` were updated to match — the page now says the doc and the engine
+*agree* here, rather than that it is reinterpreting one.
+
+### 22c. Two products
+
+`data/pricing.json` holds a **list** now, and `js/pricing.js` knows nothing
+about what a product is — it takes an id, looks up a dollar figure and quotes
+it. **A third product is a JSON entry and no code at all**, which is the test
+that the rate and quote machinery is genuinely shared rather than called twice.
+
+| | | |
+| --- | --- | --- |
+| Season 1 Booster | **$4.00** | 10 cards |
+| Starter Deck | **$10.00** | 50 cards |
+
+`burnShare` is **0.5** on both — one figure, not per product, because it is a
+property of the purchase contract and not of the thing being bought.
+
+- **One rate, two lines.** Both convert from the same cached `rateForDisplay`
+  call, so a second product costs one division rather than one request, and —
+  the part that matters — the two lines cannot end up printing different rates
+  a second apart.
+- **One quote at a time, and it names its product.** `quote.product` /
+  `productName`; the panel says *"for one Starter Deck"*. An amount alone
+  stopped being enough to say what was being bought the moment there were two
+  prices. Taking a price for the deck while a pack quote is open replaces it —
+  two clocks with one Confirm button meaning two things is a trap.
+- **`buyState` is per product** (`{ product, state }`), so "Connecting…" lands
+  on the button that was pressed and the other Buy stays usable.
+- **`savedQuote` now also drops a resumed quote whose product is gone or whose
+  dollar price has moved.** Ten minutes is short, but a deploy fits inside it.
+
+**The ledger holds two kinds of sealed thing.** `daglings.packs.v1` was
+`{ address: n }` with boosters implied; it is `daglings.items.v1`,
+`{ address: { booster: n, starter: n } }`, keyed by the product ids. The old
+key is **migrated on read** rather than dropped. `payForPack` →
+`payForProduct`, and it refuses a quote that does not say what it is for.
+
+**A starter deck can be bought and NOT opened, and the slot says so.** RULES §2
+makes each variant a fixed curated list and those lists do not exist, so there
+is nothing an opening could deal. It is held, it survives a reload, and its
+inventory slot reads "Opening not built yet" rather than being a button that
+does nothing. **Selling a thing you cannot open is not a call I would make
+silently** — it is here because the brief asked for the product and the price,
+and the contents are separate work.
+
+**The deck's shot is three of the site's own card backs, stacked.** There is no
+box render. That placeholder is at least true — a starter deck really is fifty
+of those — and it is built from `createCardBack()` rather than drawn for the
+page, so it cannot drift from what a card back looks like.
+
+### 22d. The burn counter
+
+`data/chain.json` (new) holds the addresses; `js/burn.js` (new) reads the
+balance and renders the counter; **the shop's burn panel and the home page's
+Burned section mount the same component and print the same number from the same
+call.** Two counters that could disagree about what has been burned would be
+worse than one counter in one place, which is also why its CSS is in
+`site.css`.
+
+Live and verified: **11,227,166 KAS** at the burn address, from
+`api.kaspa.org/addresses/{address}/balance` (sompi ÷ 1e8), with thousands
+separators and a link to `explorer.kaspa.org`.
+
+**THE ONE HONESTY PROBLEM, and it is labelled rather than solved.** That
+balance is **not our total — it is everybody's.** The burn address is public
+and anyone can send to it. So the label everywhere reads *"KAS at the burn
+address"*, never *"burned by Daglings"*. Separating the two needs a transaction
+history filtered by sender, which is a much heavier query and cannot start
+until the treasury exists. **Do not relabel this counter without doing that
+work first.**
+
+**Never a fake number.** No seed, no last-good fallback, no zero standing in
+for "unknown": a dash while loading, the dash *kept* plus a "couldn't reach the
+chain" line on failure. This is deliberately stricter than the price line,
+which *may* fall back to its last good rate — a stale exchange rate is still
+roughly true, where a stale burn total is a claim about the chain that gets
+worse every minute.
+
+**The site had no Kaspa API to reuse.** `js/wallet.js` is a stub that reads
+localStorage, and nothing here had ever made a chain request before this.
+`api.kaspa.org` is the Kaspa project's own public REST API. Like CoinGecko it
+is cross-origin, so `sw.js` returns early and it can never be served stale from
+a cache we control — which is right for a chain read, and worth knowing before
+anyone "fixes" it by adding the host to `CHAIN_PATHS` (that check runs *after*
+the origin check, so it would do nothing).
+
+### 22e. THE PURCHASE CONTRACT — for the mint server
+
+This sits alongside the quote rules in §20, and it is the half of them that
+the burn adds. **None of it is built.** The shop's own note says nothing is
+charged in this build.
+
+**A purchase is ONE transaction with TWO outputs.**
+
+| output | gets | where |
+| --- | --- | --- |
+| treasury | `quote.kas × (1 − burnShare)` | `chain.treasury.address` — **does not exist yet** |
+| burn | `quote.kas × burnShare` = `quote.burnKas` | `chain.burn.address` |
+
+1. **THE MINT REQUIRES THE BURN OUTPUT IN THE SAME TRANSACTION.** A payment
+   that reaches the treasury without it **is not a purchase and mints
+   nothing** — it is refunded like any other unmatched payment. Two
+   transactions do not count, however quickly they follow each other: the
+   claim the home page makes is that *the transaction that burned the half is
+   the same one that mined the cards*, and that is only true if the server
+   refuses to mint on anything else.
+2. **Both outputs are checked against the SERVER's quote**, looked up by
+   `quote.id`. The client's copy is never evidence — §20, rule 2.
+3. **The 1% tolerance in §20 applies to the TOTAL**, and the burn output is
+   checked against its own share of what actually arrived, not against the
+   quoted figure — so a payment 0.4% light still burns exactly half of itself
+   rather than burning the quoted amount and shorting the treasury.
+4. **Refunds go back whole, from the treasury side.** Nothing sent to the burn
+   address can be refunded — there is no key. So a transaction that fails
+   validation *after* its burn output has confirmed cannot be made whole, which
+   is the reason validation has to happen before broadcast and not after.
+   **This is the sharpest edge in the whole design.**
+5. `burnShare`, `serverTolerance` and `quoteTtlSeconds` all live in
+   `data/pricing.json`, which both sides read. One file, no drift.
+
+**Three `TODO`s are recorded in `data/chain.json` rather than in a ticket**,
+because they are the things the site cannot say yet: the **treasury** address
+(so the shop cannot name where the non-burned half goes, and does not claim
+to), the **mint** address, and **identity** — nothing currently proves any of
+these addresses belongs to Daglings, and the site must not imply otherwise
+until there is a signature to point at.
+
+### 22f. Verified
+
+```
+npm test                      # rules + check-sw: ok, 52 shell files precached
+npm run check:pwa             # 24 pass, 0 fail, daglings-shell-v14
+node scripts/check-mobile.mjs # 0 issues across eight pages, both viewports
+npm run perf:mobile           # index mean 35ms / p95 66.6ms — ahead of main
+```
+
+Driven in a real browser: both price lines correct at the live rate
+(`$4.00 · ≈ 102.07 KAS · 51.04 KAS burned` and
+`$10.00 · ≈ 255.18 KAS · 127.59 KAS burned`), the deck's quote panel landing in
+the deck's own product row and naming it, Confirm crediting the deck to the
+inventory with its "Opening not built yet" slot, the burn panel showing a real
+balance, and the home page's counter showing the same figure with a working
+explorer link. Console clean on both pages.
+
+**The home page has no in-page anchor nav** — only the skip link and the one
+`#the-rumor` story link — so there was nothing for the Burned section to be
+added to. It has `id="burned"` and is linkable.

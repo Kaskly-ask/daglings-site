@@ -77,8 +77,9 @@ function clone(value) {
 /**
  * Put right any card whose finish the rules say cannot exist.
  *
- * RULES §3c locks gold as EMERGENT: a red, level 10 or higher, with a true
- * extreme split (x/0 or 0/x). It is not a finish that can be assigned. An
+ * RULES §3b locks gold as EMERGENT: a red, level 10 to 15, with a true
+ * extreme split (x/0 or 0/x) — and §3c takes 16 for purple, which is where
+ * that ceiling comes from. It is not a finish that can be assigned. An
  * earlier build of the roll engine gated gold on level alone and rolled it
  * independently of red, which minted golds on ordinary splits — cards that
  * are now sitting in decks and cannot legally be there.
@@ -298,46 +299,91 @@ function nextSerial() {
   return `S1-${String(n).padStart(6, "0")}`;
 }
 
-/* ---------------------------------------------------------------- packs ----
-   Sealed packs are owned items too, so they live on the ledger rather than in
-   page state — My Deck and Shop Packs both read them, and an unopened pack has
-   to survive a reload the same way a card does.
+/* ------------------------------------------------- sealed products ----
+   A sealed booster or a sealed starter deck is an owned item, so it lives on
+   the ledger rather than in page state — an unopened one has to survive a
+   reload the same way a card does.
 
-   Their own storage key rather than a new shape for `ledger`, so an existing
-   card ledger in a browser is not invalidated by this feature landing. */
-const PACKS_KEY = "daglings.packs.v1";
+   Its own storage key rather than a new shape for `ledger`, so an existing
+   card ledger in a browser is not invalidated by this feature landing.
 
-function loadPacks() {
+   THE SHAPE CHANGED WHEN THE SHOP GREW A SECOND PRODUCT. It used to be
+   `{ address: n }` — one number, boosters implied. It is
+   `{ address: { booster: n, starter: n } }` now, keyed by the product ids in
+   data/pricing.json, because "how many sealed things does this wallet hold"
+   stopped having one answer. The old key is migrated on read rather than
+   dropped: somebody's demo inventory is not worth throwing away over a schema
+   change, and a migration that runs once is cheaper than a support question. */
+const ITEMS_KEY = "daglings.items.v1";
+const LEGACY_PACKS_KEY = "daglings.packs.v1";
+
+function loadItems() {
   try {
-    return JSON.parse(localStorage.getItem(PACKS_KEY) ?? "{}");
+    const raw = localStorage.getItem(ITEMS_KEY);
+    if (raw) return JSON.parse(raw);
+    const legacy = JSON.parse(localStorage.getItem(LEGACY_PACKS_KEY) ?? "null");
+    if (!legacy) return {};
+    const migrated = {};
+    for (const [addr, n] of Object.entries(legacy)) {
+      if (n > 0) migrated[addr] = { booster: n };
+    }
+    return migrated;
   } catch {
     return {};
   }
 }
 
-let packs = loadPacks();
+let items = loadItems();
 
-function persistPacks() {
+function persistItems() {
   try {
-    localStorage.setItem(PACKS_KEY, JSON.stringify(packs));
+    localStorage.setItem(ITEMS_KEY, JSON.stringify(items));
   } catch {
     /* as above */
   }
 }
 
-/** @returns {number} sealed packs this address holds. */
-export function packsOf(address) {
-  return packs[address] ?? 0;
+/** @returns {number} sealed items of one product this address holds. */
+export function heldOf(address, product = "booster") {
+  return items[address]?.[product] ?? 0;
 }
 
-export function addPacks(address, n = 1) {
-  packs = { ...packs, [address]: (packs[address] ?? 0) + n };
-  persistPacks();
-  return packsOf(address);
+/** @returns {Record<string, number>} every product this address holds, counted. */
+export function allHeldOf(address) {
+  return { ...(items[address] ?? {}) };
+}
+
+export function addHeld(address, product = "booster", n = 1) {
+  const row = { ...(items[address] ?? {}) };
+  row[product] = (row[product] ?? 0) + n;
+  items = { ...items, [address]: row };
+  persistItems();
+  return heldOf(address, product);
 }
 
 /**
- * Pay for a pack against a locked quote.
+ * Consume one sealed item. Returns false when there is none, and the caller
+ * must not open anything in that case — this is the check that keeps the
+ * inventory honest when two tabs are open on the same wallet.
+ */
+export function takeHeld(address, product = "booster") {
+  if (heldOf(address, product) < 1) return false;
+  const row = { ...(items[address] ?? {}) };
+  row[product] -= 1;
+  items = { ...items, [address]: row };
+  persistItems();
+  return true;
+}
+
+/** @returns {number} sealed boosters this address holds. */
+export function packsOf(address) {
+  return heldOf(address, "booster");
+}
+
+export const addPacks = (address, n = 1) => addHeld(address, "booster", n);
+
+/**
+ * Pay for a product against a locked quote.
  *
  * ############################################################################
  * # STUB. NOTHING IS CHARGED. No KAS moves and no balance is checked.        #
@@ -360,7 +406,13 @@ export function addPacks(address, n = 1) {
  *   3. Handle: a refused signature, an insufficient balance, a broadcast that
  *      fails, a transaction that is accepted and then reorged out, and the
  *      quote expiring between signing and confirmation.
- *   4. Only credit the pack once the payment is CONFIRMED. The stub credits
+ *   4. THE PURCHASE IS ONE TRANSACTION WITH TWO OUTPUTS — treasury and burn,
+ *      half each — and the mint requires the burn output to be in the same
+ *      transaction. A payment that reaches the treasury without it is not a
+ *      purchase and mints nothing. That contract is the server's and is
+ *      written up in HANDOFF; it is named here because this is the function
+ *      that will build the transaction.
+ *   5. Only credit the item once the payment is CONFIRMED. The stub credits
  *      it immediately, which is the one thing here that is a lie of timing
  *      rather than of substance.
  *
@@ -368,10 +420,10 @@ export function addPacks(address, n = 1) {
  * settlement calls use, so the real version fits without the call site moving.
  *
  * @param {string} address
- * @param {object} quote  from lockQuote() in js/pricing.js
- * @returns {Promise<{ok: true, packs: number, paid: object} | {ok: false, error: string}>}
+ * @param {object} quote  from lockQuote() in js/pricing.js; names its product
+ * @returns {Promise<{ok: true, held: number, paid: object} | {ok: false, error: string}>}
  */
-export async function payForPack(address, quote) {
+export async function payForProduct(address, quote) {
   if (!address) return { ok: false, error: "no address" };
   if (!quote || quote.address !== address) {
     return { ok: false, error: "that quote is not yours" };
@@ -383,31 +435,30 @@ export async function payForPack(address, quote) {
     return { ok: false, error: "the quote expired — get a new one" };
   }
   if (!(quote.kas > 0)) return { ok: false, error: "that quote has no amount" };
+  if (!quote.product) return { ok: false, error: "that quote does not say what it is for" };
 
-  addPacks(address, 1);
+  addHeld(address, quote.product, 1);
   return {
     ok: true,
-    packs: packsOf(address),
-    paid: { kas: quote.kas, usd: quote.usd, usdPerKas: quote.usdPerKas, quoteId: quote.id },
+    held: heldOf(address, quote.product),
+    paid: {
+      product: quote.product,
+      kas: quote.kas,
+      burnKas: quote.burnKas,
+      usd: quote.usd,
+      usdPerKas: quote.usdPerKas,
+      quoteId: quote.id,
+    },
   };
 }
 
-/**
- * Consume one sealed pack. Returns false when there is none, and the caller
- * must not open anything in that case — this is the check that keeps the
- * inventory honest when two tabs are open on the same wallet.
- */
-export function takePack(address) {
-  if ((packs[address] ?? 0) < 1) return false;
-  packs = { ...packs, [address]: packs[address] - 1 };
-  persistPacks();
-  return true;
-}
+/** Consume one sealed booster. See takeHeld. */
+export const takePack = (address) => takeHeld(address, "booster");
 
 /** Test/demo affordance: back to opening balances. */
 export function resetLedger() {
   ledger = clone(SEED);
   persist();
-  packs = {};
-  persistPacks();
+  items = {};
+  persistItems();
 }

@@ -391,36 +391,44 @@ export function mountDagFlow(canvas, opts = {}) {
   }
 
   /**
-   * THE PARENT RULE IS GHOSTDAG'S, not a decoration.
+   * THE PARENT RULE: EVERY TIP GETS A CHILD, EXACTLY ONE.
    *
-   * A miner publishes a block referencing every TIP it can see — every block
-   * nothing has built on yet. So a new column takes the whole tip set, which
-   * is what makes the picture true and what makes it TIDY: the moment a column
-   * lands, every block behind it has a child, and every block in it has a
-   * parent. There are no loose ends anywhere on screen, ever, because the rule
-   * that draws the edges is the rule that says there cannot be any.
+   * The guarantee is the point and it is unchanged — the moment a column
+   * lands, every block behind it has a child and every block in it has a
+   * parent, so there are no loose ends anywhere on screen, ever. What changed
+   * is what it costs.
    *
-   * Three details carry that:
+   * The first version was literally GHOSTDAG: every block in the new column
+   * referenced every tip. That is what a miner actually does, and it is
+   * quadratic — `w_prev x w_new` edges a column pair, up to 256 between two
+   * 16-wide columns. Measured at 4x CPU on a phone it put 11ms on the home
+   * page's mean frame time, and batching the strokes only won half of that
+   * back.
    *
-   *   TIPS ARE COMPUTED, not assumed to be the previous column. In a chain
-   *   that consumes every tip each column they are the same thing, but a red
-   *   takes a subset (below) and the invariant has to hold anyway. Walking the
-   *   live blocks is a few hundred cheap reads once per column.
+   * So the tips are DEALT ROUND-ROBIN instead: tip 0 to block 0, tip 1 to
+   * block 1, wrapping. Every tip still gets a child — which is the whole
+   * invariant — but it gets one rather than all of them, and the pair costs
+   * `max(w_prev, w_new)` edges instead of their product. Each block then takes
+   * one or two extra parents on top, which is what keeps it from reading as a
+   * tidy braid, so the real figure is about two and a half edges per block.
    *
-   *   ONE BLOCK IS THE ANCHOR and always takes the full tip set. Otherwise a
-   *   column that happened to roll all-red would reference a subset of the
-   *   tips and strand the rest — rare, and therefore exactly the kind of thing
-   *   that would ship.
+   * WHAT IS LOST, said plainly: a column no longer reads as "everybody saw
+   * everything". It reads as a chain where the work was shared out. For a
+   * background figure at 68px column spacing that difference is invisible;
+   * for a diagram of consensus it would not be, and if this ever becomes the
+   * latter the quadratic version is three lines away.
    *
-   *   A RED REFERENCES FEWER, AND OLDER, blocks. That is not a stylistic
-   *   "reds are odd": a block is red in GHOSTDAG because it was built without
-   *   seeing what everyone else had, so its parents are one or two blocks from
-   *   further back. It still always has at least one, so a red is never left
-   *   floating either.
+   * TIPS ARE COMPUTED, not assumed to be the previous column. In a chain that
+   * consumes every tip each column those are the same set, but the round-robin
+   * and the reds both make that an assumption rather than a fact, and the
+   * invariant has to hold without it. It is a few hundred cheap reads, once
+   * per column.
    *
-   * Non-red blocks may also take one or two EXTRA parents deeper in, which is
-   * the same stale-view story in a milder form and is what keeps the mesh from
-   * reading as a row of tidy fans.
+   * A RED TAKES ITS EXTRAS FROM FURTHER BACK. That is not a stylistic "reds
+   * are odd": a block is red in GHOSTDAG because it was built without seeing
+   * what everyone else had, so its extra parents come from `older` rather than
+   * from the tips. It still gets its round-robin tip, so a red is never left
+   * floating either.
    */
   function addColumn() {
     const w = nextWidth();
@@ -444,19 +452,27 @@ export function mountDagFlow(canvas, opts = {}) {
         col: null,
       });
     }
-    const anchor = blocks.find((b) => !b.red) ?? blocks[0];
+
+    /* Deal every tip to exactly one block. This is the invariant, and it runs
+       before anything optional so that nothing optional can break it — if the
+       column is narrower than the tip set the wrap covers the remainder, and
+       if it is wider the extras below give the empty blocks their parent. */
+    for (let i = 0; i < tips.length; i++) {
+      const b = blocks[i % w];
+      b.parents.push(tips[i]);
+      tips[i].kids++;
+    }
 
     for (const b of blocks) {
-      if (b.red && b !== anchor) {
-        const pool = older.length ? older : tips;
-        pickSome(pool, 1 + Math.floor(rand() * 2), b.parents);
-      } else {
-        b.parents.push(...tips);
-        if (older.length && rand() < 0.3) {
-          pickSome(older, 1 + Math.floor(rand() * 2), b.parents);
-        }
-      }
-      for (const p of b.parents) p.kids++;
+      /* One or two extras each. A red draws from further back; everything else
+         may take either, which is the same stale-view story in a milder form.
+         `pickSome` skips anything already in the list, so a block cannot end
+         up drawing the same parent twice. */
+      const pool = b.red ? older : [...tips, ...older];
+      if (!pool.length) continue;
+      const before = b.parents.length;
+      pickSome(pool, 1 + Math.floor(rand() * 2), b.parents);
+      for (let i = before; i < b.parents.length; i++) b.parents[i].kids++;
     }
 
     /* The first column starts OFF the left edge, not at x = 0. It is the only

@@ -13,6 +13,27 @@
 
 .shop__packshot { width: clamp(180px, 24vw, 260px); flex: none; }
 
+/* --- the starter deck's shot ----------------------------------------------
+   THREE OF THE SITE'S OWN CARD BACKS, stacked. The starter deck has no box
+   render yet, and this is the honest placeholder: a sealed deck really is a
+   stack of those, built from the real component rather than drawn for this
+   page, so nothing here can drift from what a card back actually looks like.
+
+   The layers are absolutely positioned off the first one, which keeps its
+   place in flow — a stack sized by its own contents rather than by a number
+   written here, so it follows the card's 5:7 whatever width it is given. */
+.shop__packshot--deck { display: flex; justify-content: center; }
+.deckshot { position: relative; width: min(190px, 100%); }
+.deckshot__layer { position: relative; }
+.deckshot__layer + .deckshot__layer {
+  position: absolute;
+  inset: 0;
+}
+.deckshot__layer:nth-child(1) { transform: translate(-10px, -6px) rotate(-3.5deg); }
+.deckshot__layer:nth-child(2) { transform: translate(-2px, 0) rotate(-1deg); }
+.deckshot__layer:nth-child(3) { transform: translate(8px, 6px) rotate(2.5deg); }
+.deckshot--small { width: 108px; }
+
 .shop__buy { flex: 1 1 320px; min-width: 0; }
 
 .shop__buy > .shop__name {
@@ -108,6 +129,14 @@
   font-size: 24px;
   color: var(--kaspa-teal, #49e0c0);
 }
+/* Which product. Two products at two prices means the amount alone no longer
+   says what is being bought. */
+.quote__what {
+  margin: 4px 0 0;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
 .quote__detail { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 .quote__detail strong { color: var(--ink); }
 /* The eight-decimal figure. Monospace and quiet: it is there to be checked,
@@ -189,6 +218,28 @@
   cursor: pointer;
 }
 
+/* --- the burn panel -------------------------------------------------------
+   Under the products, not beside a price: it is not a fact about one product,
+   it is the running total for the address every purchase pays into. The
+   counter itself is the shared component from css/site.css — this is only the
+   box it sits in. */
+.burnpanel { margin-top: clamp(24px, 4vh, 44px); }
+.burnpanel > .framed__in { padding: clamp(20px, 3vw, 30px); }
+.burnpanel__title {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.burnpanel__lead {
+  margin: 10px 0 18px;
+  max-width: 56ch;
+  font-size: 14px;
+  color: var(--muted);
+}
+
 /* --- inventory ------------------------------------------------------------ */
 
 .inv__head {
@@ -244,6 +295,19 @@
 .inv__slot:hover .inv__open,
 .inv__slot:focus-visible .inv__open { opacity: 1; transform: none; }
 .inv__slot:focus-visible { outline: 2px solid var(--kaspa-teal); outline-offset: 6px; }
+
+/* A held starter deck. NOT a button: RULES §2 makes each variant a fixed
+   curated list and those lists do not exist, so there is nothing an opening
+   could deal. A slot that looked like the pack's and did nothing would be
+   worse than one that says why. */
+.inv__slot--locked { cursor: default; display: grid; justify-items: center; gap: 8px; }
+.inv__locked {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+  text-align: center;
+}
 
 .inv__empty,
 .inv__more {

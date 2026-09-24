@@ -30,7 +30,7 @@
 /* Bump on any deploy that changes a shell file. css/js are cache-first and
    carry no content hash (only art does), so an installed reader keeps serving
    the old chrome.js until the cache name changes underneath them. */
-const VERSION = "v13";
+const VERSION = "v14";
 const SHELL = `daglings-shell-${VERSION}`;
 const RUNTIME = `daglings-runtime-${VERSION}`;
 
@@ -70,6 +70,7 @@ const SHELL_FILES = [
   "./js/battle-engine.js",
   "./js/battle-page.js",
   "./js/battle-pool.js",
+  "./js/burn.js",
   "./js/card-sort.js",
   "./js/card-viewer.js",
   "./js/card.js",
@@ -100,10 +101,14 @@ const SHELL_FILES = [
   "./js/wallet.js",
 
   "./data/daglings.json",
-  /* The pack price. Precached so the shop can still say what a pack costs in
-     dollars offline; the KAS figure beside it cannot be had without the
+  /* The prices. Precached so the shop can still say what things cost in
+     dollars offline; the KAS figure beside them cannot be had without the
      network and the page says so rather than guessing. */
   "./data/pricing.json",
+  /* The addresses. Precached for the same reason and with the same limit: the
+     burn ADDRESS is known offline, its BALANCE is a chain read and is simply
+     unknown — the counter shows a dash rather than a remembered number. */
+  "./data/chain.json",
   "./assets/daglings/manifest.json",
   "./assets/brand/icon-192.png",
   "./assets/brand/icon-512.png",

@@ -1,0 +1,35 @@
+{
+  "burn": {
+    "address": "kaspa:qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkx9awp4e",
+    "label": "Kaspa burn address",
+    "note": "An address with no key. Nothing sent here can ever be spent, so its balance is the running total of everything burned to it — by anyone, not only by us. See the caveat in js/burn.js."
+  },
+
+  "treasury": {
+    "address": null,
+    "TODO": "The Daglings treasury address, which takes the other half of every purchase. Not created yet. Until it exists the shop cannot name where the non-burned half goes, and it does not claim to."
+  },
+
+  "mint": {
+    "address": null,
+    "TODO": "The mint server's address — what issues quotes, watches for the two-output purchase transaction, and mints the cards. Not built. See HANDOFF for the purchase contract it has to honour."
+  },
+
+  "identity": {
+    "kaspaName": "daglings.kas",
+    "verified": false,
+    "TODO": "Nothing here is proven to belong to Daglings. A reader has no way to check that the treasury address is ours rather than somebody else's, and the site must not imply otherwise until there is a signature or a published, signed statement to point at."
+  },
+
+  "explorer": {
+    "address": "https://explorer.kaspa.org/addresses/",
+    "transaction": "https://explorer.kaspa.org/txs/"
+  },
+
+  "api": {
+    "source": "api.kaspa.org",
+    "balance": "https://api.kaspa.org/addresses/{address}/balance",
+    "unit": "sompi",
+    "perKas": 100000000
+  }
+}

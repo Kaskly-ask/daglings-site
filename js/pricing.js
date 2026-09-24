@@ -1,8 +1,8 @@
 /**
- * DAGLINGS — pack pricing.
+ * DAGLINGS — product pricing.
  *
  * ==========================================================================
- * A PACK COSTS TWO DOLLARS. IT IS PAID IN KAS.
+ * A PRODUCT COSTS A FIXED NUMBER OF DOLLARS. IT IS PAID IN KAS.
  * ==========================================================================
  *
  * The dollar price is fixed and the KAS amount moves with the market. That
@@ -40,10 +40,16 @@
  *
  * ==========================================================================
  *
- * `data/pricing.json` is the single place the price lives. Changing what a
- * pack costs is one edit to `packUsd` in that file, on both sides — the
- * server reads the same file, which is why the numbers the server needs
- * (`serverTolerance`, `quoteTtlSeconds`) are in it rather than in this module.
+ * `data/pricing.json` is the single place the prices live. It holds a LIST of
+ * products — a booster and a starter deck today — and changing what one costs
+ * is one edit to its `usd` in that file, on both sides: the server reads the
+ * same file, which is why the numbers the server needs (`serverTolerance`,
+ * `quoteTtlSeconds`) are in it rather than in this module.
+ *
+ * NOTHING IN HERE KNOWS WHAT A PRODUCT IS. It takes an id, looks up a dollar
+ * figure, and quotes it. A third product is a JSON entry and no code at all —
+ * which is the test that the rate and quote machinery really is shared rather
+ * than merely called twice.
  *
  * Pure apart from `fetch` and `localStorage`, both of which are behind their
  * own functions, so the maths is testable on its own.
@@ -53,10 +59,12 @@
 const CONFIG_URL = "data/pricing.json";
 
 /* Sensible values if data/pricing.json cannot be read at all. They exist so
-   the page renders something rather than throwing; note that packUsd is NOT
-   defaulted — a pack with a guessed price is exactly what this module exists
-   to prevent, so a missing config means no price and no Buy button. */
+   the page renders something rather than throwing; note that `products` is
+   NOT defaulted — a product with a guessed price is exactly what this module
+   exists to prevent, so a missing config means an empty shop rather than a
+   priced one. */
 const FALLBACK = {
+  products: [],
   burnShare: 0.5,
   rateCacheSeconds: 60,
   quoteTtlSeconds: 600,
@@ -79,10 +87,25 @@ export function loadPricing() {
     .then((c) => ({ ...FALLBACK, ...c }))
     .catch((e) => {
       console.warn(`[pricing] ${CONFIG_URL} unreadable (${e.message}) — no price will be shown.`);
-      return { ...FALLBACK, packUsd: null };
+      return { ...FALLBACK };
     });
   return configPromise;
 }
+
+/**
+ * The products, in the order the file lists them — which is the order the shop
+ * shows them in. Anything without a positive dollar price is dropped and said
+ * so, rather than rendered at zero.
+ */
+export function productsOf(cfg) {
+  return (cfg.products ?? []).filter((p) => {
+    if (p?.id && p.usd > 0) return true;
+    console.warn(`[pricing] product ${p?.id ?? "(unnamed)"} has no usable price — not offered.`);
+    return false;
+  });
+}
+
+export const productById = (cfg, id) => productsOf(cfg).find((p) => p.id === id) ?? null;
 
 /* ------------------------------------------------------------------ maths --
    Separated from everything that touches the network so it can be reasoned
@@ -232,22 +255,31 @@ const QUOTE_KEY = "daglings.quote.v1";
  * point at. Returns null when the market cannot be reached, and the caller
  * must then show the unavailable state rather than falling back to anything.
  *
+ * A quote NAMES ITS PRODUCT. There are two now, at different prices, and a
+ * quote that only carried an amount would be a receipt with no idea what it
+ * bought — the ledger could credit the wrong thing and the arithmetic would
+ * still check out.
+ *
  * @param {object} cfg  from loadPricing()
  * @param {string} address  who the quote is for; a quote is not transferable
+ * @param {string} productId  which product, from data/pricing.json
  * @returns {Promise<object|null>}
  */
-export async function lockQuote(cfg, address) {
-  if (!(cfg.packUsd > 0)) return null;
+export async function lockQuote(cfg, address, productId) {
+  const product = productById(cfg, productId);
+  if (!product) return null;
   const rate = await fetchRate(cfg);
   if (!rate) return null;
 
-  const kas = kasFor(cfg.packUsd, rate.usdPerKas, cfg.kasDecimals);
+  const kas = kasFor(product.usd, rate.usdPerKas, cfg.kasDecimals);
   if (kas == null) return null;
 
   const quote = {
     id: `q_${rate.at.toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
     address,
-    usd: cfg.packUsd,
+    product: product.id,
+    productName: product.name,
+    usd: product.usd,
     usdPerKas: rate.usdPerKas,
     kas,
     burnKas: burnFor(kas, cfg.burnShare, cfg.kasDecimals),
@@ -281,12 +313,18 @@ function saveQuote(q) {
   }
 }
 
-export function savedQuote(address) {
+export function savedQuote(cfg, address) {
   try {
     const q = JSON.parse(localStorage.getItem(QUOTE_KEY) ?? "null");
     // An expired one is not a quote, and one issued to another address is not
     // this buyer's. Either way: nothing to resume.
     if (!q || q.address !== address || quoteExpired(q)) return null;
+    /* And a quote for a product that is no longer offered, or whose dollar
+       price has moved since, is not resumable either — the page would be
+       holding somebody to a number the shop has stopped naming. Ten minutes
+       is short, but a deploy fits inside it. */
+    const product = productById(cfg, q.product);
+    if (!product || product.usd !== q.usd) return null;
     return q;
   } catch {
     return null;

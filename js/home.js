@@ -10,6 +10,7 @@ import { loadRoster } from "./data.js";
 import { mountChrome } from "./chrome.js";
 import { mountDagFlow } from "./dag-flow.js";
 import { addTilt, tilted } from "./tilt.js";
+import { mountBurnCounter } from "./burn.js";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
@@ -659,3 +660,19 @@ function wireDagFlow() {
   mountDagFlow(canvas, { wakeWith: [level].filter(Boolean) });
 }
 wireDagFlow();
+
+/* ========================================================== the burn total
+   The Burned section's counter. THE SAME COMPONENT THE SHOP MOUNTS, printing
+   the same number from the same call in js/burn.js — two counters that could
+   disagree about what has been burned would be worse than one counter in one
+   place.
+
+   The label says "at the burn address" and not "burned by Daglings", and that
+   is not hedging: the burn address is public and anyone can send to it, so the
+   balance is everybody's total. Telling a reader it is ours would be a
+   straightforwardly false claim about a number they can go and check — which
+   the link beside it invites them to do. */
+const burnHero = document.getElementById("burn-hero");
+if (burnHero) {
+  mountBurnCounter(burnHero, { label: "KAS at the burn address" });
+}

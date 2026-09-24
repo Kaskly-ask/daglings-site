@@ -279,13 +279,11 @@
               Dagling. You cannot swing past a wall at the player. Direct attacks
               are only legal when their board is empty.</p>
 
-            <!-- ENGINE WINS: docs/DAGLINGS_RULES.md §4 says the type bonus is
-                 applied "to the attacker, before the comparison", and never
-                 says what a direct attack does with it. js/battle-engine.js
-                 deals plain effAtk() on the target==='player' branch, with no
-                 bonus — which is the only coherent answer, since there is no
-                 defending type to be strong or weak against. Stated here as
-                 the rule because the engine is what a player meets. -->
+            <!-- RESOLVED. The doc used to be silent on what a direct attack
+                 did with the type bonus; docs/DAGLINGS_RULES.md §8 now says
+                 outright that it gets none, because a player has no type to
+                 be strong or weak against. Same as js/battle-engine.js has
+                 always done (plain effAtk on the target==='player' branch). -->
             <p><strong>A direct attack deals the attacker's attack stat,
               straight off the rival's life.</strong> There is no type bonus on a
               direct attack — there is no defender to be strong or weak
@@ -335,11 +333,11 @@
               counts — otherwise a trap could be sprung by its own owner on
               demand, which is not a trap.</p>
 
-            <!-- ENGINE WINS: docs/DAGLINGS_RULES.md §9 says abilities cost
-                 blocks and stops there. js/battle-engine.js doAttack() checks
-                 the defender's bank at the moment of reveal and skips the
-                 ability if they cannot pay. The doc does not cover the case;
-                 the engine does, so the engine is what is written here. -->
+            <!-- RESOLVED. §9 used to say abilities cost blocks and stop
+                 there; docs/DAGLINGS_RULES.md §8 now covers the empty-bank
+                 case outright. Same as js/battle-engine.js doAttack() has
+                 always done — it checks the defender's bank at the moment of
+                 reveal and skips the ability if they cannot pay. -->
             <p><strong>An on-reveal ability you cannot pay for does not
               fire.</strong> The cost comes out of your bank at the moment the
               card is flipped, so a trap is only armed while you have the blocks
@@ -394,18 +392,14 @@
 
             <div class="finishes-grid" id="finishes-grid"></div>
 
-            <!-- ENGINE WINS, twice over:
-                 (1) docs/DAGLINGS_RULES.md §3b's bullet says gold is "level 10
-                     or higher" with no ceiling. The note under it, and
-                     isGoldRoll() in js/roll.js, both say 10-15, because 16 is
-                     purple's. 10-15 is what is written here.
-                 (2) The doc's open-items table still records the extreme-roll
-                     rate as 1/30. js/roll.js EXTREME_RATE is 1/200 and is the
-                     single source of truth for every roll on the site. That
-                     table row is stale.
-                 Also: the doc cites a "§3c" for purple that does not exist in
-                 the file — the purple rule lives only in js/roll.js's comments.
-                 All three are listed in HANDOFF. -->
+            <!-- RESOLVED. This block used to carry three disagreements with
+                 docs/DAGLINGS_RULES.md: gold's missing ceiling, a stale 1/30
+                 extreme rate, and a "§3c" cited by both the doc and js/roll.js
+                 that did not exist in the file. All three were fixed IN THE
+                 DOC on the pricing-and-burn branch — §3b now says 10-15, the
+                 open-items table says 1/200, and §3c is a real section. The
+                 page and the doc agree here now; nothing below is a
+                 reinterpretation of anything. -->
             <p><strong>Gold and purple are not finishes you can roll.</strong>
               They are what a red card is <em>called</em> once the individual
               underneath it clears a gate. A red with a true extreme split at

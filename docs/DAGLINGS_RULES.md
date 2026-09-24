@@ -19,7 +19,11 @@ Everything locked so far. **OPEN** = not yet decided.
 
 - **Collectibility / scarcity is the main draw. Gameplay utility is the flywheel.**
 - **Starter deck** — 50 cards, sold as a product. **Three variants.** Each variant is a **fixed, curated list** — every copy of a variant is identical, no random rolls, balanced by design. Still minted on-chain, but not the scarcity layer.
-- **Booster pack** — 20 cards, **random.** This is where the inverse stat roll, red variants, and rarity live. Pool size **OPEN**.
+- **Booster pack** — **10 cards**, **random.** This is where the inverse stat roll, red variants, and rarity live. Pool size **OPEN**.
+  > **Changed from 20 to 10.** 10 is the product decision and always was the
+  > built one: `PACK_SIZE` in `js/roll.js` is 10, the pack art prints
+  > "10 CARDS", and the shop has never sold anything else. This line was the
+  > only place that still said 20, and it was stale rather than disputed.
 - **Seasons** — each season has its own card style. Early seasons are only held by early purchasers, so early cards (even commons) hold value.
 - **On-chain** — card ownership lives on Kaspa (KRC-721 or equivalent). Wallet connects to site; site reads holdings from the chain.
 - **Gameplay** — runs off-chain on our server until vProgs is live. Keep logic deterministic for later migration.
@@ -43,34 +47,61 @@ Rarity is **emergent**, not hand-assigned. Every booster card gets three indepen
    - **Blue, plain** — default.
    - **Blue holo** — any blue card can roll holo, regardless of level. ~1 in 15–20 cards (≈1 per booster). Tune.
    - **Red** — separate, much rarer roll (~1 in 100+, tune). **All red cards are holo.** Reversed wheel.
-   - **Gold** — a **red card, level 10 or higher, with a true extreme roll (x/0 or 0/x)**. Gold holo effect. Rarest thing in the game. Emergent from red × extreme × level gate, not assigned. A red extreme below level 10 is still red, not gold.
+   - **Gold** — a **red card, level 10 to 15, with a true extreme roll (x/0 or 0/x)**. Gold holo effect. Emergent from red × extreme × level gate, not assigned. A red extreme below level 10 is still red, not gold; a red extreme at level **16** is **purple** (§3c), which is where gold's ceiling comes from.
    - **Foil law (locked)** — one universal rainbow foil on blue holos and reds; golds wear an exclusive gold foil (the rarest finish is the only one with its own foil). Exact recipes in `DAGLINGS_CARD_SPEC.md`.
    - **Card display (locked)** — reds and golds print the OPPOSITE type directly (see §4) plus a HOLOGRAPHIC badge; blue holos are tagged in the footer only.
-   - Rates: blue holo **1/20**, red **1/100**. Gold = 1/100 × P(extreme) × P(level ≥ 10). Extreme should be its own fixed-rate roll (independent of level) so golds are uniformly findable across 10–16.
+   - Rates: blue holo **1/20**, red **1/100**. Gold = 1/100 × P(extreme) × P(10 ≤ level ≤ 15). Extreme is its own fixed-rate roll (independent of level) so golds are uniformly findable across 10–15.
 
-> **IMPLEMENTED (`js/roll.js`) — two notes where this section is now behind the code.**
->
-> **The extreme roll is a fixed 1/200**, independent of level, as this section
-> asks. It is `EXTREME_RATE` in `js/roll.js` and that file is the single source
-> of truth for every card roll on the site, boosters and battle alike.
+> **IMPLEMENTED (`js/roll.js`).** The extreme roll is a fixed **1/200**,
+> independent of level, as this section asks. It is `EXTREME_RATE` in
+> `js/roll.js`, and that file is the single source of truth for every card roll
+> on the site, boosters and battle alike.
 >
 > There is a known tension, resolved deliberately rather than silently: §5 also
 > says true extremes are the *rarest* split, and a rate that does not move with
 > level cannot stay under the bell's tail at every budget — the bell thins as
 > the budget grows, so above roughly level 10 a 1/x split becomes rarer than
 > x/0. §5 marks the distribution shape OPEN, so this resolved toward the fixed
-> rate, because uniform gold findability across 10–16 is the requirement here
+> rate, because uniform gold findability across 10–15 is the requirement here
 > with a stated purpose. Scale it with budget instead if "rarest at every level"
 > wins.
->
-> **§3c's purple supersedes the unbounded gold gate above.** The "level 10 or
-> higher" in this section has a ceiling now: a red extreme at **level 16
-> exactly** is **purple**, so gold's range is **10–15**. Purple is not a rarer
-> gold, it is *instead of* gold. Both remain emergent states of a red with no
-> rate of their own. Read §3c as authoritative wherever the two differ.
 
 - **Starter deck's one holo** is fixed by design: the deck's signature/highest-level Dagling (the box-art card). Always blue holo — never a fixed red.
 - Display tiers for the UI (Common / Rare / etc.) are bands on the underlying math, not separate decisions.
+
+## 3c. Purple — the apex
+
+**A red card, at level 16 exactly, with a true extreme roll (x/0 or 0/x).**
+
+Purple is **instead of** gold, not above it. It is the same gate as gold with
+the level pinned to the maximum, which is why gold's range stops at 15 — the
+two do not overlap and a card is never both. Like gold, it is **emergent**: it
+is not a finish that can be rolled or assigned, it is what a red is *called*
+once the individual underneath it clears the gate.
+
+- **Rate.** It has none of its own. Purple's frequency is
+  `P(red) × P(level = 16) × P(extreme)` = `1/100 × P(level = 16) × 1/200`, and
+  it moves only when one of those three moves.
+- **Reachability is a BAND decision, not a rate one.** Purple was unpullable by
+  construction for a long time because no species' width band reached 16. It
+  became live when Forgekin and Overvolt shipped at band 10–16, and it is still
+  only reachable on those two. Every other species in the game tops out at
+  gold. Giving a species a band that reaches 16 is the only lever purple has.
+- **Display.** Prints the OPPOSITE type and a HOLOGRAPHIC badge, exactly as red
+  and gold do (§4), and is tagged `PURPLE` in the footer.
+- **Foil — OPEN, and the only open thing here.** Purple is the second finish
+  with an exclusive foil of its own, so the foil law in §3b reads: rainbow on
+  blue holos and reds, gold's own on golds, purple's own on purples. The
+  violet recipe currently shipping in `css/card.css` reuses the locked band
+  geometry (135°, 236px stops, 1180px cycle — those numbers each encode a fixed
+  bug and are not a per-finish choice) and swaps only the stop colours. **The
+  spectrum itself has not been specified**; treat what is in the stylesheet as a
+  placeholder until it is, and specify it in `DAGLINGS_CARD_SPEC.md` beside
+  gold's.
+
+Implemented in `js/roll.js` as `isPurpleRoll()` / `PURPLE_LEVEL`, and enforced
+on write by `entitledFinish()` in `js/stub-ledger.js`, which puts right any
+card whose finish the rules cannot describe.
 
 ## 4. Types
 
@@ -227,6 +258,17 @@ free "negate", which is a different mechanic.)
 
 **Must attack defenders.** While the opponent has any Dagling on the board, you must attack a Dagling. Direct attacks on the player only when their board is empty.
 
+**A direct attack gets NO type bonus.** It deals the attacker's attack stat
+straight off the opponent's life total. The ±33% in §4 is a comparison between
+two types, and a player does not have one — there is nothing to be strong or
+weak against. Implemented in `doAttack`'s `target === 'player'` branch in
+`js/battle-engine.js`, which deals plain `effAtk`.
+
+**An on-reveal ability the defender cannot pay for does not fire.** §9's costs
+are paid from the bank at the moment the card is flipped, so a trap is only
+armed while its owner has the blocks for it. The attack then resolves as if the
+card had no ability. Nothing is part-paid and nothing is owed.
+
 **Double-team.** Two of your Attack-mode Daglings may attack a single opposing Dagling together. Their attacks (each with its own type bonus applied vs the target) are **summed** and compared against the target's number (attack if in Attack mode, defense if in Defense mode). This is the core answer to giants and walls (32/0, 0/32) — no special ability required.
 - **Max two attackers.**
 - Succeeds → target dies. Vs an Attack-mode target, bleed to its owner = combined attack − target's attack. Vs a Defense-mode target, no bleed.
@@ -301,7 +343,7 @@ hunting through the rules engine.
 | Evolution cost rounding | `ceil(level / 2)` | Rounding direction never decided; ceil favours the defender. |
 | **Deck-out** | `'skip'` — no draw, no penalty | The real open item. Causes ~1% of simulated games to end as draws. Needs a decision: **lose**, **fatigue damage**, or **reshuffle**. |
 | Does the first player draw on turn 1? | Yes | Standard TCGs usually say no. First player currently wins 54.5% of 1000 simulated games; this is the obvious lever. |
-| Extreme-roll rate | 1/30 | §3b asks for a fixed rate independent of level, which this is, but the number itself is untuned. Measured output: ~5.2% holo, ~1.0% red, gold ≈ 1 in 10,000. |
+| Extreme-roll rate | **1/200** | §3b asks for a fixed rate independent of level, which this is, but the number itself is untuned. It is `EXTREME_RATE` in `js/roll.js` and nowhere else — this row said 1/30 for a while, which was the second copy the battle engine used to carry before the two were merged. Measured output on the placeholder pool: ~5.05% holo, ~1.15% red, gold 0 in 20,000 (correct — gold needs red × extreme × level 10–15, and that pool's bands sit low). |
 | Turn limit | 300 turns → draw | A safety valve, not a rule. It should never be reached; it was reached once in 1000 games. |
 | Board size | 4 | Decided at 4. Recorded here because it was `Infinity` in the first build, and 6 produced ~8% stalemates. |
 

@@ -1,5 +1,24 @@
 {
-  "packUsd": 2.0,
+  "products": [
+    {
+      "id": "booster",
+      "name": "Season 1 Booster",
+      "usd": 4.0,
+      "cards": 10,
+      "art": "pack",
+      "buyLabel": "a pack",
+      "blurb": "10 cards, sealed. Foils are rare, and some packs have none."
+    },
+    {
+      "id": "starter",
+      "name": "Starter Deck",
+      "usd": 10.0,
+      "cards": 50,
+      "art": "deck",
+      "buyLabel": "a deck",
+      "blurb": "50 cards, ready to play. A fixed list — every copy of a variant is the same deck."
+    }
+  ],
   "burnShare": 0.5,
   "rateCacheSeconds": 60,
   "quoteTtlSeconds": 600,

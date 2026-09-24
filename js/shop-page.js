@@ -1,42 +1,55 @@
 /**
  * DAGLINGS — Shop Packs.
  *
- * Two zones: the shop, where sealed packs are bought, and your inventory,
- * where the ones you own sit until you open them.
+ * Three zones: the products, the burn panel, and your inventory.
+ *
+ * TWO PRODUCTS, ONE SET OF MACHINERY. A booster and a starter deck at
+ * different prices, each with its own live price line and its own Buy — but
+ * one rate lookup, one quote format, one confirm panel and one payment call
+ * between them. `data/pricing.json` lists them; a third is a JSON entry and no
+ * code, which is the test that the machinery really is shared rather than
+ * copied. Only one quote can be open at a time: two clocks running with one
+ * Confirm button meaning two things is a trap.
  *
  * WHAT IS REAL. A bought pack is written to the ledger and survives a reload.
  * Opening consumes one and mints a pack of cards into the connected wallet's
  * holdings, so My Deck shows them afterwards — the sequence is never played
- * over a result that did not happen.
+ * over a result that did not happen. The price line is fetched live from the
+ * market and recomputed every minute; pressing Buy LOCKS A QUOTE, good for ten
+ * minutes, and the payment request carries that exact amount.
  *
- * WHAT IS REAL ABOUT THE PRICE, WHICH IS MORE THAN IT WAS. A pack costs
- * $2.00, and the KAS figure beside it is fetched live from the market and
- * recomputed every minute. Pressing Buy LOCKS A QUOTE — an exact KAS amount
- * at a rate with a timestamp on it, good for ten minutes — and the payment
- * request carries that amount. All of that is real. What is still a stub is
- * the payment itself: `payForPack` in js/stub-ledger.js moves no KAS and
- * checks no balance. See the contract on that function, and the mint server's
- * half of it in HANDOFF.
+ * WHAT IS A STUB. The payment: `payForProduct` in js/stub-ledger.js moves no
+ * KAS and checks no balance. See the contract on that function and the mint
+ * server's half of it in HANDOFF. And a starter deck can be bought but not
+ * opened — RULES §2 makes each variant a fixed curated list and those lists do
+ * not exist yet, so the inventory slot says so rather than pretending.
  *
- * The price used to be a flat `PRICE_KAS = 12` with a note underneath saying
- * it was decorative. A fixed KAS price is not a price at all once KAS moves:
- * it is a dollar figure that drifts. The dollar is fixed now and the KAS
- * follows it, which is the other way round and is the point.
+ * The burn total is a REAL chain read (js/burn.js), and it is the balance of
+ * the public burn address rather than a Daglings-only figure. Anyone can send
+ * there; the label says so.
  *
- * The dev "free packs" button is gated on the dev server, like the
+ * The dev "free" buttons are gated on the dev server, like the
  * act-as-other-side toggle on Trading.
  */
 
 import { mountChrome, VOID_DENSITY } from "./chrome.js";
 import { loadRoster } from "./data.js";
 import { createPack } from "./pack.js";
+import { createCardBack } from "./card.js";
 import { PackOpening } from "./open.js";
-import { PACK_SIZE } from "./roll.js";
 import * as wallet from "./wallet.js";
 import * as sound from "./sound.js";
-import { packsOf, addPacks, takePack, mint, payForPack } from "./stub-ledger.js";
+import {
+  packsOf,
+  addHeld,
+  heldOf,
+  takePack,
+  mint,
+  payForProduct,
+} from "./stub-ledger.js";
 import {
   loadPricing,
+  productsOf,
   rateForDisplay,
   lockQuote,
   savedQuote,
@@ -49,6 +62,7 @@ import {
   kasFor,
   burnFor,
 } from "./pricing.js";
+import { mountBurnCounter } from "./burn.js";
 
 const el = (tag, className, text) => {
   const n = document.createElement(tag);
@@ -117,9 +131,16 @@ let rateTimer = null;
  * how "Price unavailable — try again" silently came back as "Buy a pack".
  * State here, rendering in renderShop, one direction only.
  *
- * @type {null | "connecting" | "quoting" | "unavailable" | "refused"}
+ * IT IS PER PRODUCT now that there are two. `{ product, state }` rather than a
+ * bare state, because "Connecting…" belongs on the button that was pressed and
+ * the other product's Buy has to stay usable.
+ *
+ * @type {null | { product: string, state: "connecting"|"quoting"|"unavailable"|"refused" }}
  */
 let buyState = null;
+
+const stateOf = (id) => (buyState?.product === id ? buyState.state : null);
+const busyWith = (id) => ["connecting", "quoting"].includes(stateOf(id));
 
 const BUY_LABEL = {
   connecting: "Connecting…",
@@ -128,13 +149,16 @@ const BUY_LABEL = {
   refused: "Wallet refused",
 };
 
-/** The live line: "$2.00 · ≈ 41.30 KAS · 20.65 KAS burned". */
-async function paintPrice(host, buy) {
-  if (!(pricing.packUsd > 0)) {
-    host.replaceChildren(el("span", "shop__price-bad", "Price unavailable"));
-    buy.disabled = true;
-    return;
-  }
+/**
+ * One product's live line: "$4.00 · ≈ 102.60 KAS · 51.30 KAS burned".
+ *
+ * ONE RATE, TWO LINES. Both products convert from the same `rateForDisplay`
+ * call, which is cached, so a second product costs one more division and not
+ * one more request — and, more importantly, the two lines cannot disagree
+ * about what KAS is worth. Two independent lookups a second apart would
+ * eventually print two different rates on one screen.
+ */
+async function paintPrice(host, buy, product) {
   const rate = await rateForDisplay(pricing);
 
   if (!rate) {
@@ -143,24 +167,24 @@ async function paintPrice(host, buy) {
        PRICE. The dollar figure is still true and still shown — it is the only
        number here that does not depend on the market. */
     host.replaceChildren(
-      el("span", "shop__usd", showUsd(pricing.packUsd)),
+      el("span", "shop__usd", showUsd(product.usd)),
       el("span", "shop__sep", "·"),
       el("span", "shop__price-bad", "KAS price unavailable")
     );
     const retry = el("button", "shop__retry", "Try again");
     retry.type = "button";
-    retry.addEventListener("click", () => paintPrice(host, buy));
+    retry.addEventListener("click", () => paintPrice(host, buy, product));
     host.append(retry);
     buy.disabled = true;
     return;
   }
 
-  const kas = kasFor(pricing.packUsd, rate.usdPerKas, pricing.kasDecimals);
+  const kas = kasFor(product.usd, rate.usdPerKas, pricing.kasDecimals);
   const burn = burnFor(kas, pricing.burnShare, pricing.kasDecimals);
   const d = pricing.displayDecimals;
 
   host.replaceChildren(
-    el("span", "shop__usd", showUsd(pricing.packUsd)),
+    el("span", "shop__usd", showUsd(product.usd)),
     el("span", "shop__sep", "·"),
     /* The tilde is load-bearing on every reading, not only the stale one: the
        dollar price is exact and the KAS amount is a conversion of it, so it
@@ -177,9 +201,9 @@ async function paintPrice(host, buy) {
     note.title = `Could not reach the market. This rate is ${ago}s old.`;
     host.append(note);
   }
-  // Only ever ENABLES, and only when nothing else is mid-flight — this runs
-  // asynchronously after renderShop and must not undo a "Connecting…".
-  if (!buyState) buy.disabled = false;
+  // Only ever ENABLES, and only when THIS product is not mid-flight — this
+  // runs asynchronously after renderShop and must not undo a "Connecting…".
+  if (!busyWith(product.id)) buy.disabled = false;
 }
 
 /**
@@ -193,12 +217,19 @@ async function paintPrice(host, buy) {
 function renderQuote() {
   const panel = el("div", "quote");
   const d = pricing.displayDecimals;
+  /* Captured before the countdown can null `quote` out from under the
+     "Get a new price" handler below — the expired panel still has to know
+     which product it was for. */
+  const quoteProduct = quote.product;
 
   const head = el("div", "quote__head");
   head.append(
     el("span", "quote__label", "Pay"),
     el("span", "quote__amount", `${showKas(quote.kas, d)} KAS`)
   );
+  // Which product, spelled out. Two products at two prices means the amount
+  // alone no longer says what is being bought.
+  const what = el("p", "quote__what", `for one ${quote.productName}`);
 
   const detail = el("p", "quote__detail");
   detail.append(
@@ -241,7 +272,8 @@ function renderQuote() {
       row.replaceChildren();
       const again = el("button", "shop__cta", "Get a new price");
       again.type = "button";
-      again.addEventListener("click", () => startQuote());
+      const product = quoteProduct;
+      again.addEventListener("click", () => startQuote(product));
       row.append(again);
       exact.remove();
       return;
@@ -258,7 +290,7 @@ function renderQuote() {
     confirm.disabled = true;
     cancel.disabled = true;
     confirm.textContent = "Paying…";
-    const res = await payForPack(wallet.getAddress(), quote);
+    const res = await payForProduct(wallet.getAddress(), quote);
     if (!res.ok) {
       confirm.textContent = "Confirm and pay";
       confirm.disabled = false;
@@ -281,33 +313,33 @@ function renderQuote() {
     paint();
   });
 
-  panel.append(head, detail, exact, clock, row);
+  panel.append(head, what, detail, exact, clock, row);
   return panel;
 }
 
 /** Connect if needed, then lock a price. Every step goes through paint(). */
-async function startQuote() {
+async function startQuote(productId) {
   if (!wallet.isConnected()) {
-    buyState = "connecting";
+    buyState = { product: productId, state: "connecting" };
     paint();
     try {
       await wallet.connect();
     } catch {
-      buyState = "refused";
+      buyState = { product: productId, state: "refused" };
       paint();
       setTimeout(() => { buyState = null; paint(); }, 1600);
       return;
     }
   }
-  buyState = "quoting";
+  buyState = { product: productId, state: "quoting" };
   paint();
-  quote = await lockQuote(pricing, wallet.getAddress());
+  quote = await lockQuote(pricing, wallet.getAddress(), productId);
   if (!quote) {
     /* The market could not be reached AT THE MOMENT OF QUOTING. The cached
        rate on the line above is NOT allowed to stand in here — that is the
        whole difference between showing a price and charging one, and it is
        why this state exists rather than falling back the way the line does. */
-    buyState = "unavailable";
+    buyState = { product: productId, state: "unavailable" };
     paint();
     return;
   }
@@ -315,86 +347,164 @@ async function startQuote() {
   paint();
 }
 
-function renderShop() {
-  const zone = el("div", "shop__product");
-  const packEl = createPack({ ...FRONT });
+/**
+ * The shot at the left of a product row.
+ *
+ * The booster gets the real pack wrapper. THE STARTER DECK HAS NO ART, so it
+ * gets three of the site's own card backs stacked, which is what a sealed deck
+ * looks like and is built from the real component rather than invented for
+ * this page. It is a placeholder for a box render that does not exist yet, and
+ * it is a placeholder that is true — a starter deck IS fifty of those.
+ */
+function productShot(product) {
   const figure = el("div", "shop__packshot");
-  figure.append(packEl);
+  if (product.art === "deck") {
+    const stack = el("div", "deckshot");
+    for (let i = 0; i < 3; i++) {
+      const layer = el("div", "deckshot__layer");
+      layer.append(createCardBack({ label: `${product.name}, sealed` }));
+      stack.append(layer);
+    }
+    figure.append(stack);
+    figure.classList.add("shop__packshot--deck");
+    return figure;
+  }
+  figure.append(createPack({ ...FRONT }));
+  return figure;
+}
 
+/** One product: shot, name, blurb, live price line, and its own Buy. */
+function renderProduct(product, lines) {
+  const zone = el("div", "shop__product");
   const body = el("div", "shop__buy");
   const price = el("p", "shop__price");
+
   body.append(
-    el("h2", "shop__name", "Season 1 Booster"),
+    el("h2", "shop__name", product.name),
     // No guarantee to claim. Finishes roll at their own rates, so plenty of
     // packs have no foil in them at all — saying otherwise would be a lie the
     // roll engine does not tell.
-    el("p", "shop__blurb",
-      `${PACK_SIZE} cards, sealed. Foils are rare, and some packs have none.`),
+    el("p", "shop__blurb", product.blurb ?? `${product.cards} cards.`),
     price
   );
 
-  const buy = el("button", "shop__cta", BUY_LABEL[buyState] ?? "Buy a pack");
+  const state = stateOf(product.id);
+  const buy = el("button", "shop__cta", BUY_LABEL[state] ?? `Buy ${product.buyLabel ?? "one"}`);
   buy.type = "button";
-  /* Disabled until a price is on screen (paintPrice re-enables it) or while a
-     step is in flight. "unavailable" and "refused" stay clickable — both are
-     states a second press is the right answer to. */
-  buy.disabled = buyState === "connecting" || buyState === "quoting" || !buyState;
-  buy.addEventListener("click", () => startQuote());
+  /* Disabled until a price is on screen (paintPrice re-enables it) or while
+     THIS product's step is in flight. "unavailable" and "refused" stay
+     clickable — both are states a second press is the right answer to. */
+  buy.disabled = busyWith(product.id) || !state;
+  buy.addEventListener("click", () => startQuote(product.id));
 
-  // A quote survives a reload within its ten minutes, so a refresh in the
-  // middle of paying resumes rather than silently re-pricing the pack.
-  quote ??= savedQuote(wallet.getAddress());
-  if (quote && quoteExpired(quote)) {
-    quote = null;
-    clearQuote();
-  }
-
-  if (quote) body.append(renderQuote());
+  /* The quote panel belongs to the product it was taken for, and only one
+     quote exists at a time: taking a price for the deck while a pack quote is
+     open would leave two clocks running and one Confirm button meaning two
+     things. The other product keeps its Buy and pressing it replaces the
+     quote, which is the only reading of "buy this instead" that is not a
+     trap. */
+  if (quote?.product === product.id) body.append(renderQuote());
   else body.append(buy);
 
-  const note = el("p", "shop__note",
-    "The dollar price is fixed; the KAS amount follows the market. " +
-      "Nothing is charged in this build — the payment step is a stub.");
-  body.append(note);
-
   if (isDev) {
-    const free = el("button", "shop__dev", "Dev: +5 packs");
+    const free = el("button", "shop__dev", `Dev: +5 ${product.id}`);
     free.type = "button";
     free.addEventListener("click", async () => {
       if (!wallet.isConnected()) await wallet.connect();
-      addPacks(wallet.getAddress(), 5);
+      addHeld(wallet.getAddress(), product.id, 5);
       paint();
     });
     body.append(free);
   }
 
-  zone.append(figure, body);
-  shopMount.replaceChildren(zone);
+  zone.append(productShot(product), body);
+  lines.push({ price, buy, product });
+  return zone;
+}
 
-  paintPrice(price, buy);
-  /* Repainted on the rate's own cache window, so the figure on screen is
-     never more than one cache period behind the market. It reads the cache
-     rather than the network most times it runs, so this is a cheap timer. */
+function renderShop() {
+  const products = productsOf(pricing);
+
+  // A quote survives a reload within its ten minutes, so a refresh in the
+  // middle of paying resumes rather than silently re-pricing.
+  quote ??= savedQuote(pricing, wallet.getAddress());
+  if (quote && quoteExpired(quote)) {
+    quote = null;
+    clearQuote();
+  }
+
+  const lines = [];
+  const rows = products.map((p) => renderProduct(p, lines));
+
+  if (!products.length) {
+    shopMount.replaceChildren(
+      el("p", "shop__price-bad", "Prices unavailable — nothing can be sold right now.")
+    );
+    return;
+  }
+
+  const note = el("p", "shop__note",
+    "The dollar price is fixed; the KAS amount follows the market. " +
+      "Half of every purchase is burned. " +
+      "Nothing is charged in this build — the payment step is a stub.");
+
+  shopMount.replaceChildren(...rows, note, renderBurnPanel());
+
+  for (const l of lines) paintPrice(l.price, l.buy, l.product);
+  /* ONE timer for every line. Repainted on the rate's own cache window, so the
+     figures on screen are never more than one cache period behind the market
+     and both products are recomputed from the same reading. */
   clearInterval(rateTimer);
-  rateTimer = setInterval(() => paintPrice(price, buy), pricing.rateCacheSeconds * 1000);
+  rateTimer = setInterval(() => {
+    for (const l of lines) paintPrice(l.price, l.buy, l.product);
+  }, pricing.rateCacheSeconds * 1000);
+}
+
+/**
+ * The burn panel, under the products.
+ *
+ * It sits here rather than beside a price because it is not a fact about one
+ * product — it is the running total for the address every purchase pays into,
+ * and it is the same counter the home page prints. The label says "to the burn
+ * address" and not "by Daglings", which is a distinction the top of js/burn.js
+ * explains and which matters: anyone can send there.
+ */
+function renderBurnPanel() {
+  const panel = el("section", "burnpanel framed cut");
+  const inner = el("div", "framed__in cut");
+  inner.append(
+    el("h2", "burnpanel__title", "Burned so far"),
+    el("p", "burnpanel__lead",
+      "Half of every purchase goes to Kaspa's burn address — an address with " +
+        "no key, that nobody can spend from. This is its balance."),
+  );
+  const counter = el("div", "burn");
+  inner.append(counter);
+  panel.append(inner);
+  mountBurnCounter(counter, { label: "KAS at the burn address" });
+  return panel;
 }
 
 function renderInventory() {
-  const n = owned();
+  const address = wallet.getAddress();
+  const packs = owned();
+  const decks = address ? heldOf(address, "starter") : 0;
+  const total = packs + decks;
+
   const head = el("div", "inv__head");
-  head.append(el("h2", "inv__title", "Your packs"));
-  head.append(el("p", "inv__count", n === 1 ? "1 sealed" : `${n} sealed`));
+  head.append(el("h2", "inv__title", "Your sealed"));
+  head.append(el("p", "inv__count", total === 1 ? "1 sealed" : `${total} sealed`));
 
   const row = el("div", "inv__row");
-  if (!n) {
+  if (!total) {
     row.append(
       el("p", "inv__empty",
         wallet.isConnected()
-          ? "No sealed packs. Buy one above."
+          ? "Nothing sealed. Buy something above."
           : "Connect a wallet to buy and hold packs.")
     );
   } else {
-    for (let i = 0; i < Math.min(n, 12); i++) {
+    for (let i = 0; i < Math.min(packs, 12); i++) {
       const slot = el("button", "inv__slot");
       slot.type = "button";
       slot.setAttribute("aria-label", "Open this pack");
@@ -406,7 +516,27 @@ function renderInventory() {
       slot.addEventListener("click", () => openOne());
       row.append(slot);
     }
-    if (n > 12) row.append(el("p", "inv__more", `+${n - 12} more`));
+    if (packs > 12) row.append(el("p", "inv__more", `+${packs - 12} more packs`));
+
+    /* STARTER DECKS ARE HELD BUT NOT OPENABLE, and the slot says so rather
+       than looking like a button that does nothing. RULES §2 makes each
+       variant a fixed curated list; those lists do not exist yet, so there is
+       nothing for an opening to deal. Selling a thing you cannot open is a
+       decision I would not make silently — it is here because the brief asked
+       for the product and the price, and the contents are a separate piece of
+       work. */
+    for (let i = 0; i < Math.min(decks, 6); i++) {
+      const slot = el("div", "inv__slot inv__slot--locked");
+      const stack = el("div", "deckshot deckshot--small");
+      for (let k = 0; k < 3; k++) {
+        const layer = el("div", "deckshot__layer");
+        layer.append(createCardBack({ label: "Starter Deck, sealed" }));
+        stack.append(layer);
+      }
+      slot.append(stack, el("span", "inv__locked", "Opening not built yet"));
+      row.append(slot);
+    }
+    if (decks > 6) row.append(el("p", "inv__more", `+${decks - 6} more decks`));
   }
 
   invMount.replaceChildren(head, row);

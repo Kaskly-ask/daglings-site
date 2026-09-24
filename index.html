@@ -255,6 +255,61 @@
     </div>
   </section>
 
+  <!-- ========================= 4b. BURNED ========================== -->
+  <!--
+    Same shape as every other section on this page (see the copy rules at the
+    top of the file): one or two plain sentences of true Kaspa tech, then the
+    lore reading of that same fact, then stop.
+
+    THREE ACCURACY NOTES, because every sentence here is a claim about a real
+    chain and a real transaction:
+
+    * "an address with no key" is the accurate description of Kaspa's burn
+      address and is why the coins are unspendable. Not "a locked address",
+      not "a wallet nobody owns" — there is no key, so there is nothing to
+      lock and nobody to own it.
+
+    * The two-output claim describes a purchase contract that IS NOT BUILT
+      YET. It is specified — HANDOFF has the mint server's half of it — and
+      the shop's own note says plainly that nothing is charged in this build.
+      The moment a real purchase exists this copy has to be true of it; if the
+      contract changes, this is the paragraph that changes with it.
+
+    * "The chain keeps everything, even the red blocks" is the same accuracy
+      trap as the Blue and red section: GHOSTDAG red blocks are ORDERED INTO
+      the ledger, not discarded. The line is written to depend on that being
+      true rather than to gloss over it.
+
+    The counter under the copy is the same component the shop's burn panel
+    uses (js/burn.js), printing the same number from the same call — two
+    counters that could disagree would be worse than one. It shows a dash
+    until the chain answers and never a fabricated figure.
+  -->
+  <section class="section story story--burn" id="burned" data-reveal>
+    <div class="wrap story__split">
+      <div class="story__copy">
+        <p class="kicker">Half of every pack is burned</p>
+        <h2>Burned</h2>
+        <p>
+          Every purchase is one transaction with two outputs. Half goes to the
+          Daglings treasury. The other half goes to Kaspa's burn address, an
+          address with no key, which nobody can ever spend from. That half is
+          gone from the supply for good, and the transaction that did it is the
+          same one that mined your cards.
+        </p>
+        <p>
+          The chain keeps everything, even the red blocks. The one thing it
+          lets go of is what gets sent here. A burn is the only subtraction
+          Kaspa knows.
+        </p>
+      </div>
+
+      <figure class="story__card burn-figure">
+        <div class="burn burn--hero" id="burn-hero"></div>
+      </figure>
+    </div>
+  </section>
+
   <!-- ================== 5. LEVEL AND BLOCK WIDTH =================== -->
   <section class="section story" id="level" data-reveal>
     <div class="wrap story__split">

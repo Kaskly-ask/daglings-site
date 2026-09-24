@@ -181,17 +181,18 @@ export function rollFor(species, seed) {
    not state any, so these are set here and this is the one place to change
    them.
 
-   Holo and red are flat per-card rates, straight from RULES §3c:
+   Holo and red are flat per-card rates, straight from RULES §3b:
    blue holo 1/20, red 1/100.
 
-   GOLD AND PURPLE ARE NOT FINISHES AND HAVE NO RATES. RULES §3c, locked:
+   GOLD AND PURPLE ARE NOT FINISHES AND HAVE NO RATES. RULES §3b and §3c:
 
-     "Gold — a red card, level 10 or higher, with a true extreme roll
-      (x/0 or 0/x). Emergent from red x extreme x level gate, not assigned.
-      A red extreme below level 10 is still red, not gold."
+     "Gold — a red card, level 10 to 15, with a true extreme roll (x/0 or
+      0/x). Emergent from red x extreme x level gate, not assigned. A red
+      extreme below level 10 is still red, not gold; a red extreme at level
+      16 is purple, which is where gold's ceiling comes from."   (§3b)
 
-     "Purple — a red card at level 16 exactly with a true extreme roll.
-      Purple INSTEAD of gold, so gold's range is 10 to 15."
+     "Purple — a red card, at level 16 exactly, with a true extreme roll.
+      Instead of gold, not above it."                            (§3c)
 
    So both are STATES OF A RED, decided by three rolls that already exist —
    the finish roll, the level roll and the split roll. There is nothing here
@@ -218,7 +219,7 @@ export function rollFor(species, seed) {
 */
 export const PULL_RATES = { red: 1 / 100, holo: 1 / 20 };
 
-/** The level floor of the gold gate (RULES §3c). */
+/** The level floor of the gold gate (RULES §3b). */
 export const GOLD_LEVEL = 10;
 /** PURPLE — the apex. A red extreme at exactly the maximum level. */
 export const PURPLE_LEVEL = 16;
