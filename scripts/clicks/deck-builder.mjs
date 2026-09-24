@@ -122,6 +122,106 @@ export async function run(page) {
   );
   r.expect(isActive, "the deck reads as the active deck");
 
+  /* --- THE FAST PATH, AND THE FALLBACK IT HANDS BACK TO --------------------
+     A tap now PATCHES one card into the deck pane instead of rebuilding both
+     panes (js/deck-build.js). That is a second code path, so it needs checking
+     against the first: re-sorting, grouping by type and adding while grouped
+     all take the slow path, and the two must agree about what is on screen. */
+  const deckPaneState = () => ({
+    inDeck: document.querySelectorAll(".pane--deck .dkcard").length,
+    count: document.querySelector(".pane--deck .pane__count")?.textContent.trim() ?? null,
+    sticky: document.querySelector(".builder__sticky b")?.textContent.trim() ?? null,
+    markedInDeck: document.querySelectorAll(".pane--collection .dkcard.is-in").length,
+    groups: document.querySelectorAll(".dkgroup").length,
+    summary: !!document.querySelector(".dksummary"),
+  });
+
+  // Two more by the fast path, from the collection.
+  await page.evaluate(() => {
+    [...document.querySelectorAll(".pane--collection .dkcard:not(.is-in) .dc-card[role='button']")]
+      .slice(0, 2)
+      .forEach((c) => c.click());
+  });
+  await wait(900);
+  let d = await page.evaluate(deckPaneState);
+  r.eq(d.inDeck, 4, "two more taps put two more cards in the deck");
+  r.expect(/4\s*\/\s*50/.test(d.count ?? ""), "the deck count follows a patched add", `count read ${JSON.stringify(d.count)}`);
+  r.expect(/4\s*\/\s*50/.test(d.sticky ?? ""), "and so does the sticky count", `sticky read ${JSON.stringify(d.sticky)}`);
+  r.eq(d.markedInDeck, 4, "and the collection badges all four");
+  r.expect(d.summary, "the deck summary is still there after a patch");
+
+  // Re-sorting takes the slow path. It must show the same four.
+  const sorted = await page.evaluate(() => {
+    const btn = [...document.querySelectorAll(".pane--deck .sortbar__group button")].find(
+      (b) => b.getAttribute("aria-pressed") === "false"
+    );
+    if (!btn) return null;
+    btn.click();
+    return btn.textContent.trim();
+  });
+  r.expect(!!sorted, "the deck pane offers another sort order to pick");
+  await wait(900);
+  const nowSorted = await page.evaluate(
+    () =>
+      [...document.querySelectorAll(".pane--deck .sortbar__group button")]
+        .find((b) => b.getAttribute("aria-pressed") === "true")
+        ?.textContent.trim() ?? null
+  );
+  r.eq(nowSorted, sorted, "and picking it selects it");
+  d = await page.evaluate(deckPaneState);
+  r.eq(d.inDeck, 4, "re-sorting the deck keeps all four cards", `sorted by ${sorted}`);
+  r.eq(d.markedInDeck, 4, "and the collection badges are unchanged");
+
+  // Grouping takes the slow path, and adding WHILE grouped falls back to it.
+  const groupedOn = await page.evaluate(() => {
+    const b = [...document.querySelectorAll("button")].find((x) =>
+      /group by type/i.test(x.textContent.trim())
+    );
+    if (!b) return false;
+    b.click();
+    return true;
+  });
+  r.expect(groupedOn, "the deck pane offers group by type");
+  await wait(900);
+  d = await page.evaluate(deckPaneState);
+  r.eq(d.inDeck, 4, "grouping keeps all four cards");
+  r.expect(d.groups > 0, "and shows them under type headings", `groups: ${d.groups}`);
+
+  await page.evaluate(() => {
+    document
+      .querySelector(".pane--collection .dkcard:not(.is-in) .dc-card[role='button']")
+      ?.click();
+  });
+  await wait(900);
+  d = await page.evaluate(deckPaneState);
+  r.eq(d.inDeck, 5, "adding while grouped still adds (the fallback path)");
+  r.expect(d.groups > 0, "and the grouping survives it");
+  r.eq(d.markedInDeck, 5, "with the collection badge following");
+
+  // Back out of grouping, and remove one from the DECK pane by the fast path.
+  await page.evaluate(() => {
+    [...document.querySelectorAll("button")]
+      .find((x) => /group by type/i.test(x.textContent.trim()))
+      ?.click();
+  });
+  await wait(700);
+  await page.evaluate(() => document.querySelector(".pane--deck .dkcard .dc-card[role='button']")?.click());
+  await wait(900);
+  d = await page.evaluate(deckPaneState);
+  r.eq(d.inDeck, 4, "tapping a card in the deck pane removes it");
+  r.expect(/4\s*\/\s*50/.test(d.count ?? ""), "and the count follows a patched remove", `count read ${JSON.stringify(d.count)}`);
+  r.eq(d.markedInDeck, 4, "and the collection badge comes off");
+
+  // Back to two, so the persistence check below reads as it always has.
+  await page.evaluate(() => {
+    [...document.querySelectorAll(".pane--deck .dkcard .dc-card[role='button']")]
+      .slice(0, 2)
+      .forEach((c) => c.click());
+  });
+  await wait(1000);
+  d = await page.evaluate(deckPaneState);
+  r.eq(d.inDeck, 2, "and back down to two");
+
   // --- PERSIST: the real test of "save" ------------------------------------
   /* No ?demo= this time. The holdings and the decklist both have to come back
      out of storage on their own — which is what a player means by saved, and

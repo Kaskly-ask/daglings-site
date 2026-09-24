@@ -17,6 +17,7 @@
     "check:sw": "node scripts/check-sw.mjs",
     "check:pwa": "node scripts/check-pwa.mjs \"http://localhost:8731/index.html?sw=1\"",
     "perf:mobile": "node scripts/perf-mobile.mjs",
+    "perf:deck": "node scripts/perf-deck.mjs",
     "lore": "node scripts/build-lore.mjs",
     "campaign": "node scripts/build-campaign.mjs",
     "portraits": "node scripts/cut-portraits.mjs",

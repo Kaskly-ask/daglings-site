@@ -1407,6 +1407,20 @@
   animation-play-state: paused;
 }
 
+/* STILL — the foil is printed rather than travelling. `createCard(..., {
+   animate: false })`, for grids: the deck builder draws fifty cards at 170px
+   and every running foil is a compositor layer animating continuously behind a
+   page whose whole job is to answer taps.
+
+   `animation: none`, not `paused`: a paused animation is still an animation,
+   still in `document.getAnimations()`, still holding whatever the engine holds
+   for it. The card keeps its gradients, its sheen and its colour — it simply
+   does not move. */
+.dc-card--still .dc-foil__bands,
+.dc-card--still .dc-foil__glare {
+  animation: none;
+}
+
 /* Set by js/tilt.js while a showcased card is swaying on a cursorless device,
    where there is no pointer to tilt it and a clock drives --edge-x/--edge-y
    instead. Every 0.14s ease-out below is there to smooth a pointer that jumps

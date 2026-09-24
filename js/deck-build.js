@@ -15,10 +15,44 @@
  *
  * This module owns no truth. Holdings come from the page, which reads the
  * wallet; decklists come from js/decks.js. It renders them and calls back.
+ *
+ * ==========================================================================
+ * A CARD IS BUILT ONCE AND THEN MOVED, NEVER REBUILT.
+ *
+ * Every tap in here changes the deck, and `render()` redraws both panes. That
+ * used to mean throwing away every card node and constructing fifty-odd new
+ * ones — each a deep subtree with its own listeners, its own tilt and its own
+ * foil — and it got worse every tap, because nothing was torn down: the tilt
+ * left a listener on a page-lifetime media query that held the detached card
+ * alive. Measured over twenty taps (`npm run perf:deck`): +8,830 listeners,
+ * +1,210 of them on the media query, and +2,460 DOM nodes that SURVIVED A
+ * FORCED COLLECTION. That last number is the one that says "leak" rather than
+ * "garbage".
+ *
+ * So the node for a serial is cached per pane and reused. `render()` still
+ * rebuilds the panes' structure — that is cheap and keeps sorting, grouping
+ * and paging as one simple path — but appending a node that already exists
+ * MOVES it, so the cards themselves are never constructed twice. What changes
+ * about a card between renders (in-deck, the badges, the label) is written
+ * onto the node it already has.
+ *
+ * Two consequences worth knowing if you edit this:
+ *
+ *   1. A CACHED NODE'S LISTENER IS ATTACHED ONCE, so it must not close over
+ *      the deck, the holdings or anything else that changes. It closes over
+ *      the SERIAL and reads the rest at call time. A closure over `deck` here
+ *      would go stale the first time the deck changed and the bug would look
+ *      like "the wrong card came out".
+ *   2. THE CACHE IS EVICTED WHEN HOLDINGS CHANGE, or a card that left the
+ *      wallet would keep its node forever.
+ *
+ * And the cards here are STILL: no cursor tilt, no idle sway, no travelling
+ * foil. See `staticScene` in js/tilt.js and `animate: false` in js/card.js.
+ * ==========================================================================
  */
 
-import { createCard, watchFoils } from "./card.js";
-import { tilted } from "./tilt.js";
+import { createCard } from "./card.js";
+import { staticScene } from "./tilt.js";
 import { viewCard } from "./card-viewer.js";
 import {
   DEFAULT_SORT,
@@ -77,7 +111,19 @@ export function createBuilder({ host, speciesById, order, season }) {
   let deckSort = DEFAULT_SORT;
   let grouped = false;
 
-  const foils = watchFoils();
+  /* The built card nodes, per pane, keyed by serial. A card can be in both
+     panes at once — the collection shows it badged rather than hiding it — so
+     the two panes need their own node for the same serial. */
+  const cache = { coll: new Map(), deck: new Map() };
+
+  /** Drop nodes for serials that are no longer held. */
+  function evict(keep) {
+    for (const map of [cache.coll, cache.deck]) {
+      for (const serial of [...map.keys()]) {
+        if (!keep.has(serial)) map.delete(serial);
+      }
+    }
+  }
 
   /* ------------------------------------------------------------ helpers */
   const bySerial = () => new Map(holdings.map((h) => [h.serial, h]));
@@ -97,9 +143,23 @@ export function createBuilder({ host, speciesById, order, season }) {
     return `${sp?.name ?? h.speciesId} · Lv ${h.roll.level} · ${finish}`;
   }
 
-  function cardNode(h, { inDeck, onPick, pickLabel, markInDeck = false }) {
+  /**
+   * The node for one card in one pane. Built once, then updated in place.
+   *
+   * @param {"coll"|"deck"} pane
+   * @param {object} h        the holding
+   * @param {boolean} inDeck  is this serial in the current deck
+   */
+  function cardNode(pane, h, inDeck) {
     const species = speciesById.get(h.speciesId);
     if (!species) return el("div", "dkcard dkcard--gone", h.serial);
+
+    const markInDeck = pane === "coll";
+    const existing = cache[pane].get(h.serial);
+    if (existing) {
+      update(existing, inDeck, markInDeck, h);
+      return existing.wrap;
+    }
 
     const card = createCard(species, h.roll, {
       finish: h.finish,
@@ -108,19 +168,24 @@ export function createBuilder({ host, speciesById, order, season }) {
       sizes: "170px",
       // The click is the move. The viewer is the button below.
       showcase: false,
+      // A grid of fifty. See the note at the top of this file.
+      animate: false,
     });
 
-    const wrap = el("div", `dkcard${inDeck ? " is-in" : ""}`);
-    const scene = tilted(card);
+    const wrap = el("div", "dkcard");
+    const scene = staticScene(card);
     wrap.append(scene);
 
     // The whole card is the control, so it carries the role and the label —
     // not a wrapper around it, which screen readers would announce twice.
     card.setAttribute("role", "button");
     card.tabIndex = 0;
-    card.setAttribute("aria-pressed", String(inDeck));
-    card.setAttribute("aria-label", `${pickLabel}: ${labelFor(h)}`);
-    const fire = () => onPick(h);
+
+    /* THE LISTENER IS ATTACHED ONCE AND MUST NOT CLOSE OVER STATE. It knows
+       the serial and asks for everything else when it fires — the deck it is
+       acting on is whichever deck is current at the moment of the tap, not
+       whichever one was current when this node happened to be built. */
+    const fire = () => pick(pane, h.serial);
     card.addEventListener("click", fire);
     card.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
@@ -131,16 +196,15 @@ export function createBuilder({ host, speciesById, order, season }) {
 
     /* Only the COLLECTION pane badges this. In the deck pane every card is in
        the deck, so the badge would say nothing and cover the name saying it. */
-    if (inDeck && markInDeck) {
-      const mark = el("span", "dkcard__in", "In deck");
-      mark.setAttribute("aria-hidden", "true");
-      scene.append(mark);
-    }
-    if (lockedSerials.has(h.serial)) {
-      const t = el("span", "dkcard__trade", "In trade");
-      t.title = "Committed to an active trade. Still yours, so it can still be in a deck.";
-      scene.append(t);
-    }
+    const mark = el("span", "dkcard__in", "In deck");
+    mark.setAttribute("aria-hidden", "true");
+    mark.hidden = true;
+    scene.append(mark);
+
+    const trade = el("span", "dkcard__trade", "In trade");
+    trade.title = "Committed to an active trade. Still yours, so it can still be in a deck.";
+    trade.hidden = true;
+    scene.append(trade);
 
     const view = button("View", "dkcard__view", (e) => {
       // Never let looking at a card also move it.
@@ -155,8 +219,111 @@ export function createBuilder({ host, speciesById, order, season }) {
     scene.append(view);
 
     wrap.append(el("p", "dkcard__serial", h.serial));
-    foils.observe(card);
+
+    const entry = { wrap, card, mark, trade };
+    cache[pane].set(h.serial, entry);
+    update(entry, inDeck, markInDeck, h);
     return wrap;
+  }
+
+  /** Everything about a cached node that can change between renders. */
+  function update(entry, inDeck, markInDeck, h) {
+    entry.wrap.classList.toggle("is-in", inDeck);
+    entry.card.setAttribute("aria-pressed", String(inDeck));
+    entry.card.setAttribute(
+      "aria-label",
+      `${inDeck ? "Remove from deck" : "Add to deck"}: ${labelFor(h)}`
+    );
+    entry.mark.hidden = !(inDeck && markInDeck);
+    entry.trade.hidden = !lockedSerials.has(h.serial);
+  }
+
+  /**
+   * A tap on a card in either pane.
+   *
+   * One place, reading current state, so the two panes cannot disagree about
+   * what a tap means — and so the listener above can be attached once.
+   */
+  function pick(pane, serial) {
+    const deck = current();
+    if (!deck) return;
+    const inDeck = deck.cards.includes(serial);
+    /* The collection toggles; the deck pane only ever removes. Tapping a card
+       in the deck to add it again would be a no-op the reader could not see. */
+    const removing = pane === "deck" || inDeck;
+    if (removing) removeCard(address, deck.id, serial);
+    else {
+      const h = bySerial().get(serial);
+      addCard(address, deck.id, serial, h ? labelFor(h) : null);
+    }
+    reload();
+    // A tap moves ONE card. Redraw that, or fall back to the whole builder.
+    if (!patch(serial, !removing)) render();
+  }
+
+  /**
+   * The fast path: one card moved, so touch one card.
+   *
+   * A tap changes exactly one thing, and rebuilding both panes to show it means
+   * detaching and re-inserting every card on screen — which is a full layout of
+   * several thousand nodes for a class change and one insertion. That is what
+   * "it gets slower with each click" felt like even after the cards themselves
+   * stopped being rebuilt.
+   *
+   * RETURNS FALSE RATHER THAN GUESSING. Grouped-by-type, an empty deck, a deck
+   * that has just become empty, a card the wallet no longer holds: each of them
+   * changes the pane's STRUCTURE, not just its contents, and each hands back to
+   * `render()`. A patch that tried to cover those would be a second renderer,
+   * and the two would drift.
+   */
+  function patch(serial, added) {
+    const deck = current();
+    if (!deck || grouped) return false;
+
+    const deckPane = host.querySelector(".pane--deck");
+    const grid = deckPane?.querySelector(".dkgrid--deck");
+    if (!deckPane || !grid) return false; // no grid yet: the empty state
+
+    const owned = bySerial();
+    const h = owned.get(serial);
+    if (!h) return false;
+
+    const held = deck.cards.map((s) => owned.get(s)).filter(Boolean);
+    const sorted = sortCards(held, deckSort, speciesById);
+
+    if (added) {
+      const i = sorted.findIndex((x) => x.serial === serial);
+      if (i < 0) return false;
+      /* The grid is in `sorted` order and is one short, so the child sitting at
+         index i right now is exactly the card this one goes in front of. */
+      grid.insertBefore(cardNode("deck", h, true), grid.children[i] ?? null);
+    } else {
+      cache.deck.get(serial)?.wrap.remove();
+      if (!grid.children.length) return false; // now empty: let render() say so
+    }
+
+    // The same card in the collection pane, if this page of it is showing.
+    const inColl = cache.coll.get(serial);
+    if (inColl?.wrap.isConnected) update(inColl, added, true, h);
+
+    // The two places the count is printed, and the shape of the deck below it.
+    const check = validateDeck(deck, new Set(owned.keys()));
+    const count = deckPane.querySelector(".pane__count");
+    if (count) {
+      count.textContent = `${check.size}/${DECK_SIZE}`;
+      count.classList.toggle("is-ok", check.valid);
+      count.classList.toggle("is-bad", !check.valid);
+    }
+    const sticky = host.querySelector(".builder__sticky");
+    if (sticky) {
+      sticky.classList.toggle("is-ok", check.valid);
+      sticky.classList.toggle("is-bad", !check.valid);
+      const b = sticky.querySelector("b");
+      if (b) b.textContent = `${check.size}/${DECK_SIZE}`;
+    }
+    // Rebuilt rather than patched: it is a few dozen bars and no cards.
+    deckPane.querySelector(".dksummary")?.replaceWith(renderSummary(sorted));
+    return true;
   }
 
   /* ------------------------------------------------------------- the bar */
@@ -314,21 +481,7 @@ export function createBuilder({ host, speciesById, order, season }) {
     };
 
     const grid = el("div", "dkgrid");
-    for (const h of page.items) {
-      grid.append(
-        cardNode(h, {
-          inDeck: inDeck.has(h.serial),
-          markInDeck: true,
-          pickLabel: inDeck.has(h.serial) ? "Remove from deck" : "Add to deck",
-          onPick: (card) => {
-            if (inDeck.has(card.serial)) removeCard(address, deck.id, card.serial);
-            else addCard(address, deck.id, card.serial, labelFor(card));
-            reload();
-            render();
-          },
-        })
-      );
-    }
+    for (const h of page.items) grid.append(cardNode("coll", h, inDeck.has(h.serial)));
 
     const top = buildPager(page, go, { label: "Collection pages, top", noun: "cards" });
     const bottom = buildPager(page, go, { label: "Collection pages, bottom", noun: "cards" });
@@ -417,19 +570,7 @@ export function createBuilder({ host, speciesById, order, season }) {
 
     const makeGrid = (items) => {
       const grid = el("div", "dkgrid dkgrid--deck");
-      for (const h of items) {
-        grid.append(
-          cardNode(h, {
-            inDeck: true,
-            pickLabel: "Remove from deck",
-            onPick: (card) => {
-              removeCard(address, deck.id, card.serial);
-              reload();
-              render();
-            },
-          })
-        );
-      }
+      for (const h of items) grid.append(cardNode("deck", h, true));
       return grid;
     };
 
@@ -532,7 +673,11 @@ export function createBuilder({ host, speciesById, order, season }) {
 
   /* ------------------------------------------------------------- render */
   function render() {
-    foils.disconnect();
+    /* The panes are rebuilt; the CARDS in them are not. `replaceChildren` here
+       detaches the card nodes, and appending them again below moves them back
+       — which is why no tilt handle or observer has to be torn down: there are
+       none to tear down, and the nodes themselves are the cache's, not the
+       document's. See the note at the top of this file. */
     host.replaceChildren();
 
     if (!connected) {
@@ -574,6 +719,8 @@ export function createBuilder({ host, speciesById, order, season }) {
         holdings = [];
         state = { decks: [], activeId: null };
         currentId = null;
+        cache.coll.clear();
+        cache.deck.clear();
       } else {
         reload();
       }
@@ -581,6 +728,9 @@ export function createBuilder({ host, speciesById, order, season }) {
     setHoldings(next, locked = new Set()) {
       holdings = next;
       lockedSerials = locked;
+      // A card that has left the wallet must not keep its node — see the
+      // eviction note at the top of this file.
+      evict(new Set(next.map((h) => h.serial)));
     },
     render,
     /** So the page can re-page the collection from a popstate. */
