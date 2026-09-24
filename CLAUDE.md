@@ -101,6 +101,21 @@ item at all.
 - `assets/brand/` — brand assets
 - `docs/` — game docs
 
+## The lore page's copy lives in a doc, not in the page
+
+`lore.html` contains **no prose at all**. Every word comes from `data/lore.json`,
+which `scripts/build-lore.mjs` generates from `docs/DAGLINGS_LORE_PAGE.md`. The
+markdown is the copy; the JSON is a conversion of it.
+
+- Edit the doc, run `npm run lore`, commit both. `npm test` fails if they drift.
+- **Never type prose into `lore.html` or `js/lore.js`.** The drift check compares
+  the doc to the JSON and the page to neither, so copy added to the markup is a
+  second source that nothing guards.
+- Catalogue blocks use the **roster id** (`001`–`035`), so a block, its card and a
+  future audio clip all key off the collection number.
+- Every block has `audio: null`; setting a path makes that entry's play button
+  appear and nothing else changes. A rebuild carries existing paths across.
+
 ## Working rule
 
 **Read the game docs in `docs/` before designing anything.**

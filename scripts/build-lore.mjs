@@ -156,7 +156,15 @@ if (process.argv.includes("--check")) {
     console.error("lore: data/lore.json is missing. Run: npm run lore");
     process.exit(1);
   }
-  if (have !== json) {
+  /* COMPARE NORMALISED, NOT BYTE-FOR-BYTE. This repo is worked on with git's
+     `core.autocrlf=true`, so a file committed with LF comes back out of a
+     checkout with CRLF — and a byte-exact check then reports drift on a file
+     nobody has touched. It did exactly that on the first merge to main, on
+     content that was identical. Line endings are the one difference that
+     cannot mean the copy changed, because the doc is read with a `/\r?\n/`
+     split before any of it reaches the JSON. */
+  const lf = (s) => s.replace(/\r\n/g, "\n");
+  if (lf(have) !== lf(json)) {
     console.error(
       "lore: data/lore.json has drifted from docs/DAGLINGS_LORE_PAGE.md.\n" +
         "      Run: npm run lore"

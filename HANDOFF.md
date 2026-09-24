@@ -1178,12 +1178,32 @@ CLAUDE.md).
 
 ### Branches
 
-> **Superseded again — this is the current state. Detail is in §23.**
+> **Superseded again — this is the current state. Detail is in §23 and §24.**
 >
-> **There is one branch: `main`, and it is live on daglings.com.** It now also
-> carries §23: the Kaspa mark on the booster pack's footer line, the card back
-> rebuilt around the house emblem, the 8px ink gate, the pictured deck, and the
-> rendered card backs on the battle board. `sw.js` is at **`v18`**.
+> **There is one branch: `main`, and it is live on daglings.com.** It carries
+> §23 — the Kaspa mark on the booster pack's footer line, the card back rebuilt
+> around the house emblem, the 8px ink gate, the pictured deck, the rendered
+> card backs on the battle board — and **§24, the lore page**. `sw.js` is at
+> **`v19`**.
+>
+> `lore-page` was fast-forward merged and **deleted, locally and on origin**,
+> so `https://lore-page.daglings.pages.dev` now 404s. Same as every branch
+> before it.
+>
+> **The site has eight tabs now.** `lore.html` sits beside Daglabs in `PAGES`,
+> and the footer's "Lore" link points at it instead of at the markdown doc.
+>
+> ```
+> 8a1d2c1  Lore page merged: HANDOFF 24, and the CRLF trap in the drift check
+> a656a94  The lore page, built from the doc rather than typed
+> fbc4098  Roster export for lore writing              <- was main
+> ```
+>
+> The suites pass on the merged tip: `npm test` (58 shell files, lore in step
+> with the doc), `npm run check:pwa` (24/0), `node scripts/check-mobile.mjs`
+> (0 issues across **nine** pages), `npm run assets:check` clean.
+>
+> **The state below this line is older than the paragraph you just read.**
 >
 > `pack-footer-kaspa-mark` was **fast-forward merged into `main` and then
 > deleted, locally and on origin** — the same thing that happened to
@@ -1397,6 +1417,21 @@ measured from live geometry, never written down.
 ### Open items
 
 Ordered by how likely they are to matter.
+
+0. **`assets/daglings/terrorbyte_red.png` does not exist, and the lore page
+   needs it.** "The Rejected" (§24) is a **red Terrorbyte** because the copy
+   names the species and the finish, and Terrorbyte is one of the 25 species
+   with no red art — so that entry currently renders the BLUE art under a red
+   frame. It is the only place on the site where a specific red card is named
+   by prose rather than chosen for having art, which is why this one matters
+   more than the other 24.
+
+   The card would normally print a "Red art missing" flag over itself; the
+   named entries pass `redFlag: false` to suppress it, because a debug label
+   across an in-world article is a worse lie than the stand-in. **That option
+   is not a fix and must not be used to make this item go away** — Daglabs
+   still shows the flag, and the note in `js/card.js` says so. Generating the
+   art is the fix. Afterwards: `npm run assets`, and nothing else changes.
 
 1. **The battle board cannot show type or stats on a phone.** Four slots across
    a 390px screen, each cell 1.4x the card to allow the defence rotation, puts
@@ -3252,3 +3287,145 @@ not need a rename.
 
 `npm test` ok (54 shell files), `check:pwa` **24/0**, `check-mobile` **0
 issues**, `assets:check` clean (3 variants).
+
+---
+
+## 24. The lore page
+
+One commit, `a656a94`, plus the merge fix. `sw.js` is at **`v19`**.
+
+### THE COPY IS DATA. There is no prose in lore.html.
+
+Every word on the page comes from `data/lore.json`, which
+`scripts/build-lore.mjs` generates from **`docs/DAGLINGS_LORE_PAGE.md`**. The
+markdown is the copy. The JSON is a conversion of it and nothing else.
+
+```
+npm run lore        rebuild data/lore.json from the doc
+npm test            ... and fail if the two have drifted
+```
+
+**Do not type prose into `lore.html` or `js/lore.js`.** The drift check
+compares the doc to the JSON and this page to neither, so a sentence added to
+the markup would be a second source of copy that nothing guards. Edit the doc,
+rebuild, commit both.
+
+Verified in both directions before anything was built on it: **all 87 prose
+lines of the doc appear verbatim in the JSON, and no paragraph in the JSON is
+absent from the doc.** Blocks carry exactly `{ id, title, text, audio }`.
+
+**Ids are the doc's.** Catalogue entries use the roster id — `001`–`035` — so
+the block, the card render and a future audio clip all key off one string,
+which is also the species' collection number. Checked: the 35 ids map to
+roster positions 1:1 and every title matches its species' name.
+
+### The five layouts are chosen by the data
+
+`section.kind` is derived in the build script from the section's own block ids
+— three-digit ids are a catalogue, `named-*` are the named ones, and so on —
+so **adding a section is a doc edit and a rebuild, not a markup edit.**
+
+| kind | measure | what it is |
+| --- | --- | --- |
+| `prose` | ~66ch | the cold open (I) and the field notes (II) |
+| `catalogue` | ~52ch | 35 rows, card one side, entry the other |
+| `named` | ~62ch | 4 individuals, bigger card, much more air |
+| `questions` | ~52ch | the closing list, each question a run-in heading |
+
+At ≤720px every two-column row collapses to **card above text**, and the named
+card stops being sticky — sticky is right beside a column and wrong above one,
+where it would ride down the screen covering the paragraph it belongs to.
+
+### The named ones are specific cards, and the levels are not invented
+
+Each level is **the width that entry's own copy states**. That is the whole
+reason they are listed in `NAMED_CARDS` rather than seeded: the Gauge's
+paragraph describes a pinned, all-attack extreme, so a seeded 12/12 would have
+the card contradicting the copy beside it — the same trap the home page's gold
+card documents.
+
+| | card | from the copy |
+| --- | --- | --- |
+| The First | Carapip, blue, lv3 3/3 | "freed from a width-three block" |
+| The Rejected | Terrorbyte, **red**, lv13 13/13 | "a width-thirteen block" |
+| The Gauge | Overvolt, gold, lv12 **24/0** | "width-twelve", "Twenty-four and nothing" |
+| The Work | Forgekin, blue, lv15 15/15 | "a width-fifteen block" |
+
+Where the copy states a width but not the split, the split is even; where it
+states the split, it is quoted. `validateRoll()` re-checks all four, so a band
+moving under one of them is reported rather than printed.
+
+Catalogue cards are the **canonical blue example** with the roll seeded from
+the species id, like every other example on the site — so this page and Daglabs
+show the same individual.
+
+**The Rejected has no red art.** See open item 0; `redFlag: false` suppresses
+the "Red art missing" label on the named entries only, and is not a fix.
+
+### Audio is a seam, not a feature
+
+Every block carries `audio: null` and **the play button is built only for a
+block whose `audio` is set** — so there are none today. Setting one path in
+`data/lore.json` makes one button appear, beside that entry's card.
+
+`build-lore.mjs` **carries existing audio paths across a rebuild**, because the
+doc has no audio in it and a plain regeneration would otherwise null out
+everything anyone had filled in.
+
+A control that does nothing is worse than no control, which is why the button
+is absent rather than disabled: half a season's narration should not leave dead
+buttons on the other half.
+
+### The TOC is shared now
+
+`js/toc.js` and the `.toc*` rules in `css/site.css` came out of the rules page
+when this one wanted the same rail. The scrollspy's `-45% 0px -50%` margins are
+the part that is easy to get subtly wrong, so it moved rather than being
+copied. What stayed with each page is only what is about that page's own grid —
+both turn the rail into a bar at their own breakpoint.
+
+**rules.html was re-verified after the move**: sticky, static above the
+breakpoint, summary hidden, 8 links, 21 cards, no console errors.
+
+### Three flavor edits
+
+`data/daglings.json` now agrees with the catalogue on **Ruckus, Brontle and
+Galvin**. Each edit takes the catalogue entry's creature description verbatim
+and **stops where the Daglabs-voice commentary starts** — the card prints what
+the creature is, the page adds what the building thinks of it. So Brontle's
+card gained "…like something asleep under ice that has not decided whether to
+wake" but not "Daglabs is not sure that is the same as safe."
+
+### The CRLF trap, which cost a merge
+
+`npm test`'s lore check **passed on the branch and failed the moment it was
+merged**, on content nobody had touched.
+
+This repo is worked on with git's `core.autocrlf=true`. A file committed with
+LF comes back out of a checkout with **CRLF**, so a byte-exact comparison
+between the generated JSON (LF) and the file on disk (CRLF) reports drift on an
+identical file. The check now normalises both sides before comparing.
+
+**Line endings are the one difference that cannot mean the copy changed**,
+because the doc is read with a `/\r?\n/` split before any of it reaches the
+JSON. Any other difference is real.
+
+The same trap is the reason §23g warns against rewriting repo files with
+PowerShell's `Get-Content | Set-Content`. Windows line endings have now cost
+two separate things on this project.
+
+### Verified
+
+| | |
+| --- | --- |
+| sections / blocks | 5 / 42, in the doc's order |
+| TOC | 5 items, sticky and static ≥901px, collapsed below |
+| catalogue | 35 rows, each card's species matching its heading |
+| named | 4, each with the card and roll above |
+| questions | 6, numbered, with the closing line set off |
+| play buttons | **0** — every block's `audio` is null |
+| 390px | single column, card above text, 190px card, no overflow |
+| console | clean on lore.html and rules.html |
+
+`npm test` ok (58 shell files), `check:pwa` **24/0**, `check-mobile` **0
+issues across nine pages**, `assets:check` clean.
