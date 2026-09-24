@@ -11,7 +11,12 @@
  *
  * Rules source: docs/DAGLINGS_RULES.md. Anything the rules leave OPEN is a
  * flagged entry in CONFIG below, never a number buried in a function.
+ *
+ * CARD ROLLS ARE NOT DEFINED HERE. js/roll.js owns them; this file imports
+ * them for its fallback decks. See the note above rollCard.
  */
+
+import { rollFor, rollFinish } from "./roll.js";
 
 /* ---- Tunables. Anything marked UNDECIDED/OPEN is a placeholder call. ---- */
 export const CONFIG = {
@@ -28,8 +33,10 @@ export const CONFIG = {
   faceDownTriggersOnPlay: false, // set cards don't fire on-play abilities
   freezeStopsCurrentAttack: false, // a Freeze fired on reveal hits the attacker's NEXT attack; the one in progress still resolves
   maxTurns: 300,           // safety valve: game is a draw after this
-  rates: { holo: 1 / 20, red: 1 / 100, extreme: 1 / 30 }, // extreme = OPEN
-  levelDecay: 0.7,         // level weighting inside a species band (low-weighted)
+  /* NO `rates` AND NO `levelDecay` HERE ANY MORE. Both were second copies of
+     numbers that belong to js/roll.js (PULL_RATES, EXTREME_RATE, LEVEL_BIAS,
+     SPLIT_SAMPLES) and both had drifted away from it. Tune card rolls there;
+     this CONFIG is for rules the BATTLE leaves open, not for the booster. */
 };
 
 export const TYPES = ['Heat', 'Root', 'Ground', 'Surge', 'Coolant'];
@@ -101,37 +108,55 @@ function step(a) {
 function rand(s) { const [a, r] = step(s.rng); s.rng = a; return r; }
 export function makeRng(seed) { let a = seed >>> 0; return () => { const [n, r] = step(a); a = n; return r; }; }
 
-/* ---------------- Card rolls (booster rules, RULES §3b) ---------------- */
-function rollLevel(rng, band) {
-  const [lo, hi] = band; const w = []; let tot = 0;
-  for (let l = lo; l <= hi; l++) { const x = Math.pow(CONFIG.levelDecay, l - lo); w.push(x); tot += x; }
-  let r = rng() * tot;
-  for (let i = 0; i < w.length; i++) { r -= w[i]; if (r < 0) return lo + i; }
-  return hi;
-}
-export function rollCard(rng, key, rates = CONFIG.rates) {
-  const sp = SPECIES[key];
-  const level = rollLevel(rng, sp.band);
-  const budget = level * 2;
-  const extreme = rng() < rates.extreme;           // fixed-rate, independent of level
-  let atk;
-  if (extreme) atk = rng() < 0.5 ? 0 : budget;
-  else if (budget <= 2) atk = 1;
-  else atk = 1 + Math.floor(((rng() + rng()) / 2) * (budget - 1)); // triangular, middle-weighted
-  let finish = 'plain';
-  if (rng() < rates.red) finish = (level >= 10 && extreme) ? 'gold' : 'red';
-  else if (rng() < rates.holo) finish = 'holo';
-  return { species: key, level, atk, def: budget - atk, finish };
+/* ---------------- Card rolls (booster rules, RULES §3b) ----------------
+   THE ROLL LIVES IN js/roll.js AND ONLY THERE. This file used to carry its own
+   `rollLevel`/`rollCard` with its own constants, and the two drifted badly:
+
+     extreme rate   engine 1/30     vs  roll.js 1/200   (6.7x more often)
+     level weight   geometric 0.7   vs  power bias 2.4
+     split shape    mean of 2       vs  mean of 3
+     finish         two rng draws   vs  one
+     gold gate      level >= 10, NO UPPER BOUND -- so a level-16 extreme red
+                    was labelled GOLD, which RULES §3c says is PURPLE
+
+   The last one is why this matters beyond tidiness: a fallback deck could deal
+   a card the rules say cannot exist. Both are now the same code, and
+   scripts/battle-rules.test.mjs asserts it card-for-card.
+
+   This module stays pure and node-importable; roll.js is too, so the import
+   costs the tests and the sim nothing. */
+
+/**
+ * One card for the engine's own deck.
+ *
+ * The species shapes differ — the engine stores `band: [lo, hi]` while roll.js
+ * takes `{min, max}` — so the adapter is here rather than either side bending.
+ *
+ * The seed derivation mirrors `openPack` exactly: one draw from the shared
+ * stream becomes a per-card seed, so a deck stays reproducible from
+ * `buildDeck(seed)` while each card's level and split come from `rollFor`'s own
+ * sub-stream. The finish then draws from the shared stream, as it does in a
+ * pack. Same call shape, same constants, same cards.
+ */
+export function rollCard(rng, key) {
+  const [min, max] = SPECIES[key].band;
+  const roll = rollFor({ id: key, band: { min, max } }, `${key}-${rng()}`);
+  return { species: key, level: roll.level, atk: roll.atk, def: roll.def, finish: rollFinish(rng, roll) };
 }
 
 /**
  * The engine's own test deck: every species in `keys`, `copies` times each.
  * Defaults to the whole pool, which is how the tests and the sim get a deck
  * without knowing anything about the site.
+ *
+ * The old `rates` parameter is GONE, not defaulted — the rates live in
+ * roll.js's PULL_RATES now and nothing could override them from here, so
+ * keeping the argument would have been a lie that still type-checked. No
+ * caller ever passed one.
  */
-export function buildDeck(seed, rates, keys = Object.keys(SPECIES)) {
+export function buildDeck(seed, keys = Object.keys(SPECIES)) {
   const rng = makeRng(seed); const out = [];
-  for (const key of keys) for (let i = 0; i < (SPECIES[key].copies ?? 0); i++) out.push(rollCard(rng, key, rates));
+  for (const key of keys) for (let i = 0; i < (SPECIES[key].copies ?? 0); i++) out.push(rollCard(rng, key));
   return out;
 }
 
@@ -141,7 +166,12 @@ const boardDefaults = () => ({ mode: null, faceDown: false, summonedTurn: null, 
 
 function makeCard(s, spec, owner) {
   const sp = SPECIES[spec.species];
-  const red = spec.finish === 'red' || spec.finish === 'gold';
+  /* PURPLE IS A RED. RULES §3b/§3c: gold and purple are not finishes of their
+     own, they are what a red is CALLED once the individual under it clears a
+     level and split gate — so every one of the three prints the opposite type
+     (§4). This list had red and gold only, which was harmless while the engine
+     could not produce a purple and became a rules bug the moment it could. */
+  const red = spec.finish === 'red' || spec.finish === 'gold' || spec.finish === 'purple';
   const c = { id: 'c' + (s.nextId++), owner, species: spec.species, name: sp.name,
     origin: sp.type, type: red ? BEATS[sp.type] : sp.type,
     level: spec.level, atk: spec.atk, def: spec.def, finish: spec.finish || 'plain',
@@ -510,12 +540,12 @@ function doEndTurn(s) {
 }
 
 /* ---------------- Public API ---------------- */
-export function newGame({ seed = (Math.random() * 2 ** 32) >>> 0, names = ['Player 1', 'Player 2'], decks, rates } = {}) {
+export function newGame({ seed = (Math.random() * 2 ** 32) >>> 0, names = ['Player 1', 'Player 2'], decks } = {}) {
   const s = { seed, rng: seed >>> 0, turn: 1, active: 0, phase: 'draw', winner: null, over: false, draw: false, discardDue: null, nextId: 1,
     players: names.map((name) => ({ name, life: CONFIG.startLife, bank: 0, deck: [], hand: [], board: [], grave: [] })),
     cards: {}, log: [], events: [] };
   for (let p = 0; p < 2; p++) {
-    const list = decks && decks[p] ? decks[p] : buildDeck((seed ^ (0x9e3779b9 * (p + 1))) >>> 0, rates);
+    const list = decks && decks[p] ? decks[p] : buildDeck((seed ^ (0x9e3779b9 * (p + 1))) >>> 0);
     for (const spec of list) { const c = makeCard(s, spec, p); s.players[p].deck.push(c.id); }
     shuffle(s, s.players[p].deck);
     for (let i = 0; i < CONFIG.startHand; i++) draw(s, p);

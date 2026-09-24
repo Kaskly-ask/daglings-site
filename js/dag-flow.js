@@ -43,21 +43,24 @@ const GLOW = 4;
  * back to 14. The lattice never needed the height; what it needed was
  * horizontal room.
  *
- * SO THE SPREAD IS IN THE COLUMN GAP. Desktop's was 34, which packed the
- * columns until they read as one solid band with no edges between them. At 100
- * each column stands on its own and you can see a block arrive, the chain
- * widen and thin again — which is the only thing this figure is for.
+ * SO THE SPREAD IS IN THE COLUMN GAP, and it has been opened twice. Desktop's
+ * was 34, which packed the columns into one solid band with no edges between
+ * them; 100 separated them; 190 is where a column reads as a discrete event
+ * rather than as part of a texture. At 1440 that is about seven columns on
+ * screen, which is FEWER ON PURPOSE — this figure is a chain arriving one
+ * block at a time, and a screenful of columns says "many" where the point is
+ * "one, then the next".
  *
- * Speed rises with the spacing rather than independently of it. At 34px apart
- * a column crossed the viewport every half second at 52 px/s; at 100 the same
- * speed would feel becalmed, because the eye times this by columns passing,
- * not by pixels travelled. 70 px/s keeps that cadence.
+ * Speed rises with the spacing rather than independently of it, because the
+ * eye times this by columns passing, not by pixels travelled: 52 px/s at 34
+ * apart, 70 at 100, 90 at 190. Widen the gap without touching the speed and
+ * the flow immediately feels becalmed.
  *
  * A phone shows a third of the width, so it keeps its own narrower spacing:
  * 68 apart at 45 px/s gives the same read with far fewer columns on screen.
  */
 const METRICS = {
-  desktop: { colGap: 100, rowGap: 14, speed: 70 }, // px, px, px per second
+  desktop: { colGap: 190, rowGap: 14, speed: 90 }, // px, px, px per second
   mobile: { colGap: 68, rowGap: 14, speed: 45 },
 };
 const metricsFor = () =>

@@ -120,6 +120,8 @@ export function registerRoster(roster) {
     speciesById: new Map(roster.map((sp) => [sp.id, sp])),
     /* One seeded deck of real species. Both players draw from the same pool
        but with different seeds, exactly as buildDeck's own callers do. */
-    deckFor: (seed) => buildDeck(seed >>> 0, undefined, keys),
+    // buildDeck(seed, keys) — the old middle `rates` argument is gone; rates
+  // live in js/roll.js now. See the note above rollCard in battle-engine.js.
+  deckFor: (seed) => buildDeck(seed >>> 0, keys),
   };
 }

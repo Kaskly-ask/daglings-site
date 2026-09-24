@@ -25,7 +25,12 @@ const GAMES = 1000;
 const errs = {};
 const turns = [];
 const wins = [0, 0, 0]; // p0, p1, draw
-const fin = { plain: 0, holo: 0, red: 0, gold: 0 };
+// `purple` included, and it matters: the tally is `fin[finish]++`, so a finish
+// missing from this object increments `undefined` and lands as NaN rather than
+// throwing — the numbers would just quietly stop meaning anything. That is the
+// third finish table in this repo found missing purple (see roll.js's force
+// rank and battle-engine's opposite-type list).
+const fin = { plain: 0, holo: 0, red: 0, gold: 0, purple: 0 };
 let actions = 0;
 
 for (let g = 0; g < GAMES; g++) {

@@ -12,16 +12,47 @@
  * Shape follows docs/DAGLINGS_RULES.md §3b and §5. The tuning constants below
  * are the parts those sections still mark OPEN; they are the knobs to turn in
  * playtest, and turning them changes nothing else.
+ *
+ * ==========================================================================
+ * THE MINT CONTRACT — `rollFor(species, seed)` IS PURE. DO NOT BREAK IT.
+ * ==========================================================================
+ *
+ * Same species and same seed produce the same individual, on any engine, for
+ * ever. There is no `Math.random()` anywhere inside `rollFor` and none may be
+ * added — not "just for a default", not in a helper it calls.
+ *
+ * This is not tidiness. **The mint server will call `rollFor` with a seed
+ * derived from the purchase transaction hash**, so a buyer can recompute their
+ * own card from data already on the chain and check that what they were handed
+ * is what the roll actually produced. One unseeded call anywhere beneath
+ * `rollFor` turns that from something a buyer can verify into something they
+ * have to take on trust, and it would do so silently: the cards would still
+ * look right.
+ *
+ * The arithmetic is explicit 32-bit (`Math.imul`, `>>> 0`) for the same
+ * reason — the server and the browser have to agree exactly, not approximately.
+ *
+ * THE ONE `Math.random()` IN THIS FILE is `openPack`'s default seed
+ * (`Date.now()-Math.random()`), which exists so a local demo pack is not
+ * reproducible. It sits in an argument default, outside `rollFor`, and the
+ * mint path passes its own seed instead of using it. Keep it there.
+ *
+ * SINGLE SOURCE OF TRUTH. This module is the only place card rolls are
+ * defined. `js/battle-engine.js` imports `rollFor`/`rollFinish` from here for
+ * its fallback decks rather than keeping its own copies — it used to, and the
+ * two drifted (a 1/30 extreme rate against this file's 1/200, and a gold gate
+ * with no upper bound that mislabelled purples). `scripts/battle-rules.test.mjs`
+ * asserts the two agree, so they cannot drift again quietly.
  */
 
 /* --------------------------------------------------------------- tuning --
    RULES §3b: level weighted low, mirroring real chain width — high widths
    are rare for the same reason the chain rarely runs 16 wide. */
-const LEVEL_BIAS = 2.4; // >1 biases toward the band's floor
+export const LEVEL_BIAS = 2.4; // >1 biases toward the band's floor
 
 /* RULES §5: the point budget is 2 x level, split between attack and defense,
    weighted to the middle. Higher = tighter around an even split. */
-const SPLIT_SAMPLES = 3;
+export const SPLIT_SAMPLES = 3;
 
 /* RULES §3b: "Extreme should be its own fixed-rate roll (independent of
    level) so golds are uniformly findable across 10-16." So true extremes
@@ -39,7 +70,10 @@ const SPLIT_SAMPLES = 3;
    extremes stay the rarest outcome through the low and mid range; above
    roughly level 10 a 1/x split becomes rarer than x/0.
    Scale this with budget instead if "rarest at every level" wins. */
-const EXTREME_RATE = 1 / 200;
+/* Exported so `scripts/battle-rules.test.mjs` can assert the battle engine has
+   no second copy of it. That is the constant the two implementations differed
+   on most: the engine had 1/30, six and a half times more often. */
+export const EXTREME_RATE = 1 / 200;
 
 /* ------------------------------------------------------------------ rng --
    Seeding is by value, so a string id and a number both work. */
@@ -260,7 +294,10 @@ export function openPack(species, opts = {}) {
   }
 
   if (opts.force) {
-    const rank = { plain: 0, holo: 1, red: 2, gold: 3 };
+    /* PURPLE BELONGS IN THIS TABLE. Without it `rank[c.finish]` is undefined
+       for a purple card, every comparison against it is false, and the one
+       finish above gold could never be chosen as the pack's best card. */
+    const rank = { plain: 0, holo: 1, red: 2, gold: 3, purple: 4 };
     const best = cards.reduce(
       (b, c, i) => (rank[c.finish] > rank[cards[b].finish] ? i : b),
       0

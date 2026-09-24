@@ -230,7 +230,75 @@ for (const [atk, def, expect] of [[3, 5, 'attacker dies'], [5, 5, 'nothing'], [7
   console.log('face-down attacker ok');
 }
 
-// 17 THE SITE SEAM: the real roster registers into the engine and yields a legal 50-card deck.
+// 17 ONE ROLL ENGINE: the fallback deck and a booster pack are rolled by the
+//    SAME code. js/battle-engine.js used to carry its own copy with its own
+//    constants and the two drifted — a 1/30 extreme rate against roll.js's
+//    1/200, and a gold gate with no upper bound that called a level-16 extreme
+//    red GOLD where RULES §3c says PURPLE. Nothing compared them, so the drift
+//    was free. This block is what makes that no longer true.
+//
+//    It runs BEFORE the roster seam below, so it reads the engine's own
+//    placeholder pool rather than the real roster.
+{
+  const R = await import("../js/roll.js");
+
+  // The duplicates are GONE from the engine, not merely unused by it.
+  assert.equal(E.CONFIG.rates, undefined,
+    'battle-engine CONFIG.rates is back — that is a second copy of roll.js PULL_RATES');
+  assert.equal(E.CONFIG.levelDecay, undefined,
+    'battle-engine CONFIG.levelDecay is back — that is a second copy of roll.js LEVEL_BIAS');
+
+  // The constants themselves, pinned so a silent edit to either side trips.
+  assert.equal(R.EXTREME_RATE, 1 / 200);
+  assert.equal(R.LEVEL_BIAS, 2.4);
+  assert.equal(R.SPLIT_SAMPLES, 3);
+  assert.deepEqual(R.PULL_RATES, { red: 1 / 100, holo: 1 / 20 });
+
+  /* CARD FOR CARD, not statistically. Two identical generators: one driven
+     through the engine's rollCard, one through roll.js by hand in the same
+     order. Any divergence in constants, call order or rng consumption shows up
+     as a mismatched card rather than as a distribution that looks close. */
+  const keys = Object.keys(E.SPECIES);
+  const a = E.makeRng(20260924);
+  const b = E.makeRng(20260924);
+  for (const key of keys) {
+    const fromEngine = E.rollCard(a, key);
+    const [min, max] = E.SPECIES[key].band;
+    const roll = R.rollFor({ id: key, band: { min, max } }, `${key}-${b()}`);
+    const fromRollJs = {
+      species: key, level: roll.level, atk: roll.atk, def: roll.def,
+      finish: R.rollFinish(b, roll),
+    };
+    assert.deepEqual(fromEngine, fromRollJs, `${key}: engine and roll.js disagree`);
+  }
+
+  /* And the gates the drift actually broke, sampled wide enough to reach them.
+     Conditional on purpose: the placeholder pool may have no band touching 16,
+     in which case purple cannot occur and that is correct, not a skip. */
+  const rng = E.makeRng(7);
+  let sawExtreme = false;
+  for (let i = 0; i < 40000; i++) {
+    const c = E.rollCard(rng, keys[i % keys.length]);
+    const extreme = c.atk === 0 || c.def === 0;
+    if (extreme) sawExtreme = true;
+    assert(['plain', 'holo', 'red', 'gold', 'purple'].includes(c.finish),
+      `unknown finish ${c.finish}`);
+    if (c.finish === 'gold') {
+      assert(c.level >= R.GOLD_LEVEL && c.level < R.PURPLE_LEVEL,
+        `gold at level ${c.level} — 16 belongs to purple (RULES §3c)`);
+      assert(extreme, 'gold without a true extreme split');
+    }
+    if (c.finish === 'purple') {
+      assert.equal(c.level, R.PURPLE_LEVEL, 'purple must be level 16 exactly');
+      assert(extreme, 'purple without a true extreme split');
+    }
+  }
+  assert(sawExtreme, '40000 rolls produced no true extreme — the split rate is wrong');
+
+  console.log('one roll engine ok — fallback deck and pack share js/roll.js');
+}
+
+// 18 THE SITE SEAM: the real roster registers into the engine and yields a legal 50-card deck.
 //    Everything above is the engine alone; this is the only case that reads data/daglings.json.
 {
   const { registerRoster, DECK_SIZE } = await import("../js/battle-pool.js");
@@ -248,7 +316,9 @@ for (const [atk, def, expect] of [[3, 5, 'attacker dies'], [5, 5, 'nothing'], [7
       `${spec.species} rolled level ${spec.level} outside its band ${sp.band}`);
     assert.equal(spec.atk + spec.def, 2 * spec.level,
       `${spec.species} rolled ${spec.atk}/${spec.def}, which is not 2 x level ${spec.level}`);
-    assert(['plain', 'holo', 'red', 'gold'].includes(spec.finish));
+    // 'purple' included: the roster HAS band-16 species (Forgekin, Overvolt),
+    // so a 50-card deck can legitimately contain one now.
+    assert(['plain', 'holo', 'red', 'gold', 'purple'].includes(spec.finish));
   }
 
   // Every evolution line the roster declares has to survive registration, or

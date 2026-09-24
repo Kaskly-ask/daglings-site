@@ -48,6 +48,27 @@ Rarity is **emergent**, not hand-assigned. Every booster card gets three indepen
    - **Card display (locked)** — reds and golds print the OPPOSITE type directly (see §4) plus a HOLOGRAPHIC badge; blue holos are tagged in the footer only.
    - Rates: blue holo **1/20**, red **1/100**. Gold = 1/100 × P(extreme) × P(level ≥ 10). Extreme should be its own fixed-rate roll (independent of level) so golds are uniformly findable across 10–16.
 
+> **IMPLEMENTED (`js/roll.js`) — two notes where this section is now behind the code.**
+>
+> **The extreme roll is a fixed 1/200**, independent of level, as this section
+> asks. It is `EXTREME_RATE` in `js/roll.js` and that file is the single source
+> of truth for every card roll on the site, boosters and battle alike.
+>
+> There is a known tension, resolved deliberately rather than silently: §5 also
+> says true extremes are the *rarest* split, and a rate that does not move with
+> level cannot stay under the bell's tail at every budget — the bell thins as
+> the budget grows, so above roughly level 10 a 1/x split becomes rarer than
+> x/0. §5 marks the distribution shape OPEN, so this resolved toward the fixed
+> rate, because uniform gold findability across 10–16 is the requirement here
+> with a stated purpose. Scale it with budget instead if "rarest at every level"
+> wins.
+>
+> **§3c's purple supersedes the unbounded gold gate above.** The "level 10 or
+> higher" in this section has a ceiling now: a red extreme at **level 16
+> exactly** is **purple**, so gold's range is **10–15**. Purple is not a rarer
+> gold, it is *instead of* gold. Both remain emergent states of a red with no
+> rate of their own. Read §3c as authoritative wherever the two differ.
+
 - **Starter deck's one holo** is fixed by design: the deck's signature/highest-level Dagling (the box-art card). Always blue holo — never a fixed red.
 - Display tiers for the UI (Common / Rare / etc.) are bands on the underlying math, not separate decisions.
 

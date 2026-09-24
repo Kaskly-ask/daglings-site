@@ -1,4 +1,4 @@
-﻿# HANDOFF
+# HANDOFF
 
 Working handoff for `C:\Users\payde\daglings-site`. Written 2026-09-24.
 
@@ -124,7 +124,7 @@ tests.** For the rest, the verification method is: node scripts against
 > Deleting both halves is still open; see §16.
 >
 > Current: **one branch, `main`, at `38c54a6`**, clean, pushed and live.
-> `sw.js` is at `v10`.
+> `sw.js` is at `v11`.
 
 ### Tabs
 
@@ -385,7 +385,8 @@ The old `#dg-inspect` side panel is gone, replaced by the viewer. What it used
 to say now lives on the card, in the lane's status line, and on the play sheet.
 
 **3. The species pool is the real roster.** The engine keeps its own
-ten-species placeholder pool — the tests and the sim run against it, because a
+ten-species placeholder POOL (but no longer its own roll — see §18) — the
+tests and the sim run against it, because a
 rules test must not change meaning when an artist adds a creature. The **site**
 registers `data/daglings.json` over the top at boot, through
 `js/battle-pool.js`, which is also where three things the roster does not carry
@@ -409,11 +410,27 @@ npm test        # rules + the roster seam
 npm run sim     # 1000 games on the placeholder pool, 250 on the real roster
 ```
 
-Both clean. The sim reproduces the numbers from the original build exactly —
-first player 54.5%, second 44.5%, draws 1%, median 33 turns, p90 66, 5.2% holo,
-1.0% red — which is how the ES-module conversion was confirmed to be a
-conversion and not a rewrite. The real roster plays to the same shape
-(median 33, p90 68) with no illegal actions.
+Both clean. **These numbers moved when the engine stopped rolling its own
+cards** — see §18 — and the move is expected, not a regression:
+
+| | before (engine's own roll) | now (js/roll.js) |
+| --- | --- | --- |
+| first / second / draw | 545 / 446 / 9 | **545 / 446 / 9** |
+| median turns, p90 | 33, 66 | **34, 67** |
+| holo | 5.2% | **5.05%** (1010 / 20000) |
+| red | 1.0% | **1.15%** (230 / 20000) |
+| gold | a handful | **0** |
+
+`errs: {}` and `deterministic true` throughout; the real roster plays to the
+same shape (median 37, p90 68) with no illegal actions.
+
+**Gold at 0 is correct, not a broken roll.** Gold needs red × extreme ×
+level 10–15, and the extreme rate went from the engine's 1/30 to roll.js's
+1/200 — so the expectation over 20,000 sampled cards is about one, times
+P(level 10–15) on a placeholder pool whose bands mostly sit lower. It was only
+ever appearing because the engine's rate was 6.7× too high. Holo and red are
+unchanged in intent; they shift a whisker because roll.js decides both from
+**one** rng draw where the engine used two.
 
 Rendering was checked in headless Edge per §3.
 
@@ -921,7 +938,7 @@ reload away, not zero**: unregistering does not evict a live controller.
 `package.json`), which is how the real worker is still exercised — the check has
 to run against a server and the dev one is the only one it has. Verified: plain
 localhost registers nothing and the page is uncontrolled; `?sw=1` registers and
-fills `daglings-shell-v10`; a worker left over from before the gate is gone after
+fills `daglings-shell-v11`; a worker left over from before the gate is gone after
 one plain load; production still registers normally.
 
 ### Three things worth not undoing
@@ -1193,7 +1210,7 @@ See §15 for the whole of it. The two things that bite:
   preview at `https://<branch>.daglings.pages.dev`.** No build step.
 - **Bump `VERSION` in `sw.js` in the same commit as any css or js change.**
   Everything but art is cache-first with no content hash, so the cache name is
-  the only thing that tells an installed reader to re-fetch. **It is at `v10`.**
+  the only thing that tells an installed reader to re-fetch. **It is at `v11`.**
 
 ### What is verified, and by what
 
@@ -1264,7 +1281,7 @@ page. `METRICS` at the top of the module is the whole dial. Per breakpoint:
 
 | | colGap | rowGap | speed | canvas height |
 | --- | --- | --- | --- | --- |
-| desktop | **100** | 14 | **70 px/s** | 226px |
+| desktop | **190** | 14 | **90 px/s** | 226px |
 | mobile (≤768) | 68 | 14 | 45 px/s | 226px |
 
 **The height is DERIVED and must stay that way.** `heightFor(rowGap)` is
@@ -1280,13 +1297,15 @@ lesson is in that round trip: the figure never needed height, it needed
 horizontal room. 42 gave a 646px canvas that ate most of the fold, 28 gave
 436px, and neither fixed the actual complaint — at a 34px column gap the
 columns packed into one solid band with no edges between them. **The spread
-belongs in the column gap**, which is now 100 on desktop: each column stands
-alone and a block arriving, the chain widening and thinning again is legible,
-which is the only thing this figure is for.
+belongs in the column gap**, which has now been opened twice — 34 → 100 → 190.
+At 190 a column reads as a discrete event rather than as part of a texture,
+which is about seven columns on a 1440 screen: **fewer on purpose**, because
+the figure is a chain arriving one block at a time and a screenful of columns
+says "many" where the point is "one, then the next".
 
 **Speed tracks the column gap, not the pixels.** The eye times this by columns
-passing, so 52 px/s at 34px apart and 70 px/s at 100px apart read as the same
-cadence; leaving the speed alone after widening the gap made it feel becalmed.
+passing: 52 px/s at 34 apart, 70 at 100, 90 at 190. Widen the gap without
+touching the speed and the flow immediately feels becalmed.
 
 **The record panel is side by side at every width.** It is one figure — a card
 with lines running to the rows that describe it — and stacked it is two
@@ -1820,3 +1839,70 @@ not load `css/open.css` at all. **Five across at ~105px is what `main` still
 does** — `main` is three commits behind and does not have `053433e`. If the
 old layout appears again, check `--g-cols` on `.opening__stage` in devtools:
 4 (or 3 under 700px) is this branch, 5 is a build without it.
+
+---
+
+## 18. One roll engine: `js/roll.js` is the single source of truth
+
+Card rolls are defined in **`js/roll.js` and nowhere else**. `js/battle-engine.js`
+imports `rollFor` and `rollFinish` from it for its fallback decks; it used to
+carry its own copy, and the two had drifted:
+
+| | engine (was) | js/roll.js |
+| --- | --- | --- |
+| extreme rate | **1/30** | **1/200** — 6.7x rarer |
+| level weight | geometric, `levelDecay 0.7` | power bias, `LEVEL_BIAS 2.4` |
+| split shape | mean of 2 uniforms | mean of 3 |
+| finish | two rng draws (red, then holo) | one draw across both |
+| gold gate | `level >= 10`, **no upper bound** | 10-15; 16 is purple |
+
+**The gold gate is the one that was a real bug, not just drift.** A level-16
+extreme red is PURPLE by RULES 3c, and the engine called it gold — so a fallback
+deck could deal a card the rules say cannot exist. Nothing compared the two
+implementations, so none of this was visible.
+
+### What changed
+
+- `rollCard` is now an adapter: it reshapes the engine's `band: [lo, hi]` into
+  roll.js's `{min, max}` and calls `rollFor` + `rollFinish`. The seed
+  derivation mirrors `openPack` exactly — one draw off the shared stream
+  becomes a per-card seed — so a deck stays reproducible from `buildDeck(seed)`.
+- `CONFIG.rates` and `CONFIG.levelDecay` are **deleted**, not defaulted.
+- `buildDeck(seed, keys)` — the middle `rates` argument is gone, as is
+  `newGame`'s `rates` option. No caller ever passed either.
+- **`makeCard` treats purple as a red.** Gold and purple are states of a red, so
+  all three print the opposite type (RULES 4). That list had red and gold only.
+
+### The contract that constrains roll.js
+
+`rollFor(species, seed)` is a **pure function of its two arguments** and must
+stay one. The mint server will call it with a seed derived from the purchase
+transaction hash so a buyer can recompute their card from the chain and check
+it. **No `Math.random()` may appear inside `rollFor` or anything it calls.**
+The single `Math.random()` in the file is `openPack`'s default seed — an
+argument default, outside `rollFor`, which the mint path does not use. The full
+statement is at the top of `js/roll.js`.
+
+### The test that stops it drifting again
+
+`scripts/battle-rules.test.mjs` block 17 asserts, **card for card rather than
+statistically**: two identical generators, one driven through `E.rollCard` and
+one through `rollFor`/`rollFinish` by hand in the same order, must produce
+identical cards for every species. It also pins the constants, asserts
+`CONFIG.rates`/`CONFIG.levelDecay` are `undefined`, and samples 40,000 rolls
+to check the gold gate stops below 16 and that purple implies level 16 + extreme.
+It runs **before** the roster seam, so it reads the placeholder pool.
+
+### Three finish tables were missing purple
+
+Worth knowing as a pattern, because each failed silently and differently:
+
+1. `battle-engine.js` `makeCard` — purple printed its normal type instead of
+   the opposite.
+2. `roll.js` `openPack`'s `force` rank table — `rank[finish]` was
+   `undefined`, so every comparison was false and a purple could never be
+   picked as the pack's best card.
+3. `scripts/battle-sim.mjs` `fin` tally — `fin[finish]++` on a missing key
+   yields **NaN**, quietly corrupting the finish statistics rather than throwing.
+
+All three fixed. **If you add a finish, grep for the other tables.**
