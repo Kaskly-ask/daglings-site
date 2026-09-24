@@ -30,6 +30,7 @@ longer untracked; it went into the first commit.
 | `trade.html` | Trading. Three views behind `?view=board\|create\|room`. |
 | `deck.html` | My Deck — the only page that renders real individuals. |
 | `battle.html` | Battle — a duel against the house AI. |
+| `rules.html` | **Rules** — the player-facing rules. A rewrite of what `docs/DAGLINGS_RULES.md` settles, not a render of it. See §19. |
 | `gallery.html` | **Superseded by daglabs.html.** Delete once nothing links to it. |
 | `card-material-preview.html` | Temporary art-direction page. Not in nav. |
 | `pack-preview.html` | Pack art-direction page. Not in nav. |
@@ -1167,6 +1168,12 @@ CLAUDE.md).
 
 ### Branches
 
+> **Out of date as of §19.** `main` has moved on to `578a953` ("One roll
+> engine: roll.js is the single source of truth") and there is now a second
+> branch, **`rules-page-and-dag-cubes`**, carrying the rules page and the DAG
+> cubes. Preview at `https://rules-page-and-dag-cubes.daglings.pages.dev`.
+> `sw.js` is at **`v12`**. Read §19 for what is on it.
+
 **There is one branch: `main`. The working tree is clean and everything is
 pushed.**
 
@@ -1906,3 +1913,245 @@ Worth knowing as a pattern, because each failed silently and differently:
    yields **NaN**, quietly corrupting the finish statistics rather than throwing.
 
 All three fixed. **If you add a finish, grep for the other tables.**
+
+---
+
+## 19. `rules-page-and-dag-cubes` — the rules page and the DAG cubes
+
+Branch off `main` at `578a953`. Preview: `https://rules-page-and-dag-cubes.daglings.pages.dev`.
+`sw.js` `VERSION` is at **`v12`**.
+
+Three pieces. The first two are `js/dag-flow.js` only; the third is a new page.
+
+### 19a. The DAG canvas follows GHOSTDAG's parent rule
+
+**A new column references every TIP — every block nothing has built on yet.**
+That is what a miner actually does, and it is also what makes the picture
+tidy: the moment a column lands, every block behind it has a child and every
+block in it has a parent. **There are no loose ends on screen because the rule
+that draws the edges is the rule that says there cannot be any.** The old
+version sampled one to three parents out of a pool of the previous column plus
+two of the one before, so blocks were routinely left with no child at all.
+
+Three details carry the invariant and none of them is decoration:
+
+- **Tips are computed, not assumed to be the previous column.** In a chain
+  that consumes every tip each column those are the same set — but a red takes
+  a subset, so the invariant has to hold without that assumption. It walks the
+  live blocks, a few hundred cheap reads once per column.
+- **One block per column is the ANCHOR and always takes the full tip set.** A
+  column that rolled all-red would otherwise reference a subset and strand the
+  rest. Rare, and therefore exactly the kind of thing that ships.
+- **A red references one or two OLDER blocks instead.** Not "reds are odd": a
+  block is red in GHOSTDAG because it was built without seeing what everyone
+  else had, so its parents are from further back. It always has at least one.
+
+Non-red blocks also take one or two extra parents deeper in, 30% of the time,
+which keeps the mesh from reading as a row of tidy fans.
+
+**The first column now starts at `-colGap * 2`, off the left edge.** It is the
+only column that can have no parents at all, and at `x = 0` it was the first
+thing on screen at mount — a genesis column of loose ends fading in at the
+edge the reader looks at first. Two columns out, it is recycled before it is
+ever visible.
+
+Cost: edges per column pair is `w_prev × w_new`, so a 16-wide run against a
+16-wide run is 256 beziers. Measured fine; the average column is about 5 wide
+because `pickTarget` is biased low.
+
+### 19b. Blocks are paper cubes
+
+A front square, a top face pushed up-right by `DEPTH`, a right face. Front in
+the block colour, top lighter, side darker, a hairline crease. **The three
+faces are derived from one colour by a multiplier** (`FACE` + `shade()`), not
+written out, so teal and red are lit by the same lamp — a second hardcoded
+palette is how the two would end up disagreeing about where the light is.
+
+- **`BLOCK` 8 → 10, `DEPTH` 3.** A bit larger so the faces read.
+- **The outline is LIGHTER than the front, not darker.** A dark outline on the
+  void erases the cube's edge into the background.
+- **Drawn silhouette-first:** one hexagon carries the glow for the whole cube,
+  then the two lit faces go over it. Glowing each face separately triples the
+  shadow cost and leaves a seam of bloom along the creases.
+- **The centre passed to `drawCube` is the CUBE'S centre, not the front
+  square's**, so the front face is dropped half a depth. Without it every
+  column sits half a depth high in its own row, which reads as a drifting
+  baseline.
+
+**`heightFor` now adds `DEPTH`.** A cube's lid stands above its front square,
+so the outermost row needs that much more room. Adding the cube without this
+term would have clipped the top row's lid and the bottom row's right face —
+the same clipping bug §17a fixed, one term later.
+
+**Row gap 14 → 16, on both breakpoints, and it is not taste.** `BLOCK + DEPTH`
+is 13 against a 14 gap, so a wide column was sixteen cubes with one pixel
+between them and read as a striped slab. The canvas follows on its own,
+226 → 261px, because the height is derived. Column gaps and speeds are
+unchanged.
+
+Verified by eye at 1440 and 390 on the real home page (puppeteer, scrolled so
+the section's observer fires — see the trap in §19d).
+
+### 19c. `rules.html` — a real rules page
+
+The footer's **Rules** link used to point at `docs/DAGLINGS_RULES.md`, which
+handed a player the dev-facing markdown, complete with OPEN items and the
+CONFIG table, **and rendered its em dashes as mojibake** (§19e). It now points
+at `rules.html`, and Rules is a **nav tab** (`PAGES` in `js/chrome.js`, last,
+beside Battle).
+
+| file | what |
+| --- | --- |
+| `rules.html` | The page. All the prose lives here. |
+| `js/rules.js` | Everything the prose points at: card renders, the anatomy callouts, the worked examples, the TOC. |
+| `js/rules-diagrams.js` | The type wheel and the turn-order strip. |
+| `css/rules.css` | Page styles. The diagrams' styles are in `site.css` — see below. |
+
+**The dev-facing markdown has not moved and is still the thing to edit when a
+rule changes.** This page is a *rewrite* of what that doc settles, not a
+render of it. Nothing on it says OPEN or names a CONFIG key; where a rule is
+undecided it states what the game does today and says "for now".
+
+Four things worth not undoing:
+
+**1. THE WORKED NUMBERS ARE COMPUTED, NOT TYPED.** Every battle example calls
+the engine's own `modAtk()` from `js/battle-engine.js`, and the caption is
+generated in the engine's own log grammar (`Weldpeck 8 +3 = 11 vs Huskrit ATK
+5 → …`). Change `CONFIG.typeBonus` and the captions change with it. A rules
+page with hand-written arithmetic goes quietly wrong the first time a constant
+moves, and the type bonus is exactly the sort of constant that moves. The
+branch table from RULES §8 *is* reimplemented, in `resolve()`, with a comment
+saying the engine is the copy to change and that one is the copy to check.
+
+**2. Every card is a real card with a legal roll.** `createCard()`, and a
+dev-only `validateRoll()` pass over every roll on the page (gated on
+`isDevServer()`), so an illegal individual warns in the console instead of
+teaching a player to read a card that cannot exist. **Rolls are written out,
+never seeded** — every one is quoted in a caption beside it, and a seeded roll
+that shifted would leave the caption describing a card that is no longer there.
+
+**3. The wheel and the strip are in `js/rules-diagrams.js`, and their CSS is
+in `css/site.css`.** That is deliberate: **the battle tab is the intended
+second consumer**, for an in-game help sheet, and `site.css` is on every page
+while `css/rules.css` is on one. `turnOrderStrip({ notes: false })` is the
+compact form that sheet will want. Neither function may reach for anything
+only `rules.html` loads.
+
+**4. `js/rules.js` MEASURES card internals and styles none of them.** The
+anatomy callouts are placed from `getBoundingClientRect()` on `.dc-name__name`,
+`.dc-lv`, `.dc-type` and friends, re-measured on resize, `fonts.ready`, image
+load and a `ResizeObserver`. Measuring is not styling, and there is no
+selector in `css/rules.css` that matches a `.dc-` class — page CSS reaching
+into the component is the rule that has bitten twice (CLAUDE.md). Where the
+page moves a card (the defending card lies down) it moves the **`.tilt-scene`
+wrapper**, which is free because `js/tilt.js` writes its transform on the
+inner `.tilt`.
+
+Two smaller ones: the anatomy card is built `showcase: false`, because the
+showcase MOVES the card into a centred overlay and clicking it would fly the
+diagram's subject out of the diagram; and **grids with a fixed item count use
+explicit column counts, never `auto-fit`** — six turn steps and ten primitives
+into an auto-fit track leave an orphan, and the empty cells beside it show the
+grid's own hairline background as a grey slab that reads as a cell that failed
+to render.
+
+### 19d. Where the docs and the ENGINE disagree — you asked for this list
+
+**The engine won every one of these on the page, because the engine is what a
+player actually meets.** Each is commented at the place it lands, in
+`rules.html` or `js/rules.js`. None of the docs were edited.
+
+| # | The doc says | The code does | Page says |
+| --- | --- | --- | --- |
+| 1 | RULES §3b: gold is "level 10 **or higher**", no ceiling | `isGoldRoll()` in `js/roll.js` is `>= 10 && < 16`; 16 is purple's | 10–15 |
+| 2 | RULES open-items table: extreme-roll rate **1/30** | `EXTREME_RATE` in `js/roll.js` is **1/200**, and §3b's own IMPLEMENTED note already says 1/200 | the table row is simply stale |
+| 3 | RULES §3b and `roll.js` both cite a **"§3c"** for purple | **There is no §3c in `docs/DAGLINGS_RULES.md`.** The purple rule exists only in `js/roll.js`'s comments | written from `roll.js` |
+| 4 | RULES §2: a booster is **20 cards** | `PACK_SIZE` in `js/roll.js` is **10**, and the pack art prints "10 CARDS" | the page does not state a pack size |
+| 5 | RULES §4: the type bonus is applied "to the attacker, before the comparison" — silent on direct attacks | `doAttack`'s `target === 'player'` branch deals plain `effAtk()`, **no bonus** | no bonus on a direct attack |
+| 6 | RULES §9: abilities cost blocks. Silent on an empty bank at the moment of reveal | `doAttack` checks the bank and **skips the ability** if it cannot be paid | a trap is only armed while you have the blocks |
+| 7 | RULES §7: a mode change is not allowed "after it has attacked this turn" | `checkChangeMode` only blocks it while the card is **still in attack mode** | identical in practice; noted only because it is a narrower guard than the doc |
+
+**Three of these are one-line doc edits (1, 2, 3) and I have not made them** —
+the docs are yours and #3 in particular is a missing section, not a typo.
+**#4 is the one that is actually a decision:** 20 vs 10 cards a pack is a
+product question, not a stale number, and both the code and the printed pack
+art say 10.
+
+**And one real gap, which is not a disagreement:** **no entry in
+`data/daglings.json` carries the optional printed `ability` prose.** Every card
+on the site prints flavour where its ability would go. The engine's abilities
+for the real roster are assigned in `js/battle-pool.js` and are **not printed
+on the card at all**, so the rules page describes abilities a player cannot
+read off a card they are holding. The page says so in as many words rather
+than pretending otherwise. Filling that field is a data change, not a code one.
+
+### 19e. The mojibake, and the trap under it
+
+**The docs were never wrong.** All nine files in `docs/` are valid UTF-8 with
+no BOM, checked byte by byte. **Nothing was telling the browser how to read
+them**: Python's `SimpleHTTPRequestHandler` attaches no charset, and neither
+did Cloudflare Pages, so the browser fell back to its locale default —
+windows-1252 — and every em dash arrived as `â€"`.
+
+Fixed in **both** places, and they are separate fixes:
+
+- `tools/serve.py` now carries an `extensions_map` that puts
+  `charset=utf-8` on `.md`, `.html`, `.css`, `.js`, `.mjs`, `.json`,
+  `.webmanifest`, `.svg` and `.txt`.
+- **`_headers`** (new, repo root) does the same for Pages, over `/docs/*` and
+  `/*.md`.
+
+**Fix one without the other and the bug comes back in whichever environment
+you did not test.** Verified on the dev server:
+`Content-Type: text/markdown; charset=utf-8`. The whole of `docs/` is covered,
+not just the file that was reported — `docs/DAGLINGS_LORE.md` is still linked
+from the footer and had the same fault.
+
+> **A trap this turn fell into, worth inheriting.** `Get-Content -Raw` piped
+> into `Set-Content -Encoding utf8` **corrupts a repo file twice over**:
+> Windows PowerShell 5.1 reads a BOM-less UTF-8 file as the system ANSI
+> codepage (so every em dash becomes mojibake — the exact bug being fixed),
+> then writes a BOM and CRLF line endings. It turned a 74-line append to
+> `site.css` into "142 insertions, 62 deletions" and had to be reverted. **Use
+> the editor tools or node for repo text, never PowerShell redirection.**
+
+### 19f. Verification
+
+```
+npm test                      # rules + check-sw:  ok, 50 shell files precached
+npm run check:pwa             # 24 pass, 0 fail, daglings-shell-v12, 60 entries
+node scripts/check-mobile.mjs # 0 issues across EIGHT pages at both viewports
+```
+
+`rules.html` was **added to `scripts/check-mobile.mjs`'s page list** — it is a
+long read with a sticky TOC, a rotated card and two diagrams, so it has more
+small type and more fixed-width figures than any other page. It failed on
+first run with 9 issues (a 43px summary, two 36px TOC links, and two 11px
+labels) and all nine are closed: 44px tap targets on coarse pointers and small
+screens, and the 12px floor, both following the standing decisions in the
+MOBILE PASS block of `css/site.css`. **`.diag__mid--sub` was fixed at source in
+`site.css`, not overridden from `rules.css`** — the battle tab's help sheet
+would otherwise still render an 11px label.
+
+Console is clean on `rules.html`, `index.html` and `battle.html` (no errors,
+warnings or failed requests).
+
+**A capture trap that cost real time here.** `msedge --headless=new
+--window-size=390,1800` does **not** give a 390px viewport on Windows — it
+came back as **477** CSS pixels, so the screenshot was the left 390 of a wider
+page and looked exactly like horizontal overflow on a page that had none. The
+recipe in §3 is still right for a desktop capture; **for anything where the
+viewport width is the thing being tested, drive puppeteer-core and call
+`setViewport`**, which is why `scripts/check-mobile.mjs` does. Same for the DAG
+canvas: it needs a real clock (headless's frame clock is frozen) and a real
+scroll (the section's IntersectionObserver never fires otherwise).
+
+### 19g. Still open after this branch
+
+- **Nothing about the rules page has been looked at on a real device**, only at
+  a real 390px viewport in puppeteer. §16 open item 2's warning applies.
+- The three doc edits in §19d (gold's ceiling, the 1/30 rate, the missing §3c)
+  and the 20-vs-10 pack-size decision.
+- `data/daglings.json` carries no printed `ability` prose on any species.
+- The battle tab does not yet use `typeWheel()` / `turnOrderStrip()`. They were
+  built to be reused there and nothing consumes them but `rules.html`.

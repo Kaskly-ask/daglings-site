@@ -25,6 +25,12 @@ const PAGES = [
   { id: "trade", label: "Trading", href: "trade.html" },
   { id: "deck", label: "My Deck", href: "deck.html" },
   { id: "battle", label: "Battle", href: "battle.html" },
+  /* Last on purpose: it sits beside Battle, which is the tab a reader is on
+     when they need it. The footer links here too — it used to link straight
+     at docs/DAGLINGS_RULES.md, which handed a player the dev-facing markdown
+     with its OPEN items and its CONFIG table. That doc has not moved; it is
+     just no longer what the word "Rules" points at. */
+  { id: "rules", label: "Rules", href: "rules.html" },
 ];
 
 /**
@@ -58,6 +64,10 @@ export const VOID_DENSITY = {
      place perceptually. */
   home: { count: 30, peak: [0.5, 0.85], size: [6, 18] },
   daglabs: { count: 16, peak: [0.26, 0.46], size: [5, 14] },
+  /* Rules is a long read with a lot of small numbers in it. The field is here
+     so the page belongs to the site, but quieter than Daglabs — nothing on it
+     should compete with a worked example. */
+  rules: { count: 12, peak: [0.18, 0.34], size: [5, 12] },
   /* The 404 gets a field so it reads as part of the site rather than as the
      host's error page, but a quiet one — nothing on it is worth competing
      with the one sentence explaining what happened. */
@@ -71,7 +81,7 @@ const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 
 const FOOTER_LINKS = [
   { label: "Daglabs", href: "daglabs.html" },
-  { label: "Rules", href: "docs/DAGLINGS_RULES.md" },
+  { label: "Rules", href: "rules.html" },
   { label: "Lore", href: "docs/DAGLINGS_LORE.md" },
 ];
 
@@ -438,7 +448,7 @@ async function warnIfStaleArt() {
 }
 
 /**
- * @param {"home"|"daglabs"|"shop"|"trade"|"deck"|"battle"|"notfound"} current
+ * @param {"home"|"daglabs"|"shop"|"trade"|"deck"|"battle"|"rules"|"notfound"} current
  */
 export function mountChrome(current) {
   const density = VOID_DENSITY[current];

@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daglings — Rules</title>
+<meta name="description" content="How to play Daglings: what a card is, the type wheel, the turn, battle, abilities and finishes.">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/card.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/rules.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0e16">
+<link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32">
+<link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daglings">
+</head>
+<body>
+
+<!--
+  THIS PAGE IS FOR A PLAYER, NOT FOR US.
+
+  docs/DAGLINGS_RULES.md is the dev-facing running rules doc and it stays
+  exactly where it is: it carries the OPEN items, the CONFIG table and the
+  reasoning, and it is the thing to edit when a rule changes. This page is a
+  REWRITE of what that doc settles, not a render of it. Two consequences:
+
+    * Nothing here may say OPEN, or PROVISIONAL, or name a CONFIG key. If a
+      rule is undecided, this page states what the game DOES today, plainly,
+      and says "for now" where that is honest.
+
+    * WHERE THE DOC AND THE ENGINE DISAGREE, THE ENGINE WINS — because the
+      engine is what a player will actually meet. Every such point is marked
+      with a comment right here in the markup saying which is which, so the
+      next person to edit a number knows they are editing the losing side of
+      a known disagreement. They are collected in HANDOFF under "Rules page".
+
+  The worked numbers in the battle examples are NOT typed in. js/rules.js
+  computes every one of them with the engine's own modAtk(), so an example
+  cannot quietly stop being true when a constant moves. If you change a
+  matchup here, change the roll in js/rules.js — not the sentence.
+-->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="page-head">
+  <div class="wrap"><div id="nav-mount"></div></div>
+</header>
+
+<main id="main">
+  <section class="section section--top">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="kicker">Rules</p>
+        <h2>How Daglings is played.</h2>
+        <p>Two players, fifty cards each, fifty life. You spend blocks to put
+          creatures on the table and you send them at each other until one
+          side is out of life. Everything below is the whole game.</p>
+      </div>
+
+      <div class="rules">
+        <!-- Sticky on a desktop, a collapsible panel on a phone. js/rules.js
+             opens it above the breakpoint and closes it below, and marks the
+             section you are actually looking at. -->
+        <details class="toc" id="toc">
+          <summary class="toc__summary">
+            <span class="toc__summary-label">Contents</span>
+            <span class="toc__summary-here" id="toc-here"></span>
+          </summary>
+          <nav class="toc__nav" aria-label="Rules contents">
+            <ol class="toc__list">
+              <li><a href="#card">What a card is</a></li>
+              <li><a href="#types">The type wheel</a></li>
+              <li><a href="#setup">Setup and the turn</a></li>
+              <li><a href="#playing">Playing cards</a></li>
+              <li><a href="#battle">Battle</a></li>
+              <li><a href="#abilities">Abilities</a></li>
+              <li><a href="#finishes">Finishes and rarity</a></li>
+              <li><a href="#winning">Winning</a></li>
+            </ol>
+          </nav>
+        </details>
+
+        <div class="rules__body">
+
+          <!-- ============================================================ -->
+          <section class="rule" id="card">
+            <h3 class="rule__h">What a card is</h3>
+            <p class="rule__lead">Every Dagling card prints seven things. Six of
+              them are the creature; one of them is the individual you happen to
+              be holding.</p>
+
+            <div class="anatomy" id="anatomy">
+              <div class="anatomy__stage">
+                <div class="anatomy__card" id="anatomy-card"></div>
+              </div>
+              <ol class="anatomy__legend" id="anatomy-legend"></ol>
+            </div>
+
+            <p><strong>A species is what a creature is. An individual is one of
+              them.</strong> Two Carapips are the same species and almost
+              certainly not the same card: the species fixes the art, the type,
+              the class and the range of block widths it can surface from, and
+              everything else was rolled when it was mined.</p>
+
+            <p><strong>Level is the block width it came out of, and level is
+              also what it costs to play.</strong> There is no separate cost
+              line to read — the number in the corner is both. A level 7
+              Dagling costs 7 blocks.</p>
+
+            <p><strong>Attack plus defense always equals twice the level.</strong>
+              A level 7 card has 14 points to share out, so it might be 7/7, or
+              10/4, or 13/1, or — very rarely — 14/0. That is the whole stat
+              system. There are no hit points and no lingering damage: a Dagling
+              is on the table or it is in the graveyard.</p>
+
+            <p>Every roll is worth playing. A high-attack card is a striker, a
+              high-defense card is a wall, and the game has a use for both.</p>
+          </section>
+
+          <!-- ============================================================ -->
+          <section class="rule" id="types">
+            <h3 class="rule__h">The type wheel</h3>
+            <p class="rule__lead">Five types. Each one beats exactly one other
+              and loses to exactly one other. The remaining two are neutral —
+              no bonus in either direction.</p>
+
+            <div class="figure figure--wheel">
+              <div class="figure__art" id="wheel-mount"></div>
+              <ul class="figure__key" id="wheel-key"></ul>
+            </div>
+
+            <p class="rule__rule"><strong>The bonus is ±33% of the attacker's
+              attack stat</strong> — not its level, not its defense — rounded,
+              applied once, to the attacker, before anything is compared.
+              Attacking a type you beat adds it. Attacking a type that beats you
+              takes it off. Neutral changes nothing.</p>
+
+            <p>So an 8-attack Heat Dagling swinging at a Root Dagling hits for
+              11. The same card swinging at a Coolant Dagling hits for 5. The
+              card itself never changes; the matchup does.</p>
+
+            <p>Defense is never modified. Only the attacker's number moves.</p>
+          </section>
+
+          <!-- ============================================================ -->
+          <section class="rule" id="setup">
+            <h3 class="rule__h">Setup and the turn</h3>
+
+            <ul class="facts">
+              <li><span class="facts__n">50</span><span class="facts__t">life each</span></li>
+              <li><span class="facts__n">50</span><span class="facts__t">cards in a deck</span></li>
+              <li><span class="facts__n">5</span><span class="facts__t">cards in your opening hand</span></li>
+              <li><span class="facts__n">4</span><span class="facts__t">monster slots</span></li>
+              <li><span class="facts__n">4</span><span class="facts__t">trap slots</span></li>
+              <li><span class="facts__n">2</span><span class="facts__t">blocks a turn</span></li>
+            </ul>
+
+            <p><strong>You take a whole turn, then your rival takes a whole
+              turn.</strong> Nothing interrupts anything. There is no stack, no
+              chain and no holding a card back to fire on somebody else's turn —
+              the only thing that goes off outside your turn is a face-down card
+              that gets attacked.</p>
+
+            <div class="figure figure--strip">
+              <div class="figure__art" id="strip-mount"></div>
+            </div>
+
+            <p><strong>Tap your deck to start the turn.</strong> The draw is
+              something you do, not something that happens to you, and nothing
+              else is legal until you have done it. The card and the two blocks
+              arrive together — there is no way to take one without the other.</p>
+
+            <p><strong>Blocks bank forever.</strong> Two a turn, no cap, no
+              decay, no tax for saving. If you want to sit on six blocks for
+              three turns and then drop a level 6 in one move, that is a plan,
+              not a loophole. The price you pay is the board your rival built
+              while you were saving.</p>
+
+            <p><strong>Seven cards in hand, maximum.</strong> If a draw puts you
+              over, discard down to seven before you do anything else. You choose
+              which — including the card you just drew. Discards go to your own
+              graveyard.</p>
+
+            <p><strong>Both graveyards are public.</strong> Either player may
+              look through either one, at any time. Nothing in this game is
+              hidden except a face-down card and the order of a deck.</p>
+
+            <!-- ENGINE WINS: docs/DAGLINGS_RULES.md lists deck-out as the
+                 largest open rules decision (lose / fatigue / reshuffle).
+                 js/battle-engine.js CONFIG.deckOut is 'skip', which is what
+                 this paragraph describes. When that is decided, this is the
+                 paragraph to rewrite. -->
+            <p><strong>Running out of deck does not lose you the game — for
+              now.</strong> An empty deck simply means no card that turn. You
+              keep your two blocks and you keep playing.</p>
+          </section>
+
+          <!-- ============================================================ -->
+          <section class="rule" id="playing">
+            <h3 class="rule__h">Playing cards</h3>
+            <p class="rule__lead">Pay the level out of your bank and put the
+              Dagling in one of your four slots. How you put it down is three
+              separate decisions.</p>
+
+            <dl class="defs">
+              <dt>Attack mode</dt>
+              <dd>Upright. It can attack on a later turn, and if something
+                attacks it, the two attack stats are compared.</dd>
+
+              <dt>Defense mode</dt>
+              <dd><strong>Laid sideways</strong>, which is how you tell at a
+                glance. It cannot attack at all, and anything that attacks it is
+                compared against its defense instead.</dd>
+
+              <dt>Face-down</dt>
+              <dd>Set with its back showing, in <em>either</em> mode. Your rival
+                cannot see its name, its type or its numbers. A face-down card
+                does not use its on-play ability — the ability is simply not
+                used and you do not pay for it.</dd>
+            </dl>
+
+            <p><strong>A Dagling cannot attack the turn it arrives.</strong> It
+              has to still be on the table when your next turn comes round.</p>
+
+            <p><strong>Rush is the exception, and it costs the level again.</strong>
+              Play a Dagling in attack mode and pay double its level, declared as
+              you summon it, and it can attack immediately. A level 6 Dagling
+              rushed costs 12 blocks. Rush is attack mode only, and a rushed card
+              cannot be face-down — it is about to attack, so it cannot stay
+              hidden.</p>
+
+            <p><strong>Changing mode is once per card per turn</strong>, and not
+              on the turn the card was played, not after it has attacked, and not
+              while it is frozen. Turning a face-down card face-up is not a
+              reveal — see below.</p>
+
+            <h4 class="rule__sub">Evolution</h4>
+            <p>Some Daglings name the form directly before them in their line.
+              With that form already on your board, you may <strong>sacrifice it
+              to play the evolved form for half its level, rounded up</strong>.
+              The sacrifice frees its slot as part of the same play, so evolution
+              works on a full board.</p>
+            <ul class="bullets">
+              <li><strong>Only the direct previous stage counts.</strong> A third
+                form evolves from the second, never straight from the first.</li>
+              <li>Rush on top of an evolution still costs the <strong>full</strong>
+                level, not the halved one.</li>
+              <li>An evolved form is still newly arrived — it cannot attack this
+                turn unless you rush it.</li>
+              <li>The sacrificed card goes to your graveyard.</li>
+            </ul>
+            <p>Evolution changes how a card is paid for. It never changes what it
+              can roll: a final form cannot roll weak because its width band
+              starts high, and a base form cannot roll strong because its band
+              ends low.</p>
+          </section>
+
+          <!-- ============================================================ -->
+          <section class="rule" id="battle">
+            <h3 class="rule__h">Battle</h3>
+            <p class="rule__lead">Declare an attacker, pick a target, compare two
+              numbers. Everything in this section is that sentence with one
+              detail added.</p>
+
+            <!-- Every example below is built and its arithmetic is done in
+                 js/rules.js, using the engine's own modAtk(). The captions are
+                 generated. Do not type a number into this file. -->
+            <div class="egs" id="battle-examples"></div>
+
+            <h4 class="rule__sub">Must attack Daglings</h4>
+            <p>While your rival has anything on their board, you must attack a
+              Dagling. You cannot swing past a wall at the player. Direct attacks
+              are only legal when their board is empty.</p>
+
+            <!-- ENGINE WINS: docs/DAGLINGS_RULES.md §4 says the type bonus is
+                 applied "to the attacker, before the comparison", and never
+                 says what a direct attack does with it. js/battle-engine.js
+                 deals plain effAtk() on the target==='player' branch, with no
+                 bonus — which is the only coherent answer, since there is no
+                 defending type to be strong or weak against. Stated here as
+                 the rule because the engine is what a player meets. -->
+            <p><strong>A direct attack deals the attacker's attack stat,
+              straight off the rival's life.</strong> There is no type bonus on a
+              direct attack — there is no defender to be strong or weak
+              against.</p>
+
+            <h4 class="rule__sub">Where the damage goes</h4>
+            <ul class="bullets">
+              <li><strong>Attack vs attack:</strong> the difference is dealt to
+                the loser's owner. That is the only way a creature fight bleeds.</li>
+              <li><strong>Anything vs defense mode:</strong> no damage to anyone,
+                ever. Defense is a full shield, and it shields in both
+                directions.</li>
+              <li><strong>A failed double-team:</strong> both attackers die and
+                their owner takes nothing. It costs you two Daglings, not two
+                Daglings and a life hit.</li>
+            </ul>
+          </section>
+
+          <!-- ============================================================ -->
+          <section class="rule" id="abilities">
+            <h3 class="rule__h">Abilities</h3>
+            <p class="rule__lead">Most Daglings are stats and nothing else.
+              About a third carry one small ability, and an ability is always a
+              fixed printed number — it never scales off attack, defense or
+              level.</p>
+
+            <p>That is the rule that stops god cards existing. A 32/0 with Burn 3
+              is frightening because it is a 32, not because of the burn.</p>
+
+            <p><strong>Abilities cost blocks.</strong> The cost is small and it is
+              printed on the card. Level stays purely the summoning cost; using an
+              ability is a separate decision about the same bank.</p>
+
+            <h4 class="rule__sub">Two triggers, and only two</h4>
+            <dl class="defs">
+              <dt>On play</dt>
+              <dd>Fires when you summon the Dagling, once. A card set face-down
+                does not fire it.</dd>
+              <dt>On reveal</dt>
+              <dd>Fires when a face-down card is flipped up <em>by an attack</em>.
+                This is the trap mechanic, with no chains and nothing to respond
+                to.</dd>
+            </dl>
+
+            <p class="rule__rule"><strong>Turning your own card face-up is not a
+              reveal.</strong> Neither is changing its mode. Only being attacked
+              counts — otherwise a trap could be sprung by its own owner on
+              demand, which is not a trap.</p>
+
+            <!-- ENGINE WINS: docs/DAGLINGS_RULES.md §9 says abilities cost
+                 blocks and stops there. js/battle-engine.js doAttack() checks
+                 the defender's bank at the moment of reveal and skips the
+                 ability if they cannot pay. The doc does not cover the case;
+                 the engine does, so the engine is what is written here. -->
+            <p><strong>An on-reveal ability you cannot pay for does not
+              fire.</strong> The cost comes out of your bank at the moment the
+              card is flipped, so a trap is only armed while you have the blocks
+              for it.</p>
+
+            <p><strong>A Freeze fired on reveal hits the attacker's next
+              attack.</strong> The attack that revealed the card still resolves in
+              full. Other on-reveal effects — a defense boost, say — land
+              <em>before</em> the comparison and do change the fight that revealed
+              them. Freeze is the exception, because freezing an attack already
+              declared would make the card a free "no", which is a different
+              mechanic.</p>
+
+            <h4 class="rule__sub">The ten primitives</h4>
+            <p>Every ability in the game is built from these. There is no
+              freeform rules text.</p>
+            <ol class="prims" id="prims"></ol>
+
+            <h4 class="rule__sub">One signature per type</h4>
+            <p>Each type owns one primitive that only ever appears on its own
+              cards. The rest are shared.</p>
+            <ul class="sigs" id="sigs"></ul>
+
+            <!-- Flagged deliberately rather than papered over: no entry in
+                 data/daglings.json carries the optional printed `ability`
+                 prose today, so every card on the site prints flavor. The
+                 engine's abilities for the real roster are assigned in
+                 js/battle-pool.js and are not printed on the card at all.
+                 See HANDOFF — this is a real gap, not a rules question. -->
+            <p class="note"><strong>On the cards you can look at today:</strong>
+              the printed ability line is not filled in yet, so every card in
+              Daglabs shows its flavour text where its ability will go. The
+              battle tab already plays the abilities above; the card art has not
+              caught up with it.</p>
+          </section>
+
+          <!-- ============================================================ -->
+          <section class="rule" id="finishes">
+            <h3 class="rule__h">Finishes and rarity</h3>
+            <p class="rule__lead">Rarity is not assigned. Nobody decides that a
+              card is rare — three independent rolls happen when it is mined, and
+              what comes out the other side is what it is.</p>
+
+            <ol class="bullets bullets--num">
+              <li><strong>Level</strong>, inside the species' width band,
+                weighted low. The chain rarely runs wide, so high levels are
+                rare for the same reason.</li>
+              <li><strong>The stat split</strong>, weighted to the middle. A
+                true extreme — everything on one side — is its own rare roll.</li>
+              <li><strong>The finish</strong>, below.</li>
+            </ol>
+
+            <div class="finishes-grid" id="finishes-grid"></div>
+
+            <!-- ENGINE WINS, twice over:
+                 (1) docs/DAGLINGS_RULES.md §3b's bullet says gold is "level 10
+                     or higher" with no ceiling. The note under it, and
+                     isGoldRoll() in js/roll.js, both say 10-15, because 16 is
+                     purple's. 10-15 is what is written here.
+                 (2) The doc's open-items table still records the extreme-roll
+                     rate as 1/30. js/roll.js EXTREME_RATE is 1/200 and is the
+                     single source of truth for every roll on the site. That
+                     table row is stale.
+                 Also: the doc cites a "§3c" for purple that does not exist in
+                 the file — the purple rule lives only in js/roll.js's comments.
+                 All three are listed in HANDOFF. -->
+            <p><strong>Gold and purple are not finishes you can roll.</strong>
+              They are what a red card is <em>called</em> once the individual
+              underneath it clears a gate. A red with a true extreme split at
+              level 10 to 15 is a gold. The same thing at level 16 exactly is a
+              purple — instead of gold, not as well as it, which is why gold
+              stops at 15.</p>
+
+            <p>Neither has a rate of its own. They move only when one of the
+              three rolls above moves, which is what makes them worth having.</p>
+
+            <p class="note">Only two species have a width band that reaches 16,
+              so a purple can only ever come out of one of those two. Every other
+              Dagling in the game tops out at gold.</p>
+          </section>
+
+          <!-- ============================================================ -->
+          <section class="rule" id="winning">
+            <h3 class="rule__h">Winning</h3>
+            <p class="rule__lead">Take your rival from 50 life to 0.</p>
+            <p>There is no other win condition. You get there by winning attack
+              trades, by hitting an empty board directly, and by burning through
+              a wall you cannot get past any other way.</p>
+            <p>Decking out does not end the game. If neither player can finish
+              the other, the game is eventually called a draw.</p>
+
+            <div class="rules__end">
+              <a class="btn btn--primary cut" href="battle.html">Play a game</a>
+              <a class="btn cut" href="daglabs.html">See every Dagling</a>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="footer-mount"></div>
+
+<script type="module" src="js/rules.js"></script>
+<script type="module" src="js/pwa.js"></script>
+</body>
+</html>

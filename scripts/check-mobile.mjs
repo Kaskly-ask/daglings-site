@@ -38,6 +38,9 @@ const CHROME = process.env.CHROME_PATH ?? EDGE;
 
 const PAGES = [
   "index.html", "daglabs.html", "shop.html", "trade.html", "deck.html", "battle.html",
+  // A long read with a sticky TOC, a rotated card and two diagrams — more
+  // small type and more fixed-width figures than any other page on the site.
+  "rules.html",
   // The error page is a real page with real chrome, and it is the one a reader
   // is most likely to meet on a phone, from a stale link.
   "404.html",

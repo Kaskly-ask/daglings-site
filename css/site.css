@@ -2819,3 +2819,101 @@ a.foot__built:hover { color: #7df2d8; }
 
 /* The record panel's title mark replaces the old generic hex. */
 .record__title .kaspamark__logo { width: 14px; height: 14px; background: none; }
+
+/* ==========================================================================
+   SHARED RULES DIAGRAMS — the type wheel and the turn-order strip
+   Built by js/rules-diagrams.js.
+
+   THEY LIVE IN site.css, NOT IN rules.css, AND THAT IS THE POINT. The battle
+   tab is the intended second consumer — an in-game help sheet wants the same
+   wheel and the same strip the rules page prints, because a player who learned
+   the cycle from one diagram should meet that same diagram mid-game rather
+   than a redrawn cousin of it. site.css is on every page; css/rules.css is on
+   one. Put a diagram rule in the wrong file and the help sheet renders an
+   unstyled SVG with nothing to say why.
+   ========================================================================== */
+
+.diag { display: block; width: 100%; height: auto; }
+
+.diag__label {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+}
+.diag__mid {
+  fill: var(--ink);
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.02em;
+}
+.diag__mid--sub {
+  fill: var(--faint);
+  font-weight: 400;
+  /* 12px is the site's floor for an uppercase tracked micro-label, and SVG
+     text is held to it like any other text — scripts/check-mobile.mjs reads
+     computed font-size and does not care what element it is on. */
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* --- the turn-order strip ------------------------------------------------
+   Six steps in a row, and THE ROW IS THE RULE: this game has no interrupts,
+   so a strip that reads left to right is the turn structure itself rather
+   than a summary of it. It wraps to a column on a narrow screen, where the
+   same thing is true top to bottom. */
+
+/* THREE COLUMNS, NOT auto-fit. Six steps into an auto-fit track is five and
+   then one, and the orphan leaves five sixths of the second row as a bare
+   slab of the grid's own hairline background — which reads as a broken cell,
+   not as a blank one. Six divides by three and by two and by one, so every
+   breakpoint below fills exactly. */
+.diag-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.diag-strip__step {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 14px 16px;
+  background: var(--panel);
+}
+.diag-strip__head { display: flex; align-items: baseline; gap: 9px; }
+.diag-strip__n {
+  flex: none;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--teal);
+}
+.diag-strip__label {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.diag-strip__note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+
+/* The compact form, for a help sheet with no room for the notes. With nothing
+   but a number and a word in each cell, all six fit on one line. */
+.diag-strip--bare { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.diag-strip--bare .diag-strip__step { padding: 10px 12px; }
+
+@media (max-width: 760px) {
+  .diag-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .diag-strip--bare { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 430px) {
+  .diag-strip { grid-template-columns: minmax(0, 1fr); }
+  .diag-strip--bare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

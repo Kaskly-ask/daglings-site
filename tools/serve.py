@@ -79,6 +79,29 @@ def stale_derivatives() -> list[str]:
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
     """Serves the site with caching switched off."""
 
+    # Every text file in this repo is UTF-8. Say so, on every one of them.
+    #
+    # SimpleHTTPRequestHandler guesses a type from the extension and attaches
+    # NO charset, so a browser falls back to its locale default -- windows-1252
+    # here -- and every em dash in docs/*.md arrived as "a EUR ..." mojibake.
+    # The file on disk was never wrong; nobody was telling the browser how to
+    # read it. Cloudflare Pages needed the same thing said to it, which is what
+    # the _headers file at the repo root is for. Fix one without the other and
+    # it comes back in the environment you did not test.
+    extensions_map = {
+        **http.server.SimpleHTTPRequestHandler.extensions_map,
+        ".md": "text/markdown; charset=utf-8",
+        ".html": "text/html; charset=utf-8",
+        ".htm": "text/html; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".js": "text/javascript; charset=utf-8",
+        ".mjs": "text/javascript; charset=utf-8",
+        ".json": "application/json; charset=utf-8",
+        ".webmanifest": "application/manifest+json; charset=utf-8",
+        ".svg": "image/svg+xml; charset=utf-8",
+        ".txt": "text/plain; charset=utf-8",
+    }
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 

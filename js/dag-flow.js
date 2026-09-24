@@ -27,7 +27,12 @@
  * prefers-reduced-motion rather than a faster animation.
  */
 
-const BLOCK = 8;
+/* A block is drawn as a small paper cube: a front square, a top face pushed
+   up-right by DEPTH, and a right face. BLOCK is the front square; the cube's
+   full bounding box is BLOCK + DEPTH in both axes, which is what the canvas
+   height has to make room for (see heightFor). */
+const BLOCK = 10;
+const DEPTH = 3;
 const MAX_W = 16;
 const RED_RATE = 0.08;
 /** Room for the block itself and its glow past the outermost row's centre. */
@@ -36,12 +41,18 @@ const GLOW = 4;
 /**
  * Column spacing, row spacing and scroll speed, per layout.
  *
- * THE ROW GAP IS 14 ON BOTH, and that is what keeps the canvas short. A column
+ * THE ROW GAP IS 16 ON BOTH, and that is what keeps the canvas short. A column
  * is up to sixteen blocks tall, so the row gap sets the height outright:
- * heightFor(14) is 226px on either layout. It has been round the houses — 14
+ * heightFor(16) is 261px on either layout. It has been round the houses — 14
  * to 42 for a 646px canvas that ate most of the fold, then 28 for 436px, and
  * back to 14. The lattice never needed the height; what it needed was
  * horizontal room.
+ *
+ * It moved 14 -> 16 for ONE reason and it is not taste: a block is a cube now,
+ * BLOCK + DEPTH = 13 tall against a 14 gap, so a wide column was sixteen cubes
+ * with a single pixel between them and read as one striped slab. 16 gives the
+ * three back, which is the least that keeps them separate objects. The canvas
+ * follows on its own (226 -> 261) because the height is derived.
  *
  * SO THE SPREAD IS IN THE COLUMN GAP, and it has been opened twice. Desktop's
  * was 34, which packed the columns into one solid band with no edges between
@@ -60,8 +71,8 @@ const GLOW = 4;
  * 68 apart at 45 px/s gives the same read with far fewer columns on screen.
  */
 const METRICS = {
-  desktop: { colGap: 190, rowGap: 14, speed: 90 }, // px, px, px per second
-  mobile: { colGap: 68, rowGap: 14, speed: 45 },
+  desktop: { colGap: 190, rowGap: 16, speed: 90 }, // px, px, px per second
+  mobile: { colGap: 68, rowGap: 16, speed: 45 },
 };
 const metricsFor = () =>
   matchMedia("(max-width: 768px)").matches ? METRICS.mobile : METRICS.desktop;
@@ -77,8 +88,13 @@ const metricsFor = () =>
  * been silently clipped off the top and bottom of the canvas at every
  * breakpoint since this shipped. Deriving it means no future gap change can
  * reintroduce that.
+ *
+ * BLOCK + DEPTH, not BLOCK: a cube's top face stands DEPTH above its front
+ * square, so the outermost row needs that much more room than a flat block
+ * did. Adding the cube without this term would have clipped the top row's lid
+ * and the bottom row's right face — the same clipping bug, one term later.
  */
-const heightFor = (rowGap) => (MAX_W - 1) * rowGap + BLOCK + GLOW * 2;
+const heightFor = (rowGap) => (MAX_W - 1) * rowGap + BLOCK + DEPTH + GLOW * 2;
 
 /**
  * The blocks are Kaspa teal — the same object the void field, the footer
@@ -94,11 +110,21 @@ const heightFor = (rowGap) => (MAX_W - 1) * rowGap + BLOCK + GLOW * 2;
  */
 const TEAL = {
   block: "#49eacb",
-  dim: "rgba(73, 234, 203, .35)",
-  edge: "rgba(73, 234, 203, .2)",
+  edge: "rgba(73, 234, 203, .16)",
   grid: "rgba(73, 234, 203, .05)",
 };
 const FALLBACK_RED = "#ff4d6d";
+
+/* The cube's three faces, as multipliers on the one block colour. Derived
+   rather than written out so red and teal are lit by the same lamp — a second
+   hardcoded palette is how the two would end up disagreeing about where the
+   light is. Front is the colour as given; the lid catches it, the right face
+   turns away. */
+const FACE = { top: 1.34, side: 0.58 };
+/** The crease and silhouette line. Lighter than the front, not darker: a dark
+    outline on the void just erases the cube's edge into the background. */
+const OUTLINE_LIFT = 1.55;
+const OUTLINE_ALPHA = 0.55;
 
 /** Token -> the colour actually used. Empty (undefined token) keeps the fallback. */
 function token(el, name, fallback) {
@@ -107,25 +133,43 @@ function token(el, name, fallback) {
 }
 
 /**
- * Same colour, less of it. Canvas has no opacity modifier of its own and
- * color-mix() is not reliably accepted as a fillStyle, so the alpha is folded
- * into the colour here. Anything this cannot parse is returned unchanged —
- * a slightly-too-solid edge is better than a canvas that throws.
+ * Parse a hex or rgb()/rgba() string to [r, g, b]. Null for anything else —
+ * callers fall back to the colour they were given rather than throwing, since
+ * a slightly-wrong face is better than a canvas that stops painting.
  */
-function alpha(color, a) {
+function rgbOf(color) {
   const hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
   if (hex) {
     const h = hex[1];
     const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
     const n = parseInt(full, 16);
-    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
   const rgb = color.match(/^rgba?\(([^)]+)\)$/i);
-  if (rgb) {
-    const [r, g, b] = rgb[1].split(",").map((s) => parseFloat(s));
-    return `rgba(${r}, ${g}, ${b}, ${a})`;
-  }
-  return color;
+  if (rgb) return rgb[1].split(",").slice(0, 3).map((s) => parseFloat(s));
+  return null;
+}
+
+/**
+ * Same colour, less of it. Canvas has no opacity modifier of its own and
+ * color-mix() is not reliably accepted as a fillStyle, so the alpha is folded
+ * into the colour here.
+ */
+function alpha(color, a) {
+  const c = rgbOf(color);
+  return c ? `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})` : color;
+}
+
+/**
+ * Same hue, brighter or darker — the cube's lighting model, one multiplier per
+ * face. Clamped at 255 so a lift on an already-bright channel desaturates
+ * toward white rather than wrapping.
+ */
+function shade(color, k, a = 1) {
+  const c = rgbOf(color);
+  if (!c) return color;
+  const [r, g, b] = c.map((v) => Math.max(0, Math.min(255, Math.round(v * k))));
+  return a === 1 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${a})`;
 }
 
 /**
@@ -143,13 +187,21 @@ export function mountDagFlow(canvas, opts = {}) {
   const minH = Number(canvas.dataset.height) || 0;
 
   const red = token(canvas, "--chain-red", FALLBACK_RED);
+  /* One entry per block colour, each carrying its own three faces and crease
+     line, built once at mount rather than per frame — shade() parses a string
+     and there are a few hundred cubes on screen. */
+  const cube = (base) => ({
+    front: base,
+    top: shade(base, FACE.top),
+    side: shade(base, FACE.side),
+    line: shade(base, OUTLINE_LIFT, OUTLINE_ALPHA),
+    glow: base,
+  });
   const C = {
-    blue: TEAL.block,
-    blueDim: TEAL.dim,
-    red,
-    redDim: alpha(red, 0.35),
+    blue: cube(TEAL.block),
+    red: cube(red),
     edge: TEAL.edge,
-    edgeRed: alpha(red, 0.28),
+    edgeRed: alpha(red, 0.22),
     grid: TEAL.grid,
   };
 
@@ -278,26 +330,177 @@ export function mountDagFlow(canvas, opts = {}) {
     return width;
   }
 
+  /** n distinct members of pool, appended to out. Pool order is not disturbed. */
+  function pickSome(pool, n, out) {
+    const take = Math.min(n, pool.length);
+    for (let k = 0; k < take; k++) {
+      // Rejection sampling: the pools here are a handful of blocks and take is
+      // one or two, so the expected retries are negligible and this beats
+      // copying and splicing the pool on every block.
+      for (let tries = 0; tries < 8; tries++) {
+        const pick = pool[Math.floor(rand() * pool.length)];
+        if (!out.includes(pick)) { out.push(pick); break; }
+      }
+    }
+  }
+
+  /**
+   * THE PARENT RULE IS GHOSTDAG'S, not a decoration.
+   *
+   * A miner publishes a block referencing every TIP it can see — every block
+   * nothing has built on yet. So a new column takes the whole tip set, which
+   * is what makes the picture true and what makes it TIDY: the moment a column
+   * lands, every block behind it has a child, and every block in it has a
+   * parent. There are no loose ends anywhere on screen, ever, because the rule
+   * that draws the edges is the rule that says there cannot be any.
+   *
+   * Three details carry that:
+   *
+   *   TIPS ARE COMPUTED, not assumed to be the previous column. In a chain
+   *   that consumes every tip each column they are the same thing, but a red
+   *   takes a subset (below) and the invariant has to hold anyway. Walking the
+   *   live blocks is a few hundred cheap reads once per column.
+   *
+   *   ONE BLOCK IS THE ANCHOR and always takes the full tip set. Otherwise a
+   *   column that happened to roll all-red would reference a subset of the
+   *   tips and strand the rest — rare, and therefore exactly the kind of thing
+   *   that would ship.
+   *
+   *   A RED REFERENCES FEWER, AND OLDER, blocks. That is not a stylistic
+   *   "reds are odd": a block is red in GHOSTDAG because it was built without
+   *   seeing what everyone else had, so its parents are one or two blocks from
+   *   further back. It still always has at least one, so a red is never left
+   *   floating either.
+   *
+   * Non-red blocks may also take one or two EXTRA parents deeper in, which is
+   * the same stale-view story in a milder form and is what keeps the mesh from
+   * reading as a row of tidy fans.
+   */
   function addColumn() {
     const w = nextWidth();
     const prev = cols[cols.length - 1];
-    const prev2 = cols[cols.length - 2];
+
+    const tips = [];
+    for (const c of cols) for (const b of c.blocks) if (!b.kids) tips.push(b);
+    // Already-parented blocks one and two columns further back, for the extra
+    // parents. Picking from here can never change tip coverage.
+    const older = [];
+    for (const c of cols.slice(-3, -1)) for (const b of c.blocks) older.push(b);
+
     const blocks = [];
     for (let i = 0; i < w; i++) {
-      const isRed = rand() < RED_RATE && cols.length > 2;
-      const parents = [];
-      const pool = [...(prev ? prev.blocks : []), ...(prev2 ? prev2.blocks.slice(0, 2) : [])];
-      const n = Math.min(pool.length, isRed ? 1 : 1 + Math.floor(rand() * 3));
-      for (let k = 0; k < n; k++) parents.push(pool[Math.floor(rand() * pool.length)]);
-      blocks.push({ row: i, red: isRed, parents, born: performance.now() + i * 40, col: null });
+      blocks.push({
+        row: i,
+        red: rand() < RED_RATE && cols.length > 2,
+        parents: [],
+        kids: 0,
+        born: performance.now() + i * 40,
+        col: null,
+      });
     }
-    const col = { x: cols.length ? prev.x + colGap : 0, w, blocks };
+    const anchor = blocks.find((b) => !b.red) ?? blocks[0];
+
+    for (const b of blocks) {
+      if (b.red && b !== anchor) {
+        const pool = older.length ? older : tips;
+        pickSome(pool, 1 + Math.floor(rand() * 2), b.parents);
+      } else {
+        b.parents.push(...tips);
+        if (older.length && rand() < 0.3) {
+          pickSome(older, 1 + Math.floor(rand() * 2), b.parents);
+        }
+      }
+      for (const p of b.parents) p.kids++;
+    }
+
+    /* The first column starts OFF the left edge, not at x = 0. It is the only
+       column that can have no parents at all, and at x = 0 it was the first
+       thing on screen at mount — a whole genesis column of loose ends, fading
+       in at the very edge the reader looks at first. Two columns out, it has
+       scrolled away before it is ever visible. */
+    const col = { x: cols.length ? prev.x + colGap : -colGap * 2, w, blocks };
     blocks.forEach((b) => (b.col = col));
     cols.push(col);
     canvas.dispatchEvent(new CustomEvent("dagwidth", { detail: { width: w } }));
   }
 
   const rowY = (col, row) => H / 2 + (row - (col.w - 1) / 2) * rowGap;
+
+  /**
+   * ONE BLOCK, AS A SMALL PAPER CUBE.
+   *
+   * A front square, a top face pushed up-right by `d`, a right face — the
+   * flat-projection cube a child draws, which is the right register for this:
+   * the figure is a diagram of a chain, not a render of one, and a real
+   * isometric projection would have the columns marching off at an angle
+   * instead of standing in a rank.
+   *
+   * The centre passed in is the CUBE'S centre, not the front square's, so the
+   * front face is dropped half a depth to compensate. Without that every
+   * column would sit half a depth high in its own row, which reads as a
+   * drifting baseline rather than as a deliberate offset.
+   *
+   * Drawn silhouette-first: one hexagon carries the glow for the whole cube,
+   * then the two lit faces go over it and the three creases are stroked last.
+   * Glowing each face separately triples the shadow cost and leaves a seam of
+   * bloom along the creases where the three glows meet.
+   */
+  function drawCube(cx, cy, s, d, colors, age) {
+    const h = s / 2;
+    const x0 = cx - h;
+    const x1 = cx + h;
+    const y0 = cy - h + d / 2;
+    const y1 = cy + h + d / 2;
+
+    ctx.fillStyle = colors.front;
+    ctx.shadowColor = colors.glow;
+    /* Low, and lower than the flat block's was: at 16 rows the glows overlap,
+       and a wide column turns into one smear instead of sixteen cubes. The
+       faces do the work the glow used to. */
+    ctx.shadowBlur = 2.2 * age;
+    ctx.beginPath();
+    ctx.moveTo(x0, y1);
+    ctx.lineTo(x0, y0);
+    ctx.lineTo(x0 + d, y0 - d);
+    ctx.lineTo(x1 + d, y0 - d);
+    ctx.lineTo(x1 + d, y1 - d);
+    ctx.lineTo(x1, y1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Top face, catching the light.
+    ctx.fillStyle = colors.top;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y0);
+    ctx.lineTo(x1 + d, y0 - d);
+    ctx.lineTo(x0 + d, y0 - d);
+    ctx.closePath();
+    ctx.fill();
+
+    // Right face, turned away from it.
+    ctx.fillStyle = colors.side;
+    ctx.beginPath();
+    ctx.moveTo(x1, y0);
+    ctx.lineTo(x1 + d, y0 - d);
+    ctx.lineTo(x1 + d, y1 - d);
+    ctx.lineTo(x1, y1);
+    ctx.closePath();
+    ctx.fill();
+
+    // Silhouette and both creases, in one stroke: the front square's top and
+    // right edges ARE the creases, so outlining the square draws them.
+    ctx.strokeStyle = colors.line;
+    ctx.beginPath();
+    ctx.rect(x0, y0, s, s);
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0 + d, y0 - d);
+    ctx.lineTo(x1 + d, y0 - d);
+    ctx.lineTo(x1 + d, y1 - d);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  }
 
   function draw(now) {
     const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
@@ -317,15 +520,20 @@ export function mountDagFlow(canvas, opts = {}) {
       ctx.stroke();
     }
 
-    // Edges (child → parent) under the blocks.
+    /* Edges (child → parent) UNDER the blocks — drawn first, so every cube
+       covers the ends of its own wires and the mesh reads as something the
+       blocks are strung on rather than something painted over them.
+       They leave the middle of the FRONT face (rowY is the cube's centre, half
+       a depth higher), so a wire never appears to sprout from a cube's lid. */
     ctx.lineWidth = 1;
+    const wireY = (col, row) => rowY(col, row) + DEPTH / 2;
     for (const col of cols) {
       for (const b of col.blocks) {
         const x1 = col.x - offset;
-        const y1 = rowY(col, b.row);
+        const y1 = wireY(col, b.row);
         for (const p of b.parents) {
           const x2 = p.col.x - offset;
-          const y2 = rowY(p.col, p.row);
+          const y2 = wireY(p.col, p.row);
           ctx.strokeStyle = b.red ? C.edgeRed : C.edge;
           ctx.beginPath();
           ctx.moveTo(x1, y1);
@@ -335,24 +543,18 @@ export function mountDagFlow(canvas, opts = {}) {
       }
     }
 
-    // Blocks.
+    // Blocks, as paper cubes.
+    ctx.lineWidth = 1;
+    ctx.lineJoin = "round";
     for (const col of cols) {
       for (const b of col.blocks) {
         const x = col.x - offset;
         const y = rowY(col, b.row);
         const age = Math.min(1, Math.max(0, (now - b.born) / 300));
-        const s = BLOCK * (0.4 + 0.6 * age);
+        const grow = 0.4 + 0.6 * age;
         const fade = Math.min(1, x / 60, (W - x) / 60); // soften both edges
         ctx.globalAlpha = Math.max(0, fade) * (0.5 + 0.5 * age);
-        ctx.fillStyle = b.red ? C.red : C.blue;
-        ctx.shadowColor = b.red ? C.red : C.blue;
-        // Low: at 16 rows the glows overlap, and a wide column turns into one
-        // smear instead of sixteen blocks.
-        ctx.shadowBlur = 3 * age;
-        ctx.fillRect(x - s / 2, y - s / 2, s, s);
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = b.red ? C.redDim : C.blueDim;
-        ctx.fillRect(x - s / 2 + 1.5, y - s / 2 + 1.5, s - 3, s - 3);
+        drawCube(x, y, BLOCK * grow, DEPTH * grow, b.red ? C.red : C.blue, age);
       }
     }
     ctx.globalAlpha = 1;
