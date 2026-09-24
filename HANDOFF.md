@@ -124,7 +124,7 @@ tests.** For the rest, the verification method is: node scripts against
 > Deleting both halves is still open; see §16.
 >
 > Current: **one branch, `main`, at `38c54a6`**, clean, pushed and live.
-> `sw.js` is at `v7`.
+> `sw.js` is at `v9`.
 
 ### Tabs
 
@@ -894,9 +894,35 @@ clock through puppeteer.
 | --- | --- |
 | `manifest.webmanifest` | Relative `start_url`/`scope`, so it works under a subpath (GitHub Pages) as well as at a root. |
 | `sw.js` | Three rules: chain reads network-first, navigations network-first with a cached fallback, everything else cache-first. |
-| `js/pwa.js` | Registration, the install prompt, the iOS hint. |
+| `js/pwa.js` | Registration (**gated off on the dev server** — see below), the install prompt, the iOS hint. |
 | `scripts/make-icons.mjs` | `npm run icons`. Renders the whole set from the site's own emblem. |
 | `scripts/check-sw.mjs` | Fails if a page, stylesheet or module exists that is not precached. Runs inside `npm test`. |
+
+### The worker does not register on the dev server
+
+**This is the fix for a bug that wasted a whole round of "I changed the CSS and
+the page did not change".** `sw.js` is cache-first for css and js and never
+calls `skipWaiting()`, so on localhost it served a stylesheet from a previous
+session's cache and kept serving it through reloads — hard reloads included,
+because the old worker still controlled the page. Meanwhile `tools/serve.py`
+was correctly sending `no-store` and the file on disk was correct. Disk, server
+and rendered page all disagreed, with nothing anywhere to say why. The symptom
+presented as "your fix isn't working"; the real state was a `daglings-shell-v7`
+cache being replayed.
+
+`js/pwa.js` now gates registration on the same `/__assets.json` probe as every
+other dev affordance, so it cannot reach production — only the dev server
+answers that path. It also **tears down any worker and `daglings-*` cache it
+finds on the dev server**, because the gate arrives after the damage and anyone
+who loaded localhost earlier still has one. Note the clean render is **one
+reload away, not zero**: unregistering does not evict a live controller.
+
+**`?sw=1` forces registration back on.** `npm run check:pwa` passes it (see
+`package.json`), which is how the real worker is still exercised — the check has
+to run against a server and the dev one is the only one it has. Verified: plain
+localhost registers nothing and the page is uncontrolled; `?sw=1` registers and
+fills `daglings-shell-v9`; a worker left over from before the gate is gone after
+one plain load; production still registers normally.
 
 ### Three things worth not undoing
 
@@ -1167,7 +1193,7 @@ See §15 for the whole of it. The two things that bite:
   preview at `https://<branch>.daglings.pages.dev`.** No build step.
 - **Bump `VERSION` in `sw.js` in the same commit as any css or js change.**
   Everything but art is cache-first with no content hash, so the cache name is
-  the only thing that tells an installed reader to re-fetch. **It is at `v7`.**
+  the only thing that tells an installed reader to re-fetch. **It is at `v9`.**
 
 ### What is verified, and by what
 

@@ -15,7 +15,7 @@
     "test": "node scripts/battle-rules.test.mjs && node scripts/check-sw.mjs",
     "sim": "node scripts/battle-sim.mjs",
     "check:sw": "node scripts/check-sw.mjs",
-    "check:pwa": "node scripts/check-pwa.mjs"
+    "check:pwa": "node scripts/check-pwa.mjs \"http://localhost:8731/index.html?sw=1\""
   },
   "devDependencies": {
     "sharp": "^0.35.4"

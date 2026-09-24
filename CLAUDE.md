@@ -365,6 +365,20 @@ python tools/serve.py          # http://localhost:8731/
 ```
 
 Use this rather than `python -m http.server`. It is the same thing with caching switched off.
+
+**The service worker does NOT register on the dev server**, and that is load-bearing
+rather than incidental. `sw.js` is cache-first for css and js and never calls
+`skipWaiting()`, so on localhost it served a stylesheet out of a previous session's
+cache and went on serving it through reloads — hard reloads included, because the old
+worker still controlled the page. That silently defeats the whole reason
+`tools/serve.py` exists, and it is invisible: disk, server and rendered page all
+disagree with nothing to say why. `js/pwa.js` now gates registration on the same
+`/__assets.json` probe as every other dev affordance, and tears down any worker and
+`daglings-*` cache it finds there (one reload for the clean render — unregistering
+does not evict a live controller).
+
+**`?sw=1` forces it back on**, which is how `npm run check:pwa` still exercises the
+real worker. If you are testing PWA behaviour on localhost, use that flag.
 Plain `http.server` sends no `Cache-Control`, so browsers apply heuristic freshness and can
 keep serving an **old image after the file on disk has changed** — a normal refresh reloads
 the HTML but not necessarily the art. That presents as "my art update didn't work" when disk,

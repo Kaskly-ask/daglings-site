@@ -17,7 +17,12 @@
  * iOS Safari does not fire `beforeinstallprompt` and has no programmatic
  * install, so there it shows the one thing that does work: where the button
  * is. That hint is under the same visit count and the same dismissal.
+ *
+ * THE WORKER DOES NOT REGISTER ON THE DEV SERVER. See the boot block at the
+ * bottom — `?sw=1` forces it back on, which is how check-pwa still tests it.
  */
+
+import { isDevServer } from "./chrome.js";
 
 const VISITS_KEY = "daglings.visits.v1";
 const SESSION_KEY = "daglings.session.v1";
@@ -118,16 +123,68 @@ function showBar({ label, body, action }) {
 
 /* ------------------------------------------------------------------ boot */
 
-if ("serviceWorker" in navigator) {
-  // After load: registration competes with the page's own modules and art for
-  // bandwidth, and the page is the thing the reader is waiting for.
-  addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").catch(() => {
-      /* Unsupported, blocked, or served over plain http from a non-localhost
-         origin. The site works exactly as before without it. */
-    });
+/* NOT ON THE DEV SERVER, and this is a correctness rule rather than a tidiness
+   one.
+
+   `sw.js` is CACHE-FIRST for css and js and deliberately does NOT call
+   `skipWaiting()` — an updated worker waits until every tab closes. On
+   localhost that combination means the page is served a stylesheet from a
+   previous session's cache and keeps being served it through reloads, hard
+   reloads included, because the old worker still controls the page.
+
+   That defeats the entire purpose of `tools/serve.py`, which exists to send
+   `no-store` precisely so a dev never sees a stale asset. And it is invisible:
+   the file on disk, the server's response and the rendered page all disagree,
+   with nothing anywhere to say why. It cost a full round of "I changed the CSS
+   and the page did not change" — the file was right, the server was right, and
+   the browser was serving v7 out of a cache.
+
+   The gate is the same `/__assets.json` probe every other dev affordance uses,
+   so it cannot reach production: only the dev server answers that path.
+
+   `?sw=1` forces registration anyway. That is how `npm run check:pwa` still
+   exercises the real worker (see package.json) — the check has to run against
+   a server, and the only one it has is the dev one. */
+const forceWorker = new URLSearchParams(location.search).has("sw");
+
+async function bootWorker() {
+  if (!("serviceWorker" in navigator)) return;
+
+  if (!forceWorker && (await isDevServer())) {
+    /* SELF-HEALING, because this gate arrives after the damage. Anyone who
+       loaded localhost before it existed still has a worker registered and a
+       `daglings-shell-*` cache, and it will go on serving them stale css until
+       they find Application > Service Workers themselves. Tear both down.
+
+       The CURRENT page stays controlled by the old worker — unregistering does
+       not evict a live controller — so the clean render is one reload away,
+       not zero. That is still the difference between a reload and a scavenger
+       hunt. */
+    const regs = await navigator.serviceWorker.getRegistrations().catch(() => []);
+    await Promise.all(regs.map((r) => r.unregister().catch(() => {})));
+    if (window.caches) {
+      const keys = await caches.keys().catch(() => []);
+      await Promise.all(
+        keys.filter((k) => k.startsWith("daglings-")).map((k) => caches.delete(k).catch(() => {}))
+      );
+    }
+    if (regs.length) {
+      console.info("[daglings] dev server: service worker unregistered and caches cleared. Reload once for a clean render.");
+    }
+    return;
+  }
+
+  navigator.serviceWorker.register("sw.js").catch(() => {
+    /* Unsupported, blocked, or served over plain http from a non-localhost
+       origin. The site works exactly as before without it. */
   });
 }
+
+// After load: registration competes with the page's own modules and art for
+// bandwidth, and the page is the thing the reader is waiting for.
+addEventListener("load", () => {
+  bootWorker();
+});
 
 const visits = countVisit();
 const eligible = visits >= MIN_VISITS && !dismissed() && !installed();
