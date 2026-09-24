@@ -41,6 +41,9 @@ const PAGES = [
   // A long read with a sticky TOC, a rotated card and two diagrams — more
   // small type and more fixed-width figures than any other page on the site.
   "rules.html",
+  // The longest read on the site: the same sticky TOC, 39 cards, and three
+  // different two-column rows that all have to collapse to one.
+  "lore.html",
   // The error page is a real page with real chrome, and it is the one a reader
   // is most likely to meet on a phone, from a stale link.
   "404.html",

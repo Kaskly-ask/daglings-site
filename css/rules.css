@@ -27,78 +27,11 @@
   margin-top: clamp(56px, 7vw, 96px);
 }
 
-/* --- the table of contents ------------------------------------------------
-   One <details> serving as two controls: a sticky rail above the breakpoint
-   (where js/rules.js forces it open and .toc--static turns the summary off)
-   and a collapsible bar below it. Two copies of the list would be two lists
-   to keep in step with eight section ids. */
-
-.toc {
-  position: sticky;
-  top: 24px;
-  font-size: 14px;
-}
-.toc__summary {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 12px 0;
-  cursor: pointer;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-weight: 600;
-  font-size: 12px;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--muted);
-  list-style: none;
-}
-.toc__summary::-webkit-details-marker { display: none; }
-/* The native marker is off, so the affordance has to be drawn. A chevron that
-   turns, rather than a plus that becomes a minus: this opens a panel, it does
-   not add anything. */
-.toc__summary::after {
-  content: "";
-  width: 7px;
-  height: 7px;
-  margin-left: auto;
-  align-self: center;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: translateY(-2px) rotate(45deg);
-  transition: transform 0.16s;
-}
-.toc[open] > .toc__summary::after { transform: translateY(1px) rotate(225deg); }
-.toc__summary-here {
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  text-transform: none;
-  color: var(--teal);
-}
-.toc--static > .toc__summary { display: none; }
-
-.toc__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-left: 1px solid var(--line);
-}
-.toc__list a {
-  display: block;
-  padding: 7px 14px;
-  margin-left: -1px;
-  border-left: 2px solid transparent;
-  color: var(--muted);
-  text-decoration: none;
-  transition: color 0.16s, border-color 0.16s;
-}
-.toc__list a:hover { color: var(--ink); }
-/* The section you are actually reading, set by the scrollspy in js/rules.js.
-   Colour AND a rule down the side, so it does not rely on hue alone — the
-   same pairing the nav's current tab uses. */
-.toc__list a.is-here {
-  color: var(--ink);
-  border-left-color: var(--teal);
-}
+/* The table of contents moved to css/site.css, and its behaviour to
+   js/toc.js, when lore.html wanted the same rail. Only the two rules that are
+   about THIS page's layout stayed — the breakpoint block further down turns
+   the rail into a bar, and that is a property of `.rules`' grid, not of the
+   TOC. */
 
 /* --------------------------------------------------------------------------
    Prose
@@ -538,20 +471,15 @@
 }
 
 /* --- tap targets and the type floor --------------------------------------
-   Both standing decisions from the MOBILE PASS block in css/site.css, applied
-   to this page's own controls: 44px on COARSE POINTERS and small screens (the
-   guideline is for fingers, so it lands where there are fingers), and no text
-   under 12px. Every rule here closes a specific finding from
+   Both standing decisions from the MOBILE PASS block in css/site.css: 44px on
+   COARSE POINTERS and small screens (the guideline is for fingers, so it lands
+   where there are fingers), and no text under 12px. This page's only controls
+   were the TOC's, and they moved to css/site.css with it — the block is gone
+   rather than left empty. Every rule in it closed a specific finding from
    `node scripts/check-mobile.mjs`, which is what added rules.html to its page
-   list — measured, not eyeballed. */
-@media (max-width: 768px), (pointer: coarse) {
-  .toc__summary { padding: 14px 0; }
-  .toc__list a { padding-block: 11px; }
-}
+   list, so re-run that if a control is ever added back here. */
 
 @media (prefers-reduced-motion: reduce) {
-  .toc__list a,
   .anatomy__marker,
-  .anatomy__num,
-  .toc__summary::after { transition: none; }
+  .anatomy__num { transition: none; }
 }

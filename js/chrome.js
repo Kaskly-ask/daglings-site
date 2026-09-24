@@ -25,6 +25,11 @@ const PAGES = [
   // Daglabs is the in-world catalogue — the Roster, renamed and gated on what
   // the connected wallet has mined. roster.html is kept as a redirect to it.
   { id: "daglabs", label: "Daglabs", href: "daglabs.html" },
+  /* Beside Daglabs on purpose. The lore page's catalogue is the roster read as
+     a story — its entries key off the same collection numbers — so the two
+     belong next to each other rather than the lore sitting at the far end
+     beside Rules. */
+  { id: "lore", label: "Lore", href: "lore.html" },
   { id: "shop", label: "Shop Packs", href: "shop.html" },
   { id: "trade", label: "Trading", href: "trade.html" },
   { id: "deck", label: "My Deck", href: "deck.html" },
@@ -72,6 +77,11 @@ export const VOID_DENSITY = {
      so the page belongs to the site, but quieter than Daglabs — nothing on it
      should compete with a worked example. */
   rules: { count: 12, peak: [0.18, 0.34], size: [5, 12] },
+  /* Lore is the longest read on the site and the one the field actually means
+     something on — the blocks are what the creatures came out of. So it sits
+     between Rules and Daglabs: present enough to be read as the void, quiet
+     enough that a column of prose stays the subject. */
+  lore: { count: 14, peak: [0.2, 0.4], size: [5, 14] },
   /* The 404 gets a field so it reads as part of the site rather than as the
      host's error page, but a quiet one — nothing on it is worth competing
      with the one sentence explaining what happened. */
@@ -86,7 +96,11 @@ const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 const FOOTER_LINKS = [
   { label: "Daglabs", href: "daglabs.html" },
   { label: "Rules", href: "rules.html" },
-  { label: "Lore", href: "docs/DAGLINGS_LORE.md" },
+  /* Was docs/DAGLINGS_LORE.md — the same trap the Rules link had, handing a
+     reader the dev-facing markdown with its LOCKED notes and open threads in
+     it. That doc has not moved; it is just no longer what the word "Lore"
+     points at. */
+  { label: "Lore", href: "lore.html" },
 ];
 
 function el(tag, className, text) {

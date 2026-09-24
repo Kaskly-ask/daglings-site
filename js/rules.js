@@ -35,6 +35,7 @@ import { tilted } from "./tilt.js";
 import { validateRoll } from "./roll.js";
 import { modAtk, CONFIG } from "./battle-engine.js";
 import { typeWheel, turnOrderStrip, WHEEL } from "./rules-diagrams.js";
+import { mountToc } from "./toc.js";
 
 mountChrome("rules");
 
@@ -564,61 +565,10 @@ function mountFinishes() {
    7. The table of contents
    ========================================================================== */
 
-/**
- * Sticky on a desktop, a collapsible panel on a phone — one element either
- * way, not two copies of the list.
- *
- * <details> is doing the work because it is a real disclosure control with
- * keyboard behaviour and an announced state already in it. `open` is set from
- * the breakpoint rather than left to the reader above it: a desktop TOC that
- * could be collapsed is a sticky rail that can be emptied by a stray click,
- * and there is nothing to gain from it in a column that already has the room.
- */
-function mountToc() {
-  const toc = document.getElementById("toc");
-  const here = document.getElementById("toc-here");
-  if (!toc) return;
-
-  const wide = matchMedia("(min-width: 901px)");
-  const sync = () => {
-    toc.open = wide.matches;
-    toc.classList.toggle("toc--static", wide.matches);
-  };
-  sync();
-  wide.addEventListener("change", sync);
-
-  const links = [...toc.querySelectorAll("a[href^='#']")];
-  const byHash = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
-  const sections = [...document.querySelectorAll(".rule[id]")];
-
-  // Tapping a destination closes the panel on a phone, the same way the nav
-  // menu does — a TOC still covering the heading it just scrolled you to is
-  // the classic version of this bug.
-  toc.querySelector(".toc__nav")?.addEventListener("click", (e) => {
-    if (e.target.closest("a") && !wide.matches) toc.open = false;
-  });
-
-  /* Scrollspy. The top band only: `-45% 0px -50%` leaves a sliver across the
-     upper middle of the viewport, so exactly one section is ever current and
-     it changes when that section's body crosses the reading line — not when
-     its last pixel leaves the screen, which is what a plain observer does and
-     which marks the section you have just finished. */
-  let current = null;
-  const spy = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        if (current) byHash.get(current)?.classList.remove("is-here");
-        current = e.target.id;
-        const link = byHash.get(current);
-        link?.classList.add("is-here");
-        if (here) here.textContent = link ? link.textContent : "";
-      }
-    },
-    { rootMargin: "-45% 0px -50% 0px" }
-  );
-  for (const s of sections) spy.observe(s);
-}
+/* Moved to js/toc.js when lore.html wanted the same rail — the whole of it,
+   including the scrollspy margins, which are the part that is easy to get
+   subtly wrong. `.toc*` styling moved to css/site.css with it. This page's
+   sections are `.rule[id]`; everything else is the module's default. */
 
 /* ---- go ---------------------------------------------------------------- */
 mountAnatomy();
@@ -627,4 +577,4 @@ mountStrip();
 mountExamples();
 mountAbilities();
 mountFinishes();
-mountToc();
+mountToc({ sections: ".rule[id]" });

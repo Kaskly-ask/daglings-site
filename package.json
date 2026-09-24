@@ -12,11 +12,12 @@
     "crops": "node scripts/contact-sheet.mjs",
     "icons": "node scripts/make-icons.mjs",
     "serve": "python tools/serve.py",
-    "test": "node scripts/battle-rules.test.mjs && node scripts/check-sw.mjs",
+    "test": "node scripts/battle-rules.test.mjs && node scripts/check-sw.mjs && node scripts/build-lore.mjs --check",
     "sim": "node scripts/battle-sim.mjs",
     "check:sw": "node scripts/check-sw.mjs",
     "check:pwa": "node scripts/check-pwa.mjs \"http://localhost:8731/index.html?sw=1\"",
-    "perf:mobile": "node scripts/perf-mobile.mjs"
+    "perf:mobile": "node scripts/perf-mobile.mjs",
+    "lore": "node scripts/build-lore.mjs"
   },
   "devDependencies": {
     "sharp": "^0.35.4"

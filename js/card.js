@@ -539,8 +539,24 @@ function buildArt(species, finish, card, opts) {
   const wantsRed = finish.art === "red";
   const redMissing =
     wantsRed && Object.keys(manifest).length > 0 && !manifest[redKey(file, square)];
-  // Both red and gold fall back; only red announces it (see FINISHES).
-  const announce = redMissing && finish.announceRedMissing === true;
+  /* Both red and gold fall back; only red announces it (see FINISHES) — and
+     `redFlag: false` turns even that off for ONE kind of caller.
+
+     THIS IS NOT A WAY TO HIDE MISSING ART AND MUST NOT BECOME ONE. The flag is
+     right wherever a card is shown AS A CARD — Daglabs, My Deck, the trade
+     picker — because there the reader is looking at the collection and a
+     stand-in is information they need. It is wrong where a card is an
+     ILLUSTRATION IN AN ARTICLE: the lore page's "The Rejected" is a red
+     Terrorbyte because the copy says so, and a debug label across an in-world
+     entry is a worse lie than the stand-in art it is labelling.
+
+     The home page dodged this by choosing a species that HAS red art (see the
+     name fan note in HANDOFF). The lore page cannot — the copy names the
+     species. So the honest fix is the asset: assets/daglings/terrorbyte_red.png
+     does not exist, and until it does this card shows blue art. That gap is an
+     open item in HANDOFF, not something this flag being off makes go away. */
+  const announce =
+    redMissing && finish.announceRedMissing === true && opts.redFlag !== false;
   if (redMissing) card.classList.add("dc-card--redmissing");
 
   const primary = artUrls(redMissing ? fallbackFile : file, square);

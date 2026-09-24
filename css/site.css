@@ -2943,6 +2943,102 @@ a.foot__built:hover { color: #7df2d8; }
 .record__title .kaspamark__logo { width: 14px; height: 14px; background: none; }
 
 /* ==========================================================================
+   THE TABLE OF CONTENTS — shared, because two long reads now want the same
+   rail and it should not be two rails that drift.
+
+   One <details> serving as two controls: a STICKY RAIL above the breakpoint
+   (where js/toc.js forces it open and `.toc--static` turns the summary off)
+   and a COLLAPSIBLE BAR below it. One element either way, never two copies of
+   the list — two lists is two lists to keep in step with the section ids.
+
+   It lived in css/rules.css until lore.html wanted it. The behaviour moved to
+   js/toc.js at the same time; what stays with each page is only what is about
+   that page's own grid — rules.css and lore.css each turn the rail into a bar
+   at their own breakpoint, because that is a property of their column layout
+   and not of the TOC.
+   ========================================================================== */
+
+.toc {
+  position: sticky;
+  top: 24px;
+  font-size: 14px;
+}
+.toc__summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 12px 0;
+  cursor: pointer;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--muted);
+  list-style: none;
+}
+.toc__summary::-webkit-details-marker { display: none; }
+/* The native marker is off, so the affordance has to be drawn. A chevron that
+   turns, rather than a plus that becomes a minus: this opens a panel, it does
+   not add anything. */
+.toc__summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  align-self: center;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.16s;
+}
+.toc[open] > .toc__summary::after { transform: translateY(1px) rotate(225deg); }
+.toc__summary-here {
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--teal);
+}
+.toc--static > .toc__summary { display: none; }
+
+.toc__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 1px solid var(--line);
+}
+.toc__list a {
+  display: block;
+  padding: 7px 14px;
+  margin-left: -1px;
+  border-left: 2px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.16s, border-color 0.16s;
+}
+.toc__list a:hover { color: var(--ink); }
+/* The section you are actually reading, set by the scrollspy in js/toc.js.
+   Colour AND a rule down the side, so it does not rely on hue alone — the
+   same pairing the nav's current tab uses. */
+.toc__list a.is-here {
+  color: var(--ink);
+  border-left-color: var(--teal);
+}
+
+/* Both standing decisions from the MOBILE PASS block above, applied to the
+   TOC's own controls. These closed real findings from check-mobile.mjs when
+   they lived in rules.css and they travel with the component. */
+@media (max-width: 768px), (pointer: coarse) {
+  .toc__summary { padding: 14px 0; }
+  .toc__list a { padding-block: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toc__list a,
+  .toc__summary::after { transition: none; }
+}
+
+/* ==========================================================================
    THE PICTURED DECK — shared, because a deck is shown on two pages with two
    stylesheets and it has to be the same object on both.
 

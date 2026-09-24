@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daglings — Lore</title>
+<meta name="description" content="What Daglabs has recorded about DAGnight: the discovery, what we know, the catalogue of thirty-five, the named ones, and the questions still open.">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/card.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/lore.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0e16">
+<link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32">
+<link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daglings">
+</head>
+<body>
+
+<!--
+  THE COPY IS NOT IN THIS FILE, AND MUST NOT BE PUT IN IT.
+
+  Every word on this page comes from data/lore.json, which is generated from
+  docs/DAGLINGS_LORE_PAGE.md by scripts/build-lore.mjs. The markdown is the
+  copy; the JSON is a conversion of it, checked verbatim in both directions by
+  `npm test`. To change a sentence: edit the doc, run `npm run lore`, commit
+  both. Typing prose into this file would put a second copy of it in the repo
+  and the check would not catch it, because the check compares the doc to the
+  JSON and this file to neither.
+
+  WHAT IS HERE INSTEAD is the page's shape: the mounts js/lore.js fills, and
+  the two things that are presentation rather than copy — which card each of
+  the named ones shows, and the audio seam.
+
+  AUDIO. Every block in lore.json carries `audio: null`. Set one to a path and
+  a play button appears beside that block's card, and nowhere else. That is the
+  whole feature: the button is hidden until the file exists, so half a season's
+  narration does not leave dead controls on the other half.
+
+  THE CATALOGUE'S CARDS ARE REAL CARDS. Each entry renders the site's own
+  component with a legal individual of that species, seeded from the species id
+  like every other example on the site, so the card beside an entry is the same
+  card Daglabs would show you. Nothing here draws a fake one.
+-->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="page-head">
+  <div class="wrap"><div id="nav-mount"></div></div>
+</header>
+
+<main id="main">
+  <section class="section section--top">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="kicker">Lore</p>
+        <h2>What Daglabs has written down.</h2>
+        <p>An in-world record: how the first one was found, what has been
+          observed since, every entry in the catalogue, the individuals the
+          building talks about by name, and the questions nobody has answered.</p>
+      </div>
+
+      <div class="lore">
+        <!-- Sticky rail on a desktop, a collapsible bar on a phone. js/toc.js
+             owns both, shared with the rules page. -->
+        <details class="toc" id="toc">
+          <summary class="toc__summary">
+            <span class="toc__summary-label">Contents</span>
+            <span class="toc__summary-here" id="toc-here"></span>
+          </summary>
+          <nav class="toc__nav" aria-label="Lore contents">
+            <ol class="toc__list" id="toc-list"></ol>
+          </nav>
+        </details>
+
+        <!-- Filled by js/lore.js from data/lore.json, in the order the file
+             gives. The five sections and their ids come from the data, so
+             adding a section is a doc edit and a rebuild, not a markup edit. -->
+        <div class="lore__body" id="lore-body"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="footer-mount"></div>
+
+<script type="module" src="js/lore.js"></script>
+</body>
+</html>

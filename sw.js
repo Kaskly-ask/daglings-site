@@ -30,7 +30,7 @@
 /* Bump on any deploy that changes a shell file. css/js are cache-first and
    carry no content hash (only art does), so an installed reader keeps serving
    the old chrome.js until the cache name changes underneath them. */
-const VERSION = "v18";
+const VERSION = "v19";
 const SHELL = `daglings-shell-${VERSION}`;
 const RUNTIME = `daglings-runtime-${VERSION}`;
 
@@ -50,6 +50,7 @@ const SHELL_FILES = [
   "./trade.html",
   "./roster.html",
   "./rules.html",
+  "./lore.html",
   "./gallery.html",
   "./card-material-preview.html",
   "./pack-preview.html",
@@ -65,6 +66,7 @@ const SHELL_FILES = [
   "./css/pack.css",
   "./css/rules.css",
   "./css/shop.css",
+  "./css/lore.css",
 
   "./js/battle-ai.js",
   "./js/battle-engine.js",
@@ -86,6 +88,7 @@ const SHELL_FILES = [
   "./js/gallery.js",
   "./js/home.js",
   "./js/kaspa-mark.js",
+  "./js/lore.js",
   "./js/open.js",
   "./js/pack.js",
   "./js/paginate.js",
@@ -98,6 +101,7 @@ const SHELL_FILES = [
   "./js/sound.js",
   "./js/stub-ledger.js",
   "./js/tilt.js",
+  "./js/toc.js",
   "./js/trade-page.js",
   "./js/trade.js",
   "./js/wallet.js",
@@ -116,6 +120,9 @@ const SHELL_FILES = [
      that renders a card, and because the install step below reads it to find
      the backs themselves. */
   "./data/cardbacks.json",
+  /* The lore page is entirely data-driven — lore.html carries no copy at all —
+     so without this it is an empty shell offline. */
+  "./data/lore.json",
   "./assets/brand/icon-192.png",
   "./assets/brand/icon-512.png",
   "./assets/brand/icon-maskable-512.png",
