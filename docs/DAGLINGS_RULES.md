@@ -45,7 +45,12 @@ Rarity is **emergent**, not hand-assigned. Every booster card gets three indepen
 2. **Stat split** — weighted to the middle. Extremes rare; true extremes (x/0, 0/x) rarest.
 3. **Finish:**
    - **Blue, plain** — default.
-   - **Blue holo** — any blue card can roll holo, regardless of level. ~1 in 15–20 cards (≈1 per booster). Tune.
+   - **Blue holo** — any blue card can roll holo, regardless of level. ~1 in 15–20 cards. Tune.
+     > This bullet used to end "(≈1 per booster)", which was true of a 20-card
+     > booster. **At 10 cards it is about one holo every other pack**, and
+     > there is no guarantee: finishes roll at their own rates, so a pack with
+     > no foil in it at all is a normal and frequent outcome. The shop says so
+     > in as many words rather than implying a floor that does not exist.
    - **Red** — separate, much rarer roll (~1 in 100+, tune). **All red cards are holo.** Reversed wheel.
    - **Gold** — a **red card, level 10 to 15, with a true extreme roll (x/0 or 0/x)**. Gold holo effect. Emergent from red × extreme × level gate, not assigned. A red extreme below level 10 is still red, not gold; a red extreme at level **16** is **purple** (§3c), which is where gold's ceiling comes from.
    - **Foil law (locked)** — one universal rainbow foil on blue holos and reds; golds wear an exclusive gold foil (the rarest finish is the only one with its own foil). Exact recipes in `DAGLINGS_CARD_SPEC.md`.
