@@ -3113,3 +3113,109 @@ every em dash comes back as mojibake and `Set-Content -Encoding utf8` then
 writes a BOM on top. It silently corrupted `sw.js` and `package.json` here and
 was caught by diffing, not by any test. Edit files with an editor, or read and
 write bytes explicitly.
+
+---
+
+## 23h. Rendered card backs — battle board only
+
+One commit, `e1278af`. `sw.js` is at **`v18`**.
+
+### What changed, and what did not
+
+**The battle board's face-down cards are rendered images.** Everything else on
+the site — the hero flip, the home page's name fan, Daglabs, My Deck, the trade
+picker, the preview pages — still shows the **drawn** back from §23c: the house
+emblem, DAGLINGS across the top, KASPA L1 in fine print, the block field.
+Unchanged.
+
+> The first cut of this put the image on *every* back and retired the drawn one
+> to a bare fallback. That was wrong scope and is reverted; the drawn back is
+> the default again and the block field and emblem are back in it.
+
+### THE COUNT IS NEVER WRITTEN DOWN
+
+`scripts/cut-cardbacks.mjs` globs `assets/brand/cardback-*.png`, cuts every one
+it finds, and writes `data/cardbacks.json`. `js/data.js` hands that to
+`setCardBacks()` beside the art manifest.
+
+**Nothing states how many there are** — not the JS, not the CSS, not `sw.js`,
+not `tools/serve.py`. Adding a fourth back is:
+
+```
+drop assets/brand/cardback-4.png
+npm run assets
+```
+
+The service worker **reads the list at install** rather than naming the files,
+because a literal list there would be the one place the count got written down
+and the one place it would silently drift. WebP only, same reasoning as the
+deck stack.
+
+### THE VARIANT MAY NEVER DERIVE FROM THE CARD
+
+Not its species, finish, roll, id or serial. **A back that varied with any of
+those would be a fingerprint on a face-down card** — readable off the page by
+anyone who learned the mapping — and `createCardBack()` exists precisely so a
+rival's card carries nothing to read (§6, CLAUDE.md).
+
+This is the single easiest thing in `js/card.js` to "improve" by seeding from
+the card id, which is why `pickBack()` argues it at length. The one permitted
+input is the **board slot index**: position is already public — everyone can
+see which slot a card is in — so keying off it leaks nothing, and it stops the
+board reshuffling its backs on every re-render. Both players' boards index the
+same set, so slot 2 is the same back on either side of the table.
+
+**That index is also the opt-in.** `pickBack()` returns art only for an integer
+slot, so battle-board-only is true *by construction* rather than by convention:
+`js/battle-page.js` passes the slot for a card on the board and nothing for a
+card in the hand, and a hand card therefore draws like every other card on the
+site without that file having to know the rule.
+
+Both backs are built either way and the image simply covers the drawing. That
+is what makes the failure path free — if the image 404s or will not decode,
+`buildBackArt` removes itself and a complete drawn back is already underneath.
+
+### The cut, and the 5:7 box
+
+The sources arrived with a transparency **checkerboard baked in as real
+pixels** — the third set to do so, after the pack and the deck stack. Same
+flood-from-the-border, same thresholds. A global brightness threshold would
+punch the DAGLINGS wordmark and the frame's specular straight out of the
+artwork; the flood cannot reach them, because dark card stock encloses them.
+
+**Delivered at exactly 5:7, and that is the point.** The renders' cards sit at
+0.727–0.730 against the front's 0.7143, so each is squeezed to land on it:
+
+| | card in the render | stretch to 5:7 |
+| --- | --- | --- |
+| cardback-1 | 967×1330 (0.7271) | −1.76% |
+| cardback-2 | 968×1329 (0.7284) | −1.93% |
+| cardback-3 | 970×1328 (0.7304) | **−2.21%** |
+
+`.dc-back__over` then clips to the front's `--radius`. Between them **a flip
+shows the same silhouette on both sides**, which it would not if the render's
+own ratio and corners were taken as given. The script warns above 2% and
+cardback-3 trips it at 2.21% — imperceptible, and the tripwire is there for a
+render that is genuinely wrong, not for this.
+
+**880×1232 is 2× the largest a back is drawn**: the showcase stage, which is
+`min(440px, 86vw, 57vh)`. The hero flip is ~380px and the battle board ~104px.
+
+**Sources stay where they are; derivatives go to `assets/brand/cardbacks/`.**
+That is the difference from the pack and the deck stack, which are single files
+and use a `-source` suffix — this is a set that grows, and a new member should
+not need a rename.
+
+### Verified
+
+| | |
+| --- | --- |
+| board slots 0–3 | cardback 1, 2, 3, 1 — and stable across repeat calls |
+| battle hand card | no art, drawn back |
+| hero flip, name fan, Daglabs, preview | no art, 34 blocks, emblem, DAGLINGS, Kaspa L1 |
+| fit | 290px card → 290×406 image, both at 0.71428 |
+| radius | `.dc-back__over` carries the card's own `--radius` at every size |
+| defense rotation | a back in `.dg-slot.is-def` paints 145.6×104 where the same back attacking paints 104×145.6, same variant both modes |
+
+`npm test` ok (54 shell files), `check:pwa` **24/0**, `check-mobile` **0
+issues**, `assets:check` clean (3 variants).

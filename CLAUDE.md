@@ -200,6 +200,28 @@ stats or flavor. `createCardSilhouette()` builds it from the art alone. Hiding t
 CSS would make the catalogue a spoiler with a stylesheet over it. Same reasoning as
 `createCardBack()`, which the battle page uses for a rival's face-down cards.
 
+## A card back may never say which card it is
+
+The battle board's face-down cards use **rendered back art**, one of a set listed in
+`data/cardbacks.json`. Everywhere else on the site shows the **drawn** back (house emblem,
+DAGLINGS, KASPA L1, block field).
+
+> **The variant may never derive from the card** — not its species, finish, roll, id or
+> serial. That would be a fingerprint on a face-down card, readable by anyone who learned
+> the mapping, and `createCardBack()` exists precisely so a rival's card carries nothing to
+> read.
+
+The one permitted input is the **board slot index**, because position is already public.
+`pickBack()` in `js/card.js` takes nothing else, and that is also what makes the art
+battle-board-only by construction: it returns art for an integer slot and null otherwise, so
+`js/battle-page.js` passing the slot for a board card and nothing for a hand card is the
+whole of the rule. The drawn back is built underneath either way, so a failed image needs no
+handling.
+
+**The number of variants is written down nowhere.** `scripts/cut-cardbacks.mjs` globs
+`assets/brand/cardback-*.png` and generates the list; the service worker reads that list at
+install rather than naming files. Adding a back is a PNG and `npm run assets`.
+
 The silhouette is the real art, thresholded and multiplied against a lit window — **not** a
 plain `brightness(0)`. The art is creature *and* void baked into one opaque PNG, so blacking
 it out blacks out the whole rectangle and the shape goes with it. See `.dc-card--silhouette`
