@@ -2,12 +2,18 @@
 
 Working handoff for `C:\Users\payde\daglings-site`. Written 2026-09-24.
 
+| | |
+| --- | --- |
+| Live | <https://daglings.com> |
+| Repo | <https://github.com/Kaskly-ask/daglings-site> |
+
 **Read `CLAUDE.md` first.** It is the authority on vocabulary, brand, the card
 system, the wallet/trade stubs and the asset pipeline. This file covers repo
 layout, current state, and what is in flight — it does not repeat CLAUDE.md.
 
-There is also `docs/SESSION_HANDOFF.md` (untracked). It predates this file and
-parts of it are **stale** — see "Corrections to docs/SESSION_HANDOFF.md" below.
+There is also `docs/SESSION_HANDOFF.md`. It predates this file and parts of it
+are **stale** — see "Corrections to docs/SESSION_HANDOFF.md" below. It is no
+longer untracked; it went into the first commit.
 
 ---
 
