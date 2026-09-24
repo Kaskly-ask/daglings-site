@@ -30,6 +30,10 @@
 @property --ly { syntax: "<number>"; inherits: true; initial-value: 0.1; }
 
 .pack {
+  /* NAMED, because the footer line's mark is gated on the pack's own width
+     (see .pack__l1) and an unnamed query would bind to whatever container
+     happened to be nearest if one were ever added inside. */
+  container-name: pack;
   container-type: inline-size;
   position: relative;
   aspect-ratio: 2 / 3;
@@ -336,11 +340,57 @@
   text-shadow: 0 0.12cqw 0.3cqw rgba(0, 0, 0, 0.8);
 }
 
-/* The chain credit. `.kaspamark--cap` (css/site.css) derives the mark's box so
-   its INK stands exactly one cap height tall and sits on this line's baseline;
-   it needs the cap ratio of the font the line is actually set in, and `.pack`
-   is IBM Plex Sans rather than the Chakra Petch the nav brand uses. */
-.pack__l1 { --mark-cap-ratio: 0.698; }
+/* The chain credit. `.kaspamark--cap` (css/site.css) derives the mark's box
+   from the line's cap height; it needs the cap ratio of the font the line is
+   actually set in, and `.pack` is IBM Plex Sans rather than the Chakra Petch
+   the nav brand uses. 1.5 caps, centred on the cap band — a mark beside
+   micro-type stands taller than the letters. */
+.pack__l1 {
+  --mark-cap-ratio: 0.698;
+  --mark-cap-scale: 1.5;
+}
+
+/* ---- THE 8px INK GATE ----------------------------------------------------
+   THE MARK IS HIDDEN UNLESS IT CAN BE READ AS THE KASPA MARK. Below about 8px
+   of actual ink the glyph inside the disc collapses and the whole thing reads
+   as a teal bullet — the finding that keeps the mark off the card face's
+   footer (HANDOFF 14) and the reason `.brand` derives its box at all. The
+   words carry the credit on their own at every size, so the mark is the part
+   that goes; "KASPA L1" never changes.
+
+   ONE RULE, TWO BREAKPOINTS, because the rule is about ink and the two printed
+   lines are set at different sizes. Solve for the container width at which the
+   ink reaches 8px:
+
+       ink = cap-scale * cap-ratio * font-size(cqw) * W / 100
+       W   = 800 / (1.5 * 0.698 * font-size-in-cqw)
+
+   pack, 2.7cqw   ->  800 / (1.5 * 0.698 * 2.7)  =  283px
+   card, 2.1cqw   ->  800 / (1.5 * 0.698 * 2.1)  =  364px   (css/card.css)
+
+   Change either line's font-size and its breakpoint moves with it — the number
+   is derived, not chosen, so recompute rather than nudging it.
+
+   WHAT THAT MEANS IN PRACTICE for the pack: the shop card (max 260px) and the
+   inventory thumbnails (104-140px) never reach it and print text only. The
+   sealed pack on the open screen is clamp(200px, 30vh, 320px), so it shows the
+   mark on a viewport taller than ~943px and not on a short one. That is the
+   intended behaviour, not a gap: the mark appears exactly where it is legible.
+
+   HIDDEN IS THE BASE STATE and the query turns it on, so a container query
+   that does not match can only ever leave the mark off — never leave a
+   half-sized one on. The pair is ORDER-DEPENDENT: both selectors are (0,2,0)
+   and a conditional at-rule adds no specificity (CLAUDE.md), so the query must
+   stay immediately below the rule it overrides. Do not separate them.
+
+   `display: none` rather than `visibility` or an opacity: `.kaspamark`'s
+   `gap: 0.6em` is the mark's clear space, and gap only applies BETWEEN
+   rendered items — so removing the mark takes its clear space with it and the
+   line closes up cleanly instead of printing an indent where a mark is not. */
+.pack__l1 > .kaspamark__logo { display: none; }
+@container pack (min-width: 283px) {
+  .pack__l1 > .kaspamark__logo { display: block; }
+}
 
 /* --- glazing --------------------------------------------------------------
    The print is under the film, so the hotspot crosses it. */

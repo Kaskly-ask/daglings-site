@@ -132,6 +132,10 @@
   --overlay-alpha-top: 0.65;  /* name chip and LV — smaller targets, so firmer */
   --overlay-blur: 2.6cqw;     /* what buys the legibility the alpha gives up */
 
+  /* NAMED, because the back's fine-print mark is gated on the card's own width
+     (see .dc-back__l1) and an unnamed query would bind to whatever container
+     happened to be nearest if one were ever added inside. */
+  container-name: card;
   container-type: inline-size;
   position: relative;
   aspect-ratio: 5 / 7;
@@ -490,11 +494,17 @@
    in the face's teal, matching `.dc-footer` / `.dc-footer__right` further down
    this file. It is the same claim the front makes, so it is set the same way.
 
-   THE MARK IS AT THIS LINE'S CAP HEIGHT, and the box it needs to get there is
-   not the cap height — the Kaspa file pads its artwork out with a `fill:none`
+   THE MARK IS SIZED OFF THIS LINE'S CAP HEIGHT, and the box it needs is not
+   the cap height — the Kaspa file pads its artwork out with a `fill:none`
    spacer rect, so only --mark-ink-ratio of the box is ink:
 
-       box = 1em * cap-height-ratio / ink-ratio
+       box = 1em * cap-height-ratio * cap-scale / ink-ratio
+
+   The scale is 1.5: a mark beside micro-type stands taller than the caps
+   rather than sitting in the band with them. It is CENTRED ON THE TEXT, which
+   is a plain `align-items: center` — see `.kaspamark--cap` in css/site.css for
+   why that lands on the cap band, and for why the obvious-looking
+   `align-items: baseline` plus a negative margin is silently wrong.
 
    0.698 is IBM Plex Sans's cap height, which is what .dc-card sets. The ink
    ratio comes from :root in css/site.css with the measurement repeated here as
@@ -514,13 +524,16 @@
    to a flex item and would be silently ignored. */
 .dc-card .dc-back__l1 {
   --l1-cap: 0.698;
-  --l1-box: calc(1em * var(--l1-cap) / var(--mark-ink-ratio, 0.5689));
+  --l1-scale: 1.5;
+  --l1-box: calc(
+    1em * var(--l1-cap) * var(--l1-scale) / var(--mark-ink-ratio, 0.5689)
+  );
   position: absolute;
   left: 0;
   right: 0;
   bottom: 5cqw;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
   /* The mark's clear space. In em, so it holds at every size the card is drawn
      at — the same 0.6em the rest of the site gives it. */
@@ -533,13 +546,36 @@
 }
 
 /* THE LOGO IS USED AS SUPPLIED. No filter, no recolour, no mirroring, and the
-   box is square so it can never be scaled non-uniformly. */
+   box is square so it can never be scaled non-uniformly.
+
+   THE 8px INK GATE. Hidden unless the mark can be read AS the Kaspa mark:
+   below about 8px of ink the glyph inside the disc collapses and it reads as a
+   teal bullet, which is the finding that keeps the mark off the card FACE's
+   footer (HANDOFF 14). The words carry the credit alone at every size, so the
+   mark is the part that goes. Same rule as the pack's footer line, solved for
+   this line's type:
+
+       W = 800 / (1.5 * 0.698 * 2.1cqw) = 364px of card
+
+   Derived, not chosen — change --l1-scale or the font-size and recompute.
+   In practice: the hero flip (377px) and a showcased card (up to 440px) show
+   it; the preview page (287px), the battle board (~103px) and the deck piles
+   do not. The full working is in css/pack.css beside the pack's own gate.
+
+   HIDDEN IS THE BASE STATE so a query that does not match can only leave the
+   mark off, never leave a half-sized one on. The pair is ORDER-DEPENDENT —
+   both selectors are (0,3,0) and a conditional at-rule adds no specificity
+   (CLAUDE.md) — so the query stays immediately below. Do not separate them.
+
+   `display: none`, not `visibility`: the 0.6em `gap` is the mark's clear
+   space, and gap applies only BETWEEN rendered items, so dropping the mark
+   takes its clear space with it and the line closes up instead of printing an
+   indent where a mark is not. */
 .dc-card .dc-back__l1 > .kaspamark__logo {
-  display: block;
+  display: none;
   flex: none;
   width: var(--l1-box);
   height: var(--l1-box);
-  margin-bottom: calc((1em * var(--l1-cap) - var(--l1-box)) / 2);
   /* The mark's own centre is #1a1a1a, which all but disappears on the back's
      near-black field. A hair of lift behind it keeps the core readable without
      touching a single colour in the file, scaled to the DARK CORE — 41.6% of
@@ -550,6 +586,9 @@
     rgba(255, 255, 255, 0.07) 0 21%,
     transparent 22%
   );
+}
+@container card (min-width: 364px) {
+  .dc-card .dc-back__l1 > .kaspamark__logo { display: block; }
 }
 
 .dc-card .dc-back__word {

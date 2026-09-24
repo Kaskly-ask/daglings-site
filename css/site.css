@@ -2873,24 +2873,46 @@ a { color: inherit; }
    `.brand` runs the same derivation inline and predates this; the two agree by
    construction now that they read one ink ratio.
 
-   THEN THE BOX IS DROPPED ONTO THE BASELINE. The ink is centred in the box, so
-   left alone it floats half the padding above the line and the mark rides high
-   over the caps. The shift is exactly half the difference between box and cap.
-   `align-items: baseline` makes a flex item align on its bottom MARGIN edge,
-   which is why a negative bottom margin is the lever here — `vertical-align`
-   does nothing to a flex item and would silently be ignored.
+   `--mark-cap-scale` is how much taller than a cap the ink stands. 1 is flush
+   with the caps. **Beside micro-type the house figure is 1.5** — a mark set
+   against small print normally stands above the caps rather than sitting in
+   the band with them, and at 1 it reads as another character in the line
+   instead of as a mark. Both printed placements (the pack's footer line and
+   the card back's fine print) use 1.5.
+
+   THE MARK IS CENTRED ON THE TEXT, which `.kaspamark`'s own
+   `align-items: center` already does — this variant only sizes it. At a scale
+   above 1 the mark has to stand above the caps and below them by the same
+   amount, and centring on the line box is what does that: the ink is centred
+   in its own box, so centring the box centres the ink.
+
+   That lands within a fifth of a pixel of centring on the CAP BAND, which is
+   the thing the eye actually reads, and it does so at any line-height. A line
+   box's content area is always `ascent` above the baseline and `descent`
+   below whatever the leading, so its centre is a fixed (ascent - descent) / 2
+   up from the baseline — 0.375em in IBM Plex Sans against a cap-band centre of
+   0.349em. Half-leading moves the box's edges, never its centre.
+
+   DO NOT TRY TO DO THIS WITH `align-items: baseline` AND A NEGATIVE MARGIN.
+   It was written that way first and is silently wrong: the spec says a
+   replaced flex item synthesizes its baseline from the bottom MARGIN edge, and
+   Chromium uses the bottom BORDER edge, so the margin moves the box's layout
+   and not its alignment. Measured, the mark floated 4.6px high on both
+   placements and the numbers all still looked plausible. `vertical-align` is
+   not the lever either — it does nothing to a flex item at all.
 
    Written as a CHILD selector: `.kaspamark__logo` sets its own width a few
    lines up, and at (0,1,0) a bare descendant match would be a coin toss
    settled by document order. (0,2,0) settles it wherever either rule moves. */
 .kaspamark--cap {
-  align-items: baseline;
-  --mark-box: calc(1em * var(--mark-cap-ratio) / var(--mark-ink-ratio));
+  --mark-cap-scale: 1;
+  --mark-box: calc(
+    1em * var(--mark-cap-ratio) * var(--mark-cap-scale) / var(--mark-ink-ratio)
+  );
 }
 .kaspamark--cap > .kaspamark__logo {
   width: var(--mark-box);
   height: var(--mark-box);
-  margin-bottom: calc((1em * var(--mark-cap-ratio) - var(--mark-box)) / 2);
   /* The lift behind the disc is scaled to the DARK CORE, not left to fill the
      box. `.kaspamark__logo` paints a full-box circle, which is invisible at the
      sizes it was written for and a visible grey halo once the box is derived —
@@ -2919,6 +2941,28 @@ a.foot__built:hover { color: #7df2d8; }
 
 /* The record panel's title mark replaces the old generic hex. */
 .record__title .kaspamark__logo { width: 14px; height: 14px; background: none; }
+
+/* ==========================================================================
+   THE PICTURED DECK — shared, because a deck is shown on two pages with two
+   stylesheets and it has to be the same object on both.
+
+   Built by js/deck-stack.js as a <picture> (WebP, PNG fallback). Its placements
+   — `.deckshot` in css/shop.css, `.dg-stack` in css/battle.css — give it a
+   WIDTH and nothing else.
+
+   NO ASPECT RATIO IS STATED ANYWHERE, deliberately. The render is a stack in
+   perspective, not a card, so it is not 5:7 (it is 380x496, ~0.766). Pinning it
+   to a card's ratio squashes a photographed object, which is the one thing a
+   render is bought to avoid. `height: auto` is the whole rule; the width/height
+   attributes on the <img> keep the box known before the bytes land.
+   ========================================================================== */
+
+.deckstack,
+.deckstack__img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 
 /* ==========================================================================
    THE BURN COUNTER — shared, like the diagrams below and for the same reason.
