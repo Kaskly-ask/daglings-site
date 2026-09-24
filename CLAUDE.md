@@ -125,6 +125,37 @@ older in RULES/LORE. **Width bands are a live design decision, not a doc lookup*
 set in `data/daglings.json` and the docs lag them (Carapip is band **1–5**; the BASE_ROSTER
 header still says every base species is 1–4). Take the data file as current.
 
+## A grid of cards must not accumulate
+
+The deck builder got slower with every click, and the cause was not the cards —
+it was that nothing let go of the old ones. `js/tilt.js` attached a media-query
+listener **per card** and never removed one, so every card ever drawn was held
+alive by it: twenty taps left 1,210 of those listeners and 2,460 DOM nodes that
+survived a forced garbage collection. HANDOFF §30 has the profile.
+
+> **Anything that attaches to a page-lifetime object on behalf of an element
+> must be able to let go.** A media query, `window`, `document`, a module-level
+> Set or Map — all of them outlive the card, and a listener on one of them is a
+> reference to everything its closure can see.
+
+- `addTilt` returns `{pause, resume, destroy}`. `destroyTilt(node)` tears down
+  every `.tilt-scene` inside a node. The module's watcher Set also **sweeps
+  itself** — an entry whose scene has left the document is dropped — so
+  forgetting is survivable rather than fatal, but call `destroy` when you can.
+- **Grids get still cards.** `staticScene()` (no tilt) and
+  `createCard(…, { animate: false })` (no travelling foil). The cursor tilt buys
+  little on a 170px card someone is scanning, and fifty running foils is fifty
+  compositor layers behind a page whose job is to answer taps.
+- **`animate: false` is a card-component flag, not page CSS.** A page stylesheet
+  reaching into `.dc-foil__glare` is the rule below, broken.
+- **Build a card once and move it.** Caching nodes by serial and re-appending
+  them is what makes a re-render cheap. A cached node's listener is attached
+  once, so it must close over an ID and read everything else at call time —
+  never over the deck, the holdings or anything else that changes.
+- **`npm run perf:deck` is how you check.** Before and after, on the same page,
+  because "it gets slower" is a before-and-after claim. Watch the node count
+  after a forced collection: nodes that survive it are a leak, not garbage.
+
 ## A card is the SAME CARD at every size
 
 **The rule: a compact card is the same card, smaller.**

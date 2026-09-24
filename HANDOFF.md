@@ -1178,17 +1178,23 @@ CLAUDE.md).
 
 ### Branches
 
-> **Current state. Detail is in §30.**
+> **Current state. Detail is in §30 and §31.**
 >
-> **Two branches.** `main` is live on daglings.com; **`story-mode`** carries
-> Story Mode and is at `sw.js` **`v24`**. Pushing it is the preview (§15):
+> **Two branches.** `main` is live on daglings.com and carries the **deck
+> builder performance pass (§30)**, which went straight there. **`story-mode`**
+> carries Story Mode (§31), is merged up to date with `main`, and is at `sw.js`
+> **`v24`**. Pushing it is the preview (§15):
 > `https://story-mode.daglings.pages.dev`.
+>
+> **`main` is still at `sw.js` `v23`.** §30 shipped no new file, so nothing
+> there needed a new cache — but **bump it on the next deploy to main that
+> anyone has to see today**, or an installed reader keeps the old `tilt.js`.
 >
 > **Story Mode lives under the Battle tab**, not beside it — the nav still has
 > one Battle entry, and `battle.html` carries a Quick Duel / Story switch.
 > `story.html` is a redirect to `battle.html?mode=story`.
 >
-> **The AI's search is capped in evaluated states, not milliseconds** (§30a).
+> **The AI's search is capped in evaluated states, not milliseconds** (§31a).
 > That is a determinism requirement, not a performance one: a clock made the
 > opponent's move a function of the machine, so a match played on a phone would
 > not have replayed on the server that has to validate it. It cost nothing —
@@ -1198,7 +1204,7 @@ CLAUDE.md).
 > check and two story click flows: **9/9 gating flows**, and the usually-flaky
 > `battle-turn` passes too now that the boot path is lighter.
 >
-> **Superseded — this was the state before §30. Detail is in §29.**
+> **Superseded — this was the state before §31. Detail is in §29.**
 >
 > **One branch, `main`, live on daglings.com.** `sw.js` was at **`v23`**.
 >
@@ -2425,7 +2431,7 @@ module — **one file, both sides**.
 
 ### The campaign server's side of a duel — WRITE THIS WHEN THE SERVER IS BUILT
 
-Story Mode hands out a card for a first win (§30), which makes a win worth
+Story Mode hands out a card for a first win (§31), which makes a win worth
 lying about. It sits here, beside the quote contract, because it is the same
 rule in a different costume: **everything that decides whether something is
 minted runs on the server, and the client's claim is a request, not a result.**
@@ -2446,7 +2452,7 @@ minted runs on the server, and the client's claim is a request, not a result.**
    test (`scripts/battle-rules.test.mjs`); the opponent's moves are re-asked
    from the replayed position and must match what was recorded. **This is why
    the AI is capped in evaluated states rather than in milliseconds** — see
-   §30a. A clock would make the replay's answer depend on the server's speed.
+   §31a. A clock would make the replay's answer depend on the server's speed.
 5. **Only then is anything minted.** The client's win state is never trusted.
 6. **One mint per (wallet, duelist), enforced server-side.** `hasReward()` in
    `js/campaign.js` is a client-side courtesy so the UI does not offer a reward
@@ -4008,7 +4014,121 @@ anything structural.
 
 ---
 
-## 30. Story Mode
+
+## 30. The deck builder got slower with every click, and why
+
+Straight to `main`. No `sw.js` bump is needed for a JS/CSS change that ships no
+new file — but `v23`'s cache is what an installed reader is holding, so **bump it
+before the next deploy that anyone has to see today.**
+
+### 30a. The profile, because the guess would have been wrong
+
+`npm run perf:deck` (new) taps twenty different cards and counts the same things
+before and after. The complaint was "it gets slower with each click", which is a
+before-and-after question, and a single reading cannot answer it.
+
+| | before | after 20 taps |
+| --- | --- | --- |
+| listeners | 389 | **9,219** (+8,830) |
+| media-query listeners | 51 | **1,261** (+1,210) |
+| DOM nodes | 6,127 | **8,587** (+2,460) |
+| heap | 1.5MB | 3.5MB |
+| ms/tap | 339 (first 5) | 345 (last 5) |
+
+**The node count is the finding.** It is taken after a forced
+`HeapProfiler.collectGarbage`, so those 2,460 nodes were unreachable from the
+document and *still* uncollectable. Something was holding them.
+
+`js/tilt.js` was. It called `matchMedia(DESKTOP_QUERY)` **per card** and
+`addEventListener("change", …)` on the result **per card**, and nothing ever
+removed either — `addTilt` returned `{pause, resume}` and there was nothing to
+call. So every card ever drawn left a live listener on a page-lifetime object,
+and that listener closed over the card's scene, which held the card, which held
+its art. **The guess would have been "too many cards"; the answer was "the tilt
+never let the old ones go".**
+
+Note that ms/tap barely moved over twenty taps. The wall-clock cost was already
+there on tap one — it was the *memory* that grew without bound, which is what a
+long session on a phone would have felt.
+
+### 30b. Three changes
+
+**One media query for the module, one listener on it.** A `Set` of subscribers
+that **sweeps itself**: an entry whose `scene` has left the document is an entry
+whose card is gone. `addTilt` returns a `destroy()` now, and `destroyTilt(node)`
+finds the handle from the scene through a `WeakMap`, so a caller tearing down a
+grid of fifty does not have to have kept fifty handles.
+
+> **`everConnected` is the guard that makes the sweep safe.** `tilted()` calls
+> `addTilt` *before* the scene is appended anywhere, so a sweep landing in that
+> window would prune a watcher that was about to be perfectly alive. An entry is
+> only pruned once it has been seen in the document **and then left it**.
+
+**The builder's cards are still.** `staticScene()` instead of `tilted()`, and
+`createCard(…, { animate: false })` → `.dc-card--still`, which is `animation:
+none` rather than `paused` (a paused animation is still an animation, still in
+`getAnimations()`). **The flag is on the card component, not in `css/deck.css`** —
+a page stylesheet reaching in to stop `.dc-foil__glare` is exactly the rule
+CLAUDE.md holds. Fifty running foils is fifty compositor layers animating behind
+a page whose whole job is to answer taps.
+
+**A card is built once and then moved.** Nodes are cached per pane by serial, so
+a re-render appends what already exists rather than constructing it again.
+
+> Two consequences if you edit `js/deck-build.js`:
+> **(1)** a cached node's listener is attached once, so it must not close over
+> the deck or the holdings — it closes over the SERIAL and reads the rest at call
+> time. A closure over `deck` goes stale the first time the deck changes, and the
+> bug looks like "the wrong card came out".
+> **(2)** the cache is evicted in `setHoldings`, or a card that left the wallet
+> keeps its node forever.
+
+**And a tap patches.** `patch(serial, added)` inserts one card into the deck grid
+at its sorted position, toggles one class on the collection card, updates two
+counts and rebuilds the summary. **It returns false rather than guessing:**
+grouped-by-type, an empty deck, a deck that has just become empty, a card the
+wallet no longer holds — each changes the pane's *structure*, and each hands back
+to `render()`. A patch that covered those would be a second renderer and the two
+would drift.
+
+### 30c. After
+
+| | before | after 20 taps |
+| --- | --- | --- |
+| listeners | 240 | **338** (+98) |
+| media-query listeners | 2 | **2** (+0) |
+| animations | 12 | **12** (+0) |
+| DOM nodes | 6,227 | 8,707 (+2,480) |
+| heap | 1.5MB | **1.7MB** |
+| ms/tap | 45 (first 5) | **15** (last 5) |
+
+Most taps are **3–7ms**. The occasional 25–45ms is a tap that took the fallback
+path, and the 180–220ms first tap is the full render that creates the deck grid
+where the empty state was.
+
+**The node growth is real and correct**: twenty taps put twenty more cards on
+screen, at ~124 nodes each. It is the *retained* growth that is gone — heap
++0.2MB against +2.0MB, and not one extra media-query listener.
+
+`scripts/clicks/deck-builder.mjs` now covers both paths: the patched add and
+remove, a re-sort, and adding *while grouped by type*, which is the fallback.
+
+### 30d. What was NOT done, and why
+
+- **The bar, the pagers and the sort controls are still rebuilt** on a full
+  render, which is where most of the remaining +98 listeners come from. They are
+  a few dozen buttons on nodes that are genuinely dropped and genuinely
+  collectable, and caching them would buy very little for real added complexity.
+- **`destroyTilt` has no caller yet.** The deck builder has no tilts at all now,
+  so there is nothing there to tear down. It exists for Daglabs, the lore page
+  and the battle board, which still call `tilted()` per card — the self-sweeping
+  Set already keeps those bounded, and `destroyTilt` is the deterministic option
+  if one of them ever needs it.
+
+---
+
+
+## 31. Story Mode
 
 Branch `story-mode`. `sw.js` at **`v24`**.
 
@@ -4018,7 +4138,7 @@ is `docs/DAGLINGS_CAMPAIGN_DIALOGUE.md` and the register is
 by `scripts/build-campaign.mjs`, with a drift check in `npm test`. **No prose
 was written for this feature.** Every line on screen came out of a doc.
 
-### 30a. Determinism first: the search is capped in WORK, not in time
+### 31a. Determinism first: the search is capped in WORK, not in time
 
 This had to come before anything else, and it is the piece most worth
 understanding, because it is invisible and it was wrong.
@@ -4063,7 +4183,7 @@ about the half that searches. Both run in `npm test` across all four tiers, plus
 a JSON round-trip, because a log that only replays while the original objects
 are in memory will fail on the server for reasons nobody can reproduce locally.
 
-### 30b. Where it lives: under Battle, not beside it
+### 31b. Where it lives: under Battle, not beside it
 
 **The nav still has one Battle entry.** `battle.html` carries a mode switch —
 **Quick Duel** and **Story** — and the ladder, the cutscenes and the reward all
@@ -4088,7 +4208,7 @@ render past the point `scripts/clicks/battle-sheets.mjs` was looking for it —
 which is the measurable version of "the page felt slower". **Someone who opened
 this tab for a quick duel should not wait for the campaign.**
 
-### 30c. The portraits, and the one rule about them
+### 31c. The portraits, and the one rule about them
 
 Ten PNGs in `assets/NpcDuelests/`, cut to WebP at 360w and 720w by
 `scripts/cut-portraits.mjs`, now part of `npm run assets` and `assets:check`.
@@ -4123,7 +4243,7 @@ like the card backs). **The 720w cutscene portraits are not** — another 1.4MB,
 left to the runtime cache exactly as card art is. Precaching them would make
 Story Mode cost more to install than every creature on the roster.
 
-### 30d. The decks are placeholders and the data says so
+### 31d. The decks are placeholders and the data says so
 
 Every duelist's deck carries `"placeholder": true`. **What is real is the
 shape** — 50 cards (RULES §7), their own species, a curve you can play out of,
@@ -4166,7 +4286,7 @@ play in a game — asserting the top end got *played* would be measuring the AI'
 spending habits under the name of deck quality. **A real decklist should revisit
 the whole economy.**
 
-### 30e. The dialogue triggers, and the check that they can ever fire
+### 31e. The dialogue triggers, and the check that they can ever fire
 
 `js/campaign-triggers.js` decides which `during` lines a moment earned. It is a
 **pure function in its own file** so it can be tested without a browser; it lived
@@ -4194,7 +4314,7 @@ impossibility is a bug.** All 50 written lines are reachable; a single duel fire
 1–4 of a given duelist's own lines, which is the right feel for "each line at
 most once per duel".
 
-### 30f. What is checked by a click
+### 31f. What is checked by a click
 
 Two gating flows, both in `npm test`:
 
@@ -4224,7 +4344,7 @@ interactive, an empty choice button sat under every line of speech, and "Take
 it" showed before anything was picked. `css/story.css` now states it explicitly
 at the top, scoped to the panes that switch.
 
-### 30g. Known limits
+### 31g. Known limits
 
 - **Progress is in `localStorage` and is editable.** See the campaign server
   contract above. This is the biggest open item in the feature.
@@ -4242,3 +4362,4 @@ at the top, scoped to the panes that switch.
 - **Two portrait files were renamed** to match the paths the dialogue doc gives:
   `SeraphineOkoro.png` → `CrescendoMiner_SeraphineOkoro.png`, and a UUID-named
   file → `Archivist_KestrelDuane.png`.
+
