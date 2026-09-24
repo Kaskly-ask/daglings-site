@@ -3920,3 +3920,115 @@ brief's four handicaps doing exactly what they say — a 30% wrong-card rate, no
 double-teams, no Rush, and swinging at face-down cards with anything. If Easy
 should be easier than that, the lever is the mistake rate in `EASY` rather than
 anything structural.
+
+---
+
+## 30. The deck builder got slower with every click, and why
+
+Straight to `main`. No `sw.js` bump is needed for a JS/CSS change that ships no
+new file — but `v23`'s cache is what an installed reader is holding, so **bump it
+before the next deploy that anyone has to see today.**
+
+### 30a. The profile, because the guess would have been wrong
+
+`npm run perf:deck` (new) taps twenty different cards and counts the same things
+before and after. The complaint was "it gets slower with each click", which is a
+before-and-after question, and a single reading cannot answer it.
+
+| | before | after 20 taps |
+| --- | --- | --- |
+| listeners | 389 | **9,219** (+8,830) |
+| media-query listeners | 51 | **1,261** (+1,210) |
+| DOM nodes | 6,127 | **8,587** (+2,460) |
+| heap | 1.5MB | 3.5MB |
+| ms/tap | 339 (first 5) | 345 (last 5) |
+
+**The node count is the finding.** It is taken after a forced
+`HeapProfiler.collectGarbage`, so those 2,460 nodes were unreachable from the
+document and *still* uncollectable. Something was holding them.
+
+`js/tilt.js` was. It called `matchMedia(DESKTOP_QUERY)` **per card** and
+`addEventListener("change", …)` on the result **per card**, and nothing ever
+removed either — `addTilt` returned `{pause, resume}` and there was nothing to
+call. So every card ever drawn left a live listener on a page-lifetime object,
+and that listener closed over the card's scene, which held the card, which held
+its art. **The guess would have been "too many cards"; the answer was "the tilt
+never let the old ones go".**
+
+Note that ms/tap barely moved over twenty taps. The wall-clock cost was already
+there on tap one — it was the *memory* that grew without bound, which is what a
+long session on a phone would have felt.
+
+### 30b. Three changes
+
+**One media query for the module, one listener on it.** A `Set` of subscribers
+that **sweeps itself**: an entry whose `scene` has left the document is an entry
+whose card is gone. `addTilt` returns a `destroy()` now, and `destroyTilt(node)`
+finds the handle from the scene through a `WeakMap`, so a caller tearing down a
+grid of fifty does not have to have kept fifty handles.
+
+> **`everConnected` is the guard that makes the sweep safe.** `tilted()` calls
+> `addTilt` *before* the scene is appended anywhere, so a sweep landing in that
+> window would prune a watcher that was about to be perfectly alive. An entry is
+> only pruned once it has been seen in the document **and then left it**.
+
+**The builder's cards are still.** `staticScene()` instead of `tilted()`, and
+`createCard(…, { animate: false })` → `.dc-card--still`, which is `animation:
+none` rather than `paused` (a paused animation is still an animation, still in
+`getAnimations()`). **The flag is on the card component, not in `css/deck.css`** —
+a page stylesheet reaching in to stop `.dc-foil__glare` is exactly the rule
+CLAUDE.md holds. Fifty running foils is fifty compositor layers animating behind
+a page whose whole job is to answer taps.
+
+**A card is built once and then moved.** Nodes are cached per pane by serial, so
+a re-render appends what already exists rather than constructing it again.
+
+> Two consequences if you edit `js/deck-build.js`:
+> **(1)** a cached node's listener is attached once, so it must not close over
+> the deck or the holdings — it closes over the SERIAL and reads the rest at call
+> time. A closure over `deck` goes stale the first time the deck changes, and the
+> bug looks like "the wrong card came out".
+> **(2)** the cache is evicted in `setHoldings`, or a card that left the wallet
+> keeps its node forever.
+
+**And a tap patches.** `patch(serial, added)` inserts one card into the deck grid
+at its sorted position, toggles one class on the collection card, updates two
+counts and rebuilds the summary. **It returns false rather than guessing:**
+grouped-by-type, an empty deck, a deck that has just become empty, a card the
+wallet no longer holds — each changes the pane's *structure*, and each hands back
+to `render()`. A patch that covered those would be a second renderer and the two
+would drift.
+
+### 30c. After
+
+| | before | after 20 taps |
+| --- | --- | --- |
+| listeners | 240 | **338** (+98) |
+| media-query listeners | 2 | **2** (+0) |
+| animations | 12 | **12** (+0) |
+| DOM nodes | 6,227 | 8,707 (+2,480) |
+| heap | 1.5MB | **1.7MB** |
+| ms/tap | 45 (first 5) | **15** (last 5) |
+
+Most taps are **3–7ms**. The occasional 25–45ms is a tap that took the fallback
+path, and the 180–220ms first tap is the full render that creates the deck grid
+where the empty state was.
+
+**The node growth is real and correct**: twenty taps put twenty more cards on
+screen, at ~124 nodes each. It is the *retained* growth that is gone — heap
++0.2MB against +2.0MB, and not one extra media-query listener.
+
+`scripts/clicks/deck-builder.mjs` now covers both paths: the patched add and
+remove, a re-sort, and adding *while grouped by type*, which is the fallback.
+
+### 30d. What was NOT done, and why
+
+- **The bar, the pagers and the sort controls are still rebuilt** on a full
+  render, which is where most of the remaining +98 listeners come from. They are
+  a few dozen buttons on nodes that are genuinely dropped and genuinely
+  collectable, and caching them would buy very little for real added complexity.
+- **`destroyTilt` has no caller yet.** The deck builder has no tilts at all now,
+  so there is nothing there to tear down. It exists for Daglabs, the lore page
+  and the battle board, which still call `tilted()` per card — the self-sweeping
+  Set already keeps those bounded, and `destroyTilt` is the deterministic option
+  if one of them ever needs it.
