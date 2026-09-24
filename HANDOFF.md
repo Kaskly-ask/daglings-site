@@ -1184,9 +1184,22 @@ CLAUDE.md).
 > `<branch>.daglings.pages.dev` link in §19, §20 and §22 now 404s. Nothing was
 > lost; every commit either carried is in `main`'s history.
 >
-> The two suites that guard a deploy both pass on the merged tip: `npm test`,
+> The suites that guard a deploy all pass on the merged tip: `npm test`,
 > `npm run check:pwa` (24/0), `node scripts/check-mobile.mjs` (0 issues across
 > eight pages).
+>
+> ```
+> 6bfc505  Withdraw the starter deck until its decklists exist
+> bdde5bf  RULES 3b: the holo-per-booster figure was calibrated against 20 cards
+> d2a7d34  Two products, the burn, and the rules doc caught up with the engine
+> 73bd4f6  Mobile performance: measure first, then change six things
+> 1993da0  A pack costs two dollars, paid in KAS at the market rate
+> b7e1046  Rules page, GHOSTDAG parents, and cubes on the DAG canvas
+> 578a953  One roll engine: roll.js is the single source of truth   <- was main
+> ```
+>
+> **The next piece of work starts a new branch off `main`.** Pushing it is the
+> preview, no extra step (§15).
 
 **Historical, from when this section was written — there was one branch,
 `main`, at `38c54a6`:**
