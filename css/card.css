@@ -1744,198 +1744,34 @@
 }
 
 /* ==========================================================================
-   Compact card — what a card shows when it is very small
+   A card is the SAME CARD at every size
 
-   The card is a container (`container-type: inline-size`) and every length
-   on it is in `cqw`, so it scales perfectly and illegibly: on the battle
-   board at 46px wide the name rendered at 2.4px and the class line at 1.1px.
-   Measured, on a 390px viewport.
+   There are no compact tiers. `.dc-card` is a container and every length on
+   it is in `cqw`, so the whole card — band line, type pill, text box and its
+   flavor, ATK/DEF plates, footer — scales with the box it is given. Nothing
+   hides and nothing rearranges at any width, in either layout, on any
+   surface: the name fan, the pack grid, the deck builder, Daglabs, the
+   battle board and the trade picker all print the same card.
 
-   So below three thresholds — 150px, 90px, 76px — the card stops printing
-   things it cannot print.
+   THE RULE: a compact card is the same card, smaller.
 
-   EACH THRESHOLD IS A PROMISE TO EVERY GRID ON THE SITE, because a container
-   query fires on whatever got small without that grid opting in. Set one too
-   high and a layout that was fine yesterday loses its type pill today with
-   nothing in that layout's own CSS to explain why. That is exactly how the
-   pack grid came to deal five cards with nothing below the art.
-   This is a CONTAINER query, not a viewport one, which is the whole point —
-   it fires on the battle board, in the deck builder's panes, in the name fan
-   on a phone and in the graveyard list, without any of them knowing about it
-   or passing a variant class. A card that is small is compact, wherever it
-   got small.
+   This replaces three container-query tiers at 150px, 90px and 76px which
+   dropped the prose, then the printed furniture, then everything but the art
+   and the level. They were removed deliberately. Two things they cost, and
+   both are the reason not to bring them back:
 
-   What goes, in order of what a reader can least afford to lose: flavor text
-   first (it is prose, and prose is the first thing that stops being readable),
-   then the printed furniture, then everything but the art, the name and the
-   level.
+   - A tier fires on whatever got small, WITHOUT that layout opting in, so a
+     grid that was fine yesterday lost its type pill today with nothing in
+     its own CSS to explain why. Every threshold was a standing promise to
+     every grid on the site, and retuning any grid meant re-checking it
+     against a table living in this file.
+   - Hiding parts of one layout and not the equivalent parts of the other
+     made the two layouts diverge as they shrank — the windowed card stopped
+     being the windowed card, which is what finally settled this.
+
+   If small text is unreadable somewhere, the fix is the LAYOUT that made the
+   card small — give it fewer columns or more room — not a rule in here that
+   silently edits the card. Known: the battle board is four slots wide at any
+   viewport, so at 390px a card is ~46px and its print is sub-pixel. That is
+   a board problem; see the open items in HANDOFF.
    ========================================================================== */
-
-/* EVERY SELECTOR IN HERE IS PREFIXED `.dc-card`, and that is not tidiness.
-   A container query adds NO SPECIFICITY — `@container { .dc-footer { … } }`
-   is still a (0,1,0) selector, and the base rules it is trying to override
-   are `.dc-card .dc-footer` at (0,2,0), so they win and the compact card
-   silently does nothing. Measured: the battle board's name text stayed at
-   2.6px, exactly its uncompacted size, until these were prefixed. */
-
-/* --- under ~150px: drop the prose and the small print -------------------
-   A FULL CARD DOWN TO 150px. This was 168, which is above the ~105px the
-   pack grid was laying cards out at — so opening a pack showed five cards
-   with nothing below the art, which is the one moment on the site where a
-   reader most wants to read what they just pulled. The threshold is not the
-   only fix (the pack grid now lays out at ~180px, see .pack-results in
-   site.css), but a tier that fires at 168 makes any grid below that size
-   silently unreadable, and grids get retuned. */
-@container (max-width: 150px) {
-  /* THE PROSE, AND ONLY THE PROSE. `.dc-text` is the full-art flavor box and
-     `.dc-textbox` the windowed one. This list used to carry .dc-typeline and
-     .dc-textzone as well, which is what actually produced the bald cards: on
-     a windowed card the TYPE PILL lives inside .dc-typeline and the ATK/DEF
-     plates inside .dc-textzone, so hiding those two took the type and the
-     stats with the flavor — at 168px, above most of the site's small grids. */
-  .dc-card .dc-text,
-  /* SPELLED OUT to match `.dc-card--windowed .dc-text.dc-textbox` above,
-     which sets `display: flex` at (0,3,0) and beats a plain
-     `.dc-card .dc-textbox` at (0,2,0) — a container query adds no weight of
-     its own, so the tier would silently do nothing here. Equal specificity
-     and later in the file, which is how this block wins everywhere else too. */
-  .dc-card--windowed .dc-text.dc-textbox,
-  .dc-card .dc-footer,
-  .dc-card .dc-band,
-  .dc-card .dc-name__sub {
-    display: none;
-  }
-  /* The stat plates are absolutely positioned inside .dc-textzone, so the zone
-     has to outlive the flavor box it used to wrap. It stops claiming the
-     leftover space and shrinks to the plates, or the panel holds a column of
-     nothing above them. */
-  .dc-card--windowed .dc-textzone { flex: none; height: var(--emblem-h); }
-
-  /* THE EMBLEMS CLOSE UP, AND THIS IS THE EMPTY BOX.
-     `.dc-emblems` is `justify-content: space-between`, which is right while
-     the text box is there to fill the middle — ATK rides its left edge and
-     DEF its right. Hide the box and the same rule pins the two plates to the
-     ends of a band of bare printed stock, so the windowed card prints an
-     empty panel at exactly the width where the full-art card prints a solid
-     ATK/DEF bar. The plates fill the row instead, which is what `.dc-stats`
-     does on the other layout. */
-  .dc-card--windowed .dc-emblems { justify-content: stretch; gap: 1.2cqw; }
-  .dc-card--windowed .dc-emblem { flex: 1; width: auto; }
-
-  /* THE BAND TEXT GOES, and with it the pill's exile to the right edge.
-     The full-art card prints ONE row here: the type pill, left-aligned, on
-     its own. The windowed card was printing "DAGLING · W 1-4" beside it at
-     3.6px — that is the card's small print, not a row, and it is the same
-     information the band already carries. Worse, it was the reason the pill
-     sat right: `.dc-typeline` is `space-between`, so the text held the left
-     and pushed the pill into the corner, where it clipped.
-     With the text gone, `space-between` leaves the single remaining child at
-     the start — which is exactly where the full-art pill is. */
-  .dc-card--windowed .dc-typeline__text { display: none; }
-  /* The pill is the row now, so it must not be squeezed by a bar sized for
-     two children. */
-  .dc-card--windowed .dc-typeline__mark { min-width: 0; }
-  .dc-card--windowed .dc-type--compact { overflow: visible; }
-
-  /* THE PLATES READ LIKE `.dc-stats`: label BESIDE number, not stacked above
-     it. `.dc-emblem__inner` is a column, which is right at full size where
-     the plate is tall and narrow — and wrong here, where the tier has just
-     made it a wide bar. Measured, the column put 19.2px of content inside a
-     17.5px plate, so it overflowed the chamfer as well as disagreeing with
-     the full-art layout.
-
-     ATK reads label-then-number and DEF number-then-label, mirroring
-     `.dc-stat--atk` / `.dc-stat--def` exactly, so the two numbers sit inboard
-     and the two labels sit at the outer edges. The DOM order is the same for
-     both emblems, so DEF gets there by reversing rather than by rebuilding. */
-  .dc-card--windowed .dc-emblem__inner {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: flex-start;
-    gap: 1.8cqw;
-    padding-inline: 2.4cqw;
-  }
-  .dc-card--windowed .dc-emblem--def .dc-emblem__inner {
-    flex-direction: row-reverse;
-  }
-  /* Same content at the same width means the same SIZE too. `.dc-stats` sets
-     4.4cqw / 11cqw just below; the emblems were staying at the full card's
-     2cqw / 6.4cqw and reading as specks next to it. The zone grows to hold
-     them — it is `height: var(--emblem-h)` above, so this is the one number. */
-  .dc-card--windowed .dc-textzone { --emblem-h: 14cqw; }
-  .dc-card .dc-emblem__label { font-size: 4.4cqw; }
-  .dc-card .dc-emblem__num { font-size: 11cqw; }
-  /* The name is the one word that has to survive, so it takes the room the
-     class line gave up. */
-  .dc-card .dc-name__name { font-size: 7.4cqw; line-height: 1.2; }
-  .dc-card .dc-type { font-size: 5.4cqw; }
-  .dc-card .dc-stat__label { font-size: 4.4cqw; }
-  .dc-card .dc-stat__num { font-size: 11cqw; }
-  .dc-card .dc-lv__label { font-size: 4.2cqw; }
-  .dc-card .dc-lv__num { font-size: 9cqw; }
-  /* The windowed layout's panel is mostly the parts just removed; what is
-     left should sit tight under the art rather than float in a gap.
-
-     AND IT HANGS FROM THE BOTTOM. `.dc-panel` is `flex: 1`, so it still
-     reserves the whole band under the art window while holding two short
-     rows — top-aligned, that left the stat bar floating 12px high of where
-     the full-art card puts its own, with a dead strip beneath it. The
-     full-art stats sit near the card's lower edge; these now do too, and the
-     slack collects under the art where there is already a printed gap. */
-  .dc-card--windowed .dc-panel {
-    gap: 1cqw;
-    padding-bottom: 1.5cqw;
-    justify-content: flex-end;
-  }
-}
-
-/* --- under ~90px: art, name, level. Nothing else fits -------------------
-   The type pill and the stats survive to 90px rather than 120. At 120 a card
-   is still 14px of stat number and a readable pill; dropping them there took
-   the two things that tell two Daglings apart out of the deck builder's
-   collection pane and the name fan for no gain. */
-@container (max-width: 90px) {
-  /* Both layouts' type and stats, together: .dc-type/.dc-stats are the
-     full-art pair, .dc-typeline/.dc-textzone the windowed one. */
-  .dc-card .dc-type,
-  .dc-card .dc-typeline,
-  .dc-card .dc-textzone,
-  .dc-card .dc-stats,
-  .dc-card .dc-emblems,
-  .dc-card .dc-pills {
-    display: none;
-  }
-  .dc-card .dc-name__name { font-size: 11cqw; }
-  .dc-card .dc-lv__num { font-size: 13cqw; }
-  .dc-card .dc-lv__label { display: none; }
-  /* The card back's print is cqw-scaled; on a deck pile at battle size the
-     wordmark renders at 3.4px and TCG at 3.7px, which is texture, not words.
-     The Kaspa mark stays — a shape survives what type does not. */
-  .dc-card .dc-back__word,
-  .dc-card .dc-back__tcg { display: none; }
-
-  /* AND THE WINDOWED PANEL GOES WITH THEM. The rules above have just hidden
-     the type line, the text zone and the emblems — which is everything the
-     panel prints, the footer having gone at 150. What was left was a band of
-     bare stock roughly 45cqw deep where the panel still held its place: the
-     same empty box as the tier above, now with nothing in it at all.
-
-     The full-art card at this size is art, name and level with the art
-     running the whole card. The window grows to match instead of the card
-     keeping a blank shelf under it. `flex: 1` rather than a hand-set --win-h,
-     so it takes exactly what the hidden rows gave up and cannot drift if one
-     of them comes back. */
-  .dc-card--windowed .dc-panel { display: none; }
-  .dc-card--windowed .dc-window { flex: 1; height: auto; }
-}
-
-/* --- under ~76px: the art IS the identification ------------------------
-   The battle board is four slots wide at any viewport, so on a phone a card
-   is about 46px and a name rendered at even 11cqw is 5px of mush. Below this
-   the name chip goes entirely: the art is what tells two Daglings apart at
-   that size, the level is what you need to read, and a long press opens the
-   real card. Better an honest silhouette-and-number than unreadable type. */
-@container (max-width: 76px) {
-  .dc-card .dc-name { display: none; }
-  .dc-card .dc-lv__num { font-size: 20cqw; }
-}

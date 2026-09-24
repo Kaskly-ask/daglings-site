@@ -2373,7 +2373,25 @@ a { color: inherit; }
     justify-content: flex-start;
     padding-bottom: 0;
   }
-  .namefan__slot { --fan-rot: 0deg; --fan-y: 0px; }
+  /* `:nth-child(n)` IS LOAD-BEARING, and this is the third form of the same
+     trap in this codebase. A MEDIA QUERY ADDS NO SPECIFICITY, exactly as a
+     container query does not (CLAUDE.md): this rule was written as a plain
+     `.namefan__slot` at (0,1,0), and the desktop fan above sets the same two
+     properties from `.namefan__slot:nth-child(1..3)` at (0,2,0). The heavier
+     selector won at every width, so **the stacked fan never once flattened on
+     a phone** — measured live at 393px, Kiwatt computed `--fan-rot: -8deg`
+     and `--fan-y: 12px`.
+
+     What that looked like: the cards stayed splayed and overlapped, Kiwatt
+     hung 12px below the other two and clipped out of the section, and Brontle
+     lay across the right of it — covering the end of Kiwatt's stat bar and
+     its DEF plate. It reads as the windowed card being broken, which is what
+     it was reported as twice; the card was fine and the fan around it was not.
+
+     `:nth-child(n)` matches every child, so it ties at (0,2,0) and wins on
+     document order, and it keeps winning if a fourth card is ever added —
+     which an explicit 1/2/3 list would not. */
+  .namefan__slot:nth-child(n) { --fan-rot: 0deg; --fan-y: 0px; }
   .namefan__slot + .namefan__slot { margin-left: calc(var(--fan-w) * -0.12); }
 }
 

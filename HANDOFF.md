@@ -1207,30 +1207,30 @@ are re-opening ground no test guards. §17 says how each was measured.
 
 ### Three rules that now have numbers attached
 
-**Card tiers.** `.dc-card` is a container and every length on it is in `cqw`, so
-it scales perfectly and illegibly. Three thresholds, at the end of `css/card.css`:
+**Cards. THE RULE: a compact card is the same card, smaller.**
 
-| card width | what it prints |
-| --- | --- |
-| **≥ 150px** | everything, flavor text included |
-| **90–150px** | name, level, type pill, stats. No flavor, no footer |
-| **76–90px** | name, level, art |
-| **< 76px** | art and level only |
+`.dc-card` is a container and every length on it is in `cqw`, so the whole card
+— band line, type pill, text box and its flavor, ATK/DEF plates, footer —
+scales with the box it is given. **Nothing hides and nothing rearranges at any
+width**, in either layout, on any surface.
 
-Every threshold is a promise to every grid on the site, because a container
-query fires on whatever got small without that layout opting in. **Before
-lowering a grid's card size, check it against this table.**
+**There are no compact tiers any more.** Three container queries at 150px, 90px
+and 76px used to drop the prose, then the printed furniture, then everything but
+the art and the level. They are deleted, along with the table that used to sit
+here. **Do not reintroduce them**; `css/card.css` ends with a block saying so and
+why. The short version:
 
-**BOTH LAYOUTS HAVE TO BE LISTED IN EVERY TIER, and the windowed one is the
-easy half to forget.** Its parts have different names: the type pill is in
-`.dc-typeline` (not `.dc-type`), the ATK/DEF plates are `.dc-emblems` (not
-`.dc-stats`), and the prose is `.dc-textbox` inside `.dc-textzone` (not
-`.dc-text`). Hiding a windowed part is only half a tier — **the container it
-sat in keeps its place unless it is collapsed too**, which is how the same
-layout came to print an empty panel at two separate tiers. The rule now is
-that a tier says what the card PRINTS, and anything with nothing left in it
-collapses: under 90px the windowed panel is `display: none` and the art
-window takes the space with `flex: 1`.
+- A tier fired on whatever got small **without that layout opting in**, so a grid
+  that was fine yesterday lost its type pill today with nothing in its own CSS to
+  explain it.
+- Hiding parts of one layout and not the equivalent parts of the other made the
+  two **diverge as they shrank**. The windowed card was progressively rebuilt to
+  imitate the full-art one, which is not a smaller card — it is a different card.
+  That is what settled it.
+
+**If small text is unreadable, fix the layout that made the card small** — fewer
+columns, more room — not the card. The battle board is the outstanding case; see
+open item 1.
 
 **The DAG canvas** (`js/dag-flow.js`) derives its own height so the widest
 column always fits — `data-height` is an optional minimum and is not set on the
@@ -1421,7 +1421,10 @@ the panel reflows when a value swaps, and that fires no `resize`.
 The gap between card and panel is 20px because at 12px the lines landed on the
 right rows but read as four dashes rather than as wiring.
 
-### The compact tiers were wrong, twice
+### The compact tiers were wrong, twice — and are now deleted
+
+> **The tiers this describes no longer exist.** See §16 for the rule that
+> replaced them. Kept because the two traps below are real and outlived it.
 
 The pack was dealing ten cards with nothing under the art. Moving the top
 threshold from 168 to 150 was not enough, for two separate reasons:
@@ -1455,9 +1458,9 @@ evenly.
 
 ### The name fan
 
-115 / 125 / 138px at 360 / 390 / 430, all printing name, level, type and stats.
-Three cards cannot reach 150px on a phone — that needs a 414px row inside a
-358px one — so flavor drops, which is the tier working rather than the bug.
+115 / 125 / 138px at 360 / 390 / 430. **The tier reasoning that used to be here
+is void** — there are no tiers, so all three print the full card, flavor
+included, scaled down. See §16.
 
 ---
 
@@ -1672,87 +1675,40 @@ core is only 41.6% of the viewBox, so that is all it ever needed to lift.
 **If it ever needs resizing, the lever is `--mark-box` in `css/site.css`** —
 and remember that 43%: a box is not the mark.
 
-### The windowed panel below 150px — THE RULE
+### The windowed panel below 150px -- SUPERSEDED, and instructively so
 
-> **This took two commits and the first one was wrong.** `1eee051` fixed the
-> box sizes and declared victory on box measurements; `38c54a6` fixed what was
-> actually in them. The boxes had been the right size and the contents wrong
-> the whole time — which is precisely what measuring boxes cannot see. What is
-> written below is the state after `38c54a6`.
+> **All of this is gone.** It described two attempts at a compact tier for the
+> windowed layout, and the tiers themselves have since been deleted. Read it
+> as the argument for why, not as current behaviour. **The rule now is in
+> section 16: a compact card is the same card, smaller.**
 
-**THE RULE: below 150px the windowed layout's lower panel renders the same
-rows as the full-art card at the same width — one line with the type pill on
-the left, then one ATK/DEF bar, and nothing else.** Anything more is a bug.
+The short history, because it is the best evidence this file has for the rule
+that replaced it:
 
-Four things were needed, and they are easy to reintroduce one at a time.
+1. `053433e` gave the windowed layout its own compact tier.
+2. `1eee051` fixed an empty panel by matching the plates SIZE to the full-art
+   stat bar, and called it fixed on box measurements.
+3. `38c54a6` fixed the plates CONTENTS -- band line hidden, pill dragged left,
+   label beside number -- to make the windowed panel print the same rows as
+   the full-art card.
 
-**1. The band line goes.** `.dc-typeline__text` — "DAGLING · W 1–4" — was
-still printing above the stats at 3.6px, where the full-art card prints
-nothing. The tier hid `.dc-footer` and this is a **different element that
-merely reads like a footer at that size**. It carries what the band already
-says, so it is `display: none` here.
+Each pass moved the windowed card further from being a windowed card. By the
+end it was a full-art stat bar wearing windowed chrome, and the thing it was
+supposed to be a smaller version of was no longer recognisable in it. That is
+the failure mode a per-size tier invites: it does not scale a layout down, it
+substitutes another one, and it does so gradually enough that each individual
+step looks like a fix.
 
-**2. Which also left-aligns the pill — one cause, two symptoms.**
-`.dc-typeline` is `justify-content: space-between`, so the band text held the
-left and pushed the pill into the right corner, where it clipped ("SUR").
-Measured at 124.8px: pill at **x=82.6** on a 110.5px bar against the full-art
-pill's **x=8.4**. With the text gone, `space-between` leaves the single
-remaining child at the start — **x=10.9**. No alignment rule was needed.
+Two process notes worth more than the CSS was:
 
-**3. The plates are a ROW, not a column.** `.dc-emblem__inner` is
-`flex-direction: column`, which is right at full size where the plate is tall
-and narrow and wrong once this tier has made it a wide bar: it put **19.2px of
-content inside a 17.5px plate**, overflowing the chamfer, and it disagreed
-with the `.dc-stat` beside it. ATK reads label-then-number and DEF
-number-then-label (`row-reverse`), mirroring `.dc-stat--atk` / `.dc-stat--def`
-so the numbers sit inboard and the labels at the outer edges. Content is
-16.6px in a 17.5px plate now.
-
-**4. The panel hangs from the BOTTOM.** `.dc-panel` is `flex: 1`, so it
-reserves the whole band under the art window while holding two short rows.
-Top-aligned, that left the stat bar floating ~12px high of the full-art
-card's with a dead strip beneath it. `justify-content: flex-end` collects the
-slack under the art instead, where there is already a printed gap.
-
-Measured against the full-art card at the same 124.8px, after:
-
-| | windowed (Kiwatt) | full-art (Brontle) |
-| --- | --- | --- |
-| type row | y=129.3 | y=130.2 |
-| stat bar | y=148.2 | y=147.1 |
-| pill x | 10.9 | 8.4 |
-
-**It was NOT a specificity problem**, and that is worth recording given this
-file's history: every rule matching `.dc-typeline`, `.dc-emblems`,
-`.dc-emblem` and `.dc-textzone` was dumped in cascade order and the tier's
-rules were winning in all four. They simply did not cover these things. Dump
-the cascade before assuming the trap — it is not always the trap.
-
-**One difference is left standing and is not a bug.** The windowed plates are
-chamfered and outlined in the type colour because the windowed panel is
-printed stock; the full-art stat chip is a plain translucent bar. That is the
-existing distinction between the two layouts (see "Card internals" in §3).
-
-### Under 90px: the panel goes entirely
-
-The type line, text zone and emblems are all hidden — everything the panel
-prints, the footer having gone at 150 — and what was left was a band of bare
-stock about 45cqw deep. The panel is `display: none` now and the window takes
-the space with `flex: 1` rather than a hand-set `--win-h`, so it absorbs
-exactly what the hidden rows gave up.
-
-Tiers re-checked at **190 / 140 / 100 / 85**:
-
-| width | windowed | full-art |
-| --- | --- | --- |
-| 190 | band line, flavor, ATK/DEF 169×21 | flavor, ATK/DEF 165×21 |
-| 140 | pill left, ATK/DEF **124×20** | pill left, ATK/DEF 121×20 |
-| 100 | pill left, ATK/DEF **88×14** | pill left, ATK/DEF 86×14 |
-| 85 | **panel gone**, art + name + level | art + name + level |
-
-**Screenshot the fan at 390 and compare the two side by side before calling
-this fixed.** The box numbers agreed with the full-art card while the card
-was still visibly wrong; only the picture showed it.
+- **Box measurements cannot see this.** Every number agreed with the full-art
+  card while the card was visibly wrong. Only a screenshot showed it.
+- **The test harness was hiding the real bug.** The script used to photograph
+  the fan injected `--fan-rot: 0deg !important` "so the cards are not rotated
+  in the shots" -- which is precisely the rule the CSS was failing to apply
+  (see the media-query specificity note in section 16). It applied the missing
+  fix, photographed the result, and reported success three times running.
+  **Do not normalise the thing you are testing.**
 
 ### The card back is relaid out
 

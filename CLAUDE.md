@@ -75,38 +75,50 @@ older in RULES/LORE. **Width bands are a live design decision, not a doc lookup*
 set in `data/daglings.json` and the docs lag them (Carapip is band **1–5**; the BASE_ROSTER
 header still says every base species is 1–4). Take the data file as current.
 
-## A card prints less as it gets smaller
+## A card is the SAME CARD at every size
 
-`.dc-card` is a container and every length on it is in `cqw`, so it scales
-perfectly and illegibly. Three thresholds at the end of `css/card.css` decide what
-it stops printing. **Check a grid against this table before making its cards
-smaller** — a container query fires on whatever got small, without that layout
-opting in, so the symptom appears in a page whose own CSS says nothing about it.
+**The rule: a compact card is the same card, smaller.**
 
-| card width | prints |
-| --- | --- |
-| ≥ 150px | everything, flavor text included |
-| 90–150px | name, level, type pill, stats — no flavor, no footer |
-| 76–90px | name, level, art |
-| < 76px | art and level only |
+`.dc-card` is a container and every length on it is in `cqw`, so the whole card
+— band line, type pill, text box and its flavor, ATK/DEF plates, footer —
+scales with the box it is given. **Nothing hides and nothing rearranges at any
+width**, in either layout, on any surface: the name fan, the pack grid, the deck
+builder, Daglabs, the battle board and the trade picker all print the same card.
 
-That is how the pack grid came to deal ten cards with nothing under the art: it
-laid them out at ~105px against a tier that then started at 168px.
+There used to be three container-query tiers (150px, 90px, 76px) that dropped
+the prose, then the printed furniture, then everything but the art and the
+level. **They are gone. Do not reintroduce them.** Two reasons, and the second
+is the one that settled it:
 
-**Both layouts have to be listed.** A full-art card's type and stats are
-`.dc-type` / `.dc-stats`; a *windowed* card's live inside `.dc-typeline` and
-`.dc-textzone`. Hiding the windowed pair in the flavor-text tier is what took
-type and stats down with the prose.
+- A tier fired on whatever got small **without that layout opting in**, so a
+  grid that was fine yesterday lost its type pill today with nothing in its own
+  CSS to explain why. Every threshold was a standing promise to every grid on
+  the site.
+- Hiding parts of one layout and not the equivalent parts of the other made the
+  two layouts **diverge as they shrank**. The windowed card stopped being the
+  windowed card — it was rebuilt mid-shrink to imitate the full-art one, which
+  is not a smaller card, it is a different card.
+
+**If small text is unreadable somewhere, fix the LAYOUT that made the card
+small** — fewer columns, more room — not the card. Known and outstanding: the
+battle board is four slots wide at any viewport, so at 390px a card is ~46px and
+its print is sub-pixel. That is a board problem.
 
 ## Three rules that have each bitten at least twice
 
-**A container query adds NO SPECIFICITY.** `@container { .dc-footer { … } }` is still
-a (0,1,0) selector, so it loses to the `.dc-card .dc-footer` it is trying to override
-and the rule silently does nothing — nothing warns you, the card just keeps printing.
-Every selector in the compact tiers is therefore prefixed `.dc-card`, and where a base
-rule is heavier still (`.dc-card--windowed .dc-text.dc-textbox`, at (0,3,0)) the tier
-spells the whole thing out to match and wins on document order. Three separate
-afternoons have gone to this one.
+**A CONDITIONAL AT-RULE ADDS NO SPECIFICITY — neither `@media` nor `@container`.**
+`@media (max-width: 900px) { .namefan__slot { --fan-rot: 0deg } }` is still a
+(0,1,0) selector, so it loses to the `.namefan__slot:nth-child(1)` at (0,2,0) that
+set the desktop fan — and the rule silently does nothing. **Nothing warns you: the
+query matches, DevTools shows it matching, and it still loses.** That one shipped,
+and the stacked name fan never once flattened on a phone: measured live at 393px,
+the left card computed `--fan-rot: -8deg` and hung 12px low with the next card
+across it. The fix is to make the conditional rule's selector match or beat the
+one it is overriding — there it is `.namefan__slot:nth-child(n)`.
+
+This has now cost four separate afternoons in three different forms (a footer, a
+text box, a fan). **When a rule inside `@media` or `@container` appears to do
+nothing, check specificity before anything else.**
 
 **Page CSS must never style card internals.** `site.css` had `.finish h3 { font-size: 18px }`
 for a caption; the card's name is an `<h3>` inside `.finish`, and that selector outranks
