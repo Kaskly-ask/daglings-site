@@ -283,7 +283,14 @@ function renderCreate() {
   const state = slicePage(available, pageFromUrl(PICKER_PAGE), PER_PAGE);
   if (state.clamped) setPageInUrl(state.page, { param: PICKER_PAGE, replace: true });
 
-  const go = (n) => {
+  /* NAMED goPage, NOT go. A `const go` here SHADOWS the module-level
+     `go(params)` that changes view — and both Post offer and Cancel below call
+     that one. With the names collided they were handing a `{view, id}` object
+     to the PAGER, which wrote `?page=[object Object]` and re-rendered the same
+     screen. The offer was created in the store and the reader was left sitting
+     on the create form with no feedback, which reads exactly like a dead
+     button. Keep these two names apart. */
+  const goPage = (n) => {
     setPageInUrl(n, { param: PICKER_PAGE });
     renderCreate();
   };
@@ -303,8 +310,8 @@ function renderCreate() {
     if (cardEl) foils.observe(cardEl);
   }
 
-  const pagerTop = buildPager(state, go, { label: "Picker pages, top", noun: "Daglings" });
-  const pagerBottom = buildPager(state, go, { label: "Picker pages, bottom", noun: "Daglings" });
+  const pagerTop = buildPager(state, goPage, { label: "Picker pages, top", noun: "Daglings" });
+  const pagerBottom = buildPager(state, goPage, { label: "Picker pages, bottom", noun: "Daglings" });
   if (picked.size) {
     const tally = el(
       "p",

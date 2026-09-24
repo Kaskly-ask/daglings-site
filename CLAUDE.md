@@ -229,8 +229,38 @@ trigger an ancestor's action, decide that in the handler — the `close-sheet` c
 is the worked example: the backdrop carries the action, so it closes only when
 `e.target` is the backdrop itself.
 
-`npm run check:battle` plays one card in each mode and fails if any cannot be
-played. Run it after touching the battle page's markup, handler or sheets.
+**The same class of bug bit a second time** in the trade picker: a local `const
+go` inside `renderCreate()` shadowed the module-level `go(params)`, so Post
+offer and Cancel handed a `{view, id}` object to the pager and the reader sat on
+the create form with `?page=[object Object]` (HANDOFF §26). Neither bug threw.
+Neither showed in a console.
+
+## Every click-driven flow has a check, and `npm test` runs it
+
+`scripts/check-clicks.mjs`, one file per flow under `scripts/clicks/`. Wallet,
+pack purchase through to revealing all ten cards, deck builder, trade picker,
+and the battle page's play modes, sheets and turn.
+
+> **ASSERT THE STATE A PLAYER WOULD EXPECT, NEVER "it did not throw".** A flow
+> that clicks a button and checks the button still exists is worse than no
+> flow, because it makes the gap look covered.
+
+Three things to know before writing one:
+
+- **Tap what the page marks affordable** (`.is-playable`); a play costs the
+  card's level and turn 1 banks two blocks.
+- **Re-click.** `onAdvance` in `js/open.js` and `act()` in `js/battle-page.js`
+  both ignore a click while `busy`. Use `clickUntil` from the harness.
+- **A turn arrives in the DRAW phase**, so End turn does not exist yet. Use
+  `waitForMyTurn`.
+
+`puppeteer-core` is a devDependency now (5.8MB, downloads no browser), so
+`npm test` works after a plain `npm install`. The runner starts the dev server
+if nothing is answering.
+
+**One flow does not gate**: `battle-turn` exports `flaky = true` and is skipped
+by `npm test`, because its face-attack assertion needs a board state the AI has
+to concede. `npm run check:clicks` runs it. See HANDOFF §27 before softening it.
 
 ## A card back may never say which card it is
 

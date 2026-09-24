@@ -1418,13 +1418,15 @@ measured from live geometry, never written down.
 
 Ordered by how likely they are to matter.
 
-00. **Nothing else on this site has an interaction check, and the battle tab
-   just proved what that costs.** §25 was a total break that shipped with the
-   feature and survived every suite, because every suite tests the engine, the
-   markup or the layout — never a click. `npm run check:battle` now covers one
-   path on one page. The pack opening, the deck builder, the trade flow and the
-   wallet connect are all still only ever exercised by hand, and all of them
-   are click-driven. **Assume the same class of bug is sitting in one of them.**
+00. ~~**Nothing else on this site has an interaction check.**~~ **Done — §27.**
+   Every click-driven flow has one now and they run in `npm test`. The
+   suspicion was right: writing them found §26, a second dead control on a
+   second tab, in the trade picker.
+
+   What is left of it: **`battle-turn` does not gate** (§27). It needs a way to
+   set up a board state without playing a whole game against a live AI — a dev
+   hook in the spirit of `?demo=` on My Deck — before its face-attack
+   assertion can be relied on every run.
 
 0. **`assets/daglings/terrorbyte_red.png` does not exist, and the lore page
    needs it.** "The Rejected" (§24) is a **red Terrorbyte** because the copy
@@ -3541,3 +3543,129 @@ CSS comment in §4 that deleted a rule).
 
 `npm test` ok, `npm run sim` clean (median 37, p90 68), `check:battle` 4/4,
 `check:pwa` 24/0, `check-mobile` 0 issues.
+
+---
+
+## 26. The trade picker's Post offer was dead
+
+Found by writing §27's click suite, which is the whole argument for it.
+
+`renderCreate()` in `js/trade-page.js` declared a local pager
+
+```js
+const go = (n) => { setPageInUrl(n, { param: PICKER_PAGE }); renderCreate(); };
+```
+
+**which SHADOWED the module-level `go(params)` that changes view** — and both
+Post offer and Cancel are defined below it and call that one. So picking cards
+and pressing Post offer handed a `{ view, id }` object to the PAGER:
+
+```
+?view=create&page=%5Bobject+Object%5D
+```
+
+The trade **was created in the store** and the reader was left sitting on the
+create form with a junk URL and no feedback at all. Indistinguishable from a
+dead button, and the same for Cancel.
+
+The local is `goPage` now. `deck.js` and `deck-build.js` declare the same
+pager-shaped local, but neither module has a module-level `go` to collide
+with — checked.
+
+**Two dead controls in two weeks, both from a click that never reached the
+thing that would have acted on it** (§25 was a `stopPropagation`). Neither
+threw. Neither showed in a console. Both were on a tab in the nav.
+
+---
+
+## 27. Every click-driven flow now has a check
+
+`npm test` runs them. `scripts/check-clicks.mjs` is the runner,
+`scripts/clicks/*.mjs` is one file per flow.
+
+```
+npm test                  the gating flows
+npm run check:clicks      all of them, including the one that does not gate
+npm run check:clicks -- battle wallet     just the flows whose names match
+npm run check:battle      the battle ones
+```
+
+### The rule these are written to
+
+> **ASSERT THE STATE A PLAYER WOULD EXPECT, NEVER "it did not throw".**
+
+A flow that clicks a button and checks the button is still there is worse than
+no flow, because it makes the gap look covered. §25 and §26 were both silent:
+no exception, no console, every suite green.
+
+### What it covers
+
+| flow | what it actually asserts |
+| --- | --- |
+| wallet | connect shows a truncated address and the full one on `title`, the button disables while connecting, the session survives a navigation, disconnect restores the button and sticks |
+| pack purchase | Buy enables once priced → quote names a KAS amount → **Cancel dismisses it** → Confirm credits a pack → open → **all ten cards revealed one click at a time** → summary tallies → the pack is consumed |
+| deck builder | three taps add three cards and badge them `.is-in`, the count reads 3/50, tapping a card in the deck removes it, **and it is all still there after a reload** |
+| trade picker | two taps select two, the tally follows a deselection, Post offer opens the **trade room** with the new id and no `?page=` riding along, and the offer is on the board |
+| battle play modes | one card in each of the four modes, slot orientation and facing checked |
+| battle sheets | graveyard opens (and says "empty" when it is), closes, rival's opens; then **plays turns until the hand goes over `maxHand`** and asserts the discard moves a card from hand to graveyard |
+| battle turn | draw → play → attack a Dagling → attack the face → end turn *(does not gate — see below)* |
+
+### Three things that made the difference between a check and a decoration
+
+**It taps what the page marks affordable.** Turn 1 banks two blocks and a play
+costs the card's LEVEL, so an early version reported *"Needs 14 blocks — you
+have 2"* — the engine working, not the page failing.
+
+**It re-clicks.** `onAdvance` in `js/open.js` ignores a stage click while
+`busy`, and `act()` in `js/battle-page.js` returns early on the same flag. Both
+are correct. But a script that clicks ONCE and then waits can wait forever for
+something its click never asked for: the pack flow failed one full-suite run in
+three that way and passed every time it ran alone. `clickUntil` in the harness
+re-taps the way a person would.
+
+**A turn arrives in the DRAW phase.** `myTurn()` needs `phase === "main"`, so
+End turn does not exist until you have drawn — waiting for it before drawing is
+a deadlock, which two flows did on their first version. `waitForMyTurn` returns
+which of draw / main / discard / selecting / over it found.
+
+### Only our own faults count
+
+Third-party noise is dropped (the font CDN is not this repo) and same-origin
+404s are kept and named. **`/assets/sfx/` is exempt**: `js/sound.js` looks a
+sample up by name and tries `.mp3`, `.wav`, `.ogg` in that order, so the three
+reveal sounds that ship as WAVs 404 on `.mp3` first, by design (CLAUDE.md,
+Sound). Failing on those would only teach everyone to ignore the suite.
+
+### `npm test` needs a browser now, and that is the trade
+
+`puppeteer-core` is a real devDependency — **5.8MB, and it downloads no browser
+of its own**; it drives the Edge already on the machine. So `npm test` works
+after a plain `npm install`, with no `--no-save lighthouse` step. The runner
+starts `tools/serve.py` if nothing is answering and stops it again only if it
+was the one that started it, so it will not kill a server you are using.
+
+`check:pwa` and `check-mobile` stay separate: they answer questions about a
+deploy. These answer whether the site still works, and a check you have to
+remember to run finds the bug after it ships.
+
+### THE ONE FLOW THAT DOES NOT GATE
+
+**`battle-turn` is excluded from `npm test`** and declares it itself, by
+exporting `flaky = true`. The runner prints a `skip` line for it, so nobody
+discovers later that it quietly stopped being part of the gate.
+
+Every assertion in it is real and it passes about two runs in three. The one
+that does not hold is **attacking the face**: the engine only offers the face
+as a target when the rival board is EMPTY, and the AI replays what it loses
+before your next turn — so it needs a turn where you clear the board and still
+hold an unspent attacker. It already tries three fresh games and plays out a
+bench of attackers; it still misses sometimes.
+
+It is excluded rather than softened. Loosening it to "if we got there" would
+let it pass having never exercised the path, which is the exact failure mode
+this suite exists to prevent.
+
+**To make it gate-worthy the page needs a way to set up a board state without
+playing a whole game against a live opponent** — a dev hook in the spirit of
+`?demo=` on My Deck. That is the open item; it is not a reason to weaken the
+assertion.

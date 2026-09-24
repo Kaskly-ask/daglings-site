@@ -12,7 +12,7 @@
     "crops": "node scripts/contact-sheet.mjs",
     "icons": "node scripts/make-icons.mjs",
     "serve": "python tools/serve.py",
-    "test": "node scripts/battle-rules.test.mjs && node scripts/check-sw.mjs && node scripts/build-lore.mjs --check && node scripts/check-clicks.mjs",
+    "test": "node scripts/battle-rules.test.mjs && node scripts/check-sw.mjs && node scripts/build-lore.mjs --check && node scripts/check-clicks.mjs --gate",
     "sim": "node scripts/battle-sim.mjs",
     "check:sw": "node scripts/check-sw.mjs",
     "check:pwa": "node scripts/check-pwa.mjs \"http://localhost:8731/index.html?sw=1\"",
