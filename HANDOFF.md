@@ -2155,3 +2155,136 @@ scroll (the section's IntersectionObserver never fires otherwise).
 - `data/daglings.json` carries no printed `ability` prose on any species.
 - The battle tab does not yet use `typeWheel()` / `turnOrderStrip()`. They were
   built to be reused there and nothing consumes them but `rules.html`.
+
+---
+
+## 20. Pack pricing — two dollars, paid in KAS
+
+Same branch. `sw.js` `VERSION` is now **`v13`**.
+
+**A pack costs `$2.00`. The KAS amount moves with the market; the dollar price
+does not.** That ordering is the whole design and everything else follows from
+it. What was there before was `const PRICE_KAS = 12` with a note saying it was
+decorative — **a fixed KAS price is not a price, it is a dollar figure that
+drifts.**
+
+| file | what |
+| --- | --- |
+| `data/pricing.json` | **The single place the price lives.** `packUsd: 2.00`. |
+| `js/pricing.js` | Rates, quotes, and the arithmetic. No DOM. |
+| `js/stub-ledger.js` | `payForPack(address, quote)` — the payment seam. Still a stub. |
+| `js/shop-page.js` | The live price line and the confirm panel. |
+
+### A RATE and a QUOTE are different things
+
+This is the distinction the whole feature turns on, and blurring it is how
+this sort of thing goes wrong:
+
+- **A rate** is what the market says now. Cached 60s in memory, with the
+  **last good value ever seen** kept in `localStorage` as a fallback. It is
+  allowed to be a little stale, and when it is, the line says so.
+- **A quote** is a rate that has been locked: an exact KAS amount, the rate it
+  came from, a timestamp, and **ten minutes** to pay in. The payment request
+  carries the quote's amount and nothing else.
+
+**`lockQuote()` ALWAYS FETCHES and refuses if it cannot.** Not the cache, not
+the last-good value, not the number already on screen — **never charge on a
+guessed price.** So the two fallbacks are deliberately asymmetric: the line
+falls back to the last known rate and stays sellable; pressing Buy at that
+moment gets *"Price unavailable — try again"* and no quote. Showing a price
+and charging one are different promises.
+
+### What it looks like
+
+```
+$2.00 · ≈ 51.29 KAS · 25.65 KAS burned          the line, repainted every 60s
+$2.00 · ≈ 51.29 KAS · 25.65 KAS burned · last known rate     market unreachable
+$2.00 · KAS price unavailable  [Try again]          ...and never seen before
+```
+
+**The tilde is on every reading of the line, not only the stale one.** The
+dollar figure is exact and the KAS is a conversion of it, so it is approximate
+by construction and will have moved by the time anyone presses Buy. The locked
+quote drops the tilde, because that number really is the number.
+
+**Rounding: 8 decimals to charge, 2 to display, and the charge rounds UP.**
+KAS carries 8 decimals, so 8 is the finest the chain can express and rounding
+down is a buyer paying slightly less than two dollars. The overshoot is at
+most one sompi. The confirm panel prints **both** — `51.29 KAS` as the
+headline and `Exactly 51.29255969 KAS` under it — so nobody pays a number they
+were not shown.
+
+**The burn share is `0.5` and I inferred it from your example** (`41.3 KAS ·
+20.65 KAS burned` is exactly half). It is `burnShare` in `data/pricing.json`,
+one edit, **and it is the one number in this feature nobody has confirmed.**
+
+### The mint server's side of a quote — WRITE THIS WHEN THE SERVER IS BUILT
+
+**Everything in `js/pricing.js` runs in the buyer's browser, so all of it is
+suggestion.** The client's number is never trusted. The rule:
+
+1. **The server issues the quote, and stores it.** The client asks for one; the
+   server computes its own rate **from the same source at the moment of
+   issue** (`rate.url` in `data/pricing.json`) and records
+   `{id, address, usd, usdPerKas, kas, issuedAt, expiresAt}` under a quote id.
+   What the browser displays is a copy for the buyer to read.
+2. **Settlement looks the quote up by id**, and never reads an amount off the
+   request.
+3. **Accept when `kasReceived >= quotedKas * (1 - serverTolerance)`**, with
+   `serverTolerance` = `0.01` — one per cent, for rate drift between the quote
+   and the broadcast. **Otherwise refund**, minus the network fee, and mint
+   nothing.
+4. **Reject anything arriving after `expiresAt`** and refund it. Ten minutes is
+   `quoteTtlSeconds`, and it is in the shared config precisely so the two
+   sides cannot disagree about when a quote died.
+5. **A quote is single-use and non-transferable.** It names one address; a
+   payment from another address against it is refunded.
+
+All five numbers the server needs are in `data/pricing.json`, which is why
+`serverTolerance` and `quoteTtlSeconds` are in that file rather than in the
+module — **one file, both sides**.
+
+### The stub, and what is left
+
+`payForPack()` in `js/stub-ledger.js` **moves no KAS and checks no balance.**
+It is in the ledger, not in `wallet.js`, for the reason at the top of that
+file: a real wallet API is read-only, and paying is a chain write. Its doc
+comment lists the four things a real one must do — ask the SERVER for the
+quote rather than trusting the handed-in copy, build a payment for the
+8-decimal amount, handle a refused signature / insufficient balance / failed
+broadcast / reorg / expiry-between-signing-and-confirmation, and **credit the
+pack only on confirmation**. The stub credits immediately, which is the one
+lie of timing in it.
+
+### A bug worth inheriting
+
+`wallet.connect()` fires the wallet subscription, which calls `paint()`, which
+**rebuilds the entire shop.** So a click handler that did
+`button.textContent = "Connecting…"` and then awaited the connection was
+writing to a node that had already been thrown away, and every message after
+that point vanished — *"Price unavailable — try again"* silently came back as
+*"Buy a pack"*. The button's label is **page state now** (`buyState` +
+`BUY_LABEL`), rendered by `renderShop`, one direction only. **If a handler on
+this page awaits anything that can change wallet state, it cannot hold on to
+a DOM node across the await.**
+
+### Verified
+
+Driven in a real browser (puppeteer), four paths:
+
+| | result |
+| --- | --- |
+| Market reachable | `$2.00 · ≈ 51.29 KAS · 25.65 KAS burned`, Buy enabled |
+| Buy → quote | `Pay 51.29 KAS`, `$2.00 at $0.03899 / KAS`, `Exactly 51.29255969 KAS`, `Good for 9:58` |
+| Confirm and pay | packs `0 sealed → 1 sealed`, panel gone, Buy restored |
+| Quote expires (TTL forced to 4s) | panel goes `is-expired`, the exact line is dropped, *"That quote expired. KAS moves; the price has to be taken again."* + **Get a new price** |
+| Market down, rate seen before | line falls back and says `· last known rate`, Buy still offered |
+| ...then press Buy | refuses: *"Price unavailable — try again"*, **no quote panel** |
+| Market down, never seen | `$2.00 · KAS price unavailable [Try again]`, Buy **disabled** |
+
+`npm test` ok (51 shell files precached), `check:pwa` 24/0, `check-mobile`
+0 issues. Console clean.
+
+**The quote panel and the retry button are not reachable by `check-mobile`** —
+both only exist after a click — so their 44px minimums are set by hand in
+`css/shop.css` against the same standing decision, and have not been measured.

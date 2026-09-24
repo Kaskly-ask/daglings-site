@@ -27,12 +27,131 @@
   max-width: 44ch;
   color: var(--muted);
 }
+/* --- the price line -------------------------------------------------------
+   "$2.00 · ≈ 41.30 KAS · 20.65 KAS burned", on one line where it fits and
+   wrapping where it does not.
+
+   THE DOLLAR IS THE PRICE AND IS SIZED LIKE IT. The KAS figure is a
+   conversion of it and the burn is a fact about it, so both step down. Giving
+   the KAS the headline size would say the pack costs a number that changes
+   every minute, which is the impression this whole feature exists to correct. */
 .shop__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
   margin: 18px 0 0;
   font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 26px;
   font-weight: 700;
+}
+.shop__usd {
+  font-size: 26px;
   color: var(--kaspa-teal, #49e0c0);
+}
+.shop__kas { font-size: 17px; color: var(--ink); }
+.shop__sep { font-size: 15px; color: var(--faint); }
+.shop__burn {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+/* Not --chain-red: red is reserved for chain references on this site
+   (CLAUDE.md) and an unreachable price ticker is not one. Amber is what the
+   dev affordances already use for "something is not right here". */
+.shop__price-bad {
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffd166;
+}
+.shop__stale {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--faint);
+  cursor: help;
+}
+.shop__retry {
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font: 600 11px/1 "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.shop__retry:hover { background: rgba(255, 255, 255, 0.13); }
+
+/* --- the locked quote -----------------------------------------------------
+   A panel rather than an inline line, because agreeing to a price is a
+   different act from reading one and should not look like the same control
+   in a new state. */
+.quote {
+  margin-top: 18px;
+  padding: 16px 18px;
+  max-width: 44ch;
+  background: rgba(13, 20, 33, 0.8);
+  border: 1px solid rgba(73, 224, 192, 0.35);
+}
+.quote.is-expired { border-color: rgba(255, 209, 102, 0.45); }
+
+.quote__head { display: flex; align-items: baseline; gap: 10px; }
+.quote__label {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.quote__amount {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 24px;
+  color: var(--kaspa-teal, #49e0c0);
+}
+.quote__detail { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.quote__detail strong { color: var(--ink); }
+/* The eight-decimal figure. Monospace and quiet: it is there to be checked,
+   not to be read. */
+.quote__exact {
+  margin: 6px 0 0;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  color: var(--faint);
+}
+.quote__clock { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.quote__left { color: var(--ink); font-variant-numeric: tabular-nums; }
+.is-expired .quote__clock { color: #ffd166; }
+
+.quote__row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.quote__cancel {
+  margin-top: 16px;
+  padding: 13px 18px;
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font: 600 11px/1 "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.quote__cancel:hover { color: var(--ink); background: rgba(255, 255, 255, 0.06); }
+.quote__cancel:disabled { opacity: 0.5; cursor: default; }
+
+/* Tap targets for the controls `scripts/check-mobile.mjs` cannot reach — the
+   quote panel and the retry only exist after a click, so the audit walks past
+   them and they have to be got right by hand. Same standing decision as the
+   MOBILE PASS block in css/site.css: 44px on coarse pointers and small
+   screens, min-height rather than padding because these are chamfered and
+   padding pushes a clip-path. */
+@media (max-width: 768px), (pointer: coarse) {
+  .shop__cta,
+  .quote__cancel,
+  .shop__retry {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }
 
 .shop__cta {

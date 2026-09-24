@@ -1,0 +1,14 @@
+{
+  "packUsd": 2.0,
+  "burnShare": 0.5,
+  "rateCacheSeconds": 60,
+  "quoteTtlSeconds": 600,
+  "serverTolerance": 0.01,
+  "kasDecimals": 8,
+  "displayDecimals": 2,
+  "rate": {
+    "source": "coingecko",
+    "url": "https://api.coingecko.com/api/v3/simple/price?ids=kaspa&vs_currencies=usd",
+    "path": ["kaspa", "usd"]
+  }
+}

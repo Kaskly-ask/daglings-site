@@ -337,6 +337,62 @@ export function addPacks(address, n = 1) {
 }
 
 /**
+ * Pay for a pack against a locked quote.
+ *
+ * ############################################################################
+ * # STUB. NOTHING IS CHARGED. No KAS moves and no balance is checked.        #
+ * ############################################################################
+ *
+ * It is here rather than in js/wallet.js for the reason at the top of this
+ * file: a real wallet API is READ-ONLY. Paying is a chain write — the wallet
+ * signs it and then reports the new balance — so a `pay()` on wallet.js would
+ * promise something no wallet can deliver. Settlement lives with the ledger,
+ * exactly like transfer() and mint().
+ *
+ * WHAT A REAL IMPLEMENTATION MUST DO, and none of which the stub simulates:
+ *
+ *   1. Ask the server for the quote, not the client. The `quote` handed in
+ *      here is the BUYER'S copy and is worth nothing as evidence — see the
+ *      mint server contract in HANDOFF. This call sends `quote.id`; the
+ *      server looks up what it actually issued under that id.
+ *   2. Build a payment for `quote.kas` — the eight-decimal figure, never the
+ *      two-decimal display one — and hand it to the wallet to sign.
+ *   3. Handle: a refused signature, an insufficient balance, a broadcast that
+ *      fails, a transaction that is accepted and then reorged out, and the
+ *      quote expiring between signing and confirmation.
+ *   4. Only credit the pack once the payment is CONFIRMED. The stub credits
+ *      it immediately, which is the one thing here that is a lie of timing
+ *      rather than of substance.
+ *
+ * The return shape is already the async `{ok}` / `{ok:false, error}` the other
+ * settlement calls use, so the real version fits without the call site moving.
+ *
+ * @param {string} address
+ * @param {object} quote  from lockQuote() in js/pricing.js
+ * @returns {Promise<{ok: true, packs: number, paid: object} | {ok: false, error: string}>}
+ */
+export async function payForPack(address, quote) {
+  if (!address) return { ok: false, error: "no address" };
+  if (!quote || quote.address !== address) {
+    return { ok: false, error: "that quote is not yours" };
+  }
+  // Re-checked here as well as at the call site. The UI's countdown is a
+  // courtesy; this is the check that actually decides, because the tab may
+  // have been asleep with a stale timer since before the quote ran out.
+  if (Date.now() >= quote.expiresAt) {
+    return { ok: false, error: "the quote expired — get a new one" };
+  }
+  if (!(quote.kas > 0)) return { ok: false, error: "that quote has no amount" };
+
+  addPacks(address, 1);
+  return {
+    ok: true,
+    packs: packsOf(address),
+    paid: { kas: quote.kas, usd: quote.usd, usdPerKas: quote.usdPerKas, quoteId: quote.id },
+  };
+}
+
+/**
  * Consume one sealed pack. Returns false when there is none, and the caller
  * must not open anything in that case — this is the check that keeps the
  * inventory honest when two tabs are open on the same wallet.

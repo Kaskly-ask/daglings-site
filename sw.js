@@ -30,7 +30,7 @@
 /* Bump on any deploy that changes a shell file. css/js are cache-first and
    carry no content hash (only art does), so an installed reader keeps serving
    the old chrome.js until the cache name changes underneath them. */
-const VERSION = "v12";
+const VERSION = "v13";
 const SHELL = `daglings-shell-${VERSION}`;
 const RUNTIME = `daglings-runtime-${VERSION}`;
 
@@ -86,6 +86,7 @@ const SHELL_FILES = [
   "./js/open.js",
   "./js/pack.js",
   "./js/paginate.js",
+  "./js/pricing.js",
   "./js/pwa.js",
   "./js/roll.js",
   "./js/rules-diagrams.js",
@@ -99,6 +100,10 @@ const SHELL_FILES = [
   "./js/wallet.js",
 
   "./data/daglings.json",
+  /* The pack price. Precached so the shop can still say what a pack costs in
+     dollars offline; the KAS figure beside it cannot be had without the
+     network and the page says so rather than guessing. */
+  "./data/pricing.json",
   "./assets/daglings/manifest.json",
   "./assets/brand/icon-192.png",
   "./assets/brand/icon-512.png",
