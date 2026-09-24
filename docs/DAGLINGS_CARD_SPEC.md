@@ -5,7 +5,23 @@ The living visual spec is the "Daglings Card Frame" canvas (claude.ai artifact).
 ## 1. Card architecture — TWO LAYOUTS
 
 - Card ratio 5:7 (mock at 750×1050).
-- **Card corners: 26px diagonal chamfer (cut corners, never rounded), via clip-path.**
+- **Card corners: ROUNDED — 26px radius at the 750px reference (3.4667cqw), via
+  `border-radius`.** Cards are die-cut physical objects and are rounded like every
+  printed TCG card. Superseded the original 26px chamfer.
+
+  **The chamfer is not gone — it moved.** Cut corners remain the identity of the
+  site's *interface*: buttons, panels, pills, the pack's bay. **Cards are objects,
+  interface is interface**, and the two languages are allowed to differ.
+
+  The 3D slab forced the change as much as taste did. A chamfered corner is a cut
+  with no wall behind it, so once cards had real thickness you could see straight
+  through the card at all four corners when it turned side-on. Rounding closes it,
+  and the ring arithmetic collapses with it: **an inset ring of a rounded rect is
+  the same rect with its radius reduced by the inset**, where every inset chamfered
+  ring had to shrink the cut by 3.41× its own width.
+
+  Inner radii follow proportionally: the art window is **12px at reference**
+  (1.6cqw), inset plates and chips stay at their existing small radii.
 - **LOCKED — full art is exclusive to holo finishes.** Blue holo, red and gold are full-art; plain blue is windowed. The layout is resolved from the finish, never chosen separately — being full-bleed is part of what a holo *is*, and it is the thing a plain card visibly lacks.
 
 Shared by both layouts:
@@ -23,8 +39,8 @@ Shared by both layouts:
 
 ### 1b. WINDOWED (plain blue)
 
-- Art sits in a **square (1:1)** chamfered window across the top, with a thin type-color trim. Below it, a solid frame panel carries the name bar, type pill, block-width tag, text box, ATK/DEF bar and footer. Nothing overlaps the art.
-- Same 26px cut corners on the card itself; the window uses a smaller 2.2cqw chamfer.
+- Art sits in a **square (1:1)** rounded window across the top, with a thin type-color trim. Below it, a solid frame panel carries the name bar, type pill, block-width tag, text box, ATK/DEF bar and footer. Nothing overlaps the art.
+- Same 26px rounded corners on the card itself; the window uses a smaller 12px radius (1.6cqw).
 - **The window is narrower than the frame and centred.** The split is derived, not chosen: the panel must fit the shared type scale, which measures 54.3cqw, so the square window is 78cqw (frame content height is 134.5cqw). A full-width square would need 94.5cqw of height and leave the panel too short — which is exactly how the first build of this layout broke.
 - Because window and art are both 1:1, `object-fit: cover` fits exactly: no letterbox, no backfill, no seam.
 
@@ -37,7 +53,7 @@ The card picks `square/` when it exists and falls back to `sq/` otherwise, decid
 
 *History: a windowed layout was tried once before with the raw 3:4 art `contain`ed into a landscape window, which needed a void backfill and a vignette to hide the letterbox seam. That version was rejected. Square crops remove the whole problem — the window and the art are the same shape — which is what made the layout worth reinstating.*
 
-**clip-path trap (bitten three times).** clip-path discards any `border` or `box-shadow` on the element it clips — they are drawn on the element's *rectangle*, so the corners are cut away and a border survives only as edge slivers. Anything that needs a clipped outline (the card trim, the art window trim, the LV hex badge) is built as two stacked clipped layers: an outer one filled with the trim color, and an inner one inset by the trim width. Outer glows use `filter: drop-shadow`, which follows the clipped silhouette. For an even trim around a 45° cut, the inner chamfer is `c = chamfer − 2t − t√2`, not the outer chamfer.
+**clip-path trap (bitten three times).** clip-path discards any `border` or `box-shadow` on the element it clips — they are drawn on the element's *rectangle*, so the corners are cut away and a border survives only as edge slivers. Anything that needs a clipped outline (the card trim, the art window trim, the LV hex badge) is built as two stacked clipped layers: an outer one filled with the trim color, and an inner one inset by the trim width. Outer glows use `filter: drop-shadow`, which follows the clipped silhouette. For an even trim around a 45° cut the inner chamfer was `c = chamfer − 2t − t√2`; **cards are rounded now**, so their rings are just `r − t` and only the LV hex badge still needs the two-layer clip treatment.
 
 ## 2. Finishes
 
@@ -60,14 +76,21 @@ The card picks `square/` when it exists and falls back to `sq/` otherwise, decid
   `#3a1070` @0.45), a violet frame and stats, and its own exclusive foil. Like
   gold it is emergent — it is never assigned, it is what a red *is* when the
   individual underneath it clears the gate.
-- **PURPLE IS CURRENTLY UNPULLABLE, AND THAT IS THE DESIGN.** No species band
-  reaches 16, so `P(level = 16)` is zero and no pack can produce one. The
-  finish exists, renders, is legal and is enforced everywhere — and nothing
-  can roll it until the first **Titan-band** species ships. Do not "fix" this
-  by widening a band; purple debuts with that species.
-- `?force=purple` therefore **refuses and says so** rather than fabricating an
-  illegal card: forcing a finish means rebuilding the individual to clear the
-  gate, and with no band-16 species there is nothing legal to build.
+- **PURPLE IS LIVE.** It was unpullable by construction for most of the
+  project's life — no species band reached 16, so `P(level = 16)` was zero and
+  no pack could produce one. **Forgekin (10–16)** and **Overvolt (10–16)** are
+  the first Titan-band species and they ended it. Nothing in the roll engine
+  changed to allow this and nothing should have: purple's rate is still
+  `1/100 × P(level = 16) × EXTREME_RATE`, and it came off zero because a band
+  moved, which is the only lever it was ever meant to have.
+- Measured on those two species: `P(level = 16)` ≈ **6.2%**, so a purple is
+  roughly **1 in 320,000 pulls of Forgekin or Overvolt**. Every other species
+  still cannot produce one, and that is still correct — purple is not a rate,
+  it is what a red *is* when the individual clears the gate.
+- `?force=purple` can now build a legal card, but only on a band-16 species.
+  It still **refuses rather than fabricate** for any other species, because
+  forcing a finish rebuilds the individual to clear the gate and on a band-15
+  species there is nothing legal to build.
 - Gold art pipeline: NO unique gold art. Gold = red-variant art + programmatic gold grade (color-blend #e8b84b @0.92 + soft-light #8a5f14 @0.45) + gold frame. Zero extra art cost, perfectly consistent.
 
 ## 3. Holo effect — LOCKED recipe (the "barberpole" construction)
@@ -97,13 +120,13 @@ Game-client note: reproduce as shader (bands + glare, additive over art); tilt/p
 
 **LOCKED — one uniform back for every card.** It carries no species, no finish, no roll, no collection number. The moment a back encodes anything card-specific it stops being a back: backs exist so a face-down card is anonymous, and so a stack reads as one product.
 
-Drawn in CSS and inline SVG at the same 750×1050 proportions and the same 26px chamfer as the face — not an image, so it stays sharp at any size and costs nothing to ship.
+Drawn in CSS and inline SVG at the same 750×1050 proportions and the same 26px corner radius as the face — not an image, so it stays sharp at any size and costs nothing to ship.
 
 - **Ground:** near-black void `#070d1a`, with a faint teal radial lift behind the emblem.
 - **Blocks:** a scatter of small teal blocks gathering toward the bottom edge, echoing the art style's floor of blocks. **Fixed, hand-placed positions** — never random, or two backs would differ.
 - **Emblem:** a glowing teal block held inside a knot of four angular chain links arranged as a rough hexagon — the creature caught in the chain, reduced to a mark.
 - **Wordmark:** DAGLINGS in Chakra Petch beneath the emblem, widely tracked.
-- **Trim:** a thin teal inner chamfer line, same even-ring geometry as the front (`c = chamfer − 2t − t√2`).
+- **Trim:** a thin teal inner line, same ring geometry as the front — with rounded corners that is simply `r_inner = r − t`.
 
 ### 5a. Showcase
 

@@ -222,6 +222,62 @@ export function mint(address, cards) {
   return { ok: true, cards: minted };
 }
 
+/* ------------------------------------------------------------- dev only --
+   A deck big enough to be slow.
+
+   Paging and the off-screen foil pausing only matter at a few hundred cards,
+   and nobody is going to open twenty packs by hand to test them. This mints a
+   legal deck of any size into the player's holdings.
+
+   Every card it makes is a card the rules can describe: the level rolls inside
+   the species' own band, atk + def is exactly 2 x level, and the finish goes
+   through entitledFinish() like any other mint — so a gold only appears where
+   a gold is entitled to. A test deck of illegal cards would be worse than no
+   test deck, because the console would fill with roll warnings that are the
+   seeder's fault and look like the page's.
+
+   CALLERS MUST DEV-GATE THIS. It is exported rather than hidden because the
+   gate belongs at the call site (isDevServer()), where the page also decides
+   whether to offer it at all.
+
+   DELETE THIS with the rest of the stub.
+
+   @param {number} target   how many holdings the player should end up with
+   @param {Array} species   data/daglings.json entries, for the bands
+   @returns {number} the holding count afterwards
+*/
+export function seedDemoHoldings(target, species) {
+  const have = (ledger[PLAYER_ADDRESS] ?? []).length;
+  if (!species.length || have >= target) return have;
+
+  /* Seeded, not Math.random: the same ?demo=400 gives the same deck every
+     time, so "it stutters on page 6" is a thing somebody else can go and
+     look at. */
+  let seed = 0x9e3779b9;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  const batch = [];
+  for (let i = have; i < target; i++) {
+    const sp = species[Math.floor(rand() * species.length)];
+    const { min, max } = sp.band;
+    const level = min + Math.floor(rand() * (max - min + 1));
+    const budget = level * 2;
+    const atk = Math.floor(rand() * (budget + 1));
+    const roll = { level, atk, def: budget - atk };
+    // Weighted to look like a real deck: mostly plain, a holo in twenty, the
+    // occasional red — which entitledFinish may promote to gold or purple.
+    const r = rand();
+    const finish = r < 0.012 ? "red" : r < 0.062 ? "holo" : "plain";
+    batch.push({ speciesId: sp.id, roll, finish });
+  }
+
+  mint(PLAYER_ADDRESS, batch);
+  return (ledger[PLAYER_ADDRESS] ?? []).length;
+}
+
 /* Serials are allocated from a counter that survives a reload, so two packs
    opened in one session cannot collide and neither can a pack opened after a
    refresh. High start so it never runs into the seeded balances above. */

@@ -197,7 +197,7 @@ function platePoints(ix) {
   const R = 79.9 - ix;
   const T = 16.4 + iy;
   const B = 76.5 - iy;
-  const CH = 3.6;          // the render's bay is chamfered, like the cards
+  const CH = 3.6;          // the render's bay is chamfered, like the site UI
   const CHY = CH * (2 / 3);
 
   return [

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Daglings — Home</title>
-<meta name="description" content="DAGnight is the realm on the other side of the chain. Daglings are what comes back. Collect them, battle them, own them on-chain.">
+<meta name="description" content="Kaspa mints blocks in parallel and weaves them into one ledger. Somewhere in that weaving, things came back tangled in it. We call them Daglings.">
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,6 +13,34 @@
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
+
+<!--
+  COPY RULES FOR THIS PAGE. Read docs/DAGLINGS_LORE.md and CLAUDE.md before
+  editing a word of it.
+
+  1. Every section is the same shape: one or two plain sentences of true Kaspa
+     tech, then the lore reading of that same fact, then STOP. No explanations
+     of hashing, mining pools or wallets — the tech sentence is the whole tech.
+  2. THE MYSTERY IS PERMANENT (lore §2). Nothing here says what DAGnight is,
+     where the Daglings come from, or why the DAG opened onto it. Only what was
+     observed. Be concrete about the facts, silent on the cause.
+  3. The verb is LOCKED (lore §4): mined, freed, pulled from the tangle. Never
+     dug, never bought.
+  4. Mining is world-voice and third person (CLAUDE.md). The chain catches; a
+     miner frees. The reader collects, opens and owns — the reader never mines.
+     If a sentence could be read as an instruction to go run a miner, it is
+     wrong, however true it sounds.
+  5. No chain fact that is not already in this file. If a number is wanted and
+     nobody has given us one, leave a TODO rather than a guess.
+
+  Two accuracy notes that look like mistakes and are not:
+  - "first proof-of-work blockDAG" is defensible. "first blockDAG" is not.
+    Do not shorten it.
+  - GHOSTDAG red blocks are ORDERED INTO the ledger, not discarded — though
+    transactions in them can be rejected where they conflict with blue ones.
+    "Red blocks stay in the ledger" is the safe phrasing. Do not "fix" it to
+    say they are thrown away.
+-->
 
 <a class="skip" href="#main">Skip to content</a>
 
@@ -29,11 +57,20 @@
       <p class="eyebrow">DAGnight · Kaspa L1</p>
       <h1>Enter<br><span class="thin">the</span> DAGnight.</h1>
       <p class="lede">
-        DAGnight is the realm on the other side of the chain. Daglings are what
-        comes back. Collect them, battle them, own them on-chain.
+        Kaspa is the first proof-of-work blockDAG: instead of one block at a
+        time, it mints many in parallel and weaves them into a single ledger.
       </p>
+      <p class="lede">
+        Somewhere in that weaving, the DAG reached through into a place that was
+        already there, and things came back tangled in it. We call the place
+        DAGnight. We call what came back Daglings.
+      </p>
+      <!-- The NFT fact belongs above the fold, not only in Mined, not made:
+           it is the thing a reader most needs to know before scrolling, and
+           the same sentence appears in that section so the two cannot drift. -->
+      <p class="hero__mint">Each one is minted on Kaspa as an NFT, one of one.</p>
       <div class="cta">
-        <a class="btn btn--primary cut" href="roster.html">See the Daglings</a>
+        <a class="btn btn--primary cut" href="daglabs.html">See the Daglings</a>
       </div>
     </div>
 
@@ -48,102 +85,298 @@
 
 <main id="main">
 
-  <!-- ===================== 2. THE TANGLING ======================= -->
-  <section class="section" id="tangling">
-    <div class="wrap">
-      <div class="section__head">
-        <p class="kicker">The Tangling</p>
-        <h2>The chain catches them. Miners free them.</h2>
-        <p>
-          The Kaspa chain blazes forward, block after block, and as it goes it
-          tears through DAGnight. Sometimes it engulfs whatever happened
-          to be there, and that creature comes up tangled in the block.
+  <!-- ========================= 2. THE NAMES ======================== -->
+  <!-- Deliberately short and directly under the hero: it answers the two
+       words the hero just used and then gets out of the way. It must never
+       grow into an explanation of what DAGnight IS (lore §2). -->
+  <section class="section section--top" id="the-names" data-reveal>
+    <div class="wrap names-grid">
+      <div class="names">
+        <p class="kicker">The names</p>
+        <p class="names__line">
+          DAGnight is a name of convenience. Nobody knows what the place is, how
+          the DAG opened onto it, or whether it's the only way in. The name
+          keeps the DAG root and sounds like the dark it comes out of. Daglings
+          share the root, so the creature's name points back at where it came
+          from without anyone having to be told.
         </p>
       </div>
 
-      <ol class="steps">
-        <li class="step framed cut">
-          <div class="framed__in cut">
-            <span class="step__icon" aria-hidden="true">
-              <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
-                <path d="M3 11h12v12H3z"/><path d="M19 5h12v12H19z" opacity=".55"/><path d="M19 21h12v8H19z" opacity=".3"/>
-              </svg>
-            </span>
-            <span class="step__n">01</span>
-            <h3>The chain blazes forward</h3>
-            <p>
-              Kaspa doesn't seal one block at a time — it mints them in
-              parallel, many at once. The width of that moment, anywhere from
-              1 to 16, is how far into DAGnight it reaches.
-            </p>
-            <p class="step__tag">Width 1–16</p>
-          </div>
-        </li>
+      <!-- THE FAN. Three real cards, built by js/home.js from the species and
+           finish on each slot below.
 
-        <li class="step framed cut">
-          <div class="framed__in cut">
-            <span class="step__icon" aria-hidden="true">
-              <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
-                <path d="M4 25l8-9 7 5 11-13"/><path d="M2 5h6v6H2z" opacity=".55"/><path d="M26 23h6v6h-6z" opacity=".55"/>
-              </svg>
-            </span>
-            <span class="step__n">02</span>
-            <h3>Creatures get tangled</h3>
-            <p>
-              As it tears through DAGnight, the chain engulfs whatever happened to be
-              there. They come up wound into the blocks — caught, stuck,
-              tangled. Nothing chose them, and nothing chose which.
-            </p>
-            <p class="step__tag">Caught, not chosen</p>
-          </div>
-        </li>
+           THE LIST IS HERE, IN THE MARKUP, ON PURPOSE. Picking three at random
+           from the roster would make the page different on every load, and the
+           point of this fan is the colour split — one blue, one blue holo, one
+           red — which has to be the same every time or it stops reading as a
+           statement about finishes and starts looking like chance.
 
-        <li class="step framed cut">
-          <div class="framed__in cut">
-            <span class="step__icon" aria-hidden="true">
-              <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
-                <path d="M6 4h22v26H6z"/><path d="M12 16l4 4 8-9"/>
-              </svg>
-            </span>
-            <span class="step__n">03</span>
-            <h3>Miners pull them free</h3>
-            <p>
-              That's the story every card tells. Its level is the width of the
-              block that caught it, so the number printed on it is the chain's
-              own record of the moment it came loose.
-            </p>
-            <p class="step__tag">Level = block width</p>
-          </div>
-        </li>
-      </ol>
+           Why these three:
+           - Blue is WINDOWED (full art is exclusive to holo finishes), and the
+             windowed layout wants a native square crop. Kiwatt has one.
+           - Weldpeck is red because it HAS red art. Most species do not, and a
+             red without it prints a "Red art missing" flag — correct behaviour
+             on the roster, wrong in a decoration. Check
+             assets/daglings/*_red.png before changing this one.
+           - None of the three appears anywhere else on this page.
 
-      <!-- The block-width scale as environmental graphic; echoes the footer. -->
-      <div class="widthline" aria-hidden="true">
-        <span class="widthline__n widthline__n--lo">1</span>
-        <span class="widthline__n widthline__n--hi">16</span>
+           Order is the stacking order: the holo sits in the middle and on top.
+           The rolls are seeded from the species id, so the cards are the same
+           individuals every load too. -->
+      <div class="namefan" id="name-fan">
+        <div class="namefan__slot" data-species="kiwatt" data-finish="plain"></div>
+        <div class="namefan__slot" data-species="brontle" data-finish="holo"></div>
+        <div class="namefan__slot" data-species="weldpeck" data-finish="red"></div>
       </div>
-
-      <p class="note">
-        Daglings is a collectible card game built on Kaspa — decks and boosters
-        are real products; the tangle is where their story begins.
-      </p>
     </div>
   </section>
 
-  <!-- ====================== 5. THE TANGLE ======================== -->
-  <section class="strip" id="tangle">
-    <div class="glitch" id="glitch" aria-hidden="true"></div>
+  <!-- ==================== 3. TANGLED IN THE CHAIN ================== -->
+  <section class="section" id="tangling" data-reveal>
     <div class="wrap">
-      <div class="strip__copy">
-      <p>
-        The chain did not create them and it does not hold them. It opened an
-        aperture onto somewhere that was already there.
-      </p>
-      <p>
-        Nobody knows what DAGnight actually is, or how the DAG tapped into it.
-        The mystery is permanent, and intentional — we only ever see fragments.
-        There are as many Daglings as are tangled in the chain, and they only
-        surface as the chain keeps running.
+      <div class="section__head">
+        <h2>Tangled in the chain</h2>
+        <p>
+          On a normal blockchain, blocks queue up one behind another. On Kaspa
+          they arrive together, ten a second, each one linking to every block it
+          can see.
+        </p>
+        <p>
+          The chain is less a line than a net being cast forward at full speed.
+          Nets catch things. Daglings are what came up in it.
+        </p>
+      </div>
+    </div>
+
+    <!-- The net itself, running. Outside .wrap so it goes edge to edge —
+         this is the chain going past, not a figure in the text column. It
+         still drives the 1–16 ruler and the evolution stages further down the
+         page: the canvas says what width it is on and js/home.js decides what
+         that means, so the two do not have to be next to each other. -->
+    <canvas
+      class="dag-flow"
+      data-height="180"
+      role="img"
+      aria-label="An animated blockDAG scrolling past, its width changing as it goes."
+    ></canvas>
+  </section>
+
+  <!-- ===================== 4. MINED, NOT BOUGHT ==================== -->
+  <section class="section" id="mined" data-reveal>
+    <div class="wrap mined-grid">
+      <div class="section__head">
+        <h2>Mined, not made</h2>
+        <!-- World-voice, third person throughout: the chain catches, a pack is
+             a claim, what comes out is mined. Nothing here tells the reader
+             they will mine, which is the one thing CLAUDE.md's vocabulary rule
+             forbids. -->
+        <p>
+          Every Kaspa coin that exists was mined. No premine, no founder
+          allocation, nothing made before the public could mine it. Daglings
+          work the same way. Nobody draws one up and hands it out: a pack is a
+          claim on the chain, and what comes out of it is mined. Until that
+          moment it isn't anywhere.
+        </p>
+        <!-- The ownership claims here are true and stay true (CLAUDE.md), and
+             the last line is lore §1 almost word for word: a Dagling belongs
+             to itself before it belongs to you. Carapip is used as the example
+             because it is on the real roster — a reader can go and look it up
+             in Daglabs. -->
+        <p>
+          Each one is minted on Kaspa as an NFT, one of one. Its species,
+          level, roll and finish are written into a record that can't be
+          copied, altered or taken back, and the wallet that holds it holds the
+          only one. Two Carapips are two different Daglings. Nobody can mint a
+          second copy of either, and nobody can make yours stop existing. It
+          belonged to itself before it belonged to you.
+        </p>
+      </div>
+
+      <!-- THE CHAIN RECORD. One card and the record it would have on Kaspa,
+           wired together like a spec callout.
+
+           The card is a Carapip because the paragraph beside it names one.
+           EVERY ROW IS BUILT FROM THE SAME OBJECT THE CARD IS BUILT FROM —
+           see RECORD in js/home.js — so the panel cannot end up describing a
+           different card than the one it is pointing at. Do not hardcode the
+           values here.
+
+           The connector lines are drawn in JS from the live positions of the
+           card's own name, LV hex, stat bar and footer, so they keep pointing
+           at the right things when the card resizes. They are dropped
+           entirely below the stacking breakpoint. -->
+      <div class="record" id="chain-record">
+        <svg class="record__wires" id="record-wires" aria-hidden="true"></svg>
+
+        <div class="record__card" id="record-card"></div>
+
+        <div class="record__side">
+          <div class="record__panel framed cut">
+            <div class="framed__in cut">
+              <p class="record__title">
+                <i class="record__hex" aria-hidden="true"></i>On-chain record
+              </p>
+              <dl class="record__rows" id="record-rows"></dl>
+            </div>
+          </div>
+          <p class="record__note">Minted once. Held by one wallet. Can't be copied.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================== 5. LEVEL AND BLOCK WIDTH =================== -->
+  <section class="section story" id="level" data-reveal>
+    <div class="wrap story__split">
+      <figure class="story__card">
+        <div class="tilt-scene">
+          <div class="tilt" data-tilt id="card-first"></div>
+        </div>
+        <!-- Both halves come from data/daglings.json (file position and band),
+             so the caption cannot drift from the card beside it. -->
+        <figcaption class="caption">Carapip · widths 1–5</figcaption>
+      </figure>
+      <div class="story__copy">
+        <h2>Level and block width</h2>
+        <p>
+          Kaspa blocks can point to up to sixteen parents at once, and the wider
+          the chain is running, the more it's carrying.
+        </p>
+        <p>
+          A Dagling's level is the width of the chain when it was caught. The
+          deep, wide catches are rare because the chain rarely runs that wide.
+          Nobody set that rarity. The network did.
+        </p>
+      </div>
+    </div>
+
+    <!-- The 1–16 scale, and one lineage laid across it. Graphics, not copy:
+         the chips and their spans are built from the data in js/home.js, and
+         the marker and the lit stage both follow the `dagwidth` event coming
+         off the canvas up in the Tangled section. -->
+    <div class="wrap">
+      <div class="widthline" aria-hidden="true">
+        <span class="widthline__n widthline__n--lo">1</span>
+        <span class="widthline__n widthline__n--hi">16</span>
+        <!-- Driven by the canvas above; --w is the current width, 1–16. -->
+        <span class="widthline__mark" id="width-mark" style="--w: 1"><b>1</b></span>
+      </div>
+
+      <div class="bands" id="bands"></div>
+    </div>
+  </section>
+
+  <!-- ======================= 6. BLUE AND RED ======================= -->
+  <section class="section story story--red story--flip" id="blue-and-red" data-reveal>
+    <div class="glitch" id="glitch" aria-hidden="true"></div>
+    <div class="wrap story__split">
+      <figure class="story__card">
+        <div class="tilt-scene">
+          <div class="tilt" data-tilt id="card-red"></div>
+        </div>
+        <!-- TODO: a red pull rate could go here. The old copy said "roughly one
+             in a hundred"; it is not restated because no rate was given for
+             this rewrite. DAGLINGS_RULES.md §3b has the current number if it
+             should come back. -->
+        <figcaption class="caption">All reds are holographic</figcaption>
+      </figure>
+      <div class="story__copy">
+        <h2>Blue and red</h2>
+        <p>
+          When two Bitcoin miners find a block at the same moment, one of them
+          loses. Its block is orphaned, its work thrown away. Kaspa keeps
+          everything.
+        </p>
+        <p>
+          Its ordering rule, GHOSTDAG, colors every block: blue for the
+          well-connected blocks that form the backbone, red for the stragglers
+          that arrived out of step. Red blocks stay in the ledger. They're just
+          the ones the chain came closest to leaving behind.
+        </p>
+        <p>
+          A red Dagling was tangled in one of those. It made it into the record
+          against the odds, and it carries that. Same creature, same strength,
+          but the type it fights as is turned the other way, and it never quite
+          settles.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 7. GOLD ========================== -->
+  <section class="section story story--gold" id="gold" data-reveal>
+    <div class="wrap story__split">
+      <figure class="story__card">
+        <div class="tilt-scene">
+          <div class="tilt" data-tilt id="card-gold"></div>
+        </div>
+        <!-- TODO: a gold pull rate could go here. The old copy said "one in
+             thousands of packs"; no rate was given for this rewrite. -->
+        <figcaption class="caption">Red · width ten or more · every point on one side</figcaption>
+      </figure>
+      <div class="story__copy">
+        <h2>Gold</h2>
+        <p>
+          A red Dagling caught at width ten or more, with every point of its
+          strength pushed to one side. The chain almost lost it twice. It's
+          almost the rarest thing in the game.
+        </p>
+        <!-- Points at The Rumor and says nothing about it. The hedge is the
+             whole job: DAGLINGS_RULES.md §3b puts purple above gold, but the
+             page has never named purple and must not start here — the rumor
+             section's own sig is "the ledger neither confirms nor denies".
+             One word, because the beat is the payoff to "almost". -->
+        <p class="story__close"><a class="story__link" href="#the-rumor">Almost.</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= 8. THE RUMOR ========================= -->
+  <!-- The purple section. Kept in its original position between Gold and the
+       close, with its original styling — .story--rumor tints the section's
+       edges violet and .rumor .kicker is #b08cf0, which is what makes this
+       the one place on the page that hints at the finish above gold without
+       naming it.
+
+       NOTE: "None of them can produce the card" is now out of date. Purple
+       needs a level-16 extreme, and Forgekin and Overvolt both carry band
+       10–16, so it has been pullable since that art drop. Left as written
+       because restoring the section was the ask; the line is the thing to
+       look at if this section is ever revisited. -->
+  <section class="section story story--rumor" id="the-rumor" data-reveal>
+    <div class="wrap">
+      <div class="rumor">
+        <p class="kicker">The Rumor</p>
+        <p class="rumor__line">
+          The chain has a widest point — sixteen blocks abreast, a width it
+          almost never runs. A few miners who've worked the deepest tangles
+          claim they've seen a color past gold. None of them can produce the
+          card.
+        </p>
+        <p class="rumor__sig">The ledger neither confirms nor denies.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================== 9. ENTER ========================== -->
+  <!-- Not a lore section: the close. The line below is lore §5 ("there are as
+       many Daglings as are tangled in the chain, revealed over time as mining
+       continues"), and the note under the buttons is the one place CLAUDE.md
+       requires the site to say plainly that decks and boosters are products.
+       Neither is a chain claim; both stay. -->
+  <section class="section story story--enter" id="enter" data-reveal>
+    <div class="wrap">
+      <div class="enter">
+        <p class="kicker">Enter the DAGnight</p>
+        <h2>There are as many Daglings as are tangled in the chain.</h2>
+        <p class="enter__lede">They only surface as it keeps running.</p>
+        <div class="cta">
+          <a class="btn btn--primary cut" href="daglabs.html">See the Daglings</a>
+          <a class="btn cut" href="shop.html">Open a pack</a>
+        </div>
+        <p class="note">
+          Daglings is a collectible card game built on Kaspa — decks and
+          boosters are real products; the tangle is where their story begins.
         </p>
       </div>
     </div>

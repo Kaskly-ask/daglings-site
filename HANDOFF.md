@@ -1,0 +1,805 @@
+# HANDOFF
+
+Working handoff for `C:\Users\payde\daglings-site`. Written 2026-09-24.
+
+**Read `CLAUDE.md` first.** It is the authority on vocabulary, brand, the card
+system, the wallet/trade stubs and the asset pipeline. This file covers repo
+layout, current state, and what is in flight — it does not repeat CLAUDE.md.
+
+There is also `docs/SESSION_HANDOFF.md` (untracked). It predates this file and
+parts of it are **stale** — see "Corrections to docs/SESSION_HANDOFF.md" below.
+
+---
+
+## 1. Repo layout, build, and commands
+
+### Top level
+
+| path | what it is |
+| --- | --- |
+| `index.html` | Home. Hero + a six-section scrolling lore story. |
+| `daglabs.html` | **Daglabs** — the catalogue. Was the Roster. Silhouettes until mined. |
+| `roster.html` | **A redirect to `daglabs.html`.** Nothing else lives here now. |
+| `shop.html` | Pack shop. |
+| `trade.html` | Trading. Three views behind `?view=board\|create\|room`. |
+| `deck.html` | My Deck — the only page that renders real individuals. |
+| `battle.html` | Battle — a duel against the house AI. |
+| `gallery.html` | **Superseded by daglabs.html.** Delete once nothing links to it. |
+| `card-material-preview.html` | Temporary art-direction page. Not in nav. |
+| `pack-preview.html` | Pack art-direction page. Not in nav. |
+| `js/` | ES modules, no bundler. |
+| `css/` | `card.css`, `site.css`, `open.css`, `pack.css`, `shop.css`, `battle.css`. |
+| `data/daglings.json` | Species only. 35 entries. Bare JSON array. |
+| `assets/daglings/` | Creature art + generated derivatives + `manifest.json`. |
+| `docs/` | Specs. Source of truth for rules and visuals. |
+| `scripts/` | Offline art pipeline + the battle tests (`*.mjs`, run under node). |
+| `tools/serve.py` | The dev server. |
+
+### js/ modules
+
+| file | role |
+| --- | --- |
+| `card.js` | `createCard(species, roll, opts)`. The card component. Also `enableShowcase`, `classesOf`, `squareThumbUrl`, `resolveFinish`, `resolveLayout`, `setArtManifest`, `buildEmblem`, `FINISHES`, `OPPOSITE_TYPE`. |
+| `roll.js` | `rollFor`, `validateRoll`, `openPack`, `isGoldRoll`, `isPurpleRoll`, `PULL_RATES`, `GOLD_LEVEL`, `PURPLE_LEVEL`. Pure, DOM-free, node-importable. |
+| `data.js` | `loadRoster()` → `{species, season}`; also fetches `manifest.json` and calls `setArtManifest`. Does **not** return the manifest. |
+| `chrome.js` | Injected nav + footer. `mountChrome(current)`, `isDevServer()`, `VOID_DENSITY`. The nav tab list is the `PAGES` array at the top. |
+| `home.js` | Home page: hero card, story cards, evolution band chips, scroll reveal. |
+| `daglabs.js` | Daglabs grid. `TYPES` (5) and `CLASSES` (12) are hardcoded here. |
+| `discovery.js` | What this wallet has ever held. Holdings ∪ a local per-address record. |
+| `paginate.js` | 50-a-page slicing, the `?page=` URL contract, and the pager control. |
+| `decks.js` | Decklists: named lists of card serials, per wallet. Validity, and the active deck the battle tab plays. |
+| `deck-build.js` | The two-pane deck builder. |
+| `card-sort.js` | One sort order for cards, used by every list that shows them. |
+| `card-viewer.js` | Showcase a card from a page whose cards are controls. |
+| `tilt.js` | The pointer tilt. Was four copies; `home.js`, `open.js` and `pack.js` still have their own. |
+| `dag-flow.js` | The animated blockDAG on the home page. Emits `dagwidth`; changes nothing outside its canvas. |
+| `deck.js`, `shop-page.js`, `trade-page.js`, `gallery.js`, `open.js`, `pack.js` | Per-page controllers. |
+| `wallet.js`, `trade.js`, `stub-ledger.js` | **Stubs.** See CLAUDE.md. |
+| `sound.js` | Synthesized audio + sample overrides. |
+| `battle-engine.js` | The rules. Pure, DOM-free, node-importable. `newGame`, `dispatch`, the `check*` validators, `CONFIG`, `SPECIES`, `registerSpecies`. |
+| `battle-ai.js` | The opponent. One legal action per call; reads only what its player can see. |
+| `battle-pool.js` | The seam: registers `data/daglings.json` into the engine and builds the 50-card deck. Owns the engine-ability table for the real species. |
+| `battle-page.js` | The battle UI. Renders every Dagling with `createCard()`. |
+
+### Commands — type these exactly
+
+```
+python tools/serve.py          # dev server, http://localhost:8731/
+npm run serve                  # same thing
+npm run assets                 # regenerate ALL stale derivatives + manifest
+npm run assets:check           # list stale, exit non-zero (CI)
+npm run assets:force           # rebuild everything, ignore freshness
+npm run crops                  # crop review contact sheet
+npm test                       # battle rules tests — every line must say ok/pass
+npm run sim                    # 1000 AI-vs-AI games; expect errs:{} and deterministic true
+npm install                    # once; installs sharp
+```
+
+**The dev server is NOT running.** It was killed by the harness while idle
+because the machine was low on memory. Start it with the command above when
+needed.
+
+**There is no build step for the site** — static files and vanilla ES modules.
+`package.json` and `node_modules` exist only for the offline art pipeline.
+
+**Tests cover the battle rules only.** `npm test` and `npm run sim` run
+`scripts/battle-rules.test.mjs` and `scripts/battle-sim.mjs` against the engine
+— no runner, just node and `node:assert`. **Nothing else on the site has
+tests.** For the rest, the verification method is: node scripts against
+`roll.js` / `data/daglings.json`, and headless Edge for rendering (see §3).
+
+**`git` is not on PATH.** Use `C:\Program Files\Git\cmd\git.exe`.
+
+---
+
+## 2. Current state
+
+### Git
+
+```
+HEAD  c98dcbe  Art drop: four new creatures with reds and squares, plus weldpeck's red
+```
+
+The working tree is **large and uncommitted**, and **the index has 10 staged
+files** (the gunkra→pitchling art renames/deletes, staged via `git mv` /
+`git rm --cached` and never committed). Check `git status` before doing
+anything — do not assume a clean tree.
+
+Modified but unstaged: `card-material-preview.html`, `css/card.css`,
+`css/open.css`, `css/site.css`, `data/daglings.json`,
+`docs/DAGLINGS_CARD_SPEC.md`, `index.html`, `js/card.js`, `js/home.js`,
+`js/pack.js`, `js/roll.js`, `js/roster.js`, plus ~90 untracked art files and
+derivatives.
+
+**Nothing in this batch has been committed.** It is blocked — see §5.
+
+### Tabs
+
+Nav tabs come from `PAGES` in `js/chrome.js:19`:
+
+```js
+const PAGES = [
+  { id: "home",   label: "Home",       href: "index.html" },
+  { id: "daglabs", label: "Daglabs",   href: "daglabs.html" },
+  { id: "shop",   label: "Shop Packs", href: "shop.html" },
+  { id: "trade",  label: "Trading",    href: "trade.html" },
+  { id: "deck",   label: "My Deck",    href: "deck.html" },
+  { id: "battle", label: "Battle",     href: "battle.html" },
+];
+```
+
+Adding a tab means adding an entry here — not editing six HTML files.
+Battle deliberately has **no `VOID_DENSITY` entry**: every other page is read,
+that one is played, and a field of blinking blocks behind the board competes
+with the card the player is trying to track.
+
+### Finished
+
+- Card component: both layouts, 3D thickness with corner walls, foils, showcase.
+- Home page story: six sections, live cards, evolution band chips, scroll reveal.
+- Roster with finish tabs and type/class filters.
+- Pack opening, sound, wallet/trade/ledger stubs.
+- 35 species, 12 evolution links, all back-linked with non-overlapping bands.
+
+### Half-done / in flight
+
+- **Card thickness is not tuned.** `--card-thickness` and `--card-edge-reveal`
+  in `css/card.css` are placeholder values, deliberately ~4× too thick. A dev
+  slider (`attachThicknessDial()` in `js/card.js`) is live for tuning.
+- **The windowed layout redesign** is built and verified but unreviewed.
+- **Overlay alpha change** on full-art chips is built and unreviewed.
+
+### Known broken / wrong
+
+- `docs/DAGLINGS_PROJECT_BRIEF.md` records **class level gates** the data
+  violates: *Humanoid ≥8* (Kindling is 1–4, Forgeling 5–9) and *Corrupt ≥6*
+  (Staticling is 1–5). Data is authoritative per CLAUDE.md; the brief is stale.
+  Unresolved — ask before "fixing" either side.
+- `gallery.html` is dead weight.
+
+---
+
+## 3. Conventions
+
+### CSS
+
+- **Card internals are prefixed `.dc-`** and live in `css/card.css`. Page CSS
+  must never style card internals — use child selectors (`.finish > h3`) in
+  page CSS. This has bitten twice.
+- Site chrome is in `css/site.css`. Per-page CSS files for `open`, `pack`, `shop`.
+- **Cards are rounded (`--radius`); the interface is chamfered (`.cut`).** Two
+  different materials, deliberately.
+- Card lengths are in `cqw` (container query units) against `.dc-card`, which is
+  the container. **`cqw` written on `.dc-card` itself resolves against an
+  ancestor, not its own box** — so every cqw length lives on child layers.
+- Ring nesting rule: an inset ring's radius is `r - inset`, always, or corners
+  facet.
+- New shared styles go in `css/site.css`; card-only styles in `css/card.css`.
+
+### JS
+
+- ES modules, no bundler, no transpile. Import by relative path.
+- Shared components live in `js/` and are imported, never copy-pasted.
+  `chrome.js` injects nav and footer — pages carry `<div id="nav-mount">` and
+  `<div id="footer-mount">`.
+- A new page: add the HTML file, add a `PAGES` entry in `chrome.js`, call
+  `mountChrome("<id>")` from its module.
+- Species data shape: `classes` is an **array** (`["Aquatic","Beast"]`).
+  `card.js:classesOf()` still accepts the legacy singular `class` string during
+  the transition — delete that tolerance once nothing carries the old key.
+
+### Verifying rendering (headless)
+
+`--virtual-time-budget` alone fast-forwards timers but does **not** wait for
+image decode, and `loading="lazy"` never fires headless. The working recipe:
+
+```
+& "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" `
+  --headless=new --disable-gpu --no-sandbox --hide-scrollbars `
+  --run-all-compositor-stages-before-draw --virtual-time-budget=30000 `
+  --force-device-scale-factor=2 --window-size=W,H `
+  --screenshot="out.png" "http://localhost:8731/page.html"
+```
+
+Use the 400px WebP srcset and force `img.loading = "eager"`; do not pass
+`eager: true` to `createCard` for captures (it drops the srcset for a 2MB PNG
+that will not decode in time).
+
+Also: headless captures have a **frozen frame clock** — rAF ticks a handful of
+times and CSS transitions never advance. Take rAF/transitions out of the loop
+or capture statically.
+
+---
+
+## 4. Decisions made this session (not obvious from the code)
+
+**A broken CSS comment was deleting rules.** `css/card.css` had a comment that
+closed early, leaving prose in the stylesheet that swallowed the next selector.
+CSS error recovery dropped the whole `.dc-card__side` rule, so the card's edge
+planes had no `position: absolute` and no background — the card vanished at 90°.
+`css/open.css` had the identical bug killing `.opening__glow.is-holo`, so the
+holo glow tell had been silently dead. Both fixed. **A scanner for stray `*/`
+outside comments is worth re-running after editing any stylesheet.**
+
+**Corner walls are inscribed chords, 3 per corner.** `CORNER_CHORDS` in
+`js/card.js` is the single dial; geometry is generated, not hand-written.
+Inscribed (not circumscribed) because inside the arc can only hide the wall,
+while outside would poke past the rounded corner — the original fault. 3 chords
+leaves ~0.89px of arc overhang at the 750px reference; 4 halves it.
+
+**The slow-through-side-on spin easing was reverted.** It was diagnostic — built
+to prove the edge planes were visible, back when the real fault was the CSS
+comment above. `?freeze=` is the permanent diagnostic surface instead.
+
+**Full-art overlay chips went from opaque ink back to translucent** (0.58 body,
+0.65 top) with a backdrop blur and text-shadow lift. This reverses the earlier
+"printed labels, not smoked glass" material decision — deliberately, on request.
+Windowed **panel** chips stay opaque (`backdrop-filter: none`): translucency over
+printed stock buys nothing and costs a composite.
+
+**`squareThumbUrl()` picks art from the manifest, never from file existence.**
+The pipeline writes derivatives but never prunes them, so a rename leaves stale
+files that still resolve over HTTP. Picking by existence served the wrong
+creature's art once already.
+
+**The home page's gold card is a constructed legal roll**, not a seeded one
+(Overvolt, level 12, 24/0). Its paragraph claims a true extreme, so a seeded
+6/6 would have the card contradicting its own copy.
+
+**Gunkra was renamed to Pitchling** (art + data + derivatives), and
+**Dredghmaw → Dredgmaw** (spelling locked: no `h`). Both are renames, not new
+species.
+
+**Purple is now live.** It was unpullable by construction because no band
+reached 16. Forgekin (10–16) and Overvolt (10–16) ended that. Nothing in the
+roll engine changed — a band moved, the only lever purple was meant to have.
+Measured `P(level = 16)` ≈ 6.2% on those two, so ~1 in 320,000 pulls of them.
+
+**Band chip columns are `4fr / 5fr / 7fr`** on the home page — the bands' own
+spans in blocks, summing to 16 — so they align to the width chart by
+construction rather than by eye.
+
+---
+
+## 5. Open items / TODO
+
+**Blocking the whole uncommitted batch:**
+
+1. **Two thickness dial values.** `--card-thickness` and `--card-edge-reveal`,
+   in px at the 750px reference. Tune at `?freeze=90` with the dev slider. Once
+   set, bake them and **delete `attachThicknessDial()` in `js/card.js` and the
+   `.dc-dial` rules in `css/card.css`** — both halves.
+2. **`docs/SESSION_HANDOFF.md`** is untracked. Decide: commit, separate commit,
+   or delete (this file supersedes it).
+3. **The commit cannot be split cleanly.** `data/daglings.json` uses the
+   `classes` array; HEAD's `js/card.js` and `js/roster.js` read the old
+   singular `class`. Committing data without that code leaves every class pill
+   dimmed and the roster filter dead. Art, data and the class-reading code are
+   one atomic unit, and that unit reaches into the layout batch. Either commit
+   it all together or hold it all.
+
+**Other:**
+
+- `css/open.css` holo-glow fix is unrelated to the batch and wants its own commit.
+- `addTilt` is duplicated 4× (`roster.js`, `home.js`, `open.js`, `pack.js`).
+  Consolidate at least the three card ones.
+- `gold-reveal.wav` (2.5MB) and `purple-pull.wav` (1.1MB) are still WAV. Dropping
+  MP3s alongside is picked up automatically.
+- Foil band paint animation is a perf watch on the roster grid; the new
+  backdrop-filters (6 per full-art card) land on top of it.
+- `gallery.html` — delete once nothing links to it.
+- Red art exists for only 10 of 35 species; 25 fall back to blue.
+- Native squares exist for 13 of 35; the rest use `sq/` crops.
+
+### Corrections to `docs/SESSION_HANDOFF.md`
+
+- Its purple section is updated, but its spin-easing numbers are wrong: the
+  original spin spends **78ms per pass** within ±8° of side-on, not "74ms out of
+  1800" total.
+- Its "held batch" section describes an older, smaller batch.
+
+---
+
+## 6. The Battle tab
+
+Built and integrated. `battle-drop/` is gone; everything in it now lives in the
+repo proper.
+
+### Where it went
+
+| was | is |
+| --- | --- |
+| `battle-engine.js` | `js/battle-engine.js` — ES module, named exports |
+| `battle-ai.js` | `js/battle-ai.js` |
+| `battle-ui.js` | `js/battle-page.js` |
+| `battle-tab.html` | `battle.html` + `css/battle.css` |
+| `battle-rules.test.js` | `scripts/battle-rules.test.mjs` (`npm test`) |
+| `battle-sim.js` | `scripts/battle-sim.mjs` (`npm run sim`) |
+| `daglings-battle.html` | dropped — it was the standalone reference build |
+| `BATTLE_HANDOFF.md` | its rules went into `docs/DAGLINGS_RULES.md`; the rest is here |
+
+`window.DaglingsBattle` is gone. Nothing on this site uses globals.
+
+### The three things worth knowing
+
+**1. The cards are the site's cards.** Every Dagling on the table is built by
+`createCard()` from `js/card.js` — the same component the roster and My Deck
+use. The build's own `.dg-card` markup and its stand-in foil recipe are
+deleted; `css/card.css` already had the real locked foils.
+
+Two consequences to keep in mind when editing `css/battle.css`:
+
+- It styles `.dc-card` **as a box only** — opacity, transform, a ring around
+  it. Page CSS must never reach inside the component (CLAUDE.md, twice bitten).
+- Selection and targeting rings are drawn on the `.tilt-scene` wrapper, not on
+  the card. The card's rounding lives on an inner layer, so a ring painted on
+  `.dc-card` itself would be a **rectangle around a rounded card**. The
+  wrapper is selected with `:has()`.
+
+Cards are handed **effective** stats (`effAtk`/`effDef`), so a Dagling under a
+Shift shows the number it will actually fight with, not what it was printed
+with. The finish decides the printed type inside the component, which is the
+same rule the engine applied — so they agree by construction.
+
+**2. A card's tap is a move, so the viewer has its own control.** The site's
+click-to-showcase would collide with selecting an attacker, so table cards are
+built with `showcase: false` and the enlarged view is re-offered three ways: a
+**View** button on the card (hover/focus), a **long press** on touch, and **`v`**
+on a focused card. The long press suppresses the click that follows it.
+
+`openViewer()` builds a **second card** and showcases that, rather than
+hijacking the one on the table. That keeps the table card's click, outline and
+layout slot intact, and it settles face-down cleanly — the viewer's copy is
+always face-up, because the viewer is only ever offered for a card you may see.
+
+Face-down cards use the site's back:
+
+- **Yours** — a real card with `dc-card--flipped` (new, in `card.css`), so it
+  can be turned over. You are entitled to see it.
+- **The rival's** — `createCardBack()` (new, in `card.js`), which is a back
+  with *no face behind it*. Not a card with its name hidden: a card with no
+  name in the document at all. There is nothing to read in devtools and no
+  view affordance on it.
+
+The old `#dg-inspect` side panel is gone, replaced by the viewer. What it used
+to say now lives on the card, in the lane's status line, and on the play sheet.
+
+**3. The species pool is the real roster.** The engine keeps its own
+ten-species placeholder pool — the tests and the sim run against it, because a
+rules test must not change meaning when an artist adds a creature. The **site**
+registers `data/daglings.json` over the top at boot, through
+`js/battle-pool.js`, which is also where three things the roster does not carry
+are decided:
+
+- **Engine abilities.** The roster's `ability` field is printed prose, not a
+  rules object. The table in `battle-pool.js` follows the signature-per-type law
+  in RULES §9 (Heat→Burn, Root→Blocks, Ground→Guard, Surge→Flip,
+  Coolant→Freeze) across 13 of 35 species. **Magnitudes and costs are
+  provisional** — that is still an open item in RULES.
+- **Copies.** Every species once, plus a second copy of the fifteen cheapest:
+  35 + 15 = 50, which is RULES §7's deck size exactly.
+- **Bands** reshaped from `{min,max}` to the engine's `[lo,hi]`.
+
+Evolution lines come straight from `evolves_from`, so they are the real ones.
+
+### Verification
+
+```
+npm test        # rules + the roster seam
+npm run sim     # 1000 games on the placeholder pool, 250 on the real roster
+```
+
+Both clean. The sim reproduces the numbers from the original build exactly —
+first player 54.5%, second 44.5%, draws 1%, median 33 turns, p90 66, 5.2% holo,
+1.0% red — which is how the ES-module conversion was confirmed to be a
+conversion and not a rewrite. The real roster plays to the same shape
+(median 33, p90 68) with no illegal actions.
+
+Rendering was checked in headless Edge per §3.
+
+### Known gaps
+
+- **Interaction is not automatically tested.** The engine is covered; clicking
+  through a turn in a browser is not. The rules tests cover what dispatch does,
+  not what the page does with it.
+- **Trap slots are drawn but empty.** Trap cards are not in the game.
+- **The deck is generated, not held.** `newGame({ decks })` already takes a
+  deck spec list, so wiring the wallet is building that list from holdings and
+  passing it — the engine needs no change. See `battle-pool.js`.
+- **Deck-out ends ~1% of games in a draw**, because `CONFIG.deckOut` is
+  `'skip'`. That is the largest open rules decision left; it and the rest are
+  tabulated at the bottom of `docs/DAGLINGS_RULES.md`.
+- **First player wins 54.5%.** `CONFIG.firstPlayerDraws` is the obvious lever
+  and is still undecided.
+
+---
+
+## 7. Daglabs (was the Roster)
+
+`roster.html` + `js/roster.js` became `daglabs.html` + `js/daglabs.js`. The old
+URL is a redirect — meta refresh, `location.replace`, `rel=canonical`, query
+string carried across — because there is no build step and `tools/serve.py` is
+a static file server, so a 301 is not available. The nav label, the footer link
+and both home-page CTAs point at the new page.
+
+**A species is a silhouette until the connected wallet has held one.** The
+whole rule lives in `js/discovery.js`; §"Discovery" in CLAUDE.md is the
+explanation. In short: discovery is current holdings ∪ a local per-address
+record, the record exists so a card you traded away stays discovered, and the
+record can only ever add to what the chain says.
+
+Two things worth not undoing:
+
+- **An undiscovered card carries no species data in the DOM.**
+  `createCardSilhouette()` (new, in `card.js`) builds it from the art alone —
+  no name, type, band, stats or flavor. CSS-hiding them would make the
+  catalogue a spoiler with a stylesheet over it.
+- **The silhouette is NOT `filter: brightness(0)`,** which is what the brief
+  assumed. The art is creature *and* void baked into one opaque PNG with no
+  alpha, so blacking it out blacks out the whole rectangle and the shape goes
+  with it — which is what it did on the first attempt. It is thresholded
+  instead (grayscale → brightness → contrast → invert) and multiplied against
+  a lit window, so the creature comes through as a real black shape. The
+  glowing blocks in the void survive the threshold and read as flecks around
+  it, which suits "still tangled in the chain" well enough to keep.
+
+A discovered entry also carries the holder's own record: finish chips (Blue ·
+Holo · Red · Gold, lit for finishes held) and the 1–16 width scale with the
+levels held lit. Widths outside the species' band are drawn differently from
+widths merely not held yet — one is "never", the other is "not yet", and a
+reader counting gaps deserves to know which is which.
+
+The reveal on first discovery reuses the pack opening's vocabulary: the card's
+bloom is `dc-surface` in `card.css`, and the flecks are `labs-fleck` in
+`site.css`, which is `opening-ember` from `open.css` falling instead of rising.
+
+The click-to-centre viewer works on discovered cards only — silhouettes are
+built `dc-card--static` and never get `enableShowcase`.
+
+---
+
+## 8. Wallet lists are paged
+
+`js/paginate.js`, 50 a page, on **My Deck** and the **trade picker** — the only
+two lists that grow with the wallet. (`shop.html` renders no wallet cards, so
+it is untouched; the trade board and room show one trade's cards, which cannot
+run away.)
+
+- Only the current page is in the DOM. Not hidden — absent.
+- `?page=3` in the URL, `pushState` for paging and `replaceState` for a reset,
+  so refresh, shared links and the back button all work.
+- Order is filter → sort → paginate.
+
+`watchFoils()` (new, in `card.js`) pauses the foil animation of any card
+scrolled out of view. That mechanism already existed — it was a local copy in
+`roster.js` and `.dc-card--offscreen` in `card.css` — and has moved into the
+component, because the component owns the class. My Deck and the trade picker
+never had it and now do.
+
+**`?demo=N` on My Deck is DEV ONLY** (`seedDemoHoldings` in `stub-ledger.js`).
+It mints N legal cards into the stub ledger and connects, so paging can be
+exercised against a deck nobody would collect by hand. Gated on the same
+`/__assets.json` check as the stale-art banner. Verified at 420 cards: 9 pages,
+`?page=99` clamps to 9, the readout tracks.
+
+### The page reset now has a user
+
+When §8 was written, "reset to page 1 when the filter changes" had nothing to
+reset — neither list had a control that changed its contents. The **sort
+control** added with the deck builder is that control, and My cards and the
+collection pane both call `resetPage()` when it changes: a re-sort makes the
+current page mean something else, so staying on page 6 strands the reader
+mid-order.
+
+---
+
+## 9. The deck builder
+
+`deck.html` is two tabs behind `?tab=`: **My cards** (what was there) and
+**Build my decks** (`js/deck-build.js`).
+
+### What a deck is
+
+`js/decks.js`. A decklist is a **named list of card serials** — specific
+physical cards, not species and not counts. CLAUDE.md's "A deck is a list of
+card IDs" is the explanation; two consequences worth repeating:
+
+- One card can be in several decklists. Nothing is moved or locked by being
+  listed, and you cannot play two decks at once.
+- A deck can go stale. Trade a card away and the deck that listed it is
+  flagged and invalid until that card is removed or replaced. **It is not
+  silently dropped** — editing somebody's decklist because the chain moved is
+  worse than telling them.
+
+Ownership is never stored in a decklist. `decks.js` takes holdings as an
+argument, which is what keeps it honest when the wallet goes real.
+
+50 cards exactly (RULES §7). An invalid deck **saves but does not play**.
+
+### The battle seam
+
+`activeDeckSpecs()` turns the active deck's serials into the engine's
+`{species, level, atk, def, finish}`. The battle tab calls it on every deal; if
+it says no, the tab deals a generated deck **and prints the reason** under the
+log. Falling back is right — refusing to deal because you have not built a deck
+yet is a worse first experience — but doing it silently would have somebody who
+traded a card out of their deck playing a stranger's cards and wondering why.
+
+A deck built mid-game is picked up on the **next** new game, not the current
+one. "New game" re-reads the wallet first, because that is usually why it was
+clicked.
+
+### 50 is written down twice
+
+`DECK_SIZE` is in both `js/decks.js` (the site's side) and `js/battle-pool.js`
+(the engine's side). They cannot be one constant: `battle-pool.js` is imported
+by the node tests and must not reach into browser code. **They are asserted
+equal in `scripts/battle-rules.test.mjs`**, so the duplication cannot drift
+without something going red. `decks.js` touches `localStorage` only inside
+functions, which is what makes it importable from node at all — keep it that
+way or that assertion stops working.
+
+### Sorting
+
+`js/card-sort.js`, used by all three lists. Default name A–Z → level desc →
+finish. See CLAUDE.md for why that order.
+
+### Two new dev hooks on My Deck, both `isDevServer()`-gated
+
+```
+deck.html?demo=420              mint 420 legal cards into the stub ledger, and connect
+deck.html?demo=70&demodeck=50   ...and fill the first deck with 50 of them, set it active
+```
+
+`demodeck` only ever builds the FIRST deck, so it cannot trample real ones.
+Delete both with the rest of the stub.
+
+### Verified
+
+Builder at 420 held cards; a valid 50/50 (battle plays it, side panel reads
+`playing "Demo deck"`); an invalid 12/50 (battle falls back with the reason);
+missing cards (phantom serials injected from a throwaway same-origin page —
+the deck reported 14/50 and listed both with Remove buttons); phone width
+stacks with the sticky count.
+
+### Known gaps
+
+- **Sort is not in the URL** and resets on reload. The page number is; the sort
+  is in memory. Worth fixing together if either becomes annoying.
+- **Rename and delete use `prompt()` / `confirm()`.** Everything else on this
+  site is custom chrome. They work and they are honest, but they look like a
+  different website.
+- **No import/export of a decklist**, and no copy-to-clipboard.
+- **Nothing says that two decks share a card.** That is legal by design, but a
+  reader who does not know that will read it as a bug.
+
+---
+
+## 10. The home page copy
+
+Rewritten from a supplied set of sections. **The rules the copy has to keep are
+written at the top of `index.html` itself**, in a comment, because that is
+where someone about to edit a word of it will actually be. Read them there and
+in `docs/DAGLINGS_LORE.md` before touching it. In short: one or two plain
+sentences of true Kaspa tech, then the lore reading of that same fact, then
+stop; the mystery is permanent (lore §2); the verb is locked (lore §4); mining
+is world-voice and the reader never mines (CLAUDE.md).
+
+### The flavor text was being sliced mid-glyph, on every card
+
+**Fixed, and the fix is structural — read the comments before moving it.**
+
+`-webkit-line-clamp` only does anything on a real `display: -webkit-box`, and
+**a flex item has its display blockified**. `.dc-text` is a child of the flex
+column `.dc-bottom`, and the windowed `__rules`/`__flavor` are children of the
+flex `.dc-textbox` — so the clamp declared on any of them computed to
+`flow-root` and did nothing. It was set inline on the element and still came
+back `flow-root`, which is how this was finally pinned down.
+
+With no clamp, the box's stated height and `overflow: hidden` were the only
+limit, and they cut whichever line straddled the edge — through the middle of
+the glyphs, with no ellipsis. It hit **every card whose flavor runs past the
+clamp**, not just the gold one it was reported on.
+
+The clamp now lives on an inner `.dc-text__lines` span, which is an ordinary
+child of a block container and so is not blockified. `buildText()` and
+`buildTextBox()` in `js/card.js` wrap the text in it. Do not move the clamp
+back up onto the box: it fails silently, and it looks fine until a species
+gets a long enough flavor line.
+
+### The chain record
+
+Fills the right column of *Mined, not made*: a Carapip in blue holo, and the
+record it would have on Kaspa, wired together like a spec callout.
+
+**One source.** The card and every row are built from `RECORD` in
+`js/home.js`, so the panel cannot end up describing a different card than the
+one it points at. The roll is written out (level 3, 4/2 — legal: Carapip's
+band is 1–5 and atk + def = 2 × level) rather than seeded, because the panel
+quotes it; a seeded roll that changed would leave the callout lying.
+
+**Two rows are placeholders and are marked as such.** MINTED and HOLDER have
+no source — the wallet is a stub and nothing stores a block height or an
+owning address. They render in a dimmed italic `is-todo` style so they cannot
+be read as live data, with a `TODO(chain)` on the object. TOKEN uses the real
+collection number (`#0001`), which is what the card's own footer prints.
+
+**The connector lines stop at the panel's edge**, at the height of the row
+they belong to — not at the value. Running them on to the value means
+crossing the label column, and a hairline through the middle of the word
+SPECIES reads as a strikethrough rather than a callout.
+
+They are drawn from live geometry (`getBoundingClientRect` on the card's own
+`.dc-name__name`, `.dc-lv`, `.dc-stats` and `.dc-footer__left`) and redrawn on
+resize, on `document.fonts.ready` and on the art's `load` — all three move the
+things the lines point at. Below 1040px they are `display: none` and the draw
+is skipped.
+
+FINISH points at the **footer**, not at a badge: a blue holo prints no
+HOLOGRAPHIC badge — that is red and gold only — so the footer is where the
+word HOLO actually is.
+
+**Animation:** the values type in on `.is-in` (the section's existing
+`data-reveal` class), then one pulse runs down the wires. The type-in is a
+width animation in `ch`, which is exact because the panel is monospace — no
+per-character timer — and the row is already at full width without it, so
+turning the animation off leaves the panel simply present. Nothing loops.
+Both are off under `prefers-reduced-motion`.
+
+### The name fan
+
+Three real cards beside *The names*: one blue, one blue holo, one red, so the
+colour split reads without a caption. **The list is fixed in the markup** —
+the point is the split, which has to be the same every load. Kiwatt is the
+blue because the windowed layout wants a native square crop and it has one;
+Weldpeck is the red because it **has red art** — most species do not, and a
+red without it prints a "Red art missing" flag, which is right on the roster
+and wrong in a decoration. Check `assets/daglings/*_red.png` before changing
+it.
+
+Three transform layers, and they have to stay separate or the last one wins:
+the slot carries the fan, `.namefan__float` carries the idle drift, `.tilt`
+carries the pointer tilt.
+
+### Two accuracy traps, both commented in place
+
+- **"first proof-of-work blockDAG"** is defensible. "first blockDAG" is not.
+  Do not shorten it.
+- **GHOSTDAG red blocks are ordered INTO the ledger**, not discarded — though
+  transactions in them can be rejected where they conflict with blue ones.
+  "Red blocks stay in the ledger" is the safe phrasing. It looks like an error
+  and is not.
+
+### One line was changed from what was supplied
+
+The Mined section was given as *"You never buy one into being. You mine it
+out."* That is second person, and CLAUDE.md's vocabulary rule exists
+specifically to stop the site telling the reader they will mine a Dagling —
+its litmus test is "if a sentence could be read as an instruction to go run a
+miner, rewrite it." It now reads **"Nothing is bought into being. It has to be
+mined out."** Same words, world-voice. There is a comment beside it saying so.
+
+### Gold now hedges, and points at the rumor
+
+**"It's almost the rarest thing in the game."** followed by a one-word
+`.story__close` link — **"Almost."** — to `#the-rumor`. DAGLINGS_RULES.md §3b
+puts purple above gold, and the page has never named purple; the link points
+without explaining, which is what keeps the rumor a rumor.
+
+**Related, and still stale:** `FINISH_NOTE.purple` in `js/daglabs.js` says
+*"No species band reaches 16 yet, so purple is unpullable."* Forgekin and
+Overvolt are both band 10–16, so purple has been reachable since that art
+drop. One line, wrong on a different page.
+
+### Triblidag is gone
+
+It was used as the "two of the same species are two different Daglings"
+example, but it is not on the roster — a reader could not go and look it up.
+Replaced with **Carapip** everywhere. One consequence worth knowing:
+`carapip` is now also a key in the engine's own placeholder pool, so
+`registerSpecies()` replaces that entry with the real Carapip when the site
+boots. That is what registration is for and the site is unaffected (its
+Coolant traps are barrelice and clatter), but **the rules tests rely on the
+placeholder's on-reveal Freeze**, so the roster-seam block must stay last in
+`scripts/battle-rules.test.mjs`. There is a note on the pool entry saying so.
+
+### Sections that were dropped, and one that came back
+
+- **The Rumor** — the purple one, `#the-rumor` / `.story--rumor`: violet
+  edge-tint, `#b08cf0` kicker, the line about a colour past gold. Dropped in
+  the rewrite and since **restored** in its original position between Gold and
+  the close, with its original styling. Its CSS had been left in `site.css`,
+  so restoring it was markup only. Note it was added in an uncommitted
+  session, so `git diff HEAD` does not show it as a deletion — HEAD predates
+  it entirely.
+  **Its copy is out of date:** "None of them can produce the card" was true
+  when purple needed a band nobody had. Forgekin and Overvolt are both band
+  10–16, so purple has been pullable since that art drop.
+- **The First** (the Carapip prose) is still gone — it was not in the supplied
+  set. Its card mount survives: `#card-first` now illustrates *Level and block
+  width*, which is where a widths 1–5 specimen belongs anyway.
+
+`.steps` / `.step*`, `.bands__copy` and `.story__close` in `css/site.css` are
+unused as a result. Left in place rather than deleted, in case The First comes
+back too.
+
+The **Enter** section was kept although it is not in the supplied set: it
+carries the CTAs, and the note under them is the one place CLAUDE.md requires
+the site to say plainly that decks and boosters are real products.
+
+### Two TODOs left in the markup
+
+The old captions carried a red rate ("roughly one in a hundred") and a gold
+rate ("one in thousands of packs"). No rates were supplied for the rewrite and
+inventing one was out of the question, so both captions now carry an HTML
+comment marking where a number goes. DAGLINGS_RULES.md §3b has the current
+figures.
+
+---
+
+## 11. The DAG over the width scale
+
+`js/dag-flow.js` paints an animated blockDAG scrolling left to right, its
+width changing as it goes. It sits **full-bleed under the Tangled in the chain
+paragraph** — outside `.wrap`, because this is the net being cast forward
+rather than a figure in the text column.
+
+**The widget never reaches out of its canvas.** It reports its own state on a
+`dagwidth` CustomEvent (`detail.width`, 1–16) and `js/home.js` decides what
+that means — the ruler marker and the lit evolution stage, both a whole
+section further down the page, follow the event. That separation is what let
+the canvas move without either of them changing.
+
+**The observer's `rootMargin: "150% 0px"` is load-bearing, not slack.** The
+ruler and the stage chips freeze the moment the canvas stops producing
+columns, and the canvas is now a section away from them. Treating "off-screen"
+as "a viewport and a half away" keeps them moving while the reader is looking
+at them, and still parks the animation once the section is properly behind
+you. Narrow it and the ruler goes dead while you are reading it.
+
+Three things worth not undoing:
+
+- **It arrived as a plain script with an IIFE and a self-mounting
+  `querySelectorAll`.** It is an ES module now — the site has no globals, and
+  self-mounting at import time would have fired the first columns before any
+  listener existed.
+- **The stage ranges are read from the chips, not hardcoded.** `mountBands()`
+  writes each band's own `min`/`max` onto its element, so the highlight comes
+  from `data/daglings.json`. Nothing says 1–4 / 5–9 / 10–16 anywhere in code.
+- **The canvas writes its own CSS height** from `data-height`, in `resize()`.
+  This is what keeps the blocks square: with only the attribute set, the
+  element lays out at `H × dpr` CSS pixels tall while the transform still maps
+  `H` logical pixels into it, so everything is stretched vertically by the
+  device pixel ratio — and only on high-DPR screens, which is why it can look
+  fine on the machine it was written on. `css/site.css` sizes everything about
+  `.dag-flow` **except** its height.
+
+**Colour.** The blocks are Kaspa teal (`#49eacb`, dim `rgba(73,234,203,.35)`,
+edges `rgba(73,234,203,.2)`) — the same object the void field, the footer
+scale and the deck piles are made of, so a block is one thing wherever it
+appears on the site. The stragglers stay red and read from `--chain-red` so
+they cannot drift from the red finishes on the cards. Red is allowed here, and
+only here outside a card: GHOSTDAG literally colours its blocks, and a red
+block in a blockDAG is exactly the chain reference CLAUDE.md reserves red for.
+
+**The width walk is choppy on purpose.** Stepping one block at a time toward a
+target draws a smooth ramp, which is a picture of a chain that does not exist.
+`nextWidth()` is roughly 6% spike into 14–16, 18% hard jump, 32% jitter by one
+or two, and 44% walk toward the target in steps of one to three. `pickTarget()`
+keeps the low bias — about half of all targets land in 1–4 — because the whole
+rarity story is that the chain rarely runs wide.
+
+The width readout that used to sit in the canvas's top-right corner is gone —
+the ruler marker says the same number in the one place it also means
+something.
+
+### Verified
+
+The chain renders with blue and red blocks and curved parent edges; the marker
+sits at the current width with its number above it; the covering stage lights
+and the other two dim. **Note for the next person taking screenshots of this
+page:** headless will not scroll to a fragment usefully here, and everything
+below the hero is `opacity: 0` until an IntersectionObserver fires that
+headless does not trigger. The way through is a throwaway copy of the page
+with `data-reveal` stripped and `.hero { min-height: 0 }`, shifted up with a
+negative `body` margin.

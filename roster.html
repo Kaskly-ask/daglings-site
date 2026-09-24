@@ -3,55 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Daglings — Roster</title>
-<meta name="description" content="Every Dagling that's been pulled from the tangle, in every finish the chain can print.">
+<title>Daglings — Daglabs</title>
 <meta name="color-scheme" content="dark">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/card.css">
-<link rel="stylesheet" href="css/site.css">
+<!--
+  The Roster became Daglabs. This page is kept as a REDIRECT and nothing else.
+
+  There is no build step and no server config here — tools/serve.py is a static
+  file server — so a 301 is not available and this is the redirect the site can
+  actually make. It is worth keeping: the footer has linked to roster.html since
+  the first build, the docs reference it, and anything outside this repo that
+  links here should land on the catalogue rather than a 404.
+
+  The canonical link tag is what stops search engines treating the two URLs as
+  duplicate pages, and the meta refresh is the fallback for anything that does
+  not run the script. The query string is carried across, so an old
+  ?finish=holo link still opens on the holo tab.
+-->
+<link rel="canonical" href="daglabs.html">
+<meta name="robots" content="noindex, follow">
+<meta http-equiv="refresh" content="0; url=daglabs.html">
+<script>
+  // replace(), not assign(): the redirect must not become a history entry, or
+  // Back from Daglabs lands here and bounces straight forward again.
+  location.replace("daglabs.html" + location.search + location.hash);
+</script>
 </head>
-<body>
-
-<a class="skip" href="#main">Skip to content</a>
-
-<header class="page-head">
-  <div class="wrap"><div id="nav-mount"></div></div>
-</header>
-
-<main id="main">
-  <section class="section section--top">
-    <div class="wrap">
-      <div class="section__head">
-        <p class="kicker">The roster</p>
-        <h2>Every Dagling that's been pulled from the tangle.</h2>
-        <p id="roster-count"></p>
-      </div>
-
-      <!-- Finish tabs: the same creature, the state the chain was in. -->
-      <div class="tabs" role="tablist" aria-label="Finish" id="finish-tabs"></div>
-      <p class="tabs__note" id="finish-note"></p>
-
-      <div class="filters">
-        <div class="filters__row">
-          <span class="filters__label" id="f-type">Type</span>
-          <div class="filters__row" role="group" aria-labelledby="f-type" id="type-filters"></div>
-        </div>
-        <div class="filters__row">
-          <span class="filters__label" id="f-class">Class</span>
-          <div class="filters__row" role="group" aria-labelledby="f-class" id="class-filters"></div>
-        </div>
-      </div>
-
-      <div class="grid" id="roster-grid"></div>
-      <p class="empty" id="roster-empty" hidden>Nothing in the tangle matches that. Clear a filter.</p>
-    </div>
-  </section>
-</main>
-
-<div id="footer-mount"></div>
-
-<script type="module" src="js/roster.js"></script>
+<body style="margin:0;background:#05080e;color:#eef3fb;font:16px/1.6 system-ui,sans-serif">
+  <p style="padding:40px">
+    The Roster is now <a href="daglabs.html" style="color:#49e0c0">Daglabs</a>.
+  </p>
 </body>
 </html>

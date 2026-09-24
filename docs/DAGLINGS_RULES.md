@@ -100,17 +100,71 @@ Heat → Root → Ground → Surge → Coolant → Heat
 
 No mid-turn interrupts. One player takes their whole turn, then the other.
 
-1. Draw a card.
-2. Gain 2 blocks (added to bank).
-3. Play cards (pay level cost from bank), in Attack or Defense mode.
-4. Flip any face-down card to Attack mode if desired.
+1. **Draw phase.** Draw a card and gain 2 blocks. This is a **manual step** — the
+   turn opens in the draw phase and the player takes the draw themselves (taps
+   their deck). **Nothing else is legal until they have.** The draw and the 2
+   blocks arrive together; there is no way to take one without the other.
+2. Play cards (pay level cost from bank), in Attack or Defense mode, face-up or
+   face-down.
+3. Turn any of your own face-down cards face-up if desired. This is **not** a
+   reveal — see §8.
+4. Change the mode of Daglings already on the board, within the limits below.
 5. Attack with Attack-mode Daglings.
 6. Pass.
 
-- **A Dagling cannot attack the turn it is played.** Exception (**Rush**): when playing a Dagling in Attack mode, you may pay its **level again** (double its cost total) to let it attack this turn. Declared at summon. Attack mode only.
+- **A Dagling cannot attack the turn it is played.** Exception (**Rush**): when playing a Dagling in Attack mode, you may pay its **level again** (double its cost total) to let it attack this turn. Declared at summon. Attack mode only. **Rush cannot be played face-down** — it attacks this turn, so it cannot stay hidden.
 - **Starting life total: 50.**
 - **Play deck: 50 cards. Starting hand: 5.**
 - Win: reduce opponent's life total to zero.
+
+### Hand limit — 7
+
+After any draw that leaves a hand above **7 cards**, that player must discard
+down to 7 **before any other action**. Any card may be discarded, including the
+one just drawn. Discards go to that player's graveyard.
+
+### Board — 4 monster slots per player
+
+Each player has **4 monster slots**. A fifth Dagling cannot be played; the board
+must be cleared first. Each player also has **4 trap slots**, which are drawn on
+the table but empty — trap cards are not in the game yet.
+
+Evolution (below) sacrifices the previous form as part of the same play, so it
+frees its slot and therefore works on a full board.
+
+### Mode changes
+
+Once per card per turn, and **not**:
+
+- on the turn the card was played,
+- after it has attacked this turn,
+- while it is frozen.
+
+A mode change turns a face-down card face-up. That is not a reveal (§8).
+
+### Graveyards
+
+Each player has **their own** graveyard. Defeated, discarded and sacrificed
+cards all go there. **Both graveyards are public** — either player may look
+through either one at any time.
+
+### Evolution
+
+A species may name the form **directly before it** in its line. With that form
+on your board, you may **sacrifice it to play the evolved form for half its
+level, rounded up**.
+
+- **Only the direct previous stage counts.** Stages cannot be skipped: a
+  third-stage form can only be evolved from the second, never from the first.
+- Rush still adds the **full** level on top, not the halved cost.
+- The sacrifice frees its slot, so this works on a full board.
+- Summoning sickness still applies — an evolved form cannot attack the turn it
+  arrives unless it is Rushed.
+- The sacrificed card goes to its owner's graveyard.
+
+Width bands already gate lineage (a final form's band floor is high, a base
+form's ceiling is low), so evolution changes *how a card is paid for*, never
+what it can roll.
 
 ## 8. Battle (Yu-Gi-Oh battle position)
 
@@ -125,7 +179,28 @@ Cards are in **Attack mode** or **Defense mode**.
 - Defender's defense higher → **the attacker dies.**
 - Equal → **nothing happens**, both survive.
 
-**Face-down** — Defense-mode cards can be played face-down (stats, type, and roll hidden). Revealed when attacked; stays face-up afterward. Type bonus is only computed on reveal.
+**Face-down — either mode.** A card can be set face-down in **Attack or Defense
+mode** (stats, type and roll hidden either way). It was defense-only in an
+earlier draft; it is not any more.
+
+- A face-down **defender** is revealed when it is attacked, and stays face-up.
+- A face-down **attacker** turns face-up when it **declares an attack**.
+- Type bonus is only computed once the card is face-up.
+- **Face-down cards do not fire on-play abilities.** The ability is simply not
+  used; the cost is not paid.
+- **Rush cannot be face-down** (§7).
+
+**What counts as a reveal.** Only **being attacked** triggers an on-reveal
+ability. Turning your own card face-up — the explicit flip in §7 step 3, or a
+mode change — does **not**. Otherwise a trap could be sprung by its own owner
+on demand, which is not a trap.
+
+**On-reveal Freeze hits the NEXT attack.** The attack that revealed the card
+**still resolves** in full; the attacker is frozen through its owner's next
+turn. Other on-reveal effects — a +DEF Shift, say — resolve **before** the
+comparison, so they do change the fight that revealed them. (Freeze is the
+exception because freezing an attack already declared would make the card a
+free "negate", which is a different mechanic.)
 
 **Defense-mode cards cannot attack the player.** No bleed in either direction.
 
@@ -134,9 +209,18 @@ Cards are in **Attack mode** or **Defense mode**.
 **Double-team.** Two of your Attack-mode Daglings may attack a single opposing Dagling together. Their attacks (each with its own type bonus applied vs the target) are **summed** and compared against the target's number (attack if in Attack mode, defense if in Defense mode). This is the core answer to giants and walls (32/0, 0/32) — no special ability required.
 - **Max two attackers.**
 - Succeeds → target dies. Vs an Attack-mode target, bleed to its owner = combined attack − target's attack. Vs a Defense-mode target, no bleed.
-- Fails (combined < target's number) → **both attackers die.**
+- Fails (combined < target's number) → **both attackers die.** This holds against an Attack-mode target too: both attackers die and **their owner takes no damage**. A failed double-team costs two Daglings, not two Daglings and a life hit.
 - Equal → nothing happens.
 - Both attackers use their attack for the turn.
+
+**Guard on a face-down card.** Guard is only known once the card is face-up, so
+a double-team against a face-down Guard is legal to declare. On reveal, the
+**second attacker is pushed out** of the double-team and **keeps its attack for
+the turn** — it has not attacked. The first attacker's attack resolves alone
+against the now-revealed Guard.
+
+(Against a face-up Guard the double-team is simply refused before anything
+happens, and neither attacker spends its turn.)
 
 ## 9. Abilities
 
@@ -176,8 +260,35 @@ Magnitudes (Burn 2–5, Shift ±1–3, etc.) and activation costs — **OPEN**, 
 
 ## Open Items (summary)
 
-- Rounding rule for .5
+- ~~Rounding rule for .5~~ — **closed, moot.** 0.33 × n never lands on .5 for
+  any n ≤ 49, and 49 is above the highest attack the game can produce (a 16
+  extreme is 32). The rule is set to half-up and can never be reached. Proved
+  by exhaustion in `scripts/battle-rules.test.mjs`.
 - Stat-roll distribution shape
 - Pool size behind the 50-card base deck
 - Ability magnitudes and activation costs
 - Specialty-card / real-event cards (yes/no, which)
+
+### Still undecided, currently a coded default
+
+Each of these is a live setting in `CONFIG` at the top of `js/battle-engine.js`,
+flagged there, so changing the decision is changing one number rather than
+hunting through the rules engine.
+
+| Question | Current answer | Why it is still open |
+| --- | --- | --- |
+| Evolution cost rounding | `ceil(level / 2)` | Rounding direction never decided; ceil favours the defender. |
+| **Deck-out** | `'skip'` — no draw, no penalty | The real open item. Causes ~1% of simulated games to end as draws. Needs a decision: **lose**, **fatigue damage**, or **reshuffle**. |
+| Does the first player draw on turn 1? | Yes | Standard TCGs usually say no. First player currently wins 54.5% of 1000 simulated games; this is the obvious lever. |
+| Extreme-roll rate | 1/30 | §3b asks for a fixed rate independent of level, which this is, but the number itself is untuned. Measured output: ~5.2% holo, ~1.0% red, gold ≈ 1 in 10,000. |
+| Turn limit | 300 turns → draw | A safety valve, not a rule. It should never be reached; it was reached once in 1000 games. |
+| Board size | 4 | Decided at 4. Recorded here because it was `Infinity` in the first build, and 6 produced ~8% stalemates. |
+
+### Abilities on the real roster
+
+`data/daglings.json` carries **printed prose** in its `ability` field, not a
+rules object, so the engine abilities for the real species are assigned in
+`js/battle-pool.js`. That table follows the signature-per-type law in §9 and
+covers roughly a third of species, as §9 asks — but **the magnitudes and costs
+in it are provisional**, and are part of the "ability magnitudes and activation
+costs" open item above. It is one table in one file, meant to be edited.

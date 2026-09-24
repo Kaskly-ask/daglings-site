@@ -7,6 +7,22 @@
    ========================================================================== */
 
 :root {
+  /* ==========================================================================
+     CARD THICKNESS — ONE DIAL, declared at the root so a dev control (or a
+     page) can override it live and every card follows.
+
+     Both are in cqw, so thickness scales with the card: 1cqw = 7.5px at the
+     750px reference. --card-thickness drives the 3D box (the front/back
+     translateZ split AND all four edge planes) so they cannot drift apart;
+     --card-edge-reveal is only how much of it the drawn slab shows at rest.
+
+     THESE ARE DELIBERATELY EXAGGERATED right now — 14px at reference, which
+     is card stock about four times too thick — so the system is visible while
+     it is being tuned. Dial down once the value looks right.
+     ========================================================================== */
+  --card-thickness: 1.8667cqw;   /* 14px at the 750px reference */
+  --card-edge-reveal: 0.9cqw;    /* ~7px of stock showing under the face */
+
   --void: #0a0e16;
   --kaspa-teal: #49e0c0;
 
@@ -22,9 +38,20 @@
    Card shell — 5:7, full-art, all UI floating over the art as chips (§1)
    -------------------------------------------------------------------------- */
 
-/* Card corners: 26px diagonal chamfer at the 750x1050 reference (§1) —
-   cut corners, never rounded. 26/750 = 3.4667cqw, so the cut scales with the
-   card and stays a true 45deg (the 5:7 ratio is fixed).
+/* CARD CORNERS ARE ROUNDED — 26px radius at the 750x1050 reference, which is
+   3.4667cqw so it scales with the card.
+
+   Cards are die-cut physical objects and are rounded like every TCG card ever
+   printed. The site's chamfer — buttons, panels, pills, the pack's bay — is
+   the INTERFACE's identity and stays exactly as it is. Cards are objects;
+   interface is interface.
+
+   The 3D slab forced this as much as taste did: a chamfered corner has no
+   edge wall, so side-on you could see straight through the card at all four
+   cuts. A radius closes because the ring geometry closes — an inset ring of a
+   rounded rect is just the same rect with the radius reduced by the inset,
+   where the chamfer needed every inset ring to shrink the cut by 3.41x its
+   own width and still left the corners open.
 
    NOTE: .dc-card is the container, and container query units resolve against
    an ANCESTOR container, never the element's own box — so cqw written here
@@ -60,7 +87,7 @@
 }
 
 .dc-card {
-  --chamfer: 3.4667cqw; /* 26px */
+  --radius: 3.4667cqw;  /* 26px at the 750px reference — the die-cut corner */
 
   /* THE PRINTED BORDER — the single biggest "this is a physical card" signal.
      21px at the 750px reference. Nothing on a real card runs to the cut edge
@@ -76,20 +103,34 @@
   --hair: #5b6b82;
   --rule-w: 0.5cqw;     /* the printed accent rule inside the border */
 
-  /* THICKNESS. A card is a thin slab, and the two places that shows are the
-     edge peeking at rest and the edge catching light side-on in the spin.
-     --depth is the real stock thickness used by the 3D side planes; --lift is
-     how much of it the drawn slab shows at rest. */
-  --depth: 0.55cqw;     /* ~4px at the 750px reference */
-  --lift: 0.34cqw;      /* ~2.5px of stock showing under the face */
-  --stock-face: #5d6d8a; /* the printed skin at the cut edge */
+  /* Thickness comes from :root (see the dial at the top of this file) so one
+     override moves every card. Stock colours are the card's own. */
+  --stock-face: #7f92b2; /* the printed skin at the cut edge */
   --stock-core: #0d131f; /* the dark core between the two skins */
+  --stock-lit: #cfe0f7;  /* the specular line along the cut */
 
-  /* Ink colours. Everything printed is fully opaque — no surface on a card is
-     see-through, and translucency is what made these read as UI. */
+  /* THE 3D CHAIN. preserve-3d here is not decoration: .dc-card sits between
+     .tilt (preserve-3d) and .dc-card__flip (preserve-3d), and while it was
+     flat it broke the chain — the perspective declared on .tilt-scene never
+     reached the flip, so the whole showcase spin was rendering ORTHOGRAPHIC.
+     An orthographic card at 90deg has no foreshortening and no depth cue at
+     all; it just gets thinner and vanishes. */
+  transform-style: preserve-3d;
+
+  /* Ink colours. On a PANEL these stay fully opaque — printed stock, nothing
+     shows through ink. The overlay chips on a full-art card are the deliberate
+     exception: they float on the art and let it through. See .dc-chip. */
   --ink-panel: #10151f;  /* printed panel / chip stock */
   --ink-plate: #0b0f18;  /* darker plate, for inset text boxes */
   --ink-edge: #232c3b;   /* printed hairline between inked areas */
+
+  /* Overlay chips: RGB split out from the alpha so the transparency is one
+     dial rather than a literal repeated across six rules. */
+  --ink-panel-rgb: 16, 21, 31;
+  --ink-plate-rgb: 11, 15, 24;
+  --overlay-alpha: 0.58;      /* the bottom zones: pills, text, stats, footer */
+  --overlay-alpha-top: 0.65;  /* name chip and LV — smaller targets, so firmer */
+  --overlay-blur: 2.6cqw;     /* what buys the legibility the alpha gives up */
 
   container-type: inline-size;
   position: relative;
@@ -119,40 +160,133 @@
 }
 /* Front and back are half a thickness apart, so the holder is a box rather
    than two coincident planes. */
-.dc-card__front { transform: translateZ(calc(var(--depth) / 2)); }
-.dc-back { transform: rotateY(180deg) translateZ(calc(var(--depth) / 2)); }
+.dc-card__front { transform: translateZ(calc(var(--card-thickness) / 2)); }
+.dc-back {
+  transform: rotateY(180deg) translateZ(calc(var(--card-thickness) / 2));
+}
 
-/* The cut edge, as real geometry. Each side plane is hinged on the card's
-   own edge and swung a quarter turn, so it stands perpendicular to the face:
-   when the card reaches 90deg and the face goes edge-on, this is the surface
-   pointing at the camera. Stops short of the chamfer at both ends, because
-   the corner is a diagonal cut and a full-height plane would poke past it.
+/* A card resting face-down. The whole holder is turned, so this is the same
+   box seen from behind rather than a second "back card" component — the edge
+   planes, the corner walls and the stock all come along.
 
-   The gradient across it is the stock seen on end — printed skin, dark core,
-   printed skin — which is what a card edge actually looks like. */
+   The showcase drives .dc-card__flip with the Web Animations API, and a WAAPI
+   animation outranks this rule, so a flipped card still spins normally if one
+   is ever showcased. Turning a card face-up is removing this class. */
+.dc-card--flipped .dc-card__flip { transform: rotateY(180deg); }
+
+/* THE CUT EDGE, as real geometry — all four sides now, not just left and
+   right. Each plane is hinged on the card's own edge and swung a quarter
+   turn so it stands perpendicular to the face: when the card turns edge-on,
+   these are the surfaces pointing at the camera.
+
+   The top and bottom were skipped originally on the reasoning that a Y-spin
+   cannot expose them. That holds at a hairline thickness and stops holding
+   the moment the card is thick and wobbling on X — which is exactly the
+   state it is in now.
+
+   EACH STOPS AT THE CORNER RADIUS, and must. Run corner to corner and their
+   sharp ends sit on the flip's SQUARE box, so they protrude past the rounded
+   face as a hard right-angle — which is exactly the facet that showed up at
+   the corners. Stopping at the radius keeps every layer inside one silhouette.
+
+   What that leaves is a short gap at each corner when the card is dead
+   side-on, where the edge wall of a rounded card is really a quarter-cylinder
+   and a flat plane cannot follow it. That gap reads as a soft dark notch at
+   the extreme ends of the bar, not as a hole through the card — which is what
+   the chamfer used to give, because a chamfer is a cut with no wall at all.
+
+   Across the depth the gradient is the stock seen on end: printed skin, dark
+   core, printed skin, with a specular line where the cut catches light. A
+   flat dark band reads as a shadow, not as an edge. */
 .dc-card__side {
   position: absolute;
-  top: var(--chamfer);
-  bottom: var(--chamfer);
-  width: var(--depth);
   background: linear-gradient(
-    90deg,
+    var(--edge-angle, 90deg),
     var(--stock-face) 0%,
-    var(--stock-core) 30%,
-    #232c3b 52%,
-    var(--stock-core) 74%,
+    var(--stock-lit) 7%,
+    var(--stock-core) 34%,
+    var(--stock-core) 66%,
+    var(--stock-lit) 93%,
     var(--stock-face) 100%
   );
+}
+
+.dc-card__side--l,
+.dc-card__side--r {
+  top: var(--radius);
+  bottom: var(--radius);
+  width: var(--card-thickness);
 }
 .dc-card__side--r {
   right: 0;
   transform-origin: 100% 50%;
-  transform: translateZ(calc(var(--depth) / -2)) rotateY(90deg);
+  transform: translateZ(calc(var(--card-thickness) / -2)) rotateY(90deg);
 }
 .dc-card__side--l {
   left: 0;
   transform-origin: 0 50%;
-  transform: translateZ(calc(var(--depth) / -2)) rotateY(-90deg);
+  transform: translateZ(calc(var(--card-thickness) / -2)) rotateY(-90deg);
+}
+
+/* Top and bottom: same construction, hinged on the horizontal edges. The top
+   faces up so it catches more light; the bottom is in its own shadow. */
+.dc-card__side--t,
+.dc-card__side--b {
+  left: var(--radius);
+  right: var(--radius);
+  height: var(--card-thickness);
+  --edge-angle: 180deg;
+}
+.dc-card__side--t {
+  top: 0;
+  transform-origin: 50% 0;
+  transform: translateZ(calc(var(--card-thickness) / -2)) rotateX(90deg);
+  filter: brightness(1.25);
+}
+.dc-card__side--b {
+  bottom: 0;
+  transform-origin: 50% 100%;
+  transform: translateZ(calc(var(--card-thickness) / -2)) rotateX(-90deg);
+  filter: brightness(0.7);
+}
+
+/* THE CORNERS, where the edge wall is really a quarter-cylinder.
+
+   The four straight planes stop at the radius and must (see above), which
+   left the wall open across each corner arc. That was invisible while the
+   planes were not drawing at all; the moment they did, dead side-on showed
+   a notch at each end with the inside of the card through it.
+
+   A flat plane cannot be a quarter-cylinder, so each arc is approximated by
+   TWO inscribed chords — an octagon's worth of corner, within ~2px of the
+   true arc at this radius. Two and not one: a single chord across the whole
+   90deg is a chamfer, which is precisely what the rounded corner replaced.
+
+   INSCRIBED is the load-bearing word. The chords lie inside the arc, so
+   nothing can poke past the rounded silhouette face-on — the failure the
+   full-length planes had. And every segment spans the full thickness in z,
+   so at 90deg each projects to exactly the width of the straight planes and
+   the silhouette closes with no step in it.
+
+   Each chord is a strip one chord long and one thickness deep, hinged at its
+   start point: rotateX swings its depth into z, rotateZ aims it along the
+   arc's tangent, and the translateZ centres it on the card's midplane the
+   same way the straight planes are centred.
+
+   WHERE each one sits — left, top, --chord, --turn and the brightness that
+   carries the neighbouring plane's light round the corner — is pure formula
+   and is generated in js/card.js (buildCornerWalls), because the number of
+   chords per corner is a tuning constant there. This rule is everything that
+   does not depend on which chord it is. */
+.dc-card__corner {
+  --edge-angle: 180deg;   /* the stock reads across the depth, as on t/b */
+  width: var(--chord);
+  height: var(--card-thickness);
+  transform-origin: 0 0;
+  transform:
+    translateZ(calc(var(--card-thickness) / -2))
+    rotateZ(var(--turn))
+    rotateX(90deg);
 }
 
 /* ==========================================================================
@@ -164,16 +298,7 @@
 .dc-back__trim {
   position: absolute;
   inset: 0;
-  clip-path: polygon(
-    var(--chamfer) 0,
-    calc(100% - var(--chamfer)) 0,
-    100% var(--chamfer),
-    100% calc(100% - var(--chamfer)),
-    calc(100% - var(--chamfer)) 100%,
-    var(--chamfer) 100%,
-    0 calc(100% - var(--chamfer)),
-    0 var(--chamfer)
-  );
+  border-radius: var(--radius);
   background: var(--kaspa-teal);
 }
 
@@ -183,19 +308,10 @@
   --back-trim: 0.5cqw;
   position: absolute;
   inset: var(--back-trim);
-  clip-path: polygon(
-    var(--chamfer-back) 0,
-    calc(100% - var(--chamfer-back)) 0,
-    100% var(--chamfer-back),
-    100% calc(100% - var(--chamfer-back)),
-    calc(100% - var(--chamfer-back)) 100%,
-    var(--chamfer-back) 100%,
-    0 calc(100% - var(--chamfer-back)),
-    0 var(--chamfer-back)
-  );
-  --chamfer-back: calc(
-    var(--chamfer) - 2 * var(--back-trim) - 1.41421 * var(--back-trim)
-  );
+  border-radius: var(--radius-back);
+  /* A parallel offset of a rounded rect simply loses the inset from its
+     radius — the whole of the old even-ring chamfer arithmetic. */
+  --radius-back: calc(var(--radius) - var(--back-trim));
   overflow: hidden;
   background:
     linear-gradient(180deg, #0c1322 0%, #080e1b 55%, #050810 100%);
@@ -247,16 +363,7 @@
 .dc-card__trim {
   position: absolute;
   inset: 0;
-  clip-path: polygon(
-    var(--chamfer) 0,
-    calc(100% - var(--chamfer)) 0,
-    100% var(--chamfer),
-    100% calc(100% - var(--chamfer)),
-    calc(100% - var(--chamfer)) 100%,
-    var(--chamfer) 100%,
-    0 calc(100% - var(--chamfer)),
-    0 var(--chamfer)
-  );
+  border-radius: var(--radius);
   /* This layer IS the cut edge: a light hairline all the way round, brightest
      along the top-left where light would catch it. The stock sits on top of
      it, inset by the hairline width, so the ring shows. */
@@ -289,19 +396,19 @@
 .dc-card__slab {
   position: absolute;
   inset: 0;
-  clip-path: polygon(
-    var(--chamfer) 0,
-    calc(100% - var(--chamfer)) 0,
-    100% var(--chamfer),
-    100% calc(100% - var(--chamfer)),
-    calc(100% - var(--chamfer)) 100%,
-    var(--chamfer) 100%,
-    0 calc(100% - var(--chamfer)),
-    0 var(--chamfer)
-  );
+  border-radius: var(--radius);
+  /* THE OFFSET OPPOSES THE POINTER, and it has to.
+     .tilt applies rotateY(--ry) with --ry positive when the pointer is right
+     of centre. A positive rotateY pushes the RIGHT side away from the viewer
+     and lifts the LEFT — so the side you can see under is the one opposite
+     the cursor. Same on the other axis: the pointer at the bottom presses the
+     bottom away and raises the top.
+     These terms were added rather than subtracted, which put the exposed edge
+     under the cursor and read as the card's back sliding out from beneath the
+     side being pressed. The minus signs are the fix. */
   transform: translate(
-    calc(var(--lift) * (0.6 + var(--edge-x, 0) * 0.7)),
-    calc(var(--lift) * (0.8 + var(--edge-y, 0) * 0.4))
+    calc(var(--card-edge-reveal) * (0.25 - var(--edge-x, 0) * 1.05)),
+    calc(var(--card-edge-reveal) * (0.45 - var(--edge-y, 0) * 0.95))
   );
   transition: transform 0.14s ease-out;
   /* Layered stock seen at a glancing angle: bright skin at the cut, dark
@@ -328,19 +435,8 @@
 .dc-card__stock {
   position: absolute;
   inset: var(--hair-w);
-  clip-path: polygon(
-    var(--chamfer-stock) 0,
-    calc(100% - var(--chamfer-stock)) 0,
-    100% var(--chamfer-stock),
-    100% calc(100% - var(--chamfer-stock)),
-    calc(100% - var(--chamfer-stock)) 100%,
-    var(--chamfer-stock) 100%,
-    0 calc(100% - var(--chamfer-stock)),
-    0 var(--chamfer-stock)
-  );
-  --chamfer-stock: calc(
-    var(--chamfer) - 2 * var(--hair-w) - 1.41421 * var(--hair-w)
-  );
+  border-radius: var(--radius-stock);
+  --radius-stock: calc(var(--radius) - var(--hair-w));
   /* A gentle top-to-bottom fall across the stock, so the border is not a
      flat swatch — printed card edges pick up a little shading. */
   background: linear-gradient(170deg, #26334a 0%, var(--stock) 46%, #172032 100%);
@@ -353,6 +449,14 @@
 .dc-card__frame {
   position: absolute;
   inset: calc(var(--border-w) - var(--hair-w));
+  /* Nested, not square. The face used to be a hard rectangle inside a cut
+     outer edge, which reads fine against a chamfer and badly against an arc:
+     the printed rule turned a 90deg corner inside a rounded card and that
+     corner is the facet you see. r - inset keeps every arc concentric.
+     border-radius also keeps the border itself, which clip-path would have
+     thrown away — the whole reason this rule could not be a real border
+     before. */
+  border-radius: calc(var(--radius) - var(--border-w));
   border: var(--rule-w) solid var(--rule-color, var(--kaspa-teal));
   background: var(--frame, #10151f);
   overflow: hidden;
@@ -387,10 +491,11 @@
    invisible behind text. Kept in px rather than cqw so the weave stays fine
    at every card size instead of coarsening on big cards. */
 .dc-card--windowed .dc-card__frame {
+  --frame-pad: 2.2cqw;   /* the window cancels this on three sides */
   display: flex;
   flex-direction: column;
   gap: 1cqw;
-  padding: 2.2cqw;
+  padding: var(--frame-pad);
   background-color: var(--frame, #10151f);
   background-image:
     linear-gradient(
@@ -411,70 +516,91 @@
     );
 }
 
-/* The window/panel split is DERIVED, not eyeballed, so the panel can carry the
-   same type scale as a full-art card and still fit.
+/* The row budget is DERIVED, not eyeballed, so every zone can carry the same
+   type scale as a full-art card and still fit.
 
    Frame content box, in cqw (the card is 5:7, so its height is 140cqw):
      width  = 100 - 2*0.55 (trim) - 2*2.2 (padding) = 94.5cqw
      height = 140 - 2*0.55       - 2*2.2           = 134.5cqw
 
-   The panel needs, at full-art type scale (MEASURED in-browser, not
-   estimated — an earlier estimate was 2cqw light and overflowed at some
-   card widths):
-     name bar (LV badge is the tall element)  14.7cqw
-     pills                                     8.3cqw
-     text box (2 lines + padding)             10.7cqw
-     stat bar                                 10.7cqw
-     footer                                    5.9cqw
-     4 gaps @ 1cqw                             4.0cqw
-                                            = 54.3cqw
-   So the square window can be at most 134.5 - 54.3 - 1 (gap) = 79.2cqw.
-   The zone plates and 1px edges added ~2cqw on top of that, so 75.5cqw. The window is therefore
-   NARROWER than the frame and centred — a full-width square would need
-   94.5cqw of height and crush the panel to nothing, which is exactly what
-   the first build of this layout did.
+   THE ART IS THE TOP OF THE CARD. There is no name bar: the name chip and
+   the LV hex float over the art on a .dc-top, the same component and the
+   same chip treatment a full-art card uses. The two layouts are siblings —
+   identical top, different bottom.
 
-   Every row below has a deterministic height, so this arithmetic holds at any
-   rendered width; nothing depends on intrinsic text height. */
+   So the window bleeds past the frame's padding on three sides and its top
+   corners take the frame's own radius. Only its sides and bottom still show
+   the printed rule, because those are the only edges that still meet
+   anything. Its height therefore spends 2.2cqw of the frame's top padding,
+   which is why the budget below credits it back.
+
+   Rows under the window (MEASURED in-browser, not estimated — an earlier
+   estimate of an older layout was 2cqw light and overflowed at some card
+   widths, so these are read back from the renderer):
+     art window (--win-h), less the 2.2 it bleeds upward   87.8cqw
+     type line                                              7.3cqw
+     text zone (takes what is left)                       ~30.8cqw
+     footer                                                 5.6cqw
+     3 gaps @ 1cqw                                          3.0cqw
+                                                        = 134.5cqw
+
+   The window is now 98.9 x 90 — very close to SQUARE, which matters because
+   windowed art is natively 1:1. It crops about 9% of the art's height, where
+   the earlier landscape window cropped 30%. --art-y aims what little is
+   lost; per-species crop_y correction should rarely be needed now.
+
+   The text zone is the only flexible row — everything else has a
+   deterministic height, so the arithmetic holds at any rendered width and
+   nothing depends on intrinsic text height. */
 .dc-window {
-  --win-size: 75.5cqw;
-  --win-chamfer: 2.2cqw;
+  --win-h: 90cqw;
+  --win-radius: 1.6cqw;   /* 12px at reference — the window follows suit */
+  /* The top corners are the FRAME's corners now. The window sits inside the
+     frame's accent-rule border, not on it, so the arc is the frame's radius
+     less that border as well — r − inset, concentric, same as every other
+     ring on the card. Dropping the --rule-w term bulges the window's corner
+     a hair proud of the frame's inner curve. */
+  --win-top-radius: calc(var(--radius) - var(--border-w) - var(--rule-w));
   --win-trim: 0.42cqw;
   /* Same even-ring correction as the card's own trim. */
-  --win-chamfer-inner: calc(
-    var(--win-chamfer) - 2 * var(--win-trim) - 1.41421 * var(--win-trim)
-  );
+  --win-radius-inner: calc(var(--win-radius) - var(--win-trim));
   position: relative;
   flex: none;
-  width: var(--win-size);
-  height: var(--win-size);
-  margin-inline: auto;
-  clip-path: polygon(
-    var(--win-chamfer) 0,
-    calc(100% - var(--win-chamfer)) 0,
-    100% var(--win-chamfer),
-    100% calc(100% - var(--win-chamfer)),
-    calc(100% - var(--win-chamfer)) 100%,
-    var(--win-chamfer) 100%,
-    0 calc(100% - var(--win-chamfer)),
-    0 var(--win-chamfer)
-  );
+  /* Bleed over the frame's padding on top and both sides. No width: the
+     flex column stretches it, and the negative margins widen it from there. */
+  margin: calc(var(--frame-pad) * -1) calc(var(--frame-pad) * -1) 0;
+  height: var(--win-h);
+  border-radius:
+    var(--win-top-radius) var(--win-top-radius)
+    var(--win-radius) var(--win-radius);
+  /* The window's own printed rule, in the type colour. */
   background: var(--type-color, var(--kaspa-teal));
 }
 
+/* Square art into a near-square window: only ~9% of the height is lost, so
+   the crop sits just above centre rather than hauling the frame upward. */
+.dc-card--windowed .dc-card__art {
+  object-position: 50% var(--art-y, 45%);
+}
+
+/* The name chip and LV hex, floating over the art on the frame's own inset
+   so they line up with everything printed below them. */
+.dc-card--windowed .dc-window .dc-top {
+  position: absolute;
+  z-index: 2;
+  top: var(--frame-pad);
+  left: var(--frame-pad);
+  right: var(--frame-pad);
+}
+
+/* Flush at the top, inset on the other three: that is what leaves the printed
+   rule showing on the sides and bottom and nowhere else. */
 .dc-window__inner {
   position: absolute;
-  inset: var(--win-trim);
-  clip-path: polygon(
-    var(--win-chamfer-inner) 0,
-    calc(100% - var(--win-chamfer-inner)) 0,
-    100% var(--win-chamfer-inner),
-    100% calc(100% - var(--win-chamfer-inner)),
-    calc(100% - var(--win-chamfer-inner)) 100%,
-    var(--win-chamfer-inner) 100%,
-    0 calc(100% - var(--win-chamfer-inner)),
-    0 var(--win-chamfer-inner)
-  );
+  inset: 0 var(--win-trim) var(--win-trim);
+  border-radius:
+    var(--win-top-radius) var(--win-top-radius)
+    var(--win-radius-inner) var(--win-radius-inner);
   overflow: hidden;
   background: #05070c;
 }
@@ -506,19 +632,10 @@
   gap: 1cqw;
 }
 
-.dc-namebar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2cqw;
-  min-width: 0;
-}
-.dc-namebar .dc-name { min-width: 0; }
-/* Long names ellipsize rather than wrap into the pills row. line-height is
-   loosened from the chip's 1.05 because `overflow: hidden` on a line box that
-   tight clips descenders (the p in Carapip). */
-.dc-card .dc-namebar .dc-name__name {
+/* Long names ellipsize rather than wrap. line-height is loosened from the
+   chip's 1.05 because `overflow: hidden` on a line box that tight clips
+   descenders (the p in Carapip). */
+.dc-card--windowed .dc-top .dc-name__name {
   /* Chakra Petch's natural line box is ~1.27em, so anything tighter clips
      descenders once `overflow: hidden` is on for the ellipsis. */
   line-height: 1.3;
@@ -533,19 +650,20 @@
    slightly proud of the textured surface. The LV hex stays outside the name
    plate — it already carries its own type-coloured ring. */
 
-.dc-card--windowed .dc-chip,
-.dc-card--windowed .dc-name--bare {
+/* Scoped to the panel ON PURPOSE. The chips floating over the art are the
+   full-art layout's, and must keep its treatment untouched — that shared top
+   is the whole point of the two layouts being siblings. */
+.dc-card--windowed .dc-panel .dc-chip,
+.dc-card--windowed .dc-typeline {
   background: var(--ink-panel);
+  /* Opaque ink on a printed panel: there is nothing behind these to show
+     through, so the blur would cost a composite per chip and buy nothing. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   border: 1px solid var(--ink-edge);
   box-shadow:
     0 0.25cqw 0.6cqw rgba(0, 0, 0, 0.38),
     inset 0 1px 0 rgba(255, 255, 255, 0.055);
-}
-
-/* The name plate. */
-.dc-name--bare {
-  padding: 1.1cqw 1.8cqw;
-  border-radius: 1.2cqw;
 }
 
 /* The text box is inset like a printed plate: darker than its neighbours,
@@ -553,28 +671,173 @@
    sells "pressed in" rather than "raised". */
 .dc-card--windowed .dc-text {
   background: var(--ink-plate);
+  /* Ink on a printed plate does not cast a shadow. The lift exists only for
+     type floating over art; here it would read as a printing fault. */
+  text-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   box-shadow:
     inset 0 0.3cqw 0.7cqw rgba(0, 0, 0, 0.5),
     inset 0 -1px 0 rgba(255, 255, 255, 0.05);
 }
+.dc-card--windowed .dc-panel .dc-stat__label,
+.dc-card--windowed .dc-panel .dc-stat__num {
+  text-shadow: none;
+}
 
-/* Pills carry full-opacity fills on the panel. */
+/* Pills carry full-opacity fills on the panel, and no blur for the same
+   reason the panel chips do not. */
 .dc-card--windowed .dc-type,
 .dc-card--windowed .dc-band,
 .dc-card--windowed .dc-finish-badge {
   background: var(--ink-plate);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  text-shadow: none;
 }
 .dc-card--windowed .dc-band {
   border: 1px solid var(--ink-edge);
 }
 
 /* No font overrides: the windowed panel uses the same scale as a full-art
-   card. Only the rows' flex behaviour differs, so nothing can be crushed. */
-.dc-card--windowed .dc-pills,
-.dc-card--windowed .dc-text,
-.dc-card--windowed .dc-stats,
+   card. Only the rows' flex behaviour differs, so nothing can be crushed.
+   The text zone is the one row allowed to flex — it absorbs the slack. */
+.dc-card--windowed .dc-typeline,
 .dc-card--windowed .dc-footer {
   flex: none;
+}
+
+/* ---- type line -----------------------------------------------------------
+   A narrow bar directly under the art: what the creature IS on the left, the
+   type compacted onto the right end of the same bar. The block width is not
+   here — it rides in the footer, because this bar cannot hold three things
+   at a card's width without one of them ellipsizing. */
+.dc-typeline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.4cqw;
+  min-width: 0;
+  padding: 0.7cqw 1.1cqw 0.7cqw 2.2cqw;
+  border-radius: 1cqw;
+}
+.dc-card .dc-typeline__text {
+  min-width: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 2.9cqw;
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(238, 243, 251, 0.82);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-typeline__mark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.9cqw;
+}
+/* The pill shrinks to ride the bar instead of standing on its own row. */
+.dc-card .dc-type--compact {
+  padding: 0.5cqw 1.5cqw;
+  font-size: 2.5cqw;
+  border-width: 0.26cqw;
+}
+
+/* ---- text box + stat emblems ---------------------------------------------
+   The emblems overlap the text box's bottom edge, so the two share a
+   positioning context. --emblem-drop is how far they hang below it; the
+   overlap is therefore (--emblem-h - --emblem-drop), and the text box pads
+   its bottom by that much so no line can run underneath a plate. */
+.dc-textzone {
+  --emblem-w: 17cqw;
+  --emblem-h: 11cqw;
+  --emblem-drop: 6cqw;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+/* `.dc-text.dc-textbox` on purpose: the shared `.dc-card .dc-text` rule sets a
+   fixed clamped height and `display: -webkit-box`, and it ties this one on
+   specificity while sitting later in the file — so it would win. The extra
+   class buys the weight to override both. */
+.dc-card--windowed .dc-text.dc-textbox {
+  position: absolute;
+  inset: 0 0 var(--emblem-drop) 0;
+  height: auto;              /* overrides the clamped fixed height */
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+  padding: 1.6cqw 2.2cqw calc(var(--emblem-h) - var(--emblem-drop) + 0.6cqw);
+  border-radius: 1.2cqw;
+}
+/* No clamp here — these are flex items and it would be inert on them. Each
+   wraps its text in a .dc-text__lines span, which carries it. */
+.dc-card .dc-textbox__rules,
+.dc-card .dc-textbox__flavor {
+  margin: 0;
+  overflow: hidden;
+}
+.dc-card .dc-textbox__rules {
+  font-size: 2.75cqw;
+  line-height: 1.3;
+  color: rgba(238, 243, 251, 0.92);
+}
+.dc-card .dc-textbox__flavor {
+  font-style: italic;
+  font-size: 2.65cqw;
+  line-height: 1.34;
+  color: rgba(238, 243, 251, 0.72);
+}
+/* Printed cards rule off between what the card DOES and what it is about. */
+.dc-textbox__rules + .dc-textbox__flavor {
+  padding-top: 1cqw;
+  border-top: 1px solid var(--ink-edge);
+}
+
+.dc-emblems {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+/* Chamfered, not rounded — the one place the card nods at the site's UI.
+   Two stacked clipped plates rather than a border, because clip-path
+   discards borders (the same reason the LV hex is built this way). */
+.dc-emblem {
+  --chamfer: polygon(16% 0, 100% 0, 100% 84%, 84% 100%, 0 100%, 0 16%);
+  width: var(--emblem-w);
+  height: var(--emblem-h);
+  display: grid;
+  clip-path: var(--chamfer);
+  background: var(--type-color, var(--kaspa-teal));
+  filter: drop-shadow(0 0.3cqw 0.6cqw rgba(0, 0, 0, 0.55));
+}
+.dc-emblem__inner {
+  margin: 0.34cqw;
+  clip-path: var(--chamfer);
+  background: var(--ink-plate);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.dc-card .dc-emblem__label {
+  font-size: 2cqw;
+  letter-spacing: 0.18em;
+  color: rgba(238, 243, 251, 0.58);
+}
+/* The biggest numbers on the card (§1). */
+.dc-card .dc-emblem__num {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 6.4cqw;
+  color: #eef3fb;
 }
 
 /* Red/gold on a species with no red art yet. The card falls back to the blue
@@ -816,6 +1079,101 @@
 }
 
 /* ==========================================================================
+   Silhouette — a species the holder has never mined (Daglabs)
+   The card keeps its full anatomy and loses its content: see
+   createCardSilhouette() in card.js for why the data is absent from the DOM
+   rather than merely hidden.
+   ========================================================================== */
+
+/* The SHAPE is the point — the real creature's outline, in its real window,
+   is the clue the catalogue is offering. Kept as a filter on the real <img>
+   so it cannot drift from the art the card would show once it lights up.
+   Nothing is redrawn or hand-traced; there is one piece of art per creature.
+
+   A plain brightness(0) does NOT give a silhouette here, and it is worth
+   saying why: the art is creature AND void baked into one opaque PNG, with no
+   alpha. Blacking it out blacks out the whole rectangle and the shape goes
+   with it. So the subject is separated from its background first:
+
+     grayscale + brightness + contrast   threshold it — the lit creature goes
+                                         white, the dark void goes black
+     invert                              creature black, void white
+     mix-blend-mode: multiply            white drops out, so the window's own
+                                         glow shows around a black creature
+
+   The glowing blocks in the void survive the threshold and come through as
+   flecks around the shape. That is the right accident: a Dagling still caught
+   in the chain is exactly what this card is saying. */
+.dc-card--silhouette .dc-card__art {
+  filter: grayscale(1) brightness(1.35) contrast(620%) invert(1);
+  mix-blend-mode: multiply;
+}
+/* The window is lit from behind, so the silhouette reads as something held up
+   against the void rather than a hole in the card. This is also what the
+   multiply blend above composites onto — without a lit backdrop there is
+   nothing for the shape to stand against. */
+.dc-card--silhouette .dc-window__inner {
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 42%, rgba(73, 224, 192, 0.3), transparent 70%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, #16283a, #080d16 78%);
+  isolation: isolate; /* keep the multiply inside the window */
+}
+.dc-card--silhouette .dc-card__missing { display: none; }
+
+/* The type line and text box keep their boxes and lose their words, so a dark
+   entry is the same object as a lit one and the grid does not jump when one
+   fills in. */
+.dc-typeline--blank {
+  min-height: 3.4cqw;
+  opacity: 0.5;
+}
+.dc-textzone--blank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4cqw;
+  text-align: center;
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-size: 3cqw;
+  font-style: italic;
+  line-height: 1.4;
+  color: rgba(238, 243, 251, 0.34);
+}
+.dc-card--silhouette .dc-footer { opacity: 0.55; }
+
+/* ==========================================================================
+   Surfacing — the moment a silhouette becomes a card
+   Reuses the pack opening's vocabulary (css/open.css): the same ~600ms
+   ease-out, the same teal bloom. One system, two places.
+   ========================================================================== */
+
+.dc-card--revealing .dc-card__art {
+  animation: dc-surface 900ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+@keyframes dc-surface {
+  0%   { filter: brightness(0); }
+  35%  { filter: brightness(0.25) saturate(0.4); }
+  70%  { filter: brightness(1.35) saturate(1.25)
+                 drop-shadow(0 0 22px rgba(120, 240, 220, 0.5)); }
+  100% { filter: none; }
+}
+/* The frame catches the same light a beat later, so the card lights from the
+   art outward instead of all at once. */
+.dc-card--revealing .dc-card__trim {
+  animation: dc-surface-trim 900ms ease-out both;
+}
+@keyframes dc-surface-trim {
+  0%   { box-shadow: none; }
+  60%  { box-shadow: 0 0 26px rgba(120, 240, 220, 0.45); }
+  100% { box-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-card--revealing .dc-card__art,
+  .dc-card--revealing .dc-card__trim { animation: none; }
+}
+
+/* ==========================================================================
    UI chips — translucent panels floating over the art (§1)
    ========================================================================== */
 
@@ -833,10 +1191,28 @@
    a chip shows through it, because nothing shows through ink. The full-art
    layout keeps these floating in the same places — they are stamped labels
    over the art, the way a full-art Pokemon card stamps its text boxes. */
+/* Translucent on purpose, and it is a reversal: these were fully opaque ink
+   for a while, on the reasoning that nothing shows through print. They read
+   as too heavy over full art, so the art comes back through — but a chip that
+   only drops its alpha becomes unreadable over a busy passage, so the blur
+   behind it does the work the opacity used to. The alpha and the blur are one
+   decision; lowering the first without raising the second is what made the
+   original smoked-glass version illegible.
+
+   Panel chips do NOT get this — see the .dc-panel override, which restores
+   opaque ink and kills the blur. Translucency over a printed panel buys
+   nothing and costs a composite. */
 .dc-chip {
-  background: var(--ink-panel);
+  background: rgba(var(--ink-panel-rgb), var(--chip-alpha, var(--overlay-alpha)));
+  -webkit-backdrop-filter: blur(var(--overlay-blur)) saturate(0.8);
+  backdrop-filter: blur(var(--overlay-blur)) saturate(0.8);
   border: 1px solid var(--ink-edge);
   border-radius: 1.2cqw;
+}
+/* The top pair sit firmer: they are small, and a name has to survive
+   whatever the art is doing directly behind it. */
+.dc-top .dc-chip {
+  --chip-alpha: var(--overlay-alpha-top);
 }
 
 /* --- Top bar: name chip left, LV hex badge right ------------------------- */
@@ -889,7 +1265,11 @@
 .dc-lv__inner {
   margin: 0.5cqw;
   clip-path: var(--hex);
-  background: var(--ink-plate);
+  /* Follows the top chips. No backdrop-filter: clip-path already forces this
+     into its own pass, and a blur inside a hex clip samples the un-clipped
+     backdrop and fringes at the cut. The type-colour ring around it is opaque
+     and carries the contrast instead. */
+  background: rgba(var(--ink-plate-rgb), var(--overlay-alpha-top));
   display: grid;
   place-content: center;
   text-align: center;
@@ -936,8 +1316,13 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--type-color);
-  background: var(--ink-panel);
+  background: rgba(var(--ink-panel-rgb), var(--chip-alpha, var(--overlay-alpha)));
+  -webkit-backdrop-filter: blur(var(--overlay-blur)) saturate(0.8);
+  backdrop-filter: blur(var(--overlay-blur)) saturate(0.8);
   border: 0.32cqw solid var(--type-color);
+  /* The type name is coloured ink on a now-translucent fill, which is the
+     weakest contrast pairing on the card. A tight shadow puts it back. */
+  text-shadow: 0 0.12cqw 0.45cqw rgba(0, 0, 0, 0.85);
   white-space: nowrap;
 }
 
@@ -950,8 +1335,11 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   white-space: nowrap;
-  background: var(--ink-panel);
+  background: rgba(var(--ink-panel-rgb), var(--chip-alpha, var(--overlay-alpha)));
+  -webkit-backdrop-filter: blur(var(--overlay-blur)) saturate(0.8);
+  backdrop-filter: blur(var(--overlay-blur)) saturate(0.8);
   border: 0.28cqw solid currentColor;
+  text-shadow: 0 0.12cqw 0.45cqw rgba(0, 0, 0, 0.85);
 }
 .dc-card--red  .dc-finish-badge { color: #ff5a5a; }
 .dc-card--gold .dc-finish-badge { color: #f2c94c; }
@@ -966,8 +1354,11 @@
   text-transform: uppercase;
   white-space: nowrap;
   color: rgba(238, 243, 251, 0.78);
-  background: var(--ink-panel);
+  background: rgba(var(--ink-panel-rgb), var(--chip-alpha, var(--overlay-alpha)));
+  -webkit-backdrop-filter: blur(var(--overlay-blur)) saturate(0.8);
+  backdrop-filter: blur(var(--overlay-blur)) saturate(0.8);
   border: 1px solid rgba(255, 255, 255, 0.14);
+  text-shadow: 0 0.12cqw 0.45cqw rgba(0, 0, 0, 0.85);
 }
 
 /* Text box — ability, or flavor when the card is vanilla.
@@ -986,10 +1377,27 @@
      +2px for the 1px edge top and bottom, which box-sizing puts INSIDE this
      stated height and would otherwise eat the headroom straight back. */
   height: calc(var(--text-lines) * 1.3em + 3.5cqw + 2px);
+  overflow: hidden;
+}
+
+/* THE CLAMP LIVES HERE, ON THE INNER SPAN, and moving it back up to the box
+   breaks it silently.
+
+   `-webkit-line-clamp` only does anything on a real `display: -webkit-box`,
+   and a FLEX ITEM has its display blockified. `.dc-text` is a child of the
+   flex column `.dc-bottom` (and the windowed `__rules`/`__flavor` are
+   children of the flex `.dc-textbox`), so a clamp declared on any of them
+   computes to `flow-root` and is inert — even when set inline, which is how
+   this was finally pinned down. The box was left clipping on its stated
+   height alone, which cuts the last line through the middle of its glyphs
+   rather than ending it on an ellipsis.
+
+   The span is an ordinary child of a block container, so nothing blockifies
+   it and the clamp does what it says. See buildText() in js/card.js. */
+.dc-card .dc-text__lines {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--text-lines);
-  line-clamp: var(--text-lines);
+  -webkit-line-clamp: var(--text-lines, 2);
   overflow: hidden;
 }
 .dc-text--flavor {
@@ -1027,6 +1435,18 @@
   font-size: 8.6cqw;
   font-weight: 700;
   line-height: 0.9;
+  /* The biggest numerals on the card, now sitting on a fill you can see the
+     art through. Big type is the most fragile over busy art, not the least:
+     the strokes are wide enough to contain a whole bright detail. */
+  text-shadow: 0 0.15cqw 0.6cqw rgba(0, 0, 0, 0.8);
+}
+.dc-stat__label,
+.dc-card .dc-text,
+.dc-card .dc-name__sub {
+  text-shadow: 0 0.1cqw 0.4cqw rgba(0, 0, 0, 0.75);
+}
+.dc-card .dc-name__name {
+  text-shadow: 0 0.15cqw 0.7cqw rgba(0, 0, 0, 0.8);
 }
 .dc-card--gold .dc-stat__num { color: #f2c94c; } /* gold stats (§2) */
 .dc-card--purple .dc-stat__num { color: #b06cf0; } /* purple stats */
@@ -1092,6 +1512,49 @@
 
 /* Holds the grid open while its card is away, so nothing reflows. */
 .dc-showcase__hole { flex: none; }
+
+/* TEMPORARY dev thickness dial — see attachThicknessDial() in card.js.
+   Delete both together once the value is settled. */
+.dc-dial {
+  position: fixed;
+  left: 18px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  z-index: 10;
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  background: rgba(8, 12, 20, 0.94);
+  border: 1px solid rgba(255, 209, 102, 0.45);
+  border-left-width: 2px;
+  color: #eef3fb;
+  font: 400 12px/1.3 "IBM Plex Sans", system-ui, sans-serif;
+}
+.dc-dial__title {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #ffd166;
+}
+.dc-dial__row {
+  display: grid;
+  grid-template-columns: 84px 150px 46px;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.dc-dial__name { color: rgba(226, 255, 250, 0.75); }
+.dc-dial__val {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #9ffbe6;
+}
+.dc-dial__note {
+  margin: 0;
+  font-size: 10.5px;
+  color: rgba(226, 255, 250, 0.4);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .dc-showcase { transition: none; }

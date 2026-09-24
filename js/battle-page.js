@@ -1,0 +1,1002 @@
+/**
+ * DAGLINGS — Battle.
+ *
+ * Renders engine state, turns clicks into engine actions, and paces the AI.
+ * Human is always player 0, the AI player 1. Swapping the AI for a network
+ * transport later means replacing scheduleAI() and nothing else: the remote
+ * player's actions go through the same dispatch().
+ *
+ * THE CARDS ARE THE SITE'S CARDS. Every Dagling on this page is built by
+ * createCard() from js/card.js — the same component the roster, the deck and
+ * the pack opening use — so a battle card cannot drift from the rest of the
+ * site, and the foils, the 3D stock and the showcase all come for free.
+ * Battle state (selection, targeting, hit and lunge) rides on the card as
+ * classes; it never re-implements the card.
+ *
+ * Two rules about the card that this page must not break:
+ *
+ *  - PAGE CSS MUST NOT STYLE CARD INTERNALS. css/battle.css touches .dc-card
+ *    as a box — outline, opacity, transform — and never reaches inside it.
+ *  - A CARD'S CLICK IS THE GAME'S. The site's cards open the showcase when
+ *    clicked; here a click is a move, so the showcase is opted out of
+ *    (`showcase: false`) and re-offered behind its own control. See "the
+ *    viewer seam" below.
+ */
+
+import { createCard, createCardBack, setArtManifest } from "./card.js";
+import { tilted } from "./tilt.js";
+import { viewCard } from "./card-viewer.js";
+import { loadRoster } from "./data.js";
+import { mountChrome } from "./chrome.js";
+import { registerRoster } from "./battle-pool.js";
+import { getHoldings, subscribe as onWallet } from "./wallet.js";
+import { activeDeckSpecs } from "./decks.js";
+import * as E from "./battle-engine.js";
+import * as AI from "./battle-ai.js";
+
+const root = document.getElementById("dg-battle");
+const $ = (id) => document.getElementById(id);
+const HUMAN = 0;
+const CPU = 1;
+const AI_DELAY = 750;
+const LONG_PRESS_MS = 450;
+
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let S = null;
+let ui = null;
+let aiTimer = null;
+let pool = null;
+let season = 1;
+let order = [];
+
+/** Wallet state and holdings, so a new game can deal the player's own deck. */
+let wallet = { connected: false, address: null };
+let holdings = [];
+/** Why this game is not using your deck, if it is not. Shown under the table. */
+let deckNote = null;
+let deckName = null;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function freshUI() {
+  return {
+    sel: null,
+    mode: null,
+    attackers: [],
+    pending: null,
+    graveView: null,
+    discardPick: null,
+    msg: "Your turn. Tap your deck to draw.",
+    msgErr: false,
+    msgNew: true,
+  };
+}
+
+/**
+ * Which deck the human plays, and why.
+ *
+ * The active deck from the builder if there is one and it is legal; otherwise
+ * a generated one, with a sentence saying what happened. Falling back is the
+ * right behaviour — a battle tab that refuses to deal because you have not
+ * built a deck yet is a worse first experience than one that hands you a
+ * deck — but doing it SILENTLY would be a trap: somebody who built a deck and
+ * then traded a card out of it would play a stranger's cards and wonder why.
+ */
+function playerDeck(seed) {
+  const generated = () => pool?.deckFor(seed ^ 0x51ed270b);
+  if (!wallet.connected) {
+    return { specs: generated(), note: "Playing a generated deck — connect your wallet to play one of yours." };
+  }
+  const active = activeDeckSpecs(wallet.address, holdings);
+  if (active.ok) return { specs: active.specs, note: null, name: active.deck.name };
+  return {
+    specs: generated(),
+    note: active.deck
+      ? `Playing a generated deck — "${active.deck.name}" can't be played: ${active.reason}`
+      : "Playing a generated deck — set one of your decks as active in My Deck to play it.",
+  };
+}
+
+async function refreshThenDeal() {
+  if (wallet.connected) {
+    try {
+      holdings = await getHoldings();
+    } catch {
+      /* Keep the last known holdings; playerDeck will say if they no longer fit. */
+    }
+  }
+  newGame();
+}
+
+function newGame() {
+  clearTimeout(aiTimer);
+  aiTimer = null;
+  const seed = (Math.random() * 2 ** 32) >>> 0;
+  const mine = pool ? playerDeck(seed) : { specs: undefined, note: null };
+  deckNote = mine.note;
+  deckName = mine.name ?? null;
+  S = E.newGame({
+    seed,
+    names: ["You", "Rival"],
+    // The rival always draws a generated deck from the same real-species pool.
+    decks: pool ? [mine.specs, pool.deckFor(seed ^ 0x9e3779b9)] : undefined,
+  });
+  ui = freshUI();
+  if (deckNote) say(deckNote);
+  render();
+}
+
+/* ======================================================================
+   Engine bridge
+   ====================================================================== */
+
+let busy = false; // true while a hit animation is playing
+
+function act(a) {
+  if (busy) return false;
+  const r = E.dispatch(S, a);
+  if (r.error) {
+    say(r.error, true);
+    render();
+    return false;
+  }
+  resetSel();
+  finish(r, a);
+  return true;
+}
+
+/**
+ * Apply a dispatch result: message, hitsplats, AI scheduling.
+ *
+ * The re-render is DELAYED behind the hit animation on purpose. Re-rendering
+ * immediately would replace the card that just took the hit before anything
+ * had been drawn on it, so the splat would land on an empty slot.
+ */
+function finish(r, a) {
+  const hits = r.hits || [];
+  const apply = () => {
+    S = r.state;
+    if (r.events.length) say(r.events[r.events.length - 1]);
+    if (a.type === "endTurn") say(S.active === HUMAN ? "Your turn. Tap your deck to draw." : "Rival's turn.");
+    if (a.type === "draw" && S.active === HUMAN) say(`Drew a card, +${E.CONFIG.blocksPerTurn} blocks.`);
+    if (mustDiscard()) say(`Your hand is over ${E.CONFIG.maxHand}. Tap a card to discard it.`);
+    busy = false;
+    render();
+    if (!S.over && (S.active === CPU || S.discardDue === CPU)) scheduleAI();
+  };
+  if (!hits.length || reduced) return apply();
+  busy = true;
+  if (a.type === "attack") {
+    for (const id of a.attackers) {
+      const card = cardEl(id);
+      if (card) {
+        card.style.setProperty("--ly", a.player === HUMAN ? "-22px" : "22px");
+        card.classList.add("is-lunge");
+      }
+    }
+  }
+  setTimeout(() => showSplats(hits), 160);
+  setTimeout(apply, hits.some((h) => h.killed) ? 1250 : 900);
+}
+
+const cardEl = (id) => root.querySelector(`.dg-board .dc-card[data-id="${id}"]`);
+
+function animateHit(h) {
+  const card = cardEl(h.id);
+  if (!card) return;
+  card.classList.remove("is-lunge");
+  card.classList.add("is-hit");
+  if (!h.killed) return;
+  // The kill flies the whole CELL to its owner's graveyard pile, not the card:
+  // the card is inside the tilt scene, whose transform is the cursor's.
+  const cell = card.closest(".dg-cell");
+  const grave = root.querySelector(`#dg-hud-${S.cards[h.id].owner} [data-act="grave"]`)
+    ?? root.querySelector(`#dg-piles-${S.cards[h.id].owner} [data-act="grave"]`);
+  if (!cell || !grave) return;
+  const a = cell.getBoundingClientRect();
+  const g = grave.getBoundingClientRect();
+  cell.style.setProperty("--dx", `${g.left + g.width / 2 - (a.left + a.width / 2)}px`);
+  cell.style.setProperty("--dy", `${g.top + g.height / 2 - (a.top + a.height / 2)}px`);
+  cell.classList.add("is-dead");
+}
+
+function showSplats(hits) {
+  for (const h of hits) {
+    const target = h.id != null ? cardEl(h.id) : root.querySelector(`#dg-hud-${h.player} .dg-life`);
+    if (!target) continue;
+    if (h.id != null) animateHit(h);
+    const rc = target.getBoundingClientRect();
+    const d = el("div", "dg-splat" + (h.id != null && !h.killed ? " is-soft" : ""), String(h.n));
+    d.style.left = `${rc.left + rc.width / 2}px`;
+    d.style.top = `${rc.top + rc.height / 2}px`;
+    document.body.append(d);
+    setTimeout(() => d.remove(), 1100);
+  }
+}
+
+function say(text, err = false) {
+  ui.msg = text;
+  ui.msgErr = err;
+  ui.msgNew = true;
+}
+
+function resetSel() {
+  ui.sel = null;
+  ui.mode = null;
+  ui.attackers = [];
+  ui.pending = null;
+  ui.graveView = null;
+}
+
+function scheduleAI() {
+  clearTimeout(aiTimer);
+  aiTimer = setTimeout(() => {
+    if (S.over || busy || (S.active !== CPU && S.discardDue !== CPU)) return;
+    let a = AI.next(S, CPU);
+    let r = E.dispatch(S, a);
+    // A wedged AI must not wedge the game: pass the turn and carry on.
+    if (r.error) {
+      a = { type: "endTurn", player: CPU };
+      r = E.dispatch(S, a);
+    }
+    finish(r, a);
+  }, AI_DELAY);
+}
+
+const myTurn = () => S.active === HUMAN && !S.over && S.discardDue == null && S.phase === "main";
+const myDraw = () => S.active === HUMAN && !S.over && S.discardDue == null && S.phase === "draw";
+const mustDiscard = () => S.discardDue === HUMAN && !S.over;
+const card = (id) => S.cards[id];
+const hiddenFromMe = (c) =>
+  c.owner !== HUMAN && (c.zone === "hand" || c.zone === "deck" || (c.zone === "board" && c.faceDown));
+
+/* ======================================================================
+   Card rendering — the site's component, wearing battle state
+   ====================================================================== */
+
+/**
+ * One battle card as a site card.
+ *
+ * The engine's card and the roster's species are two different objects: the
+ * species is what a creature IS, the engine card is one individual of it
+ * mid-game. createCard wants both, and it renders the roll it is handed —
+ * so the EFFECTIVE stats go in, not the printed ones, and a Dagling under a
+ * +2 DEF shift shows the number it will actually defend with.
+ *
+ * The finish decides the printed type inside the component (red and gold
+ * print the opposite type), which is the same rule the engine applied when it
+ * built the card, so `c.type` and what the card prints agree by construction.
+ */
+function buildCardNode(c, { states = [], facedown = false, anonymous = false, viewable = true } = {}) {
+  let node;
+  if (anonymous) {
+    // The rival's face-down cards. Not "a card with its name hidden" — a card
+    // with no name in the document at all.
+    node = createCardBack();
+  } else {
+    const species = pool?.speciesById.get(c.species);
+    node = species
+      ? createCard(
+          species,
+          { level: c.level, atk: E.effAtk(c), def: E.effDef(c) },
+          {
+            finish: c.finish,
+            season,
+            number: order.indexOf(c.species) + 1,
+            sizes: "180px",
+            // The card's own click belongs to the game here.
+            showcase: false,
+          }
+        )
+      : createCardBack({ label: `${c.name}, level ${c.level}` });
+    if (facedown) node.classList.add("dc-card--flipped");
+  }
+
+  node.dataset.act = "card";
+  node.dataset.id = c.id;
+  node.classList.add(...states);
+  if (facedown || anonymous) node.classList.add("dg-fd");
+  node.tabIndex = 0;
+
+  const scene = tilted(node);
+
+  // The viewer seam: the card's tap is the game's move, so the enlarged view
+  // gets its own control. Never on a card the viewer is not entitled to see.
+  if (viewable && !anonymous) {
+    const view = el("button", "dg-view", "View");
+    view.type = "button";
+    view.dataset.act = "view";
+    view.dataset.id = c.id;
+    view.title = `Look at ${c.name}`;
+    view.setAttribute("aria-label", `Look at ${c.name} up close`);
+    scene.append(view);
+    addLongPress(node, c.id);
+  }
+
+  return scene;
+}
+
+/** Face-down state, from the point of view of the human player. */
+function faceOpts(c) {
+  const mine = c.owner === HUMAN;
+  if (c.zone === "board" && c.faceDown) {
+    return mine ? { facedown: true } : { anonymous: true, viewable: false };
+  }
+  return {};
+}
+
+/**
+ * Long-press opens the viewer on touch, where there is no hover to reveal the
+ * View button. The press is cancelled by any movement or by lifting early, and
+ * it SUPPRESSES the click that follows — otherwise a long press would open the
+ * viewer and play the card.
+ */
+function addLongPress(node, id) {
+  let timer = null;
+  let fired = false;
+  const cancel = () => {
+    clearTimeout(timer);
+    timer = null;
+  };
+  node.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch") return;
+    fired = false;
+    timer = setTimeout(() => {
+      fired = true;
+      openViewer(id);
+    }, LONG_PRESS_MS);
+  });
+  node.addEventListener("pointermove", cancel);
+  node.addEventListener("pointercancel", cancel);
+  node.addEventListener("pointerup", cancel);
+  node.addEventListener(
+    "click",
+    (e) => {
+      if (!fired) return;
+      fired = false;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    },
+    true
+  );
+}
+
+/** The enlarged view. js/card-viewer.js explains why it builds a second card. */
+function openViewer(id) {
+  const c = card(id);
+  if (!c || hiddenFromMe(c)) return;
+  const species = pool?.speciesById.get(c.species);
+  if (!species) return;
+  viewCard(
+    species,
+    { level: c.level, atk: E.effAtk(c), def: E.effDef(c) },
+    { finish: c.finish, season, number: order.indexOf(c.species) + 1 }
+  );
+}
+
+/* ======================================================================
+   Click handling
+   ====================================================================== */
+
+root.addEventListener("click", (e) => {
+  const el2 = e.target.closest("[data-act]");
+  if (!el2) return;
+  const d = el2.dataset;
+  switch (d.act) {
+    // Re-read the wallet first: the reason someone clicks New game is often
+    // that they just went and built a deck.
+    case "new": return void refreshThenDeal();
+    case "end": if (myTurn()) act({ type: "endTurn", player: HUMAN }); return;
+    case "draw":
+      if (myDraw()) act({ type: "draw", player: HUMAN });
+      else if (S.active === HUMAN && !S.over) { say("Already drew this turn."); render(); }
+      return;
+    case "cancel": resetSel(); say(myTurn() ? "Cancelled." : ui.msg); render(); return;
+    case "view": e.stopPropagation(); return openViewer(d.id);
+    case "hand": return onHand(d.id);
+    case "card": return onBoardOrHandCard(d.id);
+    case "hud": return onHud(Number(d.p));
+    case "attack": return beginAttack(d.id);
+    case "mode": return act({ type: "changeMode", player: HUMAN, cardId: d.id });
+    case "flip": return act({ type: "flip", player: HUMAN, cardId: d.id });
+    case "play": return onPlayOption(d.opt);
+    case "close-sheet": resetSel(); render(); return;
+    case "grave": ui.graveView = Number(d.p); render(); return;
+    case "discard-confirm":
+      if (mustDiscard() && ui.discardPick) {
+        const id = ui.discardPick;
+        ui.discardPick = null;
+        act({ type: "discard", player: HUMAN, cardId: id });
+      }
+      return;
+    case "discard-cancel":
+      ui.discardPick = null;
+      say(`Your hand is over ${E.CONFIG.maxHand}. Tap a card to discard it.`);
+      render();
+      return;
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.('[data-act="card"], [role="button"][data-act]')) {
+    e.preventDefault();
+    e.target.click();
+  }
+  // `v` on a focused card is the keyboard's View button. A back with no face
+  // behind it has nothing to show, which is the point of it.
+  if ((e.key === "v" || e.key === "V") && e.target.matches?.(".dc-card[data-id]:not(.dc-card--back)")) {
+    e.preventDefault();
+    openViewer(e.target.dataset.id);
+  }
+  if (e.key === "Escape" && (ui?.mode || ui?.pending || ui?.sel || ui?.graveView != null)) {
+    resetSel();
+    render();
+  }
+});
+
+/** A card in hand or on the board. The board and hand each own their half. */
+function onBoardOrHandCard(id) {
+  const c = card(id);
+  return c.zone === "hand" ? onHand(id) : onBoardCard(id);
+}
+
+function onHand(id) {
+  if (mustDiscard()) {
+    ui.discardPick = ui.discardPick === id ? null : id;
+    say(
+      ui.discardPick
+        ? `Discard ${card(id).name}? Confirm below, or pick another card.`
+        : `Your hand is over ${E.CONFIG.maxHand}. Tap a card to discard it.`
+    );
+    render();
+    return;
+  }
+  if (!myTurn()) {
+    say("It isn't your turn yet.");
+    render();
+    return;
+  }
+  resetSel();
+  const evo = E.evoCandidates(S, HUMAN, card(id));
+  ui.pending = { cardId: id, useAbility: false, sacrifice: evo.length ? evo[0] : null };
+  render();
+}
+
+function onPlayOption(opt) {
+  const c = card(ui.pending.cardId);
+  const a = buildPlay(c, opt);
+  if (a.useAbility && E.needsTarget(c.ability)) {
+    ui.pending.action = a;
+    ui.mode = "target-ability";
+    say(`Choose a target for ${E.abilityShort(c.ability)}.`);
+    render();
+    return;
+  }
+  act(a);
+}
+
+function buildPlay(c, opt) {
+  const faceDown = opt === "attack-fd" || opt === "defense-fd";
+  const useAbility = ui.pending.useAbility && !faceDown;
+  return {
+    type: "play",
+    player: HUMAN,
+    cardId: c.id,
+    mode: opt.startsWith("defense") ? "defense" : "attack",
+    faceDown,
+    rush: opt === "rush",
+    useAbility,
+    target: null,
+    sacrifice: ui.pending.sacrifice || null,
+  };
+}
+
+function onBoardCard(id) {
+  const c = card(id);
+  if (ui.mode === "target-ability") {
+    if (abilityTargetsValid().includes(id)) act({ ...ui.pending.action, target: id });
+    else render();
+    return;
+  }
+  if (ui.mode === "target-attack") {
+    if (c.owner === CPU) {
+      act({ type: "attack", player: HUMAN, attackers: ui.attackers, target: id });
+      return;
+    }
+    if (ui.attackers.includes(id)) {
+      ui.attackers = ui.attackers.filter((x) => x !== id);
+      if (!ui.attackers.length) {
+        resetSel();
+        say("Cancelled.");
+      }
+    } else if (ui.attackers.length < 2 && !E.attackReason(S, c)) {
+      ui.attackers.push(id);
+      say(`Double-team: ${ui.attackers.map((x) => card(x).name).join(" + ")}. Choose a target.`);
+    }
+    render();
+    return;
+  }
+  ui.sel = c.owner === HUMAN && myTurn() ? id : null;
+  if (ui.sel) say(describe(c));
+  render();
+}
+
+/** What the old inspector panel used to say, in one line. */
+function describe(c) {
+  const bits = [`${c.name} · Lv ${c.level} ${c.type} · ${E.effAtk(c)}/${E.effDef(c)}`];
+  if (c.zone === "board") {
+    bits.push(`${c.faceDown ? "face-down " : ""}${c.mode} mode`);
+    if (E.isFrozen(S, c)) bits.push("frozen");
+  }
+  const why = E.attackReason(S, c);
+  bits.push(why ?? "ready to attack");
+  return bits.join(" — ");
+}
+
+function beginAttack(id) {
+  ui.mode = "target-attack";
+  ui.attackers = [id];
+  ui.sel = null;
+  say(
+    S.players[CPU].board.length
+      ? "Choose a target. Tap another of your ready attackers first to double-team."
+      : "Rival board is empty — tap the rival to attack directly."
+  );
+  render();
+}
+
+function onHud(p) {
+  if (p === CPU && ui.mode === "target-attack") {
+    act({ type: "attack", player: HUMAN, attackers: ui.attackers, target: "player" });
+  }
+}
+
+/* --- targeting helpers -------------------------------------------------- */
+function attackTargetsValid() {
+  const opp = S.players[CPU];
+  if (!opp.board.length) {
+    return E.checkAttack(S, { player: HUMAN, attackers: ui.attackers, target: "player" }) ? [] : ["player"];
+  }
+  return opp.board.filter((id) => !E.checkAttack(S, { player: HUMAN, attackers: ui.attackers, target: id }));
+}
+
+function abilityTargetsValid() {
+  return E.playTargets(S, HUMAN, card(ui.pending.cardId).ability);
+}
+
+/* ======================================================================
+   Rendering
+   ====================================================================== */
+
+function render() {
+  renderHuds();
+  renderPiles();
+  renderBoards();
+  renderHand();
+  renderLane();
+  renderLog();
+  renderSheet();
+  $("dg-seed").textContent =
+    `Seed ${S.seed} · turn ${S.turn}` + (deckName ? ` · playing "${deckName}"` : "");
+  const noteEl = $("dg-decknote");
+  noteEl.textContent = deckNote ?? "";
+  noteEl.hidden = !deckNote;
+}
+
+function renderHuds() {
+  for (const p of [0, 1]) {
+    const h = $(`dg-hud-${p}`);
+    const pl = S.players[p];
+    const who = el("div", "dg-who");
+    who.append(document.createTextNode(pl.name), el("small", null, S.active === p && !S.over ? "Taking a turn" : "Waiting"));
+    const life = el("div", "dg-life");
+    life.append(el("b", null, String(pl.life)), el("small", null, "life"));
+    const bank = el("div", "dg-bank");
+    bank.setAttribute("aria-label", `${pl.bank} blocks banked`);
+    for (let i = 0; i < Math.min(pl.bank, 10); i++) bank.append(el("i", "dg-hex"));
+    bank.append(el("b", null, String(pl.bank)));
+    const meta = el("div", "dg-meta");
+    meta.append(el("span", null, `Hand ${pl.hand.length}/${E.CONFIG.maxHand}`));
+    h.replaceChildren(who, life, bank, meta);
+
+    h.classList.toggle("is-active", S.active === p && !S.over);
+    const targ = p === CPU && ui.mode === "target-attack" && attackTargetsValid().includes("player");
+    h.classList.toggle("is-target", targ);
+    if (targ) {
+      h.dataset.act = "hud";
+      h.setAttribute("role", "button");
+      h.tabIndex = 0;
+    } else {
+      delete h.dataset.act;
+      h.removeAttribute("role");
+      h.removeAttribute("tabindex");
+    }
+  }
+}
+
+function renderPiles() {
+  for (const p of [0, 1]) {
+    const pl = S.players[p];
+    const drawNow = p === HUMAN && myDraw();
+
+    const deck = el("button", `dg-pile dg-pile--deck cut${drawNow ? " is-draw" : ""}${pl.deck.length ? "" : " is-empty"}`);
+    deck.type = "button";
+    deck.dataset.act = p === HUMAN ? "draw" : "noop";
+    deck.setAttribute(
+      "aria-label",
+      `${p === HUMAN ? "Your" : "Rival's"} deck, ${pl.deck.length} cards${drawNow ? " — tap to draw" : ""}`
+    );
+    // The pile is the site's card back, stacked. Three of them, so it reads
+    // as a stack of stock rather than one card lying there.
+    const stack = el("div", "dg-stack");
+    stack.setAttribute("aria-hidden", "true"); // the button already says what it is
+    for (let i = 0; i < 3; i++) stack.append(createCardBack({ label: "" }));
+    deck.append(stack, el("span", "dg-pile-count", String(pl.deck.length)), el("span", "dg-pile-label", drawNow ? "Tap to draw" : "Deck"));
+
+    // No `cut` on the graveyard: clip-path throws borders away, and its dashed
+    // outline is what says "a pile belongs here" while it is empty.
+    const grave = el("button", "dg-pile dg-pile--grave");
+    grave.type = "button";
+    grave.dataset.act = "grave";
+    grave.dataset.p = String(p);
+    grave.setAttribute("aria-label", `${p === HUMAN ? "Your" : "Rival's"} graveyard, ${pl.grave.length} cards`);
+    if (pl.grave.length) {
+      const top = card(pl.grave[pl.grave.length - 1]);
+      const species = pool?.speciesById.get(top.species);
+      if (species) {
+        const face = createCard(species, { level: top.level, atk: top.atk, def: top.def }, {
+          finish: top.finish, season, number: order.indexOf(top.species) + 1, sizes: "120px", showcase: false,
+        });
+        grave.append(face);
+      }
+    }
+    grave.append(el("span", "dg-pile-count", String(pl.grave.length)), el("span", "dg-pile-label", "Graveyard"));
+
+    $(`dg-piles-${p}`).replaceChildren(deck, grave);
+  }
+}
+
+function renderBoards() {
+  const atkTargets = ui.mode === "target-attack" ? attackTargetsValid() : [];
+  const abTargets = ui.mode === "target-ability" ? abilityTargetsValid() : [];
+
+  for (const p of [0, 1]) {
+    const cells = S.players[p].board.map((id) => {
+      const c = card(id);
+      const st = [];
+      if (atkTargets.includes(id) || abTargets.includes(id)) st.push("is-target");
+      if (ui.sel === id || ui.attackers.includes(id)) st.push("is-sel");
+      else if (ui.mode === "target-attack" && p === HUMAN && ui.attackers.length < 2 && !E.attackReason(S, c)) {
+        st.push("is-partner");
+      }
+      if (p === HUMAN && myTurn() && c.mode === "attack" && E.attackReason(S, c)) st.push("is-spent");
+
+      const cell = el("div", "dg-cell");
+      const slot = el("div", `dg-slot${c.mode === "defense" ? " is-def" : ""}`);
+      slot.append(buildCardNode(c, { states: st, ...faceOpts(c) }));
+      if (c.owner === HUMAN && c.faceDown) slot.append(el("span", "dg-tag", c.name));
+      if (E.isFrozen(S, c)) slot.append(el("span", "dg-flag", "Frozen"));
+      cell.append(slot);
+      return cell;
+    });
+    while (cells.length < E.CONFIG.maxBoard) cells.push(el("div", "dg-cell"));
+    $(`dg-board-${p}`).replaceChildren(...cells);
+  }
+}
+
+function renderHand() {
+  const nodes = S.players[HUMAN].hand.map((id) => {
+    const c = card(id);
+    const can = myTurn() && c.level <= S.players[HUMAN].bank;
+    const st = [];
+    if (mustDiscard()) st.push(ui.discardPick === id ? "is-sel is-target" : ui.discardPick ? "is-dim" : "is-target");
+    else if (can) st.push("is-playable");
+    else if (myTurn()) st.push("is-dim");
+    if (ui.pending && ui.pending.cardId === id) st.push("is-sel");
+    return buildCardNode(c, { states: st.join(" ").split(" ").filter(Boolean) });
+  });
+  $("dg-hand").replaceChildren(...nodes);
+}
+
+function renderLane() {
+  const lane = $("dg-lane");
+  const turn = S.over
+    ? "Game over"
+    : mustDiscard()
+      ? `Discard · ${S.turn}`
+      : S.active === HUMAN
+        ? `Your turn · ${S.turn}`
+        : `Rival's turn · ${S.turn}`;
+
+  const arrow = el("span", "dg-arrow");
+  arrow.setAttribute("aria-hidden", "true");
+  arrow.style.transform = `rotate(${S.active === HUMAN ? 180 : 0}deg)`;
+  arrow.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 L21 13 H15 V22 H9 V13 H3 Z"/></svg>';
+
+  const msg = el("div", `dg-msg${ui.msgErr ? " is-err" : ""}${ui.msgNew ? " is-new" : ""}`, ui.msg);
+  msg.setAttribute("role", "status");
+  msg.setAttribute("aria-live", "polite");
+
+  const actions = el("div", "dg-actions");
+  const btn = (label, act2, extra = {}) => {
+    const b = el("button", `btn btn--small cut${extra.primary ? " btn--primary" : ""}`, label);
+    b.type = "button";
+    b.dataset.act = act2;
+    if (extra.id) b.dataset.id = extra.id;
+    if (extra.disabled) {
+      b.disabled = true;
+      b.title = extra.title ?? "";
+    }
+    return b;
+  };
+
+  if (mustDiscard() && ui.discardPick) {
+    actions.append(
+      btn(`Discard ${card(ui.discardPick).name}`, "discard-confirm", { primary: true }),
+      btn("Keep it", "discard-cancel")
+    );
+  }
+  if (myTurn()) {
+    if (ui.mode) {
+      actions.append(btn("Cancel", "cancel"));
+    } else if (ui.sel) {
+      const c = card(ui.sel);
+      const why = E.attackReason(S, c);
+      const modeErr = E.checkChangeMode(S, { player: HUMAN, cardId: c.id });
+      actions.append(btn("Attack", "attack", { id: c.id, primary: true, disabled: !!why, title: why ?? "" }));
+      if (c.faceDown) actions.append(btn("Turn face-up", "flip", { id: c.id }));
+      actions.append(
+        btn(`Switch to ${c.mode === "attack" ? "defense" : "attack"}`, "mode", {
+          id: c.id,
+          disabled: !!modeErr,
+          title: modeErr ?? "",
+        }),
+        btn("Close", "cancel")
+      );
+    }
+    actions.append(btn("End turn", "end", { primary: true }));
+  }
+
+  lane.replaceChildren(arrow, el("span", "dg-turn", turn), msg, actions);
+  ui.msgNew = false;
+}
+
+function renderLog() {
+  const items = S.log.slice(-80).reverse().map((l) => {
+    const li = el("li", l.text.startsWith("Turn ") ? "is-turn" : null, l.text);
+    li.dataset.p = String(l.p);
+    return li;
+  });
+  $("dg-log").replaceChildren(...items);
+}
+
+/* ======================================================================
+   Sheets — the site's chamfered panels over the showcase's backdrop
+   ====================================================================== */
+
+/** A modal in the site's material: chamfered hairline frame on a blurred void. */
+function sheet(labelText, { wide = false } = {}) {
+  const back = el("div", "dg-sheet-back");
+  back.dataset.act = "close-sheet";
+  const framed = el("div", `dg-sheet framed cut${wide ? " dg-sheet--wide" : ""}`);
+  const inner = el("div", "framed__in cut dg-sheet__in");
+  inner.setAttribute("role", "dialog");
+  inner.setAttribute("aria-modal", "true");
+  inner.setAttribute("aria-label", labelText);
+  // Clicks inside the panel are the panel's; only the backdrop closes.
+  inner.addEventListener("click", (e) => e.stopPropagation());
+  framed.append(inner);
+  back.append(framed);
+  return { back, inner };
+}
+
+function renderSheet() {
+  const host = $("dg-sheet");
+
+  if (S.over) return host.replaceChildren(overSheet());
+  if (ui.graveView != null) return host.replaceChildren(graveSheet(ui.graveView));
+  if (!ui.pending || ui.mode) return host.replaceChildren();
+  return host.replaceChildren(playSheet());
+}
+
+function overSheet() {
+  const won = S.winner === HUMAN;
+  const { back, inner } = sheet("Game over");
+  inner.classList.add("dg-over");
+  const again = el("button", "btn btn--primary cut", "New game");
+  again.type = "button";
+  again.dataset.act = "new";
+  inner.append(
+    el("h3", null, S.draw ? "Draw" : won ? "You win" : "Rival wins"),
+    el(
+      "p",
+      null,
+      S.draw
+        ? "Turn limit reached."
+        : `Finished on turn ${S.turn}. Life ${S.players[0].life}–${S.players[1].life}.`
+    ),
+    again
+  );
+  return back;
+}
+
+function graveSheet(p) {
+  const pl = S.players[p];
+  const { back, inner } = sheet(`${pl.name} graveyard`, { wide: true });
+  inner.append(
+    el("h3", null, p === HUMAN ? "Your graveyard" : `${pl.name}'s graveyard`),
+    el(
+      "p",
+      null,
+      pl.grave.length
+        ? `${pl.grave.length} card${pl.grave.length === 1 ? "" : "s"}, newest first. Defeated and discarded Daglings both end up here.`
+        : "Empty. Defeated and discarded Daglings will show up here."
+    )
+  );
+  const list = el("div", "dg-grave-list");
+  for (const id of pl.grave.slice().reverse()) {
+    const c = card(id);
+    const species = pool?.speciesById.get(c.species);
+    if (!species) continue;
+    // A card in the graveyard is out of the game, so it is an ordinary site
+    // card again — its click is the showcase's, as everywhere else.
+    const node = createCard(species, { level: c.level, atk: c.atk, def: c.def }, {
+      finish: c.finish, season, number: order.indexOf(c.species) + 1, sizes: "140px",
+    });
+    list.append(tilted(node));
+  }
+  const close = el("button", "btn cut", "Close");
+  close.type = "button";
+  close.dataset.act = "close-sheet";
+  inner.append(list, close);
+  return back;
+}
+
+function playSheet() {
+  const c = card(ui.pending.cardId);
+  const ab = c.ability;
+  const bank = S.players[HUMAN].bank;
+  const { back, inner } = sheet(`Play ${c.name}`);
+  inner.classList.add("dg-play");
+
+  // The card being played, full size, as its own column. Its click is the
+  // showcase's: at this point the sheet owns the decision, not the card.
+  const species = pool?.speciesById.get(c.species);
+  const col = el("div", "dg-play__card");
+  if (species) {
+    const node = createCard(species, { level: c.level, atk: E.effAtk(c), def: E.effDef(c) }, {
+      finish: c.finish, season, number: order.indexOf(c.species) + 1, eager: true,
+    });
+    col.append(tilted(node, 10));
+  }
+
+  const body = el("div", "dg-play__body");
+  body.append(
+    el("h3", null, c.name),
+    el("p", null, `Level ${c.level} · ${c.type} · ${E.effAtk(c)}/${E.effDef(c)} · You have ${bank} block${bank === 1 ? "" : "s"}.`),
+    el("p", "dg-note", E.abilityText(ab))
+  );
+
+  /* Evolution (RULES ADDED §6): sacrifice the form directly before this one
+     and the base cost halves. Only the direct previous stage counts. */
+  const evo = E.evoCandidates(S, HUMAN, c);
+  const from = E.evolvesFrom(c);
+  if (evo.length) {
+    const label = el("label", "dg-check");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = !!ui.pending.sacrifice;
+    const pick = document.createElement("select");
+    pick.className = "dg-select cut";
+    for (const id of evo) {
+      const v = card(id);
+      const o = document.createElement("option");
+      o.value = id;
+      o.textContent = `${v.name} Lv ${v.level} (${E.effAtk(v)}/${E.effDef(v)})`;
+      o.selected = ui.pending.sacrifice === id;
+      pick.append(o);
+    }
+    box.addEventListener("change", () => {
+      ui.pending.sacrifice = box.checked ? pick.value : null;
+      renderSheet();
+    });
+    pick.addEventListener("change", () => {
+      ui.pending.sacrifice = pick.value;
+      renderSheet();
+    });
+    label.append(box, document.createTextNode(" Evolve — sacrifice "), pick,
+      document.createTextNode(` for half price (${E.CONFIG.evolveCost(c.level)})`));
+    body.append(label);
+  } else if (from) {
+    body.append(
+      el("p", "dg-note", `Evolves from ${E.SPECIES[from].name} — with one on the board, this costs ${E.CONFIG.evolveCost(c.level)}.`)
+    );
+  }
+
+  if (ab && ab.trigger === "play") {
+    const label = el("label", "dg-check");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = ui.pending.useAbility;
+    box.addEventListener("change", () => {
+      ui.pending.useAbility = box.checked;
+      renderSheet();
+    });
+    label.append(box, document.createTextNode(` Use ${E.abilityShort(ab)} when played (+${ab.cost})`));
+    body.append(label);
+  }
+
+  const opts = el("div", "dg-opts");
+  for (const [opt, name, hint] of [
+    ["attack", "Attack mode", "Face-up. Can attack from next turn."],
+    ["attack-fd", "Attack mode, face-down", "Hidden until it attacks or is attacked."],
+    ["defense", "Defense mode", "Face-up wall, turned sideways."],
+    ["defense-fd", "Defense mode, face-down", "Hidden wall. On-reveal abilities fire when attacked."],
+    ["rush", "Attack mode with Rush", "Pay the level twice to attack this turn."],
+  ]) {
+    const a = buildPlay(c, opt);
+    const err = E.checkPlay(S, a, { skipTarget: true });
+    const b = el("button", "dg-opt cut");
+    b.type = "button";
+    b.dataset.act = "play";
+    b.dataset.opt = opt;
+    b.disabled = !!err;
+    const text = el("span", null, name);
+    text.append(el("small", null, err ?? hint));
+    const cost = el("em");
+    cost.append(el("i", "dg-hex"), document.createTextNode(String(E.playCost(c, a))));
+    b.append(text, cost);
+    opts.append(b);
+  }
+
+  const cancel = el("button", "btn cut", "Cancel");
+  cancel.type = "button";
+  cancel.dataset.act = "close-sheet";
+  body.append(opts, cancel);
+
+  inner.append(col, body);
+  return back;
+}
+
+/* ======================================================================
+   Bootstrap
+   ====================================================================== */
+
+mountChrome("battle");
+
+try {
+  const data = await loadRoster();
+  season = data.season;
+  order = data.species.map((s) => s.id);
+  pool = registerRoster(data.species);
+} catch (err) {
+  // Without the roster there are no species to play, so say so plainly
+  // rather than starting a game of blank cards.
+  setArtManifest({});
+  root.replaceChildren(el("p", "empty", `Could not read the roster — ${err.message}`));
+  throw err;
+}
+
+/* The player's own deck comes from the wallet, so the first game waits for a
+   wallet answer rather than dealing a generated deck and replacing it a beat
+   later. wallet.subscribe fires immediately with the current state — already
+   "connected" on a restored session — so for anyone who has connected before
+   this is one turn of the event loop, not a round trip.
+
+   Re-dealing on every wallet change would throw away a game in progress, so a
+   deck built or activated mid-game is picked up by the NEXT new game. The
+   only deal this drives is the first one. */
+let dealt = false;
+onWallet(async (state) => {
+  wallet = state;
+  holdings = state.connected ? await getHoldings() : [];
+  if (dealt) return;
+  dealt = true;
+  newGame();
+});

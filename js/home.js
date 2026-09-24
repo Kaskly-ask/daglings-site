@@ -4,10 +4,12 @@
  * live on roster.html; this page sells the world, that page sells the cards.
  */
 
-import { createCard } from "./card.js";
+import { createCard, FINISHES, squareThumbUrl } from "./card.js";
 import { rollFor } from "./roll.js";
 import { loadRoster } from "./data.js";
 import { mountChrome } from "./chrome.js";
+import { mountDagFlow } from "./dag-flow.js";
+import { tilted } from "./tilt.js";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
@@ -78,6 +80,30 @@ try {
   /* The hero card is decoration; the page still reads without it. */
 }
 
+/* ---------------------------------------------------------------- reveal
+   Sections fade up as they arrive. Under reduced motion nothing is observed
+   at all — everything is marked visible up front, so there is no scroll
+   coupling rather than a faster version of it. */
+function revealOnScroll() {
+  const marks = document.querySelectorAll("[data-reveal]");
+  if (reduced || !("IntersectionObserver" in window)) {
+    for (const m of marks) m.classList.add("is-in");
+    return;
+  }
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.classList.add("is-in");
+        io.unobserve(e.target); // one-way: nothing re-hides on scroll back up
+      }
+    },
+    { rootMargin: "0px 0px -12% 0px", threshold: 0.08 }
+  );
+  for (const m of marks) io.observe(m);
+}
+revealOnScroll();
+
 /**
  * The flagship card that fronts the site. This is a presentation choice, not
  * a roster one — collection numbers still come from file order, so Carapip
@@ -104,3 +130,380 @@ if (lead && heroMount) {
   const cap = document.getElementById("hero-caption");
   if (cap) cap.textContent = `${lead.name} · blue holo`;
 }
+
+/* ====================================================== the story cards
+   Each section prints a REAL card — same component, so tilt and the
+   click-to-showcase come with it and cannot drift from the roster's.
+   Mounting is by id and every one is optional: a missing species or a
+   failed roster load leaves the story readable, just unillustrated. */
+
+const byId = new Map(roster.map((s) => [s.id, s]));
+const numberOf = (id) => roster.findIndex((s) => s.id === id) + 1;
+
+function mountStoryCard(mountId, speciesId, finish, roll) {
+  const mount = document.getElementById(mountId);
+  const sp = byId.get(speciesId);
+  if (!mount || !sp) return;
+  mount.append(
+    createCard(sp, roll ?? rollFor(sp), {
+      finish,
+      season,
+      number: numberOf(speciesId),
+      sizes: "(max-width: 880px) 82vw, 360px",
+    })
+  );
+  addTilt(mount.closest(".tilt-scene"), 8);
+}
+
+/* THE FIRST — Carapip, windowed blue, seeded so it is the same specimen on
+   every load. Its sub-line claims 001 and widths 1-5; both come from the
+   data (file position and band), so the caption cannot drift from the card. */
+mountStoryCard("card-first", "carapip", "plain");
+
+/* THE ONES THAT ALMOST WEREN'T — a red. Seeded roll: a red needs no gate, it
+   just has to be red. */
+mountStoryCard("card-red", "staticling", "red");
+
+/* GILDED — a gold, and it has to be a LEGAL one.
+   The paragraph beside it says "everything it has poured into attack, or
+   everything into defense", so a seeded roll that happened to be 6/6 would
+   have the card contradicting its own copy. This roll is built to the gate in
+   DAGLINGS_RULES.md 3c: level 10 or deeper, a true extreme split, and inside
+   the species' band. Overvolt's band is 10-16, so level 12 is legal for it,
+   and atk + def = 2 x level holds. */
+const GILDED_ID = "overvolt";
+const gilded = byId.get(GILDED_ID);
+if (gilded) {
+  const level = Math.min(12, gilded.band.max);
+  mountStoryCard("card-gold", GILDED_ID, "gold", { level, atk: level * 2, def: 0 });
+}
+
+/* ======================================================== the name fan
+   Three real cards beside "The names", fanned. The species and finishes are
+   declared in index.html rather than chosen here — see the comment on the
+   markup for why the list has to be fixed.
+
+   Each card gets three transform layers of its own, which is what lets the
+   fan, the float and the pointer tilt all apply at once instead of the last
+   one winning:
+
+     .namefan__slot    the fan itself — the rotation and offset (CSS)
+     .namefan__float   the idle drift (CSS animation)
+     .tilt-scene/.tilt the pointer tilt (js/tilt.js)
+
+   Rolls are seeded from the species id, so these are the same three
+   individuals on every load. */
+function mountNameFan() {
+  const host = document.getElementById("name-fan");
+  if (!host) return;
+
+  for (const slot of host.querySelectorAll(".namefan__slot")) {
+    const sp = byId.get(slot.dataset.species);
+    // A missing species leaves an empty slot rather than shifting the other
+    // two: the fan is decoration, and a half-built fan is better than a
+    // rearranged one.
+    if (!sp) continue;
+
+    const card = createCard(sp, rollFor(sp), {
+      finish: slot.dataset.finish || "plain",
+      season,
+      number: numberOf(sp.id),
+      sizes: "(max-width: 900px) 30vw, 190px",
+    });
+
+    const float = document.createElement("div");
+    float.className = "namefan__float";
+    float.append(tilted(card, 10));
+    slot.append(float);
+  }
+}
+mountNameFan();
+
+/* ===================================================== the chain record
+   One card, and the record it would have on Kaspa, wired together.
+
+   ONE SOURCE. The card and every row in the panel are built from RECORD
+   below, so the panel cannot describe a different card than the one it is
+   pointing at. The roll is written out rather than seeded because the copy
+   and the callout both quote it — a seeded roll that changed would leave the
+   panel lying about the card beside it. It is legal: Carapip's band is 1–5,
+   and atk + def = 2 x level.
+
+   TODO(chain): MINTED and HOLDER are placeholders. Nothing on this site
+   stores a block height or an owning address for a species example — the
+   wallet is a stub (see CLAUDE.md) and these are not real values. They are
+   rendered in the dimmed `is-todo` style so nobody reads them as live data.
+   Fill them in when there is a chain to read them from. */
+const RECORD = {
+  speciesId: "carapip",
+  finish: "holo",
+  roll: { level: 3, atk: 4, def: 2 },
+};
+
+function mountChainRecord() {
+  const cardHost = document.getElementById("record-card");
+  const rowsHost = document.getElementById("record-rows");
+  const svg = document.getElementById("record-wires");
+  const sp = byId.get(RECORD.speciesId);
+  if (!cardHost || !rowsHost || !svg || !sp) return;
+
+  const card = createCard(sp, RECORD.roll, {
+    finish: RECORD.finish,
+    season,
+    number: numberOf(sp.id),
+    eager: true,
+  });
+  cardHost.append(tilted(card, 7));
+
+  /* Label, value, and the part of the CARD the value came off. A row with no
+     anchor simply gets no line — TOKEN, MINTED and HOLDER have nothing on the
+     card to point at.
+
+     FINISH points at the footer, not at a badge: a blue holo prints no
+     HOLOGRAPHIC badge (that is red and gold only), it is tagged in the footer
+     — so the footer is where the word "HOLO" actually is. */
+  const rows = [
+    ["Token", `#${String(numberOf(sp.id)).padStart(4, "0")} · 1 of 1`, null],
+    ["Species", sp.name, ".dc-name__name"],
+    ["Level", `${RECORD.roll.level} (width ${RECORD.roll.level})`, ".dc-lv"],
+    ["Roll", `${RECORD.roll.atk} / ${RECORD.roll.def}`, ".dc-stats"],
+    ["Finish", FINISHES[RECORD.finish].label, ".dc-footer__left"],
+    ["Minted", "block ####### · Kaspa L1", null, true],
+    ["Holder", "kaspa:qq…3xk", null, true],
+  ];
+
+  const links = [];
+  rows.forEach(([label, value, anchor, todo], i) => {
+    const dt = document.createElement("dt");
+    dt.textContent = label;
+    const dd = document.createElement("dd");
+    if (todo) dd.className = "is-todo";
+    const val = document.createElement("span");
+    val.className = "record__val";
+    val.textContent = value;
+    /* The type-in is a width animation in `ch`, which is exact because the
+       panel is monospace — no per-character timer, and the row is already at
+       its full width when the animation is switched off. --i staggers them. */
+    val.style.setProperty("--ch", `${value.length}ch`);
+    val.style.setProperty("--i", String(i));
+    dd.append(val);
+    rowsHost.append(dt, dd);
+    if (anchor) links.push({ anchor, dd });
+  });
+
+  /* --- the connector lines ---------------------------------------------
+     Drawn from live geometry rather than written as fixed coordinates: the
+     card is fluid, the panel wraps at different widths, and a hardcoded path
+     would only be right at one viewport. */
+  const NS = "http://www.w3.org/2000/svg";
+  for (const link of links) {
+    link.wire = document.createElementNS(NS, "path");
+    link.wire.setAttribute("class", "record__wire");
+    link.dot = document.createElementNS(NS, "circle");
+    link.dot.setAttribute("class", "record__dot");
+    link.dot.setAttribute("r", "2");
+    link.pulse = document.createElementNS(NS, "path");
+    link.pulse.setAttribute("class", "record__pulse");
+    svg.append(link.wire, link.dot, link.pulse);
+  }
+
+  const panel = document.querySelector(".record__panel");
+
+  function draw() {
+    // Below the stacking breakpoint the wires are display:none and the card
+    // sits above the panel, so there is nothing sensible to draw.
+    if (getComputedStyle(svg).display === "none") return;
+    const box = svg.getBoundingClientRect();
+    if (!box.width || !panel) return;
+    svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+
+    /* Lines STOP AT THE PANEL'S EDGE, at the height of the row they belong
+       to. Running them on to the value itself means crossing the label
+       column, and a hairline through the middle of the word SPECIES reads as
+       a strikethrough, not a callout. The row alignment does the pointing. */
+    const edge = panel.getBoundingClientRect().left - box.left - 7;
+
+    for (const link of links) {
+      const from = card.querySelector(link.anchor);
+      if (!from) continue;
+      const a = from.getBoundingClientRect();
+      const b = link.dd.getBoundingClientRect();
+      const x1 = a.right - box.left + 5;
+      const y1 = a.top + a.height / 2 - box.top;
+      const y2 = b.top + b.height / 2 - box.top;
+      // Right angles, not a curve: this is a spec callout, and the elbow is
+      // what makes it read as one.
+      const mid = x1 + (edge - x1) * 0.45;
+      const d = `M${x1} ${y1} H${mid} V${y2} H${edge}`;
+      link.wire.setAttribute("d", d);
+      link.pulse.setAttribute("d", d);
+      link.dot.setAttribute("cx", String(x1));
+      link.dot.setAttribute("cy", String(y1));
+      link.pulse.style.setProperty("--len", `${link.pulse.getTotalLength()}px`);
+    }
+  }
+
+  draw();
+  addEventListener("resize", draw);
+  // The panel is monospace and the card's chips are Chakra Petch; both move
+  // when the webfonts land, and a line drawn before that points at where the
+  // text used to be.
+  document.fonts?.ready.then(draw);
+  // The art is `eager`, but the card only reaches its final height once the
+  // image has a size to give it.
+  card.querySelector("img")?.addEventListener("load", draw, { once: true });
+}
+mountChainRecord();
+
+/* ================================================== the evolution bands
+   One lineage laid against the 1-16 scale. The grid template is the bands'
+   own spans in blocks (4fr / 5fr / 7fr for 1-4, 5-9, 10-16), so the chips
+   align with the chart above by construction — change a band in the data and
+   the chart alignment follows rather than drifting.
+
+   The accent warms as the bands deepen. That is the progression cue: the
+   direction of the line is readable from colour before the labels are. */
+const LINEAGE = ["kindling", "forgeling", "forgekin"];
+const BAND_ACCENT = ["#7fd8c8", "#e6b455", "#ff7a3d"]; // shallow -> deep
+
+function mountBands() {
+  const host = document.getElementById("bands");
+  if (!host) return;
+  const line = LINEAGE.map((id) => byId.get(id)).filter(Boolean);
+  if (line.length !== LINEAGE.length) return; // partial data: show nothing
+
+  host.style.gridTemplateColumns = line
+    .map((s) => `${s.band.max - s.band.min + 1}fr`)
+    .join(" ");
+
+  line.forEach((sp, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "band";
+    btn.style.setProperty("--band-accent", BAND_ACCENT[i] ?? BAND_ACCENT.at(-1));
+    btn.setAttribute(
+      "aria-label",
+      `${sp.name}, widths ${sp.band.min} to ${sp.band.max}. Show the card.`
+    );
+
+    const chip = document.createElement("span");
+    chip.className = "band__chip";
+    const img = document.createElement("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    // Native square where one exists, the generated crop otherwise — decided
+    // from the manifest by the card module, so this cannot be served a stale
+    // derivative the pipeline left behind after a rename.
+    img.src = squareThumbUrl(sp);
+    const cardHost = document.createElement("span");
+    cardHost.className = "band__host";
+    chip.append(img, cardHost);
+
+    const name = document.createElement("span");
+    name.className = "band__name";
+    name.textContent = sp.name;
+    const widths = document.createElement("span");
+    widths.className = "band__w";
+    widths.textContent = `Widths ${sp.band.min}–${sp.band.max}`;
+
+    /* The band's own span, carried on the element. The DAG flow highlights a
+       stage by asking each chip what it covers, so the ranges live in exactly
+       one place — data/daglings.json — and a band edited there moves the
+       highlight with it. Nothing downstream hardcodes 1-4 / 5-9 / 10-16. */
+    btn.dataset.min = String(sp.band.min);
+    btn.dataset.max = String(sp.band.max);
+
+    btn.append(chip, name, widths);
+
+    /* Click opens the species in the SAME showcase the roster uses. The card
+       is built into the chip's own box, so the fly-in measures the chip and
+       the card grows out of it; createCard wires the showcase itself, so this
+       only has to forward the click. Rebuilt per open: the showcase moves the
+       card out and leaves a placeholder, and a fresh one is cheaper than
+       tracking when it comes back. */
+    let opening = false;
+    btn.addEventListener("click", () => {
+      /* RE-ENTRANCY GUARD, and it is load-bearing. The card is built inside
+         the chip — which is inside this button — so the synthetic click
+         dispatched below BUBBLES back up to this very handler while it is
+         still running. Without the guard the second pass wipes the
+         placeholder the showcase just left behind and builds a second card,
+         so the page ends up with two of the same card and the chip never
+         gets its hole back. card.click() is synchronous, so the flag is
+         still set when the bubbled event arrives. */
+      if (opening) return;
+      opening = true;
+      cardHost.replaceChildren();
+      const scene = document.createElement("div");
+      scene.className = "tilt-scene";
+      const tilt = document.createElement("div");
+      tilt.className = "tilt";
+      tilt.append(
+        createCard(sp, rollFor(sp), {
+          finish: "plain",
+          season,
+          number: numberOf(sp.id),
+          eager: true,
+        })
+      );
+      scene.append(tilt);
+      cardHost.append(scene);
+      tilt.firstElementChild.click();
+      opening = false;
+    });
+
+    host.append(btn);
+  });
+}
+mountBands();
+
+/* ================================================== the DAG over the scale
+   The canvas paints a blockDAG whose width changes as it scrolls, and says so
+   on a `dagwidth` event. Two things follow it: the marker on the 1-16 ruler
+   directly beneath it, and whichever evolution stage covers that width.
+
+   The widget does not know about either. It reports its own state and this
+   page decides what that means — which is what lets the same canvas be
+   dropped anywhere else without dragging the ruler along with it.
+
+   Wired AFTER mountBands(), because the stages it lights do not exist until
+   that has run. */
+function wireDagFlow() {
+  const canvas = document.querySelector("canvas.dag-flow");
+  if (!canvas) return;
+
+  const mark = document.getElementById("width-mark");
+  const markNum = mark?.querySelector("b");
+  const bands = [...document.querySelectorAll(".band")];
+
+  let shown = null;
+
+  canvas.addEventListener("dagwidth", (e) => {
+    const w = e.detail?.width;
+    if (!Number.isFinite(w) || w === shown) return;
+    shown = w;
+
+    if (mark) {
+      // One custom property; css/site.css turns it into a position, and the
+      // transition on it is what makes the marker slide rather than jump.
+      mark.style.setProperty("--w", String(w));
+      if (markNum) markNum.textContent = String(w);
+    }
+
+    /* Ranges come off the chips, not from constants here — see mountBands().
+       A width outside every band lights nothing rather than guessing, which
+       cannot happen with the current data but would be the honest answer if a
+       band ever left a gap. */
+    for (const b of bands) {
+      const min = Number(b.dataset.min);
+      const max = Number(b.dataset.max);
+      const hit = Number.isFinite(min) && Number.isFinite(max) && w >= min && w <= max;
+      b.classList.toggle("is-lit", hit);
+      b.classList.toggle("is-dim", !hit);
+    }
+  });
+
+  mountDagFlow(canvas);
+}
+wireDagFlow();

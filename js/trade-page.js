@@ -9,11 +9,12 @@
  * or sold, and the word is trade.
  */
 
-import { createCard, setArtManifest } from "./card.js";
+import { createCard, setArtManifest, watchFoils } from "./card.js";
 import { loadRoster } from "./data.js";
 import { mountChrome, isDevServer } from "./chrome.js";
 import { connect, subscribe as onWallet, truncateAddress } from "./wallet.js";
 import * as T from "./trade.js";
+import { PER_PAGE, buildPager, pageFromUrl, setPageInUrl, slicePage } from "./paginate.js";
 
 const kicker = document.getElementById("trade-kicker");
 const title = document.getElementById("trade-title");
@@ -43,12 +44,18 @@ const me = () => actingAs ?? wallet.address;
 const view = () => new URLSearchParams(location.search).get("view") || "board";
 const tradeId = () => new URLSearchParams(location.search).get("id");
 
+/** The picker's page lives in ?page=, and means nothing in the other views. */
+const PICKER_PAGE = "page";
+
 function go(params) {
   const url = new URL(location.href);
   for (const [k, v] of Object.entries(params)) {
     if (v == null) url.searchParams.delete(k);
     else url.searchParams.set(k, v);
   }
+  // Changing view leaves the picker, so its page number goes with it —
+  // otherwise ?page=6 rides along into the board and comes back wrong.
+  if (params.view !== undefined) url.searchParams.delete(PICKER_PAGE);
   history.pushState(null, "", url);
   render();
 }
@@ -60,6 +67,11 @@ function ago(ts) {
   if (s < 3600) return `${Math.round(s / 60)}m ago`;
   return `${Math.round(s / 3600)}h ago`;
 }
+
+/* The picker below is the only list on this page that grows with the wallet —
+   a listing row holds one trade's cards, the room holds two offers, and
+   neither can run away. So the foil watcher exists for the picker. */
+const foils = watchFoils();
 
 /** A card rendered at mini size. `pick` makes it a control instead. */
 function mini(serial, { pick = null, selected = false } = {}) {
@@ -260,18 +272,48 @@ function renderCreate() {
     return;
   }
 
+  /* Paged at 50, like My Deck: this list is the whole wallet minus whatever
+     is already committed, so it grows without limit.
+
+     Selections are held in `picked`, which is keyed by serial and lives
+     outside the page — so cards chosen on page 1 stay chosen while you look
+     through page 4, and post the offer you actually built. The count below
+     says so, because otherwise paging away from your selection looks like
+     losing it. */
+  const state = slicePage(available, pageFromUrl(PICKER_PAGE), PER_PAGE);
+  if (state.clamped) setPageInUrl(state.page, { param: PICKER_PAGE, replace: true });
+
+  const go = (n) => {
+    setPageInUrl(n, { param: PICKER_PAGE });
+    renderCreate();
+  };
+
+  foils.disconnect();
   const grid = el("div", "picker");
-  for (const card of available) {
-    grid.append(
-      mini(card.serial, {
-        selected: picked.has(card.serial),
-        pick: (serial) => {
-          picked.has(serial) ? picked.delete(serial) : picked.add(serial);
-          renderCreate();
-        },
-      })
-    );
+  for (const card of state.items) {
+    const node = mini(card.serial, {
+      selected: picked.has(card.serial),
+      pick: (serial) => {
+        picked.has(serial) ? picked.delete(serial) : picked.add(serial);
+        renderCreate();
+      },
+    });
+    grid.append(node);
+    const cardEl = node.querySelector(".dc-card");
+    if (cardEl) foils.observe(cardEl);
   }
+
+  const pagerTop = buildPager(state, go, { label: "Picker pages, top", noun: "Daglings" });
+  const pagerBottom = buildPager(state, go, { label: "Picker pages, bottom", noun: "Daglings" });
+  if (picked.size) {
+    const tally = el(
+      "p",
+      "picker__tally",
+      `${picked.size} selected${state.pages > 1 ? " across all pages" : ""}.`
+    );
+    body.append(tally);
+  }
+  if (pagerTop) body.append(pagerTop);
 
   const form = el("div", "createform framed cut");
   const inner = el("div", "framed__in cut");
@@ -308,7 +350,9 @@ function renderCreate() {
   inner.append(label, input, count, actions);
   form.append(inner);
 
-  body.append(grid, form);
+  body.append(grid);
+  if (pagerBottom) body.append(pagerBottom);
+  body.append(form);
 }
 
 /* ============================================================= view: room */

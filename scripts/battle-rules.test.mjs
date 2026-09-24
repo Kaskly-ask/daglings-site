@@ -1,0 +1,307 @@
+/**
+ * DAGLINGS — battle rules tests.
+ *
+ *   node scripts/battle-rules.test.mjs
+ *
+ * One assertion per outcome the rules name, plus the rules ADDED by the battle
+ * build (hand limit, evolution, face-down in either mode). Every case runs
+ * against the ENGINE'S OWN placeholder species pool, never the site roster —
+ * a rules test must not change meaning because an artist added a creature.
+ *
+ * The last block is the exception, and it is deliberate: it checks the seam
+ * where the real roster is registered into the engine, which is the one piece
+ * of this that a roster edit genuinely can break.
+ */
+
+import assert from "node:assert";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import * as E from "../js/battle-engine.js";
+
+const root = new URL("..", import.meta.url);
+
+/** A board built by hand: arrays of [species, atk, def, mode, faceDown, finish]. */
+function setup(p0, p1) {
+  const s = E.newGame({ seed: 5 });
+  for (const pl of s.players) { pl.hand = []; pl.board = []; pl.deck = []; pl.bank = 20; }
+  for (const id in s.cards) delete s.cards[id];
+  const mk = (p, [sp, atk, def, mode, fd, finish]) => {
+    const id = 't' + Object.keys(s.cards).length;
+    const S = E.SPECIES[sp];
+    const red = finish === 'red' || finish === 'gold';
+    s.cards[id] = { id, owner: p, species: sp, name: S.name + id, origin: S.type,
+      type: red ? E.BEATS[S.type] : S.type, level: (atk + def) / 2, atk, def,
+      finish: finish || 'plain', ability: S.ability ? { ...S.ability } : null,
+      zone: 'board', mode, faceDown: !!fd, summonedTurn: 0, rush: false,
+      attackedTurn: null, modeChangedTurn: null, frozenUntil: null, shifts: [] };
+    s.players[p].board.push(id);
+    return id;
+  };
+  s.phase = 'main';
+  return { s, a: p0.map((x) => mk(0, x)), b: p1.map((x) => mk(1, x)) };
+}
+
+const attack = (s, attackers, target) => E.dispatch(s, { type: 'attack', player: 0, attackers, target });
+
+let { s, a, b } = setup([['sprigbyte', 7, 1, 'attack']], [['sparkit', 4, 4, 'attack']]);
+let r;
+
+// 1 single vs attack, neutral (Sprigbyte Root vs Sparkit Surge: neutral)
+r = attack(s, [a[0]], b[0]);
+assert(!r.error, r.error);
+assert.equal(r.state.cards[b[0]].zone, 'grave');
+assert.equal(r.state.players[1].life, 47);
+
+// 2 type bonus: Root beats Ground: 6 → +2 = 8 vs bedrocker atk 7
+({ s, a, b } = setup([['sprigbyte', 6, 0, 'attack']], [['bedrocker', 7, 1, 'attack']]));
+r = attack(s, [a[0]], b[0]);
+assert.equal(r.state.players[1].life, 49);
+
+// 3 losing vs attack → attacker dies, owner takes diff; Ground beats Surge → −33% for the Surge attacker
+({ s, a, b } = setup([['sparkit', 6, 0, 'attack']], [['bedrocker', 5, 1, 'attack']]));
+r = attack(s, [a[0]], b[0]);
+assert.equal(r.state.cards[a[0]].zone, 'grave');
+assert.equal(r.state.players[0].life, 49);
+
+// 4 equal vs attack → both die
+({ s, a, b } = setup([['sprigbyte', 4, 0, 'attack']], [['sparkit', 4, 0, 'attack']]));
+r = attack(s, [a[0]], b[0]);
+assert.equal(r.state.cards[a[0]].zone, 'grave');
+assert.equal(r.state.cards[b[0]].zone, 'grave');
+
+// 5 vs defense: equal → nothing; lower → attacker dies, no damage
+({ s, a, b } = setup([['sprigbyte', 4, 0, 'attack']], [['sparkit', 0, 4, 'defense']]));
+r = attack(s, [a[0]], b[0]);
+assert.equal(r.state.cards[a[0]].zone, 'board');
+assert.equal(r.state.cards[b[0]].zone, 'board');
+({ s, a, b } = setup([['sprigbyte', 3, 0, 'attack']], [['sparkit', 0, 4, 'defense']]));
+r = attack(s, [a[0]], b[0]);
+assert.equal(r.state.cards[a[0]].zone, 'grave');
+assert.equal(r.state.players[0].life, 50);
+
+// 6 double-team vs a wall: success and failure
+({ s, a, b } = setup([['sprigbyte', 10, 0, 'attack'], ['cindercub', 10, 0, 'attack']], [['sparkit', 0, 19, 'defense']]));
+r = attack(s, a, b[0]);
+assert.equal(r.state.cards[b[0]].zone, 'grave');
+({ s, a, b } = setup([['sprigbyte', 5, 0, 'attack'], ['sprigbyte', 5, 0, 'attack']], [['sparkit', 0, 19, 'defense']]));
+r = attack(s, a, b[0]);
+assert(a.every((i) => r.state.cards[i].zone === 'grave'));
+
+// 7 Guard blocks a double-team face-up; a face-down Guard pushes the partner out
+({ s, a, b } = setup([['sprigbyte', 5, 0, 'attack'], ['sprigbyte', 5, 0, 'attack']], [['gattlurk', 0, 6, 'defense']]));
+r = attack(s, a, b[0]);
+assert(r.error && /Guard/.test(r.error));
+({ s, a, b } = setup([['sprigbyte', 5, 0, 'attack'], ['sprigbyte', 5, 0, 'attack']], [['gattlurk', 0, 8, 'defense', true]]));
+r = attack(s, a, b[0]);
+assert(!r.error);
+assert.equal(r.state.cards[a[0]].zone, 'grave');
+assert.equal(r.state.cards[a[1]].zone, 'board');
+assert.equal(r.state.cards[a[1]].attackedTurn, null);
+
+// 8 on-reveal Freeze hits the NEXT attack: this one still resolves, then the attacker is frozen
+//   through its owner's next turn
+({ s, a, b } = setup([['cindercub', 9, 0, 'attack']], [['carapip', 0, 2, 'defense', true]]));
+r = attack(s, [a[0]], b[0]);
+assert.equal(r.state.cards[b[0]].zone, 'grave');
+assert.equal(r.state.players[1].bank, 19);
+{
+  const et = (st, p) => {
+    st = E.dispatch(st, { type: 'endTurn', player: p }).state;
+    return E.dispatch(st, { type: 'draw', player: 1 - p }).state;
+  };
+  let s2 = r.state;
+  s2 = et(s2, 0); s2 = et(s2, 1);
+  assert(/Frozen/.test(E.attackReason(s2, s2.cards[a[0]]) || ''));
+  s2 = et(s2, 0); s2 = et(s2, 1);
+  assert(!E.attackReason(s2, s2.cards[a[0]]));
+}
+
+// 9 must attack Daglings while any are on the board; direct attack only when it is empty
+({ s, a, b } = setup([['cindercub', 9, 0, 'attack']], [['sparkit', 0, 2, 'defense', true]]));
+r = attack(s, [a[0]], 'player');
+assert(r.error);
+({ s, a, b } = setup([['cindercub', 9, 0, 'attack']], []));
+r = attack(s, [a[0]], 'player');
+assert.equal(r.state.players[1].life, 41);
+
+// 10 red prints the opposite type: red Coolant → Heat
+({ s, a, b } = setup([['carapip', 4, 0, 'attack', false, 'red']], []));
+assert.equal(s.cards[a[0]].type, 'Heat');
+
+// 11 summoning sickness, and Rush paying the level again
+({ s, a, b } = setup([], []));
+s.players[0].hand = [];
+{
+  const id = 'h1';
+  s.cards[id] = { id, owner: 0, species: 'sparkit', name: 'Sparkit', origin: 'Surge', type: 'Surge',
+    level: 3, atk: 5, def: 1, finish: 'plain', ability: null, zone: 'hand', mode: null, faceDown: false,
+    summonedTurn: null, rush: false, attackedTurn: null, modeChangedTurn: null, frozenUntil: null, shifts: [] };
+  s.players[0].hand.push(id);
+  r = E.dispatch(s, { type: 'play', player: 0, cardId: id, mode: 'attack', rush: false });
+  assert(attack(r.state, [id], 'player').error);
+  r = E.dispatch(s, { type: 'play', player: 0, cardId: id, mode: 'attack', rush: true });
+  assert.equal(r.state.players[0].bank, 14);
+  assert.equal(attack(r.state, [id], 'player').state.players[1].life, 45);
+}
+
+// 12 the .5 rounding case never occurs for attack ≤ 49, which closes that open item in practice
+for (let x = 0; x <= 49; x++) {
+  const f = x * 0.33 - Math.floor(x * 0.33);
+  assert(Math.abs(f - 0.5) > 1e-9);
+}
+console.log('all rule tests pass');
+
+// 13 hand limit 7: a draw to 8 blocks every other action until the discard
+{
+  let st = E.newGame({ seed: 9 });
+  st = E.dispatch(st, { type: 'draw', player: 0 }).state;   // P0 has 6 after the first draw
+  st.players[0].hand.push(st.players[0].deck.pop());        // 7
+  st = E.dispatch(st, { type: 'endTurn', player: 0 }).state;
+  st = E.dispatch(st, { type: 'draw', player: 1 }).state;
+  st = E.dispatch(st, { type: 'endTurn', player: 1 }).state;
+  st = E.dispatch(st, { type: 'draw', player: 0 }).state;   // P0 draws → 8
+  assert.equal(st.players[0].hand.length, 8);
+  assert.equal(st.discardDue, 0);
+  assert(E.dispatch(st, { type: 'endTurn', player: 0 }).error);
+  const d = E.dispatch(st, { type: 'discard', player: 0, cardId: st.players[0].hand[0] });
+  assert(!d.error, d.error);
+  assert.equal(d.state.players[0].hand.length, 7);
+  assert.equal(d.state.discardDue, null);
+  assert(!E.dispatch(d.state, { type: 'endTurn', player: 0 }).error);
+  console.log('hand limit ok');
+}
+
+// 14 evolution: half price, direct previous form only, sacrifice frees the slot
+{
+  const { s: st, a: mine } = setup(
+    [['sparkit', 1, 1, 'attack'], ['cindercub', 1, 1, 'attack'], ['cindercub', 1, 1, 'attack'], ['cindercub', 1, 1, 'attack']],
+    []
+  );
+  E.SPECIES.__t3 = { name: 'Stage3', type: 'Surge', band: [14, 16], copies: 0, ability: null, evolvesFrom: 'voltrahound' };
+  const mk = (id, sp, lvl) => {
+    st.cards[id] = { id, owner: 0, species: sp, name: sp, origin: 'Surge', type: 'Surge', level: lvl,
+      atk: lvl, def: lvl, finish: 'plain', ability: E.SPECIES[sp].ability ? { ...E.SPECIES[sp].ability } : null,
+      zone: 'hand', mode: null, faceDown: false, summonedTurn: null, rush: false, attackedTurn: null,
+      modeChangedTurn: null, frozenUntil: null, shifts: [] };
+    st.players[0].hand.push(id);
+  };
+  mk('vh', 'voltrahound', 11);
+  mk('s3', '__t3', 15);
+  st.players[0].bank = 6;
+  assert(E.checkPlay(st, { player: 0, cardId: 'vh', mode: 'attack' })); // board full + unaffordable
+  let e = E.dispatch(st, { type: 'play', player: 0, cardId: 'vh', mode: 'attack', sacrifice: mine[0] });
+  assert(!e.error, e.error);
+  assert.equal(e.state.players[0].bank, 0);
+  assert.equal(e.state.cards[mine[0]].zone, 'grave');
+  assert.equal(e.state.cards.vh.zone, 'board');
+  assert(E.checkPlay(st, { player: 0, cardId: 'vh', mode: 'attack', sacrifice: mine[1] })); // wrong species
+  const s2 = e.state;
+  s2.players[0].bank = 8;
+  assert(/evolves from voltrahound/i.test(E.checkPlay(s2, { player: 0, cardId: 's3', mode: 'attack', sacrifice: mine[1] }) || '')); // can't skip a stage
+  e = E.dispatch(s2, { type: 'play', player: 0, cardId: 's3', mode: 'attack', sacrifice: 'vh' });
+  assert(!e.error, e.error);
+  assert.equal(e.state.players[0].bank, 0);
+  delete E.SPECIES.__t3;
+  console.log('evolution ok');
+}
+
+// 15 attacking a face-down DEFENSE card: higher DEF kills the attacker; equal → nothing, but it
+//    stays face-up; lower → it dies. No life is lost either way.
+for (const [atk, def, expect] of [[3, 5, 'attacker dies'], [5, 5, 'nothing'], [7, 5, 'defender dies']]) {
+  const { s: st, a: mine, b: theirs } = setup([['sparkit', atk, 0, 'attack']], [['sprigbyte', 0, def, 'defense', true]]);
+  const res = attack(st, [mine[0]], theirs[0]);
+  const A = res.state.cards[mine[0]], B = res.state.cards[theirs[0]];
+  if (expect === 'attacker dies') { assert.equal(A.zone, 'grave'); assert.equal(B.zone, 'board'); }
+  if (expect === 'nothing') { assert.equal(A.zone, 'board'); assert.equal(B.zone, 'board'); assert.equal(B.faceDown, false); }
+  if (expect === 'defender dies') { assert.equal(A.zone, 'board'); assert.equal(B.zone, 'grave'); }
+  assert.equal(res.state.players[0].life, 50);
+  assert.equal(res.state.players[1].life, 50);
+  console.log(`${atk} vs face-down DEF ${def}: ${expect} —`, res.state.log.slice(-1)[0].text);
+}
+
+// 16 face-down in EITHER mode (RULES ADDED 3): a face-down ATTACK-mode card turns face-up when it
+//    declares its attack, and does not fire an on-reveal ability doing so.
+{
+  const { s: st, a: mine } = setup([['carapip', 6, 0, 'attack', true]], []);
+  const res = attack(st, [mine[0]], 'player');
+  assert(!res.error, res.error);
+  assert.equal(res.state.cards[mine[0]].faceDown, false);
+  assert.equal(res.state.players[1].life, 44);
+  console.log('face-down attacker ok');
+}
+
+// 17 THE SITE SEAM: the real roster registers into the engine and yields a legal 50-card deck.
+//    Everything above is the engine alone; this is the only case that reads data/daglings.json.
+{
+  const { registerRoster, DECK_SIZE } = await import("../js/battle-pool.js");
+  const roster = JSON.parse(readFileSync(fileURLToPath(new URL("data/daglings.json", root)), "utf8"));
+  const pool = registerRoster(roster);
+
+  assert.equal(pool.keys.length, roster.length);
+  const deck = pool.deckFor(1234);
+  assert.equal(deck.length, DECK_SIZE, `deck is ${deck.length}, want ${DECK_SIZE}`);
+
+  for (const spec of deck) {
+    const sp = E.SPECIES[spec.species];
+    assert(sp, `deck names an unregistered species: ${spec.species}`);
+    assert(spec.level >= sp.band[0] && spec.level <= sp.band[1],
+      `${spec.species} rolled level ${spec.level} outside its band ${sp.band}`);
+    assert.equal(spec.atk + spec.def, 2 * spec.level,
+      `${spec.species} rolled ${spec.atk}/${spec.def}, which is not 2 x level ${spec.level}`);
+    assert(['plain', 'holo', 'red', 'gold'].includes(spec.finish));
+  }
+
+  // Every evolution line the roster declares has to survive registration, or
+  // half the evolve rule quietly stops being reachable in the real game.
+  const lines = roster.filter((sp) => sp.evolves_from);
+  assert(lines.length > 0, 'the roster declares no evolution lines');
+  for (const sp of lines) {
+    assert.equal(E.SPECIES[sp.id].evolvesFrom, sp.evolves_from, `${sp.id} lost its evolution line`);
+  }
+
+  // The engine must be able to deal the registered deck without reaching for
+  // a species it does not know.
+  const g = E.newGame({ seed: 7, names: ['You', 'Rival'], decks: [pool.deckFor(1), pool.deckFor(2)] });
+  assert.equal(Object.keys(g.cards).length, DECK_SIZE * 2);
+  assert.equal(g.players[0].hand.length, E.CONFIG.startHand);
+
+  /* "A play deck is 50 cards" is written down twice: once on the engine's side
+     (battle-pool) and once on the site's (decks.js, which the builder counts
+     against). They cannot be one constant — battle-pool is imported by these
+     node tests and must not reach into browser code — so they are pinned
+     together here instead. js/decks.js touches localStorage only inside
+     functions, which is what makes it importable from node at all. */
+  const { DECK_SIZE: SITE_DECK_SIZE } = await import("../js/decks.js");
+  assert.equal(SITE_DECK_SIZE, DECK_SIZE,
+    `deck size disagrees: decks.js says ${SITE_DECK_SIZE}, battle-pool.js says ${DECK_SIZE}`);
+
+  console.log(`roster seam ok — ${roster.length} species, ${DECK_SIZE}-card deck, ${lines.length} evolution lines`);
+}
+
+// 18 A DECK IS A LIST OF CARD IDS: the builder's rules, without a browser.
+{
+  const { validateDeck, activeDeckSpecs, DECK_SIZE: SIZE } = await import("../js/decks.js");
+  const owned = new Set(['a', 'b', 'c']);
+
+  // Short, over, and exact.
+  assert.equal(validateDeck({ cards: ['a'] }, owned).valid, false);
+  assert.equal(validateDeck({ cards: [] }, owned).size, 0);
+  const full = Array.from({ length: SIZE }, (_, i) => `s${i}`);
+  assert.equal(validateDeck({ cards: full }, new Set(full)).valid, true);
+
+  // A card the wallet no longer holds fails the deck even at the right size,
+  // and is reported as MISSING rather than as a size problem — the two need
+  // different things done about them.
+  const withGone = [...full.slice(1), 'gone'];
+  const bad = validateDeck({ cards: withGone }, new Set(full));
+  assert.equal(bad.valid, false);
+  assert.deepEqual(bad.missing, ['gone']);
+  assert(/no longer in your wallet/.test(bad.reason));
+
+  // activeDeckSpecs never half-answers: no active deck is a reason, not a throw.
+  const none = activeDeckSpecs(null, []);
+  assert.equal(none.ok, false);
+  assert(typeof none.reason === 'string' && none.reason.length);
+
+  console.log('decklist rules ok');
+}

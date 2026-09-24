@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Daglings — My Deck</title>
-<meta name="description" content="The Daglings held by your connected wallet.">
+<meta name="description" content="The Daglings held by your connected wallet, and the decks you build from them.">
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,7 +29,12 @@
         <p id="deck-count"></p>
       </div>
 
-      <div id="deck-body"></div>
+      <div class="tabs" role="tablist" aria-label="My Deck" id="deck-tabs"></div>
+
+      <!-- Both panes stay in the document and are toggled with `hidden`.
+           They are two views of one wallet, not two pages. -->
+      <div id="deck-cards"></div>
+      <div id="deck-build" hidden></div>
     </div>
   </section>
 </main>

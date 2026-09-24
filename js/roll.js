@@ -166,10 +166,18 @@ export function rollFor(species, seed) {
    one of those moves. That makes a natural gold astronomically rare, which
    is the point — and purple rarer still.
 
-   PURPLE IS CURRENTLY UNPULLABLE, ON PURPOSE. No species band reaches 16, so
-   P(level = 16) is zero and no pack can produce one. It debuts with the first
-   Titan-band species; until then the finish exists, renders and is legal, and
-   nothing can roll it. Do not "fix" this by widening a band.
+   PURPLE IS LIVE AS OF THE FIRST BAND-16 SPECIES. It was unpullable by
+   construction for a long time — no species band reached 16, so P(level = 16)
+   was zero and no pack could produce one. Forgekin (10-16) and Overvolt
+   (10-16) ended that; the finish had existed, rendered and been legal the
+   whole time, waiting for exactly this.
+
+   Nothing here changed to allow it and nothing should: purple's rate is still
+   1/100 x P(level = 16) x EXTREME_RATE, and it moved off zero because a band
+   moved, which is the only lever it was ever meant to have. Measured on the
+   two Titan-band species: P(level = 16) is about 6.2%, so a purple is roughly
+   1 in 320,000 pulls OF THOSE SPECIES. Every other species still cannot
+   produce one, and that remains correct.
 
    THERE IS NO PACK GUARANTEE. Finishes roll purely at their own rates, so a
    pack with no foil in it is a normal outcome and happens often at ten cards.

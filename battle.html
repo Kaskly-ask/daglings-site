@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daglings — Battle</title>
+<meta name="description" content="Play a Daglings duel against the house AI.">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/card.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/battle.css">
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="page-head">
+  <div class="wrap"><div id="nav-mount"></div></div>
+</header>
+
+<main id="main">
+  <section class="section section--top">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="kicker">Battle</p>
+        <h2>Take a Dagling to the table.</h2>
+        <p>Fifty life, two blocks a turn, four slots a side. Tap a card to play it; tap
+          <em>View</em> — or press and hold — to look at one up close.</p>
+      </div>
+
+      <!-- Everything below is scoped under #dg-battle. That scope is what keeps
+           battle styles off the shared card component; see css/battle.css. -->
+      <div id="dg-battle">
+        <div class="dg-wrap">
+          <section class="dg-table framed cut" aria-label="Battle table">
+            <div class="framed__in cut dg-table__in">
+              <div class="dg-hud" data-p="1" id="dg-hud-1"></div>
+
+              <div class="dg-field">
+                <div class="dg-traps" aria-label="Rival's trap slots (coming later)">
+                  <div class="dg-trap">Trap</div><div class="dg-trap">Trap</div>
+                  <div class="dg-trap">Trap</div><div class="dg-trap">Trap</div>
+                </div>
+                <div class="dg-piles-spacer"></div>
+              </div>
+
+              <div class="dg-field">
+                <div class="dg-board" id="dg-board-1" aria-label="Rival's Daglings"></div>
+                <div class="dg-piles" id="dg-piles-1"></div>
+              </div>
+
+              <div class="dg-lane" id="dg-lane"></div>
+
+              <div class="dg-field">
+                <div class="dg-board" id="dg-board-0" aria-label="Your Daglings"></div>
+                <div class="dg-piles" id="dg-piles-0"></div>
+              </div>
+
+              <div class="dg-field">
+                <div class="dg-traps" aria-label="Your trap slots (coming later)">
+                  <div class="dg-trap">Trap</div><div class="dg-trap">Trap</div>
+                  <div class="dg-trap">Trap</div><div class="dg-trap">Trap</div>
+                </div>
+                <div class="dg-piles-spacer"></div>
+              </div>
+
+              <div class="dg-hud" data-p="0" id="dg-hud-0"></div>
+              <div class="dg-hand" id="dg-hand" aria-label="Your hand"></div>
+            </div>
+          </section>
+
+          <aside class="dg-panel">
+            <div class="dg-top-bar">
+              <h3>This game</h3>
+              <button class="btn btn--small cut" type="button" data-act="new">New game</button>
+            </div>
+            <div class="dg-box framed cut">
+              <div class="framed__in cut">
+                <h4>Battle log</h4>
+                <ul class="dg-log" id="dg-log"></ul>
+              </div>
+            </div>
+            <!-- Says when this game is NOT using your deck, and why. -->
+            <p class="dg-decknote" id="dg-decknote" hidden></p>
+            <p class="dg-seed" id="dg-seed"></p>
+          </aside>
+        </div>
+
+        <!-- The play sheet and graveyard view mount here. -->
+        <div id="dg-sheet"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="footer-mount"></div>
+
+<script type="module" src="js/battle-page.js"></script>
+</body>
+</html>

@@ -122,12 +122,36 @@
     <p class="sect-note">Holo, red and gold are full-art; the foil layers run live.</p>
     <div class="row" id="finishes"></div>
 
-    <h2 class="sect">Windowed (plain blue)</h2>
+    <h2 class="sect">Windowed — classic anatomy, all five types</h2>
     <p class="sect-note">
-      The diagonal weave stays as the panel's printed pattern, now under the
-      grain rather than beside it.
+      Name bar, art window with its own printed rule, type line, text box,
+      stat emblems at the bottom corners, footer. All five type colours are
+      here so the type line's colour read can be judged together. The window
+      is full width and landscape now, so the natively square art is
+      centre-cropped — <code>--art-y</code> aims that crop.
     </p>
     <div class="row" id="windowed"></div>
+
+    <h2 class="sect">The rules slot</h2>
+    <p class="sect-note">
+      No species has an ability yet, so every card above is flavor alone at
+      three lines. The right-hand card below carries a <strong>mock</strong>
+      ability — not in the data, only on this page — to show rules-then-italic-flavor
+      with the divider, and the two-line flavor law taking effect.
+    </p>
+    <div class="row" id="ability"></div>
+
+    <h2 class="sect">Overlay alpha — legibility over busy art</h2>
+    <p class="sect-note">
+      Full-art overlay chips dropped from opaque ink to <code>0.58</code>
+      (<code>0.65</code> for the name chip and LV, which are smaller targets),
+      with a backdrop blur and a text-shadow lift carrying the legibility the
+      opacity gave up. The busiest art is the acceptance test: if the flavor
+      line and the ATK/DEF numerals hold over Coaxolotl, they hold anywhere.
+      Windowed panel chips are unaffected — they sit on printed stock, where
+      translucency buys nothing.
+    </p>
+    <div class="row" id="alpha"></div>
 
     <h2 class="sect">Against a light ground</h2>
     <p class="sect-note">
@@ -177,10 +201,35 @@
   slot(fin, "eruptide", "holo", "Blue holo — Heat");
 
   const win = document.getElementById("windowed");
-  slot(win, "carapip", "plain", "Coolant");
-  slot(win, "huskrit", "plain", "Root");
-  slot(win, "ruckus", "plain", "Ground — native square");
-  slot(win, "kiwatt", "plain", "Surge");
+  slot(win, "eruptide", "plain", "Heat — Aquatic");
+  slot(win, "huskrit", "plain", "Root — Insect");
+  slot(win, "ruckus", "plain", "Ground — Dinosaur");
+  slot(win, "kiwatt", "plain", "Surge — Beast");
+  slot(win, "carapip", "plain", "Coolant — Insect");
+
+  /* The rules slot, side by side. The ability is invented HERE and nowhere
+     else — data/daglings.json is untouched — purely so the two-zone text box
+     can be judged before a real ability exists. */
+  const ab = document.getElementById("ability");
+  slot(ab, "bramblet", "plain", "Flavor alone — three lines", "slot slot--big");
+  {
+    const sp = { ...byId.get("bramblet"),
+      ability: "When Bramblet surfaces, the next Dagling pulled from the same block costs one less." };
+    const fig = document.createElement("figure");
+    fig.className = "slot slot--big";
+    const box = document.createElement("div");
+    box.append(createCard(sp, rollFor(sp), {
+      finish: "plain", season, number: order.indexOf("bramblet") + 1, eager: true,
+    }));
+    const cap = document.createElement("figcaption");
+    cap.textContent = "Mock ability — rules, rule-off, two-line flavor";
+    fig.append(box, cap);
+    ab.append(fig);
+  }
+
+  const alpha = document.getElementById("alpha");
+  slot(alpha, "coaxolotl", "holo", "Busy art — the hard case", "slot slot--big");
+  slot(alpha, "pitchling", "holo", "Dark art", "slot slot--big");
 
   const light = document.getElementById("light");
   slot(light, "carapip", "plain", "Windowed on light");

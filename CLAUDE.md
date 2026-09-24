@@ -20,6 +20,13 @@ Daglings. People buy decks and boosters, open them, collect and own them on-chai
 
 Litmus test: if a sentence could be read as an instruction to go run a miner, rewrite it.
 
+**The home page's copy rules are written at the top of `index.html`**, in a comment, because
+that is where someone about to edit a word of them will be. They are this rule plus the shape
+every section keeps (one or two sentences of true Kaspa tech, then the lore reading of that
+same fact, then stop) and two accuracy notes that look like mistakes and are not — "first
+proof-of-work blockDAG" must not be shortened, and GHOSTDAG red blocks stay in the ledger
+rather than being thrown away.
+
 ## Brand
 
 - **Background:** dark void `#0a0e16`
@@ -60,10 +67,96 @@ for a caption; the card's name is an `<h3>` inside `.finish`, and that selector 
 selectors (`.finish > h3`) in page CSS; card rules are prefixed with `.dc-card` to defend
 themselves.
 
-**The roster shows the whole world, not just what exists.** All five types and all twelve
+**Daglabs shows the whole world, not just what exists.** All five types and all twelve
 classes are always listed as filter pills, with the empty ones dimmed rather than hidden. The
-class list is hardcoded in `js/roster.js` from `docs/DAGLINGS_TYPES_AND_CLASSES.md` — deriving
+class list is hardcoded in `js/daglabs.js` from `docs/DAGLINGS_TYPES_AND_CLASSES.md` — deriving
 it from the data makes the game look like it only has five classes.
+
+The same rule governs discovery: **every species keeps its cell and its collection number
+whether or not the holder has mined it.** An undiscovered entry is a silhouette in place, not
+an absence. 014 being dark is the information; moving it or omitting it destroys the only
+thing a catalogue is for.
+
+## Discovery — what Daglabs will show you
+
+A species is a **silhouette** until the connected wallet has held one. Discovery is the union
+of two sources, and `js/discovery.js` is the only place that knows it:
+
+1. **Current holdings**, read through `js/wallet.js` like everything else on the site.
+2. **A local "seen" record**, keyed by address, that holdings are folded into on every read.
+
+The record exists for one reason: **a Dagling you traded away is still a Dagling you mined.**
+Without it, the catalogue would un-discover a species the moment the card left your wallet,
+which punishes the exact behaviour the trade page exists to encourage.
+
+**The record can only ever ADD to what the chain says.** It is a memory, not an authority.
+Clearing site data loses the memory of traded-away cards and nothing else — everything the
+wallet still holds comes straight back on the next read. A record that could *withhold*
+discovery would be a way to lie about the catalogue; one that can only remember cannot.
+
+An undiscovered card carries **no species data in the DOM at all** — no name, type, band,
+stats or flavor. `createCardSilhouette()` builds it from the art alone. Hiding the data with
+CSS would make the catalogue a spoiler with a stylesheet over it. Same reasoning as
+`createCardBack()`, which the battle page uses for a rival's face-down cards.
+
+The silhouette is the real art, thresholded and multiplied against a lit window — **not** a
+plain `brightness(0)`. The art is creature *and* void baked into one opaque PNG, so blacking
+it out blacks out the whole rectangle and the shape goes with it. See `.dc-card--silhouette`
+in `css/card.css`.
+
+## A deck is a list of card IDs
+
+`js/decks.js`. A decklist names **specific physical cards by serial**, not species and not
+counts of species. Two consequences, both deliberate:
+
+- **One card can sit in several decklists.** A decklist is a plan, not a container — nothing
+  is moved or locked by being listed. You cannot play two decks at once, so nothing has to
+  stop you planning two that share a card.
+- **A deck can go stale underneath you.** Trade a card away and the deck that listed it is
+  short one card that no longer exists in your wallet. It is **not silently dropped** — it is
+  flagged, and the deck is invalid until it is removed or replaced. Quietly editing somebody's
+  decklist because the chain moved is worse than telling them.
+
+**Ownership is never stored in a decklist.** The wallet is the authority on what is held;
+`decks.js` holds intentions and takes holdings as an argument whenever it needs to know
+whether an intention is still legal. That is what keeps it true when the wallet goes real.
+
+A play deck is **exactly 50 cards** (RULES §7). An invalid deck still **saves** — building is
+a process, and a builder that refused to remember 37 cards until you found the other 13 would
+be unusable — it just cannot be **played**.
+
+One deck per wallet is **active**, and the battle tab plays it: `activeDeckSpecs()` translates
+serials into the engine's `{species, level, atk, def, finish}`. With no valid active deck the
+battle tab deals a generated one **and says so** — falling back silently would have somebody
+who traded a card out of their deck playing a stranger's cards and wondering why.
+
+## Cards sort the same way everywhere
+
+`js/card-sort.js`. Default is **name A–Z, then level descending, then finish** (purple, gold,
+red, holo, blue). Name first because finding a card means finding a creature; level inside a
+name because copies of a species are told apart by their roll. Every comparator ends on
+serial, or two identical cards reshuffle between renders.
+
+My cards, the builder's collection pane and its deck pane all import it. A card that is third
+in one list and thirtieth in another is a card you cannot find twice.
+
+## Lists of a wallet's cards are PAGED
+
+`js/paginate.js`, 50 to a page, on My cards, the builder's collection pane and the trade
+picker — the lists that grow with the wallet. Two rules:
+
+- **Only the current page is in the DOM.** Not hidden — absent. Hiding the other 350 keeps
+  every cost that made paging necessary (layout, image decode, foil paint) and buys only the
+  scrollbar.
+- **The page is in the URL** (`?page=3`), so it survives a refresh, a shared link and the
+  back button. Paging uses `pushState`; a filter change uses `replaceState`, because page 1
+  of a new filter is not somewhere you have been.
+
+Order is always filter → sort → paginate, or page 3 stops meaning the third page of what you
+are looking at.
+
+Full-art cards animate their foil forever, so every paged grid also runs `watchFoils()` from
+`js/card.js`, which pauses the foil of any card scrolled out of view.
 
 ## Species vs. individuals
 
@@ -170,20 +263,28 @@ The word is trade.
 Real pages with tabbed nav, not one scrolling page:
 
 - `index.html` + `js/home.js` — Home: hero, the Tangling, the DAGnight strip.
-- `roster.html` + `js/roster.js` — Roster: the full grid, with its own finish tab row
-  (Blue · Holo · Red · Gold) and type/class filters. `?finish=` deep-links a finish and the
-  tab row keeps the URL in step.
+- `daglabs.html` + `js/daglabs.js` — **Daglabs**, the in-world catalogue: the full grid, with
+  its own finish tab row (Blue · Holo · Red · Gold) and type/class filters. `?finish=`
+  deep-links a finish and the tab row keeps the URL in step. This was the Roster;
+  `roster.html` is kept as a redirect to it (see below).
+- `battle.html` + `js/battle-page.js` — Battle: a duel against the house AI. The rules are
+  `js/battle-engine.js`, which is pure and DOM-free; the UI never edits state itself.
 - `trade.html` + `js/trade-page.js` — Trading. Three views behind `?view=`: `board`,
   `create`, `room`. Cards committed to an active trade show an "in trade" badge on My Deck.
-- `deck.html` + `js/deck.js` — My Deck: the connected wallet's holdings. **The only page
+- `deck.html` + `js/deck.js` — My Deck, in two tabs behind `?tab=`: **My cards** (the
+  connected wallet's holdings) and **Build my decks** (`js/deck-build.js`). **The only page
   that renders individuals rather than species examples** — every other page seeds a roll
   from the species id for stability, while this one prints the roll and finish each card was
   minted with. It is where the species/individual split earns its keep.
 - `js/chrome.js` — the nav and footer, **injected, not duplicated**. Pages carry
-  `<div id="nav-mount">` and `<div id="footer-mount">`; `mountChrome("home"|"roster")` fills
+  `<div id="nav-mount">` and `<div id="footer-mount">`; `mountChrome("home"|"daglabs")` fills
   them and marks the current tab. Add a page to `PAGES` there, not to every HTML file.
+- `roster.html` — **a redirect to `daglabs.html` and nothing else.** There is no build step
+  and no server config (`tools/serve.py` is a static file server), so a 301 is not available;
+  it carries the query string across and declares `daglabs.html` canonical. Keep it: the
+  footer linked there for the whole first build, and the docs still reference it.
 - `gallery.html` + `js/gallery.js` — the original single-page grid. **Superseded by
-  `roster.html`**, which does the same thing plus tabs and filters. Kept for now; delete it
+  `daglabs.html`**, which does the same thing plus tabs and filters. Kept for now; delete it
   once nothing links to it.
 - `css/site.css` — page chrome. Keep its selectors OFF card internals (see below).
 - `js/card.js` — `createCard(species, roll, { finish, season, number, eager })`. It renders

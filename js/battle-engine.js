@@ -1,0 +1,553 @@
+/**
+ * DAGLINGS — battle engine. Pure rules, no DOM, no globals.
+ *
+ * dispatch(state, action) -> { state, events, hits, error }. Never mutates its
+ * input. All randomness comes from the seeded RNG stored in state.rng, so a
+ * game is fully reproducible from (seed, decks, action list) — which is what
+ * lets this move to the server, and later to vProgs, unchanged.
+ *
+ * Nothing in here may reach for `document`, `window` or `fetch`. The UI reads
+ * state and calls dispatch; it never edits state itself.
+ *
+ * Rules source: docs/DAGLINGS_RULES.md. Anything the rules leave OPEN is a
+ * flagged entry in CONFIG below, never a number buried in a function.
+ */
+
+/* ---- Tunables. Anything marked UNDECIDED/OPEN is a placeholder call. ---- */
+export const CONFIG = {
+  startLife: 50,
+  startHand: 5,
+  maxHand: 7,              // over 7 after a draw → must discard down to 7 before anything else
+  evolveCost: (l) => Math.ceil(l / 2), // sacrifice the previous form → half price (rounded up; OPEN)
+  blocksPerTurn: 2,
+  maxBoard: 4,             // 4 monster slots (plus 4 trap slots, not in the game yet)
+  typeBonus: 0.33,         // ±33% of attacker's attack
+  rounding: 'halfUp',      // OPEN — but 0.33×n never lands on .5 for n ≤ 49, so moot in practice
+  firstPlayerDraws: true,  // UNDECIDED
+  deckOut: 'skip',         // UNDECIDED: 'skip' (no draw) | 'lose'
+  faceDownTriggersOnPlay: false, // set cards don't fire on-play abilities
+  freezeStopsCurrentAttack: false, // a Freeze fired on reveal hits the attacker's NEXT attack; the one in progress still resolves
+  maxTurns: 300,           // safety valve: game is a draw after this
+  rates: { holo: 1 / 20, red: 1 / 100, extreme: 1 / 30 }, // extreme = OPEN
+  levelDecay: 0.7,         // level weighting inside a species band (low-weighted)
+};
+
+export const TYPES = ['Heat', 'Root', 'Ground', 'Surge', 'Coolant'];
+export const BEATS = { Heat: 'Root', Root: 'Ground', Ground: 'Surge', Surge: 'Coolant', Coolant: 'Heat' };
+
+/**
+ * The species pool the engine plays with.
+ *
+ * These ten are the ENGINE'S OWN fallback pool — placeholder names chosen so
+ * every type has a low and a high species and every ability primitive gets
+ * exercised. The tests and the simulator run against exactly this pool, which
+ * is why it stays here rather than being read from data/daglings.json: a rules
+ * test must not change its meaning because an artist added a creature.
+ *
+ * The site registers the real roster over the top of it at boot — see
+ * js/battle-pool.js. Registration is additive; it never edits these entries.
+ */
+export const SPECIES = {
+  cindercub:   { name: 'Cindercub',   type: 'Heat',    band: [1, 5],   copies: 7,
+                 ability: { trigger: 'play', prim: 'burn', n: 1, cost: 1 } },
+  thermaw:     { name: 'Thermaw',     type: 'Heat',    band: [10, 16], copies: 2, placeholder: true, evolvesFrom: 'cindercub',
+                 ability: { trigger: 'play', prim: 'burn', n: 4, cost: 2 } },
+  sprigbyte:   { name: 'Sprigbyte',   type: 'Root',    band: [1, 4],   copies: 7, placeholder: true, ability: null },
+  wispire:     { name: 'Wispire',     type: 'Root',    band: [3, 8],   copies: 5, evolvesFrom: 'sprigbyte',
+                 ability: { trigger: 'play', prim: 'blocks', mode: 'drain', n: 2, cost: 1 } },
+  bedrocker:   { name: 'Bedrocker',   type: 'Ground',  band: [1, 4],   copies: 7, placeholder: true,
+                 ability: { trigger: 'reveal', prim: 'shift', stat: 'def', n: 2, dur: 'perm', target: 'self', cost: 1 } },
+  gattlurk:    { name: 'Gattlurk',    type: 'Ground',  band: [6, 11],  copies: 4, evolvesFrom: 'bedrocker',
+                 ability: { trigger: 'static', prim: 'guard' } },
+  sparkit:     { name: 'Sparkit',     type: 'Surge',   band: [1, 4],   copies: 7, placeholder: true, ability: null },
+  voltrahound: { name: 'Voltrahound', type: 'Surge',   band: [9, 14],  copies: 2, evolvesFrom: 'sparkit',
+                 ability: { trigger: 'play', prim: 'flip', target: 'enemy', cost: 2 } },
+  /* NOTE: `carapip` is also a real roster id, so registerSpecies() replaces
+     this entry with the real Carapip when the site boots — which is exactly
+     what registration is for, and harmless, because the site's pool has its
+     own Coolant traps (barrelice, clatter). The tests never call
+     registerRoster before they use this one, so in scripts/ this stays the
+     trap below. Keep it that way: moving the roster-seam test earlier in the
+     file would quietly take the ability away from every case above it. */
+  carapip:     { name: 'Carapip',     type: 'Coolant', band: [1, 5],   copies: 7,
+                 ability: { trigger: 'reveal', prim: 'freeze', target: 'attacker', cost: 1 } },
+  glacivore:   { name: 'Glacivore',   type: 'Coolant', band: [10, 16], copies: 2, placeholder: true, evolvesFrom: 'carapip',
+                 ability: { trigger: 'play', prim: 'freeze', target: 'enemy', cost: 2 } },
+};
+
+/**
+ * Add a species to the pool the engine can build cards from.
+ *
+ * The engine looks a card's name, type, band, ability and evolution line up by
+ * key in SPECIES, so a deck spec can only name a species the engine knows.
+ * This is the seam the real roster comes in through; it adds data, never rules.
+ *
+ * @param {string} key   the species id (matches data/daglings.json's `id`)
+ * @param {object} def   { name, type, band: [lo, hi], copies?, ability?, evolvesFrom? }
+ */
+export function registerSpecies(key, def) {
+  SPECIES[key] = def;
+  return def;
+}
+
+/* ---------------- RNG (mulberry32) ---------------- */
+function step(a) {
+  a = (a + 0x6d2b79f5) >>> 0;
+  let t = a;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return [a, ((t ^ (t >>> 14)) >>> 0) / 4294967296];
+}
+function rand(s) { const [a, r] = step(s.rng); s.rng = a; return r; }
+export function makeRng(seed) { let a = seed >>> 0; return () => { const [n, r] = step(a); a = n; return r; }; }
+
+/* ---------------- Card rolls (booster rules, RULES §3b) ---------------- */
+function rollLevel(rng, band) {
+  const [lo, hi] = band; const w = []; let tot = 0;
+  for (let l = lo; l <= hi; l++) { const x = Math.pow(CONFIG.levelDecay, l - lo); w.push(x); tot += x; }
+  let r = rng() * tot;
+  for (let i = 0; i < w.length; i++) { r -= w[i]; if (r < 0) return lo + i; }
+  return hi;
+}
+export function rollCard(rng, key, rates = CONFIG.rates) {
+  const sp = SPECIES[key];
+  const level = rollLevel(rng, sp.band);
+  const budget = level * 2;
+  const extreme = rng() < rates.extreme;           // fixed-rate, independent of level
+  let atk;
+  if (extreme) atk = rng() < 0.5 ? 0 : budget;
+  else if (budget <= 2) atk = 1;
+  else atk = 1 + Math.floor(((rng() + rng()) / 2) * (budget - 1)); // triangular, middle-weighted
+  let finish = 'plain';
+  if (rng() < rates.red) finish = (level >= 10 && extreme) ? 'gold' : 'red';
+  else if (rng() < rates.holo) finish = 'holo';
+  return { species: key, level, atk, def: budget - atk, finish };
+}
+
+/**
+ * The engine's own test deck: every species in `keys`, `copies` times each.
+ * Defaults to the whole pool, which is how the tests and the sim get a deck
+ * without knowing anything about the site.
+ */
+export function buildDeck(seed, rates, keys = Object.keys(SPECIES)) {
+  const rng = makeRng(seed); const out = [];
+  for (const key of keys) for (let i = 0; i < (SPECIES[key].copies ?? 0); i++) out.push(rollCard(rng, key, rates));
+  return out;
+}
+
+/* ---------------- State helpers ---------------- */
+const boardDefaults = () => ({ mode: null, faceDown: false, summonedTurn: null, rush: false,
+  attackedTurn: null, modeChangedTurn: null, frozenUntil: null, shifts: [] });
+
+function makeCard(s, spec, owner) {
+  const sp = SPECIES[spec.species];
+  const red = spec.finish === 'red' || spec.finish === 'gold';
+  const c = { id: 'c' + (s.nextId++), owner, species: spec.species, name: sp.name,
+    origin: sp.type, type: red ? BEATS[sp.type] : sp.type,
+    level: spec.level, atk: spec.atk, def: spec.def, finish: spec.finish || 'plain',
+    ability: sp.ability ? { ...sp.ability } : null, zone: 'deck', ...boardDefaults() };
+  s.cards[c.id] = c;
+  return c;
+}
+
+function moveCard(s, id, zone) {
+  const c = s.cards[id]; const pl = s.players[c.owner];
+  const from = pl[c.zone]; const i = from.indexOf(id); if (i >= 0) from.splice(i, 1);
+  pl[zone].push(id); c.zone = zone;
+  if (zone !== 'board') Object.assign(c, boardDefaults());
+}
+
+const log = (s, p, text) => s.log.push({ turn: s.turn, p, text });
+const event = (s, p, text) => { s.events.push(text); log(s, p, text); };
+const hit = (s, h) => s.hits.push(h); // { id | player, n, killed } — for the UI's hitsplats
+const pname = (s, p) => s.players[p].name;
+// Log grammar: a player literally named "You" gets second-person verbs.
+const isYou = (s, p) => s.players[p].name === 'You';
+const obj = (s, p) => (isYou(s, p) ? 'you' : pname(s, p));
+const poss = (s, p, cap) => (isYou(s, p) ? (cap ? 'Your' : 'your') : `${pname(s, p)}'s`);
+const vb = (s, p, he, you) => (isYou(s, p) ? you : he);
+
+export const effAtk = (c) => Math.max(0, c.atk + c.shifts.filter((x) => x.stat === 'atk').reduce((a, x) => a + x.n, 0));
+export const effDef = (c) => Math.max(0, c.def + c.shifts.filter((x) => x.stat === 'def').reduce((a, x) => a + x.n, 0));
+export const hasGuard = (c) => !!(c.ability && c.ability.prim === 'guard');
+export const isFrozen = (s, c) => c.frozenUntil != null && s.turn <= c.frozenUntil;
+
+function roundHalf(x) {
+  const f = Math.floor(x), frac = x - f;
+  if (Math.abs(frac - 0.5) > 1e-9) return Math.round(x);
+  if (CONFIG.rounding === 'halfDown') return f;
+  if (CONFIG.rounding === 'halfEven') return f % 2 === 0 ? f : f + 1;
+  return f + 1;
+}
+export function typeMult(att, def) { if (BEATS[att] === def) return 1; if (BEATS[def] === att) return -1; return 0; }
+export function modAtk(c, targetType) {
+  const base = effAtk(c); const m = targetType ? typeMult(c.type, targetType) : 0;
+  const bonus = m ? m * roundHalf(base * CONFIG.typeBonus) : 0;
+  return { base, bonus, val: Math.max(0, base + bonus) };
+}
+
+function damage(s, p, n) {
+  if (n <= 0) return;
+  s.players[p].life -= n;
+  if (s.players[p].life <= 0 && s.winner == null) { s.players[p].life = 0; s.winner = 1 - p; }
+}
+function kill(s, id) {
+  const c = s.cards[id];
+  if (c.zone === 'board') moveCard(s, id, 'grave');
+}
+function draw(s, p) {
+  const pl = s.players[p];
+  if (!pl.deck.length) {
+    if (CONFIG.deckOut === 'lose' && s.winner == null) { s.winner = 1 - p; event(s, p, `${pname(s, p)} ${vb(s, p, 'loses', 'lose')} — no cards left to draw.`); }
+    else log(s, p, `${poss(s, p, true)} deck is empty — no draw.`);
+    return;
+  }
+  moveCard(s, pl.deck[pl.deck.length - 1], 'hand');
+  if (pl.hand.length > CONFIG.maxHand) {
+    s.discardDue = p;
+    log(s, p, `${pname(s, p)} ${vb(s, p, 'has', 'have')} ${pl.hand.length} cards — must discard down to ${CONFIG.maxHand}.`);
+  }
+}
+function shuffle(s, arr) {
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand(s) * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+}
+
+/* ---------------- Abilities (RULES §9) ---------------- */
+const PRIM_LABEL = { burn: 'Burn', draw: 'Draw', discard: 'Discard', blocks: 'Blocks', reveal: 'Reveal', flip: 'Flip',
+  freeze: 'Freeze', shift: 'Shift', destroy: 'Destroy', bounce: 'Bounce', guard: 'Guard' };
+
+export function abilityShort(ab) {
+  if (!ab) return '';
+  switch (ab.prim) {
+    case 'guard': return 'Guard';
+    case 'blocks': return `${ab.mode[0].toUpperCase() + ab.mode.slice(1)} ${ab.n}`;
+    case 'shift': return `${ab.n > 0 ? '+' : '−'}${Math.abs(ab.n)} ${ab.stat.toUpperCase()}`;
+    case 'burn': case 'draw': case 'discard': return `${PRIM_LABEL[ab.prim]} ${ab.n}`;
+    default: return PRIM_LABEL[ab.prim];
+  }
+}
+export function abilityText(ab) {
+  if (!ab) return 'No ability.';
+  if (ab.prim === 'guard') return "Guard — can't be double-teamed.";
+  const when = ab.trigger === 'play' ? 'On play' : 'On reveal';
+  const tgt = { enemy: 'an opposing Dagling', own: 'one of your Daglings', any: 'any Dagling', self: 'itself', attacker: 'the attacker' }[ab.target] || '';
+  let what;
+  switch (ab.prim) {
+    case 'burn': what = `deal ${ab.n} damage to the opponent`; break;
+    case 'draw': what = `draw ${ab.n}`; break;
+    case 'discard': what = `opponent discards ${ab.n} at random`; break;
+    case 'blocks': what = ab.mode === 'gain' ? `gain ${ab.n} blocks` : ab.mode === 'drain' ? `opponent loses ${ab.n} banked blocks` : `steal up to ${ab.n} banked blocks`; break;
+    case 'reveal': what = `reveal ${tgt}`; break;
+    case 'flip': what = `switch the mode of ${tgt}`; break;
+    case 'freeze': what = `freeze ${tgt} (skips its next attack, can't change mode)`; break;
+    case 'shift': what = `${ab.n > 0 ? '+' : '−'}${Math.abs(ab.n)} ${ab.stat.toUpperCase()} to ${tgt}${ab.dur === 'turn' ? ' this turn' : ''}`; break;
+    case 'destroy': what = `destroy ${tgt}`; break;
+    case 'bounce': what = `return ${tgt} to its owner's hand`; break;
+  }
+  return `${when}, pay ${ab.cost}: ${what}.`;
+}
+export const needsTarget = (ab) => !!ab && ['enemy', 'own', 'any'].includes(ab.target);
+
+export function playTargets(s, p, ab) {
+  if (!needsTarget(ab)) return [];
+  const mine = s.players[p].board, theirs = s.players[1 - p].board;
+  let ids = ab.target === 'enemy' ? theirs : ab.target === 'own' ? mine : [...mine, ...theirs];
+  if (ab.prim === 'reveal') ids = ids.filter((id) => s.cards[id].faceDown);
+  return ids.slice();
+}
+
+function applyEffect(s, src, ab, targetId, ctx = {}) {
+  const me = src.owner, opp = 1 - me, P = s.players;
+  let t = null;
+  if (ab.target === 'self') t = src;
+  else if (ab.target === 'attacker') t = ctx.attackers && ctx.attackers[0] ? s.cards[ctx.attackers[0]] : null;
+  else if (targetId) t = s.cards[targetId];
+  if (needsTarget(ab) || ab.target === 'self' || ab.target === 'attacker') {
+    if (!t || t.zone !== 'board') { log(s, me, `${src.name}'s ${PRIM_LABEL[ab.prim]} had no target.`); return; }
+  }
+  switch (ab.prim) {
+    case 'burn': damage(s, opp, ab.n); hit(s, { player: opp, n: ab.n }); event(s, me, `${src.name} burns ${obj(s, opp)} for ${ab.n}.`); break;
+    case 'draw': for (let i = 0; i < ab.n; i++) draw(s, me); log(s, me, `${src.name}: ${pname(s, me)} ${vb(s, me, 'draws', 'draw')} ${ab.n}.`); break;
+    case 'discard': for (let i = 0; i < ab.n && P[opp].hand.length; i++) {
+      const id = P[opp].hand[Math.floor(rand(s) * P[opp].hand.length)]; moveCard(s, id, 'grave');
+    } event(s, me, `${src.name}: ${pname(s, opp)} ${vb(s, opp, 'discards', 'discard')} ${ab.n}.`); break;
+    case 'blocks': {
+      if (ab.mode === 'gain') { P[me].bank += ab.n; log(s, me, `${src.name}: +${ab.n} blocks.`); }
+      else if (ab.mode === 'drain') { const k = Math.min(ab.n, P[opp].bank); P[opp].bank -= k; event(s, me, `${src.name} drains ${k} of ${poss(s, opp)} blocks.`); }
+      else { const k = Math.min(ab.n, P[opp].bank); P[opp].bank -= k; P[me].bank += k; event(s, me, `${src.name} steals ${k} blocks.`); }
+      break;
+    }
+    case 'reveal': t.faceDown = false; event(s, me, `${src.name} reveals ${t.name}.`); break;
+    case 'flip':
+      if (t.faceDown) { t.faceDown = false; t.mode = 'attack'; }
+      else t.mode = t.mode === 'attack' ? 'defense' : 'attack';
+      event(s, me, `${src.name} flips ${t.name} into ${t.mode} mode.`); break;
+    case 'freeze': {
+      // Frozen through the target owner's next turn. If it's frozen mid-attack on its own turn and the
+      // current attack is allowed to finish, the freeze lands on its next turn instead.
+      const ownTurn = t.owner === s.active;
+      t.frozenUntil = ownTurn ? (CONFIG.freezeStopsCurrentAttack || !ctx.attackers ? s.turn : s.turn + 2) : s.turn + 1;
+      event(s, me, `${src.name} freezes ${t.name}${ownTurn && !CONFIG.freezeStopsCurrentAttack && ctx.attackers ? ' — it skips its next attack' : ''}.`); break;
+    }
+    case 'shift': t.shifts.push({ stat: ab.stat, n: ab.n, exp: ab.dur === 'turn' ? s.turn : null });
+      event(s, me, `${src.name}: ${t.name} ${abilityShort(ab)}.`); break;
+    case 'destroy': kill(s, t.id); event(s, me, `${src.name} destroys ${t.name}.`); break;
+    case 'bounce': moveCard(s, t.id, 'hand'); event(s, me, `${src.name} returns ${t.name} to hand.`); break;
+  }
+}
+
+/* ---------------- Validation (pure) ---------------- */
+// Evolution: `evolvesFrom` on a species names the form directly before it. Only that form can be
+// sacrificed (no skipping stages). Base cost halves; Rush still adds the full level.
+export const evolvesFrom = (c) => SPECIES[c.species].evolvesFrom || null;
+export const evolvesInto = (key) => Object.keys(SPECIES).filter((k) => SPECIES[k].evolvesFrom === key);
+export function evoCandidates(s, p, c) {
+  const from = evolvesFrom(c);
+  return from ? s.players[p].board.filter((id) => s.cards[id].species === from) : [];
+}
+export const playCost = (c, a) => (a.sacrifice ? CONFIG.evolveCost(c.level) : c.level) + (a.rush ? c.level : 0) + (a.useAbility && c.ability ? c.ability.cost : 0);
+
+export function checkPlay(s, a, { skipTarget = false } = {}) {
+  const p = a.player, me = s.players[p], c = s.cards[a.cardId];
+  if (!c || c.owner !== p || c.zone !== 'hand') return "That card isn't in your hand.";
+  if (a.sacrifice) {
+    const v = s.cards[a.sacrifice];
+    if (!v || v.owner !== p || v.zone !== 'board') return 'The form to sacrifice must be on your board.';
+    const from = evolvesFrom(c);
+    if (!from) return `${c.name} doesn't evolve from anything.`;
+    if (v.species !== from) return `${c.name} evolves from ${SPECIES[from].name}, not ${v.name}.`;
+  }
+  if (me.board.length - (a.sacrifice ? 1 : 0) >= CONFIG.maxBoard) return `Board is full (${CONFIG.maxBoard} max).`;
+  if (a.mode !== 'attack' && a.mode !== 'defense') return 'Pick attack or defense mode.';
+  if (a.faceDown && a.rush) return "Rush attacks this turn, so the card can't stay face-down.";
+  if (a.rush && a.mode !== 'attack') return 'Rush only works in attack mode.';
+  if (a.useAbility) {
+    const ab = c.ability;
+    if (!ab || ab.trigger !== 'play') return 'This card has no on-play ability.';
+    if (a.faceDown && !CONFIG.faceDownTriggersOnPlay) return "Face-down cards don't use on-play abilities.";
+    if (needsTarget(ab)) {
+      const ts = playTargets(s, p, ab);
+      if (!ts.length) return 'No valid target for the ability.';
+      if (!skipTarget && !ts.includes(a.target)) return 'Choose a valid target.';
+    }
+  }
+  const cost = playCost(c, a);
+  if (cost > me.bank) return `Needs ${cost} blocks — you have ${me.bank}.`;
+  return null;
+}
+
+export function attackReason(s, c) {
+  if (!c || c.zone !== 'board') return 'Not on the board.';
+  if (c.owner !== s.active) return 'Not your Dagling.';
+  if (c.mode !== 'attack') return 'Only attack-mode Daglings can attack.';
+  if (c.attackedTurn === s.turn) return 'Already attacked this turn.';
+  if (c.summonedTurn === s.turn && !c.rush) return 'Played this turn — needs Rush to attack.';
+  if (isFrozen(s, c)) return 'Frozen — skips its next attack.';
+  return null;
+}
+
+export function checkAttack(s, a) {
+  const p = a.player, o = 1 - p, ids = a.attackers;
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 2) return 'Pick one or two attackers.';
+  if (ids.length === 2 && ids[0] === ids[1]) return 'Pick two different attackers.';
+  for (const id of ids) {
+    const c = s.cards[id];
+    if (!c || c.owner !== p) return 'Not your Dagling.';
+    const r = attackReason(s, c); if (r) return `${c.name}: ${r}`;
+  }
+  if (a.target === 'player') {
+    if (ids.length !== 1) return 'Double-teams can only target a Dagling.';
+    if (s.players[o].board.length) return 'You must attack a Dagling while the opponent has any on the board.';
+    return null;
+  }
+  const t = s.cards[a.target];
+  if (!t || t.owner !== o || t.zone !== 'board') return "Pick a Dagling on the opponent's board.";
+  if (ids.length === 2 && !t.faceDown && hasGuard(t)) return `${t.name} has Guard — it can't be double-teamed.`;
+  return null;
+}
+
+export function checkFlip(s, a) {
+  const c = s.cards[a.cardId];
+  if (!c || c.owner !== a.player || c.zone !== 'board') return 'Not your Dagling.';
+  if (!c.faceDown) return 'Already face-up.';
+  return null;
+}
+
+export function checkDiscard(s, a) {
+  if (s.discardDue !== a.player) return 'No discard is due.';
+  const c = s.cards[a.cardId];
+  if (!c || c.owner !== a.player || c.zone !== 'hand') return "That card isn't in your hand.";
+  return null;
+}
+
+export function checkChangeMode(s, a) {
+  const c = s.cards[a.cardId];
+  if (!c || c.owner !== a.player || c.zone !== 'board') return 'Not your Dagling.';
+  if (c.summonedTurn === s.turn) return "Can't change mode the turn it was played.";
+  if (c.modeChangedTurn === s.turn) return 'Already changed mode this turn.';
+  if (isFrozen(s, c)) return "Frozen — can't change mode.";
+  if (c.mode === 'attack' && c.attackedTurn === s.turn) return 'Attacked this turn — stays in attack mode.';
+  return null;
+}
+
+/* ---------------- Actions ---------------- */
+function doPlay(s, a) {
+  const c = s.cards[a.cardId], p = a.player;
+  s.players[p].bank -= playCost(c, a);
+  if (a.sacrifice) {
+    const v = s.cards[a.sacrifice];
+    moveCard(s, v.id, 'grave');
+    event(s, p, `${v.name} is sacrificed — it evolves into ${c.name}.`);
+  }
+  moveCard(s, c.id, 'board');
+  Object.assign(c, { mode: a.mode, faceDown: !!a.faceDown, summonedTurn: s.turn, rush: !!a.rush });
+  if (c.faceDown) log(s, p, `${pname(s, p)} set a card face-down.`);
+  else event(s, p, `${pname(s, p)} played ${c.name} (Lv ${c.level}) in ${c.mode} mode${c.rush ? ' with Rush' : ''}.`);
+  if (a.useAbility) applyEffect(s, c, c.ability, a.target);
+}
+
+function doDiscard(s, a) {
+  const c = s.cards[a.cardId];
+  moveCard(s, c.id, 'grave');
+  event(s, a.player, `${pname(s, a.player)} ${vb(s, a.player, 'discards', 'discard')} ${c.name}.`);
+  if (s.players[a.player].hand.length <= CONFIG.maxHand) s.discardDue = null;
+}
+
+// Turning a card face-up yourself is not an "on reveal" — that only fires when an attack flips it.
+function doFlip(s, a) {
+  const c = s.cards[a.cardId];
+  c.faceDown = false;
+  event(s, a.player, `${pname(s, a.player)} ${vb(s, a.player, 'turns', 'turn')} ${c.name} face-up (${c.mode} mode).`);
+}
+
+function doChangeMode(s, a) {
+  const c = s.cards[a.cardId];
+  c.mode = c.mode === 'attack' ? 'defense' : 'attack';
+  c.faceDown = false;
+  c.modeChangedTurn = s.turn;
+  event(s, a.player, `${c.name} switches to ${c.mode} mode.`);
+}
+
+function doAttack(s, a) {
+  const p = a.player, o = 1 - p;
+  let atks = a.attackers.map((id) => s.cards[id]);
+  atks.forEach((c) => {
+    c.attackedTurn = s.turn;
+    if (c.faceDown) { c.faceDown = false; event(s, p, `${c.name} turns face-up to attack.`); }
+  });
+
+  if (a.target === 'player') {
+    const c = atks[0], n = effAtk(c);
+    damage(s, o, n); hit(s, { player: o, n });
+    event(s, p, `${c.name} hits ${obj(s, o)} directly for ${n}.`);
+    return;
+  }
+
+  const t = s.cards[a.target];
+  if (t.faceDown) {
+    t.faceDown = false;
+    event(s, o, `Revealed: ${t.name} — ${t.type}, ${effAtk(t)}/${effDef(t)}.`);
+    const ab = t.ability;
+    if (ab && ab.trigger === 'reveal') {
+      if (s.players[o].bank >= ab.cost) { s.players[o].bank -= ab.cost; applyEffect(s, t, ab, null, { attackers: a.attackers }); }
+      else log(s, o, `${t.name} can't pay ${ab.cost} for its ability.`);
+    }
+    if (atks.length === 2 && hasGuard(t)) {
+      atks[1].attackedTurn = null;
+      event(s, o, `${t.name} has Guard — ${atks[1].name} is pushed out of the double-team.`);
+      atks = [atks[0]];
+    }
+    atks = atks.filter((c) => c.zone === 'board' && c.mode === 'attack' && !(CONFIG.freezeStopsCurrentAttack && isFrozen(s, c)));
+    if (t.zone !== 'board') return;
+    if (!atks.length) { event(s, p, 'The attack fizzles.'); return; }
+  }
+
+  const mods = atks.map((c) => ({ c, ...modAtk(c, t.type) }));
+  const sum = mods.reduce((x, m) => x + m.val, 0);
+  const vsAtk = t.mode === 'attack';
+  const tNum = vsAtk ? effAtk(t) : effDef(t);
+  const desc = mods.map((m) => `${m.c.name} ${m.base}${m.bonus ? (m.bonus > 0 ? ` +${m.bonus}` : ` −${-m.bonus}`) : ''}`).join(' + ');
+  const lhs = `${desc}${mods.length > 1 || mods[0].bonus ? ` = ${sum}` : ''}`;
+  const rhs = `${t.name} ${vsAtk ? 'ATK' : 'DEF'} ${tNum}`;
+  let out;
+
+  hit(s, { id: t.id, n: sum, killed: sum > tNum || (mods.length === 1 && vsAtk && sum === tNum) });
+  if (mods.length === 1) {
+    const c = atks[0];
+    if (sum > tNum) { kill(s, t.id); if (vsAtk) { damage(s, o, sum - tNum); hit(s, { player: o, n: sum - tNum }); } out = `${t.name} destroyed${vsAtk ? `, ${pname(s, o)} ${vb(s, o, 'takes', 'take')} ${sum - tNum}` : ''}.`; }
+    else if (sum < tNum) { kill(s, c.id); hit(s, { id: c.id, n: tNum, killed: true }); if (vsAtk) { damage(s, p, tNum - sum); hit(s, { player: p, n: tNum - sum }); } out = `${c.name} destroyed${vsAtk ? `, ${pname(s, p)} ${vb(s, p, 'takes', 'take')} ${tNum - sum}` : ''}.`; }
+    else if (vsAtk) { kill(s, c.id); kill(s, t.id); hit(s, { id: c.id, n: tNum, killed: true }); out = 'Both destroyed.'; }
+    else out = 'Blocked — both survive.';
+  } else {
+    if (sum > tNum) { kill(s, t.id); if (vsAtk) { damage(s, o, sum - tNum); hit(s, { player: o, n: sum - tNum }); } out = `${t.name} destroyed${vsAtk ? `, ${pname(s, o)} ${vb(s, o, 'takes', 'take')} ${sum - tNum}` : ''}.`; }
+    else if (sum < tNum) { atks.forEach((c) => { kill(s, c.id); hit(s, { id: c.id, n: tNum, killed: true }); }); out = 'Double-team fails — both attackers destroyed.'; }
+    else out = 'Even — nothing happens.';
+  }
+  event(s, p, `${lhs} vs ${rhs}. ${out}`);
+}
+
+// A turn opens in the 'draw' phase: the active player must take the draw action (tap the deck)
+// to draw and bank their blocks. Nothing else is legal until then.
+function startTurn(s) {
+  s.phase = 'draw';
+  log(s, s.active, `Turn ${s.turn}: ${pname(s, s.active)} to draw.`);
+}
+function doDraw(s, a) {
+  const p = a.player;
+  if (!(s.turn === 1 && !CONFIG.firstPlayerDraws)) draw(s, p);
+  s.players[p].bank += CONFIG.blocksPerTurn;
+  s.phase = 'main';
+  log(s, p, `${pname(s, p)} ${vb(s, p, 'draws and gains', 'draw and gain')} ${CONFIG.blocksPerTurn} blocks.`);
+}
+
+function doEndTurn(s) {
+  for (const pl of s.players) for (const id of pl.board) {
+    const c = s.cards[id]; c.shifts = c.shifts.filter((x) => x.exp == null || x.exp > s.turn);
+  }
+  s.turn++; s.active = 1 - s.active;
+  if (s.turn > CONFIG.maxTurns) { s.over = true; s.draw = true; event(s, s.active, 'Turn limit reached — draw.'); return; }
+  startTurn(s);
+}
+
+/* ---------------- Public API ---------------- */
+export function newGame({ seed = (Math.random() * 2 ** 32) >>> 0, names = ['Player 1', 'Player 2'], decks, rates } = {}) {
+  const s = { seed, rng: seed >>> 0, turn: 1, active: 0, phase: 'draw', winner: null, over: false, draw: false, discardDue: null, nextId: 1,
+    players: names.map((name) => ({ name, life: CONFIG.startLife, bank: 0, deck: [], hand: [], board: [], grave: [] })),
+    cards: {}, log: [], events: [] };
+  for (let p = 0; p < 2; p++) {
+    const list = decks && decks[p] ? decks[p] : buildDeck((seed ^ (0x9e3779b9 * (p + 1))) >>> 0, rates);
+    for (const spec of list) { const c = makeCard(s, spec, p); s.players[p].deck.push(c.id); }
+    shuffle(s, s.players[p].deck);
+    for (let i = 0; i < CONFIG.startHand; i++) draw(s, p);
+  }
+  startTurn(s);
+  s.events = [];
+  return s;
+}
+
+export function dispatch(state, action) {
+  if (state.over || state.winner != null) return { state, events: [], hits: [], error: 'The game is over.' };
+  if (!action) return { state, events: [], hits: [], error: 'No action.' };
+  if (state.discardDue != null) {
+    if (action.type !== 'discard' || action.player !== state.discardDue) return { state, events: [], hits: [], error: `Discard down to ${CONFIG.maxHand} cards first.` };
+  } else if (action.player !== state.active) return { state, events: [], hits: [], error: "It's not your turn." };
+  else if (state.phase === 'draw' && action.type !== 'draw') return { state, events: [], hits: [], error: 'Tap your deck to draw first.' };
+  else if (state.phase !== 'draw' && action.type === 'draw') return { state, events: [], hits: [], error: 'Already drew this turn.' };
+  let err = null;
+  switch (action.type) {
+    case 'discard': err = checkDiscard(state, action); break;
+    case 'draw': break;
+    case 'play': err = checkPlay(state, action); break;
+    case 'changeMode': err = checkChangeMode(state, action); break;
+    case 'flip': err = checkFlip(state, action); break;
+    case 'attack': err = checkAttack(state, action); break;
+    case 'endTurn': break;
+    default: err = 'Unknown action.';
+  }
+  if (err) return { state, events: [], hits: [], error: err };
+  const s = structuredClone(state); s.events = []; s.hits = [];
+  ({ play: doPlay, changeMode: doChangeMode, flip: doFlip, attack: doAttack, endTurn: doEndTurn, discard: doDiscard, draw: doDraw })[action.type](s, action);
+  if (s.winner != null) { s.over = true; log(s, s.winner, `${pname(s, s.winner)} ${vb(s, s.winner, 'wins', 'win')}.`); }
+  const hits = s.hits; delete s.hits;
+  return { state: s, events: s.events, hits, error: null };
+}

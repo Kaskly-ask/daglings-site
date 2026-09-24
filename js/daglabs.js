@@ -1,0 +1,417 @@
+/**
+ * DAGLINGS — Daglabs.
+ *
+ * The in-world catalogue: every species that exists, whether or not this
+ * wallet has ever seen one. It was the Roster, which showed the whole world
+ * to everybody; Daglabs shows the whole world's SHAPE to everybody and its
+ * content only to the holder who mined it.
+ *
+ * Two rules the old page had, which still hold:
+ *
+ *  - **The filters show the whole world, not just what has surfaced.** All
+ *    five types and all twelve classes are always listed, the empty ones
+ *    dimmed rather than hidden. A catalogue that hid what it lacked would read
+ *    as a complete set.
+ *  - **Every species keeps its position and its number**, discovered or not.
+ *    014 being dark IS the information; moving it, or leaving it out, destroys
+ *    the one thing a catalogue is for.
+ *
+ * Discovery itself — what counts as mined, and why a card you traded away
+ * stays lit — lives in js/discovery.js.
+ */
+
+import {
+  classesOf,
+  createCard,
+  createCardSilhouette,
+  FINISHES,
+  resolveFinish,
+  setArtManifest,
+  watchFoils,
+} from "./card.js";
+import { tilted } from "./tilt.js";
+import { rollFor } from "./roll.js";
+import { loadRoster } from "./data.js";
+import { mountChrome } from "./chrome.js";
+import { connect, getHoldings, subscribe as onWallet } from "./wallet.js";
+import { recordHoldings, UNDISCOVERED } from "./discovery.js";
+import { subscribe as onTrades } from "./trade.js";
+
+/** The battle axis — fixed at five (DAGLINGS_TYPES_AND_CLASSES.md). */
+export const TYPES = ["Heat", "Root", "Ground", "Surge", "Coolant"];
+
+/**
+ * The body axis — fixed at twelve. Avian was folded into Beast and Cyborg was
+ * retired; tangle-tech is the franchise theme, not a class.
+ * Source: docs/DAGLINGS_TYPES_AND_CLASSES.md.
+ */
+export const CLASSES = [
+  "Beast",
+  "Mythic",
+  "Aquatic",
+  "Insect",
+  "Flora",
+  "Dinosaur",
+  "Humanoid",
+  "Ooze",
+  "Undead",
+  "Tech",
+  "Construct",
+  "Corrupt",
+];
+
+const TYPE_COLOR = {
+  Heat: "var(--t-heat)",
+  Root: "var(--t-root)",
+  Ground: "var(--t-ground)",
+  Surge: "var(--t-surge)",
+  Coolant: "var(--t-coolant)",
+};
+
+const FINISH_ORDER = ["plain", "holo", "red", "gold", "purple"];
+const FINISH_NOTE = {
+  plain:
+    "Consensus, and the only windowed layout — full art is exclusive to holo finishes.",
+  holo: "The same canonical block, surfaced with a foil on it. Roughly one in twenty.",
+  red: "The chain ran red the block it was mined. Every red is holo, and prints the type its species normally beats.",
+  gold: "The rarest state of a red: level 10 to 15 with a true extreme roll. No unique art — a red under a gold grade.",
+  purple:
+    "The apex: a red at level 16 exactly with a true extreme roll — purple instead of gold. No species band reaches 16 yet, so purple is unpullable until the first Titan-band species ships.",
+};
+
+/** The finishes a card can be held in — purple is not yet reachable. */
+const CHIP_FINISHES = ["plain", "holo", "red", "gold"];
+const CHIP_LABEL = { plain: "Blue", holo: "Holo", red: "Red", gold: "Gold" };
+
+/** The full block-width scale. Sixteen, because Kaspa's max parents is 16. */
+const MAX_LEVEL = 16;
+
+const HINT = "Still tangled in the chain.";
+
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const grid = document.getElementById("daglabs-grid");
+const empty = document.getElementById("daglabs-empty");
+const countEl = document.getElementById("daglabs-count");
+const promptEl = document.getElementById("daglabs-prompt");
+const typeRow = document.getElementById("type-filters");
+const classRow = document.getElementById("class-filters");
+const tabRow = document.getElementById("finish-tabs");
+const noteEl = document.getElementById("finish-note");
+
+let roster = [];
+let season = 1;
+let finish = "plain";
+let typeFilter = null;
+let classFilter = null;
+
+/** Map<speciesId, Standing>. Empty until a wallet is connected. */
+let standings = new Map();
+/** Species that flipped to discovered on this read — they get the reveal. */
+let pendingReveal = new Set();
+let wallet = { connected: false, address: null };
+
+const foils = watchFoils();
+
+mountChrome("daglabs");
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+/* ------------------------------------------------------------------ tabs */
+function buildTabs() {
+  for (const key of FINISH_ORDER) {
+    const b = el("button", "tab cut", FINISHES[key].label);
+    b.type = "button";
+    b.dataset.finish = key;
+    b.setAttribute("role", "tab");
+    b.addEventListener("click", () => setFinish(key));
+    tabRow.append(b);
+  }
+}
+
+function syncTabs() {
+  for (const b of tabRow.querySelectorAll(".tab")) {
+    const on = b.dataset.finish === finish;
+    b.setAttribute("aria-selected", String(on));
+    b.classList.toggle("is-current", on);
+  }
+  noteEl.textContent = FINISH_NOTE[finish] ?? "";
+}
+
+function setFinish(key) {
+  finish = resolveFinish(key);
+  syncTabs();
+  render();
+  // Deep-linkable, and survives a reload, without adding a history entry per click.
+  const url = new URL(location.href);
+  url.searchParams.set("finish", finish);
+  history.replaceState(null, "", url);
+}
+
+/* --------------------------------------------------------------- filters */
+function makePill(label, value, color, present) {
+  const b = el("button", "pill cut", label);
+  b.type = "button";
+  b.dataset.value = value;
+  b.setAttribute("aria-pressed", "false");
+  if (color) b.style.setProperty("--pill", color);
+  if (!present) {
+    // Shown, not hidden: the world is bigger than what has surfaced.
+    b.disabled = true;
+    b.classList.add("is-empty");
+    b.title = `No ${label} Daglings have surfaced yet`;
+  }
+  return b;
+}
+
+function buildFilters() {
+  const haveTypes = new Set(roster.map((s) => s.type));
+  /* A species can carry more than one class, so the live/dim state is the
+     UNION across every species — a dual-class creature lights both its pills
+     and appears under either. */
+  const haveClasses = new Set(roster.flatMap((s) => classesOf(s)));
+
+  for (const t of TYPES) {
+    typeRow.append(makePill(t, t, TYPE_COLOR[t], haveTypes.has(t)));
+  }
+  for (const c of CLASSES) {
+    classRow.append(makePill(c, c, null, haveClasses.has(c)));
+  }
+
+  wireGroup(typeRow, (v) => (typeFilter = v));
+  wireGroup(classRow, (v) => (classFilter = v));
+}
+
+function wireGroup(row, onPick) {
+  row.addEventListener("click", (e) => {
+    const btn = e.target.closest(".pill");
+    if (!btn || btn.disabled) return;
+    const isOn = btn.getAttribute("aria-pressed") === "true";
+    for (const p of row.querySelectorAll(".pill")) {
+      p.setAttribute("aria-pressed", "false");
+    }
+    btn.setAttribute("aria-pressed", String(!isOn));
+    onPick(isOn ? null : btn.dataset.value);
+    render();
+  });
+}
+
+/* ------------------------------------------------------- the holder's record
+   Two readouts under each discovered card, and they answer different
+   questions. The chips say WHICH STATES of this species you have held; the
+   scale says AT WHICH WIDTHS. Neither is a filter — they are the catalogue
+   entry's own record, which is the thing Daglabs is for. */
+
+function buildChips(standing) {
+  const row = el("div", "labchips");
+  row.setAttribute("aria-label", "Finishes held");
+  for (const key of CHIP_FINISHES) {
+    const held = standing.finishes.has(key);
+    const chip = el("span", `labchip labchip--${key}${held ? " is-held" : ""}`, CHIP_LABEL[key]);
+    chip.title = held
+      ? `You have held this species in ${CHIP_LABEL[key]}.`
+      : `No ${CHIP_LABEL[key]} of this species yet.`;
+    row.append(chip);
+  }
+  return row;
+}
+
+/**
+ * The 1–16 width scale, with the levels this wallet has held lit.
+ *
+ * All sixteen are always drawn, because the scale is the game's, not the
+ * species'. The cells outside the species' own band are marked separately:
+ * they are not "not yet", they are "never" — a Carapip cannot surface from a
+ * width-12 block, and a reader counting gaps deserves to know which gaps are
+ * closable.
+ */
+function buildScale(species, standing) {
+  const wrap = el("div", "labscale");
+  wrap.setAttribute(
+    "aria-label",
+    `Block widths held: ${[...standing.levels].sort((a, b) => a - b).join(", ") || "none"}` +
+      ` of ${species.band.min} to ${species.band.max}`
+  );
+  for (let n = 1; n <= MAX_LEVEL; n++) {
+    const inBand = n >= species.band.min && n <= species.band.max;
+    const held = standing.levels.has(n);
+    const cell = el(
+      "i",
+      `labscale__n${inBand ? "" : " is-out"}${held ? " is-held" : ""}`
+    );
+    cell.style.setProperty("--h", `${18 + (n / MAX_LEVEL) * 82}%`);
+    cell.title = inBand
+      ? held
+        ? `Held at width ${n}`
+        : `Width ${n} — in band, not yet held`
+      : `Width ${n} — outside this species' band`;
+    wrap.append(cell);
+  }
+  return wrap;
+}
+
+/* ------------------------------------------------------------ the reveal
+   Reuses the pack opening's vocabulary (css/open.css): the card's own bloom
+   is dc-surface in card.css; these are the flecks coming off it. Same square
+   block, same teal, same ease — falling away here rather than rising, because
+   this is something settling into place rather than coming out of a pack. */
+const FLECKS = 14;
+
+function playReveal(cell, card) {
+  if (reduced) return;
+  card.classList.add("dc-card--revealing");
+
+  const burst = el("div", "labreveal");
+  burst.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < FLECKS; i++) {
+    const f = el("i");
+    f.style.setProperty("--x", `${8 + Math.random() * 84}%`);
+    f.style.setProperty("--y", `${14 + Math.random() * 52}%`);
+    f.style.setProperty("--dx", `${(Math.random() - 0.5) * 90}px`);
+    f.style.setProperty("--dy", `${60 + Math.random() * 90}px`);
+    f.style.setProperty("--s", `${3 + Math.random() * 6}px`);
+    f.style.setProperty("--dur", `${700 + Math.random() * 600}ms`);
+    f.style.setProperty("--delay", `${Math.random() * 260}ms`);
+    burst.append(f);
+  }
+  cell.append(burst);
+  setTimeout(() => burst.remove(), 1800);
+  setTimeout(() => card.classList.remove("dc-card--revealing"), 1200);
+}
+
+/* ---------------------------------------------------------------- render */
+function render() {
+  const shown = roster.filter(
+    (s) =>
+      (typeFilter === null || s.type === typeFilter) &&
+      (classFilter === null || classesOf(s).includes(classFilter))
+  );
+
+  foils.disconnect();
+  grid.replaceChildren();
+
+  const justRevealed = [];
+
+  for (const species of shown) {
+    const number = roster.indexOf(species) + 1;
+    const standing = standings.get(species.id) ?? UNDISCOVERED;
+
+    const cell = el("div", `labcell${standing.discovered ? "" : " labcell--dark"}`);
+
+    if (!standing.discovered) {
+      // No roll, no finish, no name: createCardSilhouette is handed the
+      // species only so it can resolve the art file to black out.
+      const card = createCardSilhouette(species, { season, number, sizes: "(max-width: 700px) 92vw, 420px" });
+      cell.append(tilted(card));
+      cell.append(el("p", "labcell__hint", HINT));
+      grid.append(cell);
+      continue;
+    }
+
+    const card = createCard(species, rollFor(species), { finish, season, number });
+    cell.append(tilted(card), buildChips(standing), buildScale(species, standing));
+    grid.append(cell);
+    foils.observe(card);
+
+    if (pendingReveal.has(species.id)) justRevealed.push([cell, card]);
+  }
+
+  // Played after the whole grid is in the document, so every reveal starts on
+  // the same frame instead of each one triggering a layout as it is appended.
+  for (const [cell, card] of justRevealed) playReveal(cell, card);
+  pendingReveal.clear();
+
+  empty.hidden = shown.length > 0;
+  syncCount();
+}
+
+function syncCount() {
+  const total = roster.length;
+  const mined = roster.reduce(
+    (n, s) => n + (standings.get(s.id)?.discovered ? 1 : 0),
+    0
+  );
+  countEl.textContent = `${mined} of ${total} mined`;
+}
+
+/* ----------------------------------------------------------- connect prompt
+   Not an empty state — the grid behind it is full of silhouettes, which is
+   the page working. This just says why nothing is lit. */
+function syncPrompt() {
+  promptEl.replaceChildren();
+  if (wallet.connected) {
+    promptEl.hidden = true;
+    return;
+  }
+  promptEl.hidden = false;
+
+  const panel = el("div", "labprompt framed cut");
+  const inner = el("div", "framed__in cut");
+  inner.append(
+    el("h3", null, "Connect your wallet to light up what you've mined"),
+    el(
+      "p",
+      null,
+      "Daglabs reads your Daglings off the chain. Every species you have ever " +
+        "held stays lit here, including the ones you have since traded away."
+    )
+  );
+  const btn = el("button", "btn btn--primary cut", "Connect Wallet");
+  btn.type = "button";
+  btn.addEventListener("click", () => connect().catch(() => {}));
+  inner.append(btn);
+  panel.append(inner);
+  promptEl.append(panel);
+}
+
+/* ------------------------------------------------------------- discovery */
+async function refreshDiscovery() {
+  if (!wallet.connected) {
+    // Disconnected is not "nothing discovered yet", it is "we do not know" —
+    // and both look the same, which is the intended blacked-out state.
+    standings = new Map();
+    pendingReveal = new Set();
+    return;
+  }
+  const holdings = await getHoldings();
+  const { standings: next, fresh } = recordHoldings(wallet.address, holdings);
+  standings = next;
+  pendingReveal = fresh;
+}
+
+/* ------------------------------------------------------------- bootstrap */
+try {
+  ({ species: roster, season } = await loadRoster());
+} catch (err) {
+  countEl.textContent = `Could not read the catalogue — ${err.message}`;
+  setArtManifest({});
+}
+
+if (roster.length) {
+  const wanted = new URLSearchParams(location.search).get("finish");
+  finish = wanted == null ? "plain" : resolveFinish(wanted);
+
+  buildTabs();
+  buildFilters();
+  syncTabs();
+
+  onWallet(async (state) => {
+    wallet = state;
+    syncPrompt();
+    await refreshDiscovery();
+    render();
+  });
+
+  // A settled trade can hand you a species you have never held, and Daglabs
+  // should light it the moment it lands rather than on the next reload.
+  onTrades(async () => {
+    if (!wallet.connected) return;
+    await refreshDiscovery();
+    render();
+  });
+}

@@ -5,7 +5,7 @@
  * so there is exactly one copy to change. The site is already JS-rendered (the
  * cards are built in JS), so this adds no new constraint.
  *
- * Each page calls mountChrome("home" | "roster") and gets the current tab
+ * Each page calls mountChrome("home" | "daglabs") and gets the current tab
  * highlighted.
  */
 
@@ -18,10 +18,13 @@ import {
 
 const PAGES = [
   { id: "home", label: "Home", href: "index.html" },
-  { id: "roster", label: "Roster", href: "roster.html" },
+  // Daglabs is the in-world catalogue — the Roster, renamed and gated on what
+  // the connected wallet has mined. roster.html is kept as a redirect to it.
+  { id: "daglabs", label: "Daglabs", href: "daglabs.html" },
   { id: "shop", label: "Shop Packs", href: "shop.html" },
   { id: "trade", label: "Trading", href: "trade.html" },
   { id: "deck", label: "My Deck", href: "deck.html" },
+  { id: "battle", label: "Battle", href: "battle.html" },
 ];
 
 /**
@@ -54,13 +57,16 @@ export const VOID_DENSITY = {
      both count and peak have to run higher than that to land in the same
      place perceptually. */
   home: { count: 30, peak: [0.5, 0.85], size: [6, 18] },
-  roster: { count: 16, peak: [0.26, 0.46], size: [5, 14] },
+  daglabs: { count: 16, peak: [0.26, 0.46], size: [5, 14] },
+  /* Battle has no entry on purpose. Every other page is read; that one is
+     PLAYED, and a field of blocks blinking behind the board competes with the
+     one thing the player is meant to be tracking — which card just moved. */
 };
 
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 
 const FOOTER_LINKS = [
-  { label: "Roster", href: "roster.html" },
+  { label: "Daglabs", href: "daglabs.html" },
   { label: "Rules", href: "docs/DAGLINGS_RULES.md" },
   { label: "Lore", href: "docs/DAGLINGS_LORE.md" },
 ];
@@ -279,7 +285,7 @@ async function warnIfStaleArt() {
 }
 
 /**
- * @param {"home"|"roster"|"deck"} current
+ * @param {"home"|"daglabs"|"shop"|"trade"|"deck"|"battle"} current
  */
 export function mountChrome(current) {
   const density = VOID_DENSITY[current];

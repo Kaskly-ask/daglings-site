@@ -204,7 +204,8 @@
 /* The tell, mid-glow. No class at all when the pack is all plain — the teal
    bloom on its own means exactly that, and it has to stay honest now there is
    no guarantee. Holo is a brightness shimmer with no hue shift; red and gold
-   swing the colour, and gold swings hardest. */
+   swing the colour, and gold swings hardest.
+
    A filter, NOT a second animation: .opening__glow is already running
    opening-bloom, and an `animation` on the modifier would replace it and kill
    the bloom mid-flight. */

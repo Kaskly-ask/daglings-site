@@ -10,7 +10,9 @@
     "assets:check": "node scripts/make-square.mjs --check && node scripts/make-thumbs.mjs --check && node scripts/cut-pack.mjs --check",
     "assets:force": "node scripts/make-square.mjs --force && node scripts/make-thumbs.mjs --force && node scripts/cut-pack.mjs --force",
     "crops": "node scripts/contact-sheet.mjs",
-    "serve": "python tools/serve.py"
+    "serve": "python tools/serve.py",
+    "test": "node scripts/battle-rules.test.mjs",
+    "sim": "node scripts/battle-sim.mjs"
   },
   "devDependencies": {
     "sharp": "^0.35.4"

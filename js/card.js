@@ -184,6 +184,28 @@ function artUrls(file, windowed) {
 }
 
 /**
+ * The 400px square thumb for a species, preferring the natively generated
+ * square over the cropped stopgap.
+ *
+ * Decided from the MANIFEST, never from whether a file happens to exist. The
+ * asset pipeline writes derivatives but does not prune them, so a rename can
+ * leave a stale thumb behind that still resolves over HTTP — picking by
+ * existence (or by catching a 404) will happily serve the wrong creature's
+ * art. The manifest is rebuilt from the sources every run, so it is the only
+ * honest answer.
+ *
+ * Exported because the home page's band chips need exactly the choice a
+ * windowed card makes internally, and two copies of that rule would drift.
+ */
+export function squareThumbUrl(species) {
+  const file = artFile(species, "blue");
+  const dir = squareDir(file);
+  const full = `${dir}${file}`;
+  const thumb = `thumbs/${dir}${file.replace(/\.png$/i, ".webp")}`;
+  return `${ART_DIR}/${thumb}${version(full)}`;
+}
+
+/**
  * The house mark: a teal block held in a knot of four angular chain links —
  * the creature caught in the chain, reduced to a symbol.
  *
@@ -218,7 +240,7 @@ export function buildEmblem(className) {
  * species, finish or roll information, or it stops being a back.
  *
  * Drawn in CSS and inline SVG at the same 750x1050 proportions and 26px
- * chamfer as the face: a teal block held in a knot of angular chain links,
+ * corner radius as the face: a teal block held in a knot of angular chain links,
  * DAGLINGS beneath, over a near-black void with blocks gathering toward the
  * bottom the way the art style does.
  */
@@ -341,12 +363,32 @@ function buildArt(species, finish, card, opts) {
   return parts;
 }
 
-/** Name chip + "Tangled Dagling" subtitle. `chip` is false on a solid panel. */
-function buildName(species, chip) {
-  const name = el("div", chip ? "dc-chip dc-name" : "dc-name dc-name--bare");
+/**
+ * A species' classes, primary first.
+ *
+ * The schema is `classes: ["Aquatic", "Beast"]`. The old singular `class`
+ * string is still accepted so a half-migrated data file renders rather than
+ * throwing — data/daglings.json is fully migrated, and this tolerance is for
+ * the transition only. Delete it once nothing can be carrying the old key.
+ */
+export function classesOf(species) {
+  if (Array.isArray(species.classes) && species.classes.length) return species.classes;
+  return species.class ? [species.class] : [];
+}
+
+/** Joined for print: "Insect", or "Aquatic / Beast" for a dual-class. */
+function classLabel(species) {
+  return classesOf(species).join(" / ");
+}
+
+/** Name chip: the name, with the species' class beneath it. Both layouts use
+    this same chip — the windowed one floats it over the art exactly as full
+    art does. */
+function buildName(species) {
+  const name = el("div", "dc-chip dc-name");
   name.append(
     el("h3", "dc-name__name", species.name),
-    el("p", "dc-name__sub", "Tangled Dagling")
+    el("p", "dc-name__sub", classLabel(species))
   );
   return name;
 }
@@ -363,10 +405,18 @@ function buildLevel(roll) {
   return lv;
 }
 
-/** Type pill (+ finish badge) left, BLOCK WIDTH tag right. */
-function buildPills(species, finish, shownType) {
+/** The species' block-width range. Compact form rides in the windowed footer;
+    the full form is the full-art card's own pill. */
+function bandLabel(species, compact) {
   const { min, max } = species.band;
-  const band = min === max ? `BLOCK WIDTH ${min}` : `BLOCK WIDTH ${min}–${max}`;
+  const range = min === max ? `${min}` : `${min}–${max}`;
+  return compact ? `W ${range}` : `BLOCK WIDTH ${range}`;
+}
+
+/** Type pill (+ finish badge) left, BLOCK WIDTH tag right. Full-art only —
+    the windowed layout splits these between its type line and its footer. */
+function buildPills(species, finish, shownType) {
+  const band = bandLabel(species, false);
   const pills = el("div", "dc-pills");
   pills.append(el("span", "dc-type", shownType));
   if (finish.badge) pills.append(el("span", "dc-finish-badge", finish.badge));
@@ -375,16 +425,95 @@ function buildPills(species, finish, shownType) {
 }
 
 /** Ability, or flavor when the card is vanilla. */
+/**
+ * THE TEXT IS WRAPPED IN A SPAN, and that span is load-bearing.
+ *
+ * The line clamp lives on the span, not on the box. `-webkit-line-clamp` only
+ * works on a real `display: -webkit-box`, and a FLEX ITEM gets its display
+ * blockified — `.dc-text` is a child of the flex column `.dc-bottom`, so
+ * declaring the clamp on it computes to `flow-root` and does nothing at all.
+ * The box was then left clipping on its stated height alone, slicing the last
+ * line through the middle of its glyphs instead of ending on an ellipsis.
+ *
+ * The span is an ordinary child of a block, so nothing blockifies it.
+ */
 function buildText(species) {
   const hasAbility = Boolean(species.ability);
-  return el(
-    "div",
-    `dc-chip dc-text${hasAbility ? "" : " dc-text--flavor"}`,
-    hasAbility ? species.ability : species.flavor
+  const box = el("div", `dc-chip dc-text${hasAbility ? "" : " dc-text--flavor"}`);
+  box.append(
+    el("span", "dc-text__lines", hasAbility ? species.ability : species.flavor)
   );
+  return box;
 }
 
-/** ATK left, DEF right, biggest numbers on the card (§1). */
+/* ---- windowed anatomy ---------------------------------------------------
+   Classic TCG order: name bar, art window, type line, text box, stat
+   emblems, footer. Full art keeps its floating chips — those are its
+   identity — so these builders are windowed-only, while buildName,
+   buildLevel and buildFooter stay shared with it and a data change lands on
+   both layouts at once. */
+
+/** "DAGLING · W 2–5" on the left, the type pill compacted on the right.
+ *
+ * The class used to live here; it moved up to the name chip, which left this
+ * bar holding one word. The block width came up from the footer to fill it —
+ * the footer was already a dense hairline and this bar was not carrying its
+ * space. The width appears exactly once either way.
+ */
+function buildTypeLine(species, finish, shownType) {
+  const line = el("div", "dc-typeline");
+  const mark = el("span", "dc-typeline__mark");
+  mark.append(el("span", "dc-type dc-type--compact", shownType));
+  if (finish.badge) mark.append(el("span", "dc-finish-badge", finish.badge));
+  line.append(
+    el("span", "dc-typeline__text", `DAGLING · ${bandLabel(species, true)}`),
+    mark
+  );
+  return line;
+}
+
+/** Rules text then flavor in italic beneath it, as printed cards order them.
+    No species has an ability yet, so today every card is flavor alone — the
+    slot is here so adding one is a data change. The two-line flavor law holds
+    when an ability shares the box; flavor on its own may run to three. */
+function buildTextBox(species) {
+  const box = el("div", "dc-chip dc-text dc-textbox");
+  const hasAbility = Boolean(species.ability);
+  // Same span, same reason as buildText: these two are flex items of the box
+  // above, so the clamp cannot sit on them either.
+  const line = (cls, text) => {
+    const p = el("p", cls);
+    p.append(el("span", "dc-text__lines", text));
+    return p;
+  };
+  if (hasAbility) box.append(line("dc-textbox__rules", species.ability));
+  const flavor = line("dc-textbox__flavor", species.flavor);
+  // Inherited by the span inside it, which is what the clamp reads.
+  flavor.style.setProperty("--text-lines", hasAbility ? 2 : 3);
+  box.append(flavor);
+  return box;
+}
+
+/** ATK and DEF as corner plates overlapping the text box's bottom edge.
+    Chamfered rather than rounded — the one place the card nods at the site's
+    UI language. Two stacked clipped plates, not a border: clip-path discards
+    borders, which is the same reason the LV hex is built this way. */
+function buildEmblems(roll) {
+  const emblems = el("div", "dc-emblems");
+  for (const [kind, value] of [["atk", roll.atk], ["def", roll.def]]) {
+    const plate = el("div", `dc-emblem dc-emblem--${kind}`);
+    const inner = el("div", "dc-emblem__inner");
+    inner.append(
+      el("span", "dc-emblem__label", kind.toUpperCase()),
+      el("span", "dc-emblem__num", String(value))
+    );
+    plate.append(inner);
+    emblems.append(plate);
+  }
+  return emblems;
+}
+
+/** ATK left, DEF right, biggest numbers on the card (§1). Full-art only. */
 function buildStats(roll) {
   const stats = el("div", "dc-chip dc-stats");
   const atk = el("div", "dc-stat dc-stat--atk");
@@ -401,7 +530,9 @@ function buildStats(roll) {
   return stats;
 }
 
-/** DAGLINGS · SEASON n · ### · finish | KASPA L1 */
+/** DAGLINGS · SEASON n · ### · finish | KASPA L1
+    Shared by both layouts. The block width is NOT here: full art prints it as
+    its own pill, and the windowed layout prints it on the type line. */
 function buildFooter(finish, season, number) {
   const footer = el("footer", "dc-chip dc-footer");
   footer.append(
@@ -438,6 +569,19 @@ const SHOWCASE_MS = 900;
 const SHOWCASE_SPIN_MS = 1800;
 const SHOWCASE_EASE = "cubic-bezier(.2,.8,.25,1)";
 
+/* The spin ran slowly through side-on for a while — keyframes pinned at the
+   70/110 and 250/290 boundaries, each segment separately eased, ~280ms spent
+   inside each profile window instead of 74ms across the whole turn. That was
+   DIAGNOSTIC. It was built to prove a human could see the edge planes, back
+   when the card vanished at 90deg; the actual fault turned out to be a broken
+   CSS comment that deleted .dc-card__side entirely, so nothing was drawn to
+   linger over. With the planes drawing, the thickness reads at normal speed
+   and the spin is back to one ease across the turn.
+
+   ?freeze= is the diagnostic surface that stays. Use ?freeze=90 to inspect
+   side-on at leisure and ?freeze=pause&t= to hold a real frame of the spin —
+   neither needs the easing bent to be useful. */
+
 /* A hand-flipped card does not turn on a perfect axis. The Y angles are
    deliberately off the even quarters, a little X wobble eases through and
    settles level at the landing, and the card swells slightly as it comes
@@ -454,6 +598,27 @@ const SPIN_KEYS = [
 ];
 
 let openCard = null;
+
+/* ---------------------------------------------------------------- freeze --
+   ?freeze=<degrees> opens the first card on the page and HOLDS it at that
+   rotation instead of spinning. The spin crosses side-on in roughly 50ms —
+   about three frames — so "the planes are rendered" and "a human can see
+   them" are not the same claim, and this is how to tell them apart.
+   ?freeze=90 is dead side-on. Add &wobble=<deg> for X. */
+const FREEZE = (() => {
+  if (typeof location === "undefined") return null;
+  const p = new URLSearchParams(location.search);
+  if (!p.has("freeze")) return null;
+  const raw = p.get("freeze");
+  // ?freeze=spin auto-opens and runs the REAL spin — for watching it.
+  if (raw === "spin") return { spin: true };
+  /* ?freeze=pause&t=<ms> runs the real WAAPI spin and PAUSES it mid-flight.
+     This is the one that answers "is it flat only while animating": the
+     animation is live and applied, not a hand-set transform standing in for
+     it. t defaults to 430ms, which is about where the spin passes 90deg. */
+  if (raw === "pause") return { pause: Number(p.get("t")) || 430 };
+  return { y: Number(raw) || 0, x: Number(p.get("wobble")) || 0 };
+})();
 
 /* ---- thickness that answers the pointer ---------------------------------
    One delegated listener for every card on the page, not one per card: it
@@ -551,7 +716,18 @@ function closeShowcase() {
   setTimeout(finish, 600); // belt and braces if the transition never fires
 }
 
-function openShowcase(card) {
+/**
+ * Bring a card forward into the full-screen showcase.
+ *
+ * Exported because a card is not always its own trigger. On the battle table
+ * and in the deck builder a card's click is a MOVE — play it, add it to the
+ * deck — so those pages build a second card for looking at and open it
+ * directly. See js/card-viewer.js, which is the wrapper they use.
+ *
+ * The card must be in the document: the fly-in measures where it is now and
+ * transforms back to there, so a detached node has nowhere to come from.
+ */
+export function openShowcase(card) {
   if (openCard) return;
 
   // Move the whole tilt unit when there is one, so tilt keeps working while
@@ -572,6 +748,7 @@ function openShowcase(card) {
   unit.replaceWith(placeholder);
   stage.append(unit);
   document.body.append(overlay);
+  attachThicknessDial(overlay);
 
   const flip = card.querySelector(".dc-card__flip");
   const reduced = prefersReducedMotion();
@@ -600,7 +777,19 @@ function openShowcase(card) {
     overlay.classList.add("is-open");
     unit.style.transition = `transform ${SHOWCASE_MS}ms ${SHOWCASE_EASE}`;
     unit.style.transform = "translate(0, 0) scale(1)";
-    if (flip) {
+    if (flip && FREEZE && FREEZE.pause) {
+      openCard.spin = flip.animate(SPIN_KEYS, {
+        duration: SHOWCASE_SPIN_MS,
+        easing: SHOWCASE_EASE,
+        fill: "forwards",
+      });
+      openCard.spin.pause();
+      openCard.spin.currentTime = FREEZE.pause;
+    } else if (flip && FREEZE && !FREEZE.spin) {
+      // Held, not spun. Inspecting side-on at leisure.
+      flip.style.transition = "none";
+      flip.style.transform = `rotateY(${FREEZE.y}deg) rotateX(${FREEZE.x}deg)`;
+    } else if (flip) {
       // The spin is on the flip holder, the fly on the unit and the pointer
       // tilt on the .tilt wrapper between them — three separate elements, so
       // the browser composes them instead of one overwriting another. That is
@@ -633,6 +822,88 @@ if (typeof document !== "undefined") {
   });
 }
 
+/* ---------------------------------------------------------- dev thickness --
+   A live dial for --card-thickness and --card-edge-reveal, so the value can be
+   found by looking at it rather than by round-tripping numbers. Gated on the
+   same /__assets.json check as the stale-art banner — only the no-cache dev
+   server answers it, so this cannot reach production.
+
+   TEMPORARY. Delete this block and the .dc-dial rules once the thickness is
+   settled; the variables stay. */
+const REF_PX = 750; // the card spec's reference width, what the numbers mean
+
+let devServer = null;
+function isDev() {
+  devServer ??= fetch("/__assets.json", { cache: "no-store" })
+    .then((r) => r.ok)
+    .catch(() => false);
+  return devServer;
+}
+
+const toCqw = (px) => `${((px / REF_PX) * 100).toFixed(4)}cqw`;
+
+async function attachThicknessDial(overlay) {
+  if (!(await isDev())) return;
+  if (!overlay.isConnected) return;
+
+  const root = document.documentElement;
+  const panel = el("div", "dc-dial");
+  panel.addEventListener("click", (e) => e.stopPropagation());
+
+  const row = (label, varName, value, max) => {
+    const wrap = el("label", "dc-dial__row");
+    const name = el("span", "dc-dial__name", label);
+    const out = el("span", "dc-dial__val", `${value}px`);
+    const input = document.createElement("input");
+    input.type = "range";
+    input.min = "0";
+    input.max = String(max);
+    input.step = "0.5";
+    input.value = String(value);
+    input.addEventListener("input", () => {
+      const px = Number(input.value);
+      out.textContent = `${px}px`;
+      root.style.setProperty(varName, toCqw(px));
+    });
+    wrap.append(name, input, out);
+    return wrap;
+  };
+
+  panel.append(
+    el("p", "dc-dial__title", "Card thickness · dev"),
+    row("Thickness", "--card-thickness", 14, 40),
+    row("Edge at rest", "--card-edge-reveal", 7, 30),
+    el("p", "dc-dial__note", "Values are px at the 750px reference.")
+  );
+  overlay.append(panel);
+}
+
+/* With ?freeze= set, open the first card on the page by itself — the point is
+   to land on a URL and be looking at a side profile, not to have to catch one.
+   Dev only.
+
+   THIS BLOCK LIVES DOWN HERE FOR A REASON. It calls isDev(), which reads the
+   `let devServer` declared just above it. Sited higher up the file — where it
+   reads better next to FREEZE — it ran during module evaluation and hit that
+   binding in its temporal dead zone, throwing a ReferenceError that took the
+   whole module down and left every page importing it blank. Function
+   declarations hoist; `let` does not. */
+if (typeof document !== "undefined" && FREEZE) {
+  isDev().then((dev) => {
+    if (!dev) return;
+    let tries = 0;
+    const grab = () => {
+      const card = document.querySelector(".dc-card:not(.dc-card--static)");
+      if (card) return openShowcase(card);
+      // Generous: a cold profile fetching webfonts and twenty-one card images
+      // can render the grid well past the few seconds this used to allow, and
+      // then the freeze silently never fires.
+      if (tries++ < 150) setTimeout(grab, 100);
+    };
+    grab();
+  });
+}
+
 /**
  * Make a card clickable-to-showcase after the fact.
  *
@@ -653,6 +924,71 @@ export function enableShowcase(card) {
       openShowcase(card);
     }
   });
+}
+
+/* ------------------------------------------------- the corner edge walls --
+   The four straight edge planes stop at the corner radius, which leaves the
+   wall open across each corner arc. A flat plane cannot be the quarter
+   cylinder that is really there, so each arc is approximated by CORNER_CHORDS
+   flat chords.
+
+   Placement is pure formula, so it is generated rather than written out: with
+   the arc divided into equal steps, a chord starting at angle `a` around the
+   corner's centre begins at centre + R(cos a, sin a), runs 2R·sin(step/2)
+   long, and is aimed along the arc's tangent at its midpoint. Everything else
+   about the wall — standing it up, centring it on the card's midplane — is
+   one rule in css/card.css.
+
+   CHORDS PER CORNER IS A VISUAL TRADEOFF, and this constant is the whole
+   dial. The chords are inscribed, so the face's true arc overhangs them by
+   R(1 − cos(45/n)), which shows as a hairline notch at the corner when the
+   card is part-turned. Against 4 more elements per card per step:
+
+     n=2  7.6% of R  ~1.98px at the 750px reference   visible at a zoom
+     n=3  3.4% of R  ~0.89px                          sub-pixel in practice
+     n=4  1.9% of R  ~0.50px                          invisible
+
+   Inscribed and not circumscribed on purpose: inside the arc can only ever
+   hide the wall, while outside it would poke past the rounded corner — the
+   exact fault the full-length planes had. */
+const CORNER_CHORDS = 3;
+
+function buildCornerWalls() {
+  const step = 90 / CORNER_CHORDS;
+  const chord = (2 * Math.sin((step / 2) * (Math.PI / 180))).toFixed(6);
+  const rad = (d) => d * (Math.PI / 180);
+  const R = "var(--radius)";
+  const near = R;
+  const far = `(100% - ${R})`;
+  // Each corner's centre, and the angle its arc starts at, in outline order.
+  const corners = [
+    { x: near, y: near, from: 180 }, // top-left
+    { x: far,  y: near, from: 270 }, // top-right
+    { x: far,  y: far,  from: 0 },   // bottom-right
+    { x: near, y: far,  from: 90 },  // bottom-left
+  ];
+
+  const walls = [];
+  for (const c of corners) {
+    for (let i = 0; i < CORNER_CHORDS; i++) {
+      const start = c.from + i * step;
+      const mid = start + step / 2;
+      const wall = el("div", "dc-card__side dc-card__corner");
+      wall.style.left = `calc(${c.x} + ${R} * ${Math.cos(rad(start)).toFixed(6)})`;
+      wall.style.top = `calc(${c.y} + ${R} * ${Math.sin(rad(start)).toFixed(6)})`;
+      wall.style.setProperty("--chord", `calc(${R} * ${chord})`);
+      // The tangent at the chord's midpoint is a quarter turn off the radius.
+      wall.style.setProperty("--turn", `${(mid + 90).toFixed(4)}deg`);
+      /* Carry the neighbouring plane's light round the corner rather than
+         stepping at the join: the wall faces outward along `mid`, and the
+         top and bottom planes sit at brightness 1.25 and 0.7. */
+      const facing = Math.sin(rad(mid));
+      const lit = 1 - (facing <= 0 ? 0.25 : 0.3) * facing;
+      wall.style.filter = `brightness(${lit.toFixed(3)})`;
+      walls.push(wall);
+    }
+  }
+  return walls;
 }
 
 /**
@@ -697,7 +1033,7 @@ export function createCard(species, roll, opts = {}) {
   card.style.setProperty("--rule-color", RULE_OVERRIDE[finishKey] ?? typeColor);
   card.setAttribute(
     "aria-label",
-    `${species.name}, level ${roll.level} ${shownType} ${species.class}, ` +
+    `${species.name}, level ${roll.level} ${shownType} ${classLabel(species)}, ` +
       `${roll.atk} attack ${roll.def} defense, ${finish.label} finish`
   );
 
@@ -707,26 +1043,33 @@ export function createCard(species, roll, opts = {}) {
   // the card no longer vanishes at 90deg in the showcase — side-on, the side
   // plane is the face pointing at the camera.
   //
-  // Only the left and right sides exist. A Y-spin can never expose the top or
-  // bottom edge by more than the few degrees of X wobble, and two more planes
-  // to cover a sliver nobody sees is not worth the layers.
+  // All four edges. Left and right were the only ones that mattered at a
+  // hairline thickness; at a thickness you can actually see, the X wobble in
+  // the spin shows the top and bottom too — and the corners between them.
   const flip = el("div", "dc-card__flip");
   const front = el("div", "dc-card__front");
   flip.append(
     front,
     buildBack(),
     el("div", "dc-card__side dc-card__side--l"),
-    el("div", "dc-card__side dc-card__side--r")
+    el("div", "dc-card__side dc-card__side--r"),
+    el("div", "dc-card__side dc-card__side--t"),
+    el("div", "dc-card__side dc-card__side--b"),
+    // The straight planes stop at the radius, so each corner arc needs its
+    // own wall or the edge is open there. These keep .dc-card__side too, so
+    // the cut-stock gradient has exactly one definition.
+    ...buildCornerWalls()
   );
   card.append(flip);
 
   // The printed border and the card face.
   //
-  // The border follows the chamfered cut edge; the face inside it is a
+  // The border follows the rounded die-cut edge; the face inside it is a
   // RECTANGLE, exactly as on a real card where the art window is square-cornered
-  // inside a rounded or cut outer edge. That is also what makes a border this
-  // thick possible at all: every inset chamfered ring shrinks the cut by 3.41x
-  // its own width, so a 21px ring would consume the 26px chamfer completely.
+  // inside a rounded outer edge. Rounding also made a border this thick easy:
+  // an inset ring of a rounded rect just loses the inset from its radius,
+  // where every inset CHAMFERED ring shrank the cut by 3.41x its own width —
+  // a 21px ring would have eaten the whole 26px chamfer.
   // A rectangular face also means the accent rule can be a real CSS border
   // instead of another stacked layer.
   // trim = the light cut-edge hairline, stock = the card body, frame = the
@@ -764,20 +1107,29 @@ export function createCard(species, roll, opts = {}) {
   const art = buildArt(species, finish, card, opts);
 
   if (layout === "windowed") {
-    /* ---- Windowed: square art window, solid panel below ------------------ */
+    /* ---- Windowed: classic TCG anatomy, top to bottom -------------------
+       name bar / art window / type line / text box with stat emblems /
+       footer. The heights are derived in css/card.css; see the budget
+       comment there before moving any of them. */
     const win = el("div", "dc-window");
     const winInner = el("div", "dc-window__inner");
     winInner.append(...art);
-    win.append(winInner);
+    /* The name chip and LV hex float OVER the art, exactly as they do on a
+       full-art card — same .dc-top, same chip treatment. That is what makes
+       the two layouts siblings: identical top, different bottom. */
+    const top = el("header", "dc-top");
+    top.append(buildName(species), buildLevel(roll));
+    win.append(winInner, top);
+
+    // The emblems overlap the text box's bottom edge, so the two share a
+    // positioning context rather than being siblings in the column.
+    const textzone = el("div", "dc-textzone");
+    textzone.append(buildTextBox(species), buildEmblems(roll));
 
     const panel = el("div", "dc-panel");
-    const namebar = el("div", "dc-namebar");
-    namebar.append(buildName(species, false), buildLevel(roll));
     panel.append(
-      namebar,
-      buildPills(species, finish, shownType),
-      buildText(species),
-      buildStats(roll),
+      buildTypeLine(species, finish, shownType),
+      textzone,
       buildFooter(finish, season, number)
     );
 
@@ -796,7 +1148,7 @@ export function createCard(species, roll, opts = {}) {
 
   const ui = el("div", "dc-ui");
   const top = el("header", "dc-top");
-  top.append(buildName(species, true), buildLevel(roll));
+  top.append(buildName(species), buildLevel(roll));
 
   const bottom = el("div", "dc-bottom");
   bottom.append(
@@ -809,5 +1161,158 @@ export function createCard(species, roll, opts = {}) {
   ui.append(top, bottom);
   frame.append(grade, foil, ui, el("div", "dc-grain"));
 
+  return card;
+}
+
+/**
+ * A card the holder has never seen: its shape, blacked out.
+ *
+ * For Daglabs, where a species is a silhouette until the wallet has held one.
+ * It is the real art at `brightness(0)` — a true silhouette of the actual
+ * creature, so the shape is a genuine clue — inside the real frame, at the
+ * real collection number, holding the real place in the grid.
+ *
+ * Everything else is ABSENT, not hidden: no name, no type, no class, no
+ * width band, no stats, no flavor. A catalogue whose undiscovered entries
+ * carry their answers in the DOM is not a catalogue, it is a spoiler with a
+ * stylesheet over it — the same reasoning as createCardBack().
+ *
+ * The number stays because the grid position is the one thing the reader is
+ * meant to be able to count: 014 being dark is the information.
+ *
+ * @param {object} species   used ONLY to resolve the art file
+ * @param {object} [opts]
+ * @param {number} [opts.season]
+ * @param {number} [opts.number]
+ * @param {string} [opts.sizes]
+ * @param {string} [opts.hint]  the tap/hover text
+ * @returns {HTMLElement}
+ */
+export function createCardSilhouette(species, opts = {}) {
+  const finish = FINISHES.plain; // windowed, blue art — the catalogue's default
+  const season = opts.season ?? 1;
+  const number = String(opts.number ?? 0).padStart(3, "0");
+  const hint = opts.hint ?? "Still tangled in the chain.";
+
+  const card = el("article", "dc-card dc-card--plain dc-card--windowed dc-card--silhouette dc-card--static");
+  card.style.setProperty("--frame", finish.frame);
+  // No type is known to the reader, so the accent rule is not a type colour.
+  card.style.setProperty("--type-color", "rgba(238, 243, 251, 0.18)");
+  card.style.setProperty("--rule-color", "rgba(238, 243, 251, 0.14)");
+  card.setAttribute("aria-label", `Dagling ${number} — undiscovered. ${hint}`);
+  card.title = hint;
+
+  const flip = el("div", "dc-card__flip");
+  const front = el("div", "dc-card__front");
+  flip.append(
+    front,
+    buildBack(),
+    el("div", "dc-card__side dc-card__side--l"),
+    el("div", "dc-card__side dc-card__side--r"),
+    el("div", "dc-card__side dc-card__side--t"),
+    el("div", "dc-card__side dc-card__side--b"),
+    ...buildCornerWalls()
+  );
+  card.append(flip);
+
+  const slab = el("div", "dc-card__slab");
+  const trim = el("div", "dc-card__trim");
+  const stock = el("div", "dc-card__stock");
+  const frame = el("div", "dc-card__frame");
+  stock.append(frame);
+  trim.append(stock);
+  front.append(slab, trim);
+
+  const win = el("div", "dc-window");
+  const winInner = el("div", "dc-window__inner");
+  winInner.append(...buildArt(species, finish, card, opts));
+  win.append(winInner);
+
+  // The panel keeps its shape — an empty type line and text box — so a dark
+  // entry is the same object as a lit one rather than a different, shorter
+  // card that makes the grid jump when it fills in.
+  const panel = el("div", "dc-panel");
+  panel.append(
+    el("div", "dc-typeline dc-typeline--blank"),
+    el("div", "dc-textzone dc-textzone--blank", hint),
+    buildFooter(finish, season, number)
+  );
+
+  frame.append(win, panel, el("div", "dc-grain"));
+  return card;
+}
+
+/**
+ * Stop the foils painting for cards nobody is looking at.
+ *
+ * The foil band layer animates `background-position`, which is a paint by
+ * nature — that is inherent to the locked recipe in SPEC §3 and not something
+ * to "fix" by rewriting it as a transform. What can be done is not running it
+ * off-screen: fifty holos in a grid would otherwise paint fifty foils every
+ * frame while you scroll.
+ *
+ * The class it toggles (`.dc-card--offscreen`) is defined in css/card.css, so
+ * the observer belongs to the component too rather than being re-typed on
+ * every page that happens to show a grid.
+ *
+ * Purely additive: where IntersectionObserver is missing, every foil simply
+ * runs as it did before, and the returned object is a no-op of the same shape.
+ *
+ * @param {number} [margin]  px of slack around the viewport, so a card is
+ *                           already running by the time it scrolls in
+ * @returns {{observe: (el: Element) => void, disconnect: () => void}}
+ */
+export function watchFoils(margin = 200) {
+  if (typeof IntersectionObserver !== "function") {
+    return { observe() {}, disconnect() {} };
+  }
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        e.target.classList.toggle("dc-card--offscreen", !e.isIntersecting);
+      }
+    },
+    { rootMargin: `${margin}px 0px` }
+  );
+  return {
+    observe: (el2) => io.observe(el2),
+    disconnect: () => io.disconnect(),
+  };
+}
+
+/**
+ * A card showing only its back — no face behind it at all.
+ *
+ * For a card the viewer is not entitled to see: the opponent's face-down
+ * Daglings in a battle, or a deck pile. Turning a real card round with
+ * `dc-card--flipped` would leave its name, type and stats sitting in the DOM
+ * one devtools inspection away, which is not a hidden card. This builds the
+ * same stock — the trim, the four edge planes, the corner walls, the one
+ * uniform back — around nothing.
+ *
+ * Never call this for a card the viewer owns: they are entitled to their own,
+ * so those get a real card with `dc-card--flipped` and can be turned over.
+ *
+ * @param {object} [opts]
+ * @param {string} [opts.label]  aria-label, when the context has a better one
+ * @returns {HTMLElement}
+ */
+export function createCardBack(opts = {}) {
+  const card = el("article", "dc-card dc-card--back dc-card--flipped dc-card--static");
+  // A back has no finish and so no frame colour of its own; take the plain
+  // one, which is what the stock and the edge planes read from.
+  card.style.setProperty("--frame", FINISHES.plain.frame);
+  card.setAttribute("aria-label", opts.label ?? "Face-down card");
+
+  const flip = el("div", "dc-card__flip");
+  flip.append(
+    buildBack(),
+    el("div", "dc-card__side dc-card__side--l"),
+    el("div", "dc-card__side dc-card__side--r"),
+    el("div", "dc-card__side dc-card__side--t"),
+    el("div", "dc-card__side dc-card__side--b"),
+    ...buildCornerWalls()
+  );
+  card.append(flip);
   return card;
 }

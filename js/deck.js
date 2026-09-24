@@ -1,19 +1,29 @@
 /**
  * DAGLINGS — My Deck.
  *
- * The first page that renders INDIVIDUALS rather than species examples.
- * Everywhere else the site seeds a roll from the species id so a card is
- * stable across loads; here each card carries the roll and finish it was
- * actually minted with, straight from the holding. This is what the
- * species/individual split was built for.
+ * Two tabs over one wallet:
+ *
+ *   My cards      every individual the wallet holds, paged at 50. The first
+ *                 page on the site that renders INDIVIDUALS rather than
+ *                 species examples — everywhere else seeds a roll from the
+ *                 species id for stability, while this prints the roll and
+ *                 finish each card was actually minted with. It is where the
+ *                 species/individual split earns its keep.
+ *   Build my decks  the deck builder (js/deck-build.js).
  *
  * Wallet state is read only through js/wallet.js. This page does not know,
  * and must not care, whether there is a chain behind it.
+ *
+ * Three URL parameters, which is two more than it looks like it needs:
+ * `?tab=` for the tab, `?page=` for My cards, and `?cpage=` for the builder's
+ * collection pane. The two lists page independently and are on the same URL,
+ * so they cannot share a parameter.
  */
 
-import { createCard, setArtManifest } from "./card.js";
+import { createCard, setArtManifest, watchFoils } from "./card.js";
+import { tilted } from "./tilt.js";
 import { loadRoster } from "./data.js";
-import { mountChrome } from "./chrome.js";
+import { mountChrome, isDevServer } from "./chrome.js";
 import {
   connect,
   getHoldings,
@@ -22,15 +32,34 @@ import {
 } from "./wallet.js";
 import { validateRoll } from "./roll.js";
 import { lockedSerials, subscribe as onTrades } from "./trade.js";
+import { PER_PAGE, buildPager, pageFromUrl, setPageInUrl, slicePage } from "./paginate.js";
+import { DEFAULT_SORT, buildSortControl, sortCards } from "./card-sort.js";
+import { createBuilder } from "./deck-build.js";
 
 const countEl = document.getElementById("deck-count");
-const bodyEl = document.getElementById("deck-body");
+const tabRow = document.getElementById("deck-tabs");
+const cardsPane = document.getElementById("deck-cards");
+const buildPane = document.getElementById("deck-build");
 
 mountChrome("deck");
+
+const TABS = [
+  { id: "cards", label: "My cards" },
+  { id: "build", label: "Build my decks" },
+];
 
 let speciesById = new Map();
 let season = 1;
 let order = [];
+
+/** The last holdings read, so paging does not re-read the chain per click. */
+let holdings = [];
+let current = null;
+let tab = "cards";
+let sort = DEFAULT_SORT;
+
+const foils = watchFoils();
+let builder = null;
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -39,12 +68,55 @@ function el(tag, className, text) {
   return node;
 }
 
+/* ---------------------------------------------------------------- tabs -- */
+function readTab() {
+  const wanted = new URLSearchParams(location.search).get("tab");
+  return TABS.some((t) => t.id === wanted) ? wanted : "cards";
+}
+
+function setTab(id, { push = true } = {}) {
+  tab = id;
+  const url = new URL(location.href);
+  if (id === "cards") url.searchParams.delete("tab");
+  else url.searchParams.set("tab", id);
+  /* Each tab's page number belongs to that tab. Carrying ?page=6 across to
+     the builder would leave the collection pane on a page the reader never
+     chose, so both are dropped on a tab change. */
+  url.searchParams.delete("page");
+  url.searchParams.delete("cpage");
+  history[push ? "pushState" : "replaceState"](null, "", url);
+  render();
+}
+
+function buildTabs() {
+  tabRow.replaceChildren();
+  for (const t of TABS) {
+    const b = el("button", "tab cut", t.label);
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.dataset.tab = t.id;
+    b.addEventListener("click", () => setTab(t.id));
+    tabRow.append(b);
+  }
+}
+
+function syncTabs() {
+  for (const b of tabRow.querySelectorAll(".tab")) {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle("is-current", on);
+    b.setAttribute("aria-selected", String(on));
+  }
+  cardsPane.hidden = tab !== "cards";
+  buildPane.hidden = tab !== "build";
+}
+
 /* -------------------------------------------------------- empty state --
    "Wallet" is product vocabulary, not lore. The copy can use the tangle for
    what the creatures ARE, but must not imply the reader mines them. */
 function renderDisconnected() {
   countEl.textContent = "";
-  bodyEl.replaceChildren();
+  foils.disconnect();
+  cardsPane.replaceChildren();
 
   const panel = el("div", "deck-empty framed cut");
   const inner = el("div", "framed__in cut");
@@ -69,26 +141,73 @@ function renderDisconnected() {
   inner.append(btn);
 
   panel.append(inner);
-  bodyEl.append(panel);
+  cardsPane.append(panel);
+}
+
+/* ---------------------------------------------------------------- order --
+   The list a page is cut out of: sorted, and filtered if there is ever a
+   filter. Order is filter -> sort -> paginate, so that page 3 always means
+   the third page of what is actually on screen. Anything added here that
+   changes the result must also reset the page, or you land on page 7 of a
+   four-card list. */
+function visibleHoldings() {
+  return sortCards(holdings, sort, speciesById);
+}
+
+function resetPage() {
+  setPageInUrl(1, { replace: true });
 }
 
 /* ------------------------------------------------------------ holdings -- */
-async function renderConnected(address) {
-  const holdings = await getHoldings();
+async function loadHoldings(address) {
+  holdings = await getHoldings();
 
   countEl.textContent =
     `${holdings.length} ${holdings.length === 1 ? "Dagling" : "Daglings"} · ` +
     `connected as ${truncateAddress(address)}`;
 
-  bodyEl.replaceChildren();
+  render();
+}
 
-  if (!holdings.length) {
-    bodyEl.append(
-      el(
-        "p",
-        "empty",
-        "Nothing here yet. Daglings you open will show up on this page."
-      )
+function render() {
+  syncTabs();
+  if (!current?.connected) {
+    renderDisconnected();
+    builder?.setWallet({ connected: false, address: null });
+    builder?.render();
+    return;
+  }
+  builder?.setWallet(current);
+  builder?.setHoldings(holdings, lockedSerials());
+  if (tab === "build") builder?.render();
+  else renderCards();
+}
+
+function renderCards() {
+  const shown = visibleHoldings();
+  const state = slicePage(shown, pageFromUrl(), PER_PAGE);
+
+  // A ?page= past the end is put right in place rather than pushed, so the
+  // back button does not have to walk through a page that never existed.
+  if (state.clamped) setPageInUrl(state.page, { replace: true });
+
+  // Every card on the outgoing page is about to be dropped, so the observer
+  // goes with it. Keeping it would hold references to detached nodes.
+  foils.disconnect();
+  cardsPane.replaceChildren();
+
+  cardsPane.append(
+    buildSortControl(sort, (id) => {
+      sort = id;
+      // A re-sort makes the current page mean something else.
+      resetPage();
+      render();
+    })
+  );
+
+  if (!shown.length) {
+    cardsPane.append(
+      el("p", "empty", "Nothing here yet. Daglings you open will show up on this page.")
     );
     return;
   }
@@ -97,8 +216,16 @@ async function renderConnected(address) {
   // offered twice, so the deck says so rather than letting you find out later.
   const locked = lockedSerials();
 
+  const go = (n) => {
+    setPageInUrl(n);
+    render();
+    cardsPane.scrollIntoView({ block: "start", behavior: "auto" });
+  };
+
+  const top = buildPager(state, go, { label: "Deck pages, top", noun: "Daglings" });
   const grid = el("div", "grid");
-  for (const holding of holdings) {
+
+  for (const holding of state.items) {
     const species = speciesById.get(holding.speciesId);
     if (!species) continue; // a holding for a species this build does not know
 
@@ -115,23 +242,23 @@ async function renderConnected(address) {
       season,
       number: order.indexOf(holding.speciesId) + 1,
     });
-
-    const scene = el("div", "tilt-scene");
-    const tilt = el("div", "tilt");
-    tilt.setAttribute("data-tilt", "");
-    tilt.append(card);
-    scene.append(tilt);
+    const scene = tilted(card);
 
     if (locked.has(holding.serial)) {
       cell.classList.add("deck-cell--locked");
-      const badge = el("span", "intrade", "In trade");
-      scene.append(badge);
+      scene.append(el("span", "intrade", "In trade"));
     }
 
     cell.append(scene, el("p", "deck-cell__serial", holding.serial));
     grid.append(cell);
+    foils.observe(card);
   }
-  bodyEl.append(grid);
+
+  const bottom = buildPager(state, go, { label: "Deck pages, bottom", noun: "Daglings" });
+
+  if (top) cardsPane.append(top);
+  cardsPane.append(grid);
+  if (bottom) cardsPane.append(bottom);
 }
 
 /* ----------------------------------------------------------- bootstrap -- */
@@ -145,16 +272,71 @@ try {
   countEl.textContent = `Could not read the roster — ${err.message}`;
 }
 
+/* ------------------------------------------------------------ dev only --
+   ?demo=400 mints that many legal cards into the stub ledger and connects,
+   so paging and the builder can be exercised against a deck nobody has the
+   patience to collect by hand. Gated on the same /__assets.json check as the
+   stale-art banner and the trade page's "act as other side" toggle — only
+   tools/serve.py answers it, so this cannot reach production.
+
+   DELETE THIS BLOCK when the wallet is real; there will be nothing to seed. */
+{
+  const wanted = Number.parseInt(new URLSearchParams(location.search).get("demo") ?? "", 10);
+  if (Number.isFinite(wanted) && wanted > 0 && (await isDevServer())) {
+    const { seedDemoHoldings } = await import("./stub-ledger.js");
+    const n = seedDemoHoldings(wanted, [...speciesById.values()]);
+    // Not awaited: the subscription below picks up the connected state when
+    // the stub's fake approval resolves.
+    connect().catch(() => {});
+    console.warn(`[deck] DEV: stub wallet seeded to ${n} holdings via ?demo=`);
+  }
+
+  /* ?demodeck=50 fills a deck from those holdings and makes it active, so the
+     full builder — a valid 50, the summary, and the battle tab actually
+     dealing your cards — can be looked at without 50 clicks. Only ever builds
+     the FIRST deck, so it cannot trample real ones. */
+  const wantDeck = Number.parseInt(new URLSearchParams(location.search).get("demodeck") ?? "", 10);
+  if (Number.isFinite(wantDeck) && wantDeck > 0 && (await isDevServer())) {
+    const { PLAYER_ADDRESS, holdingsOf } = await import("./stub-ledger.js");
+    const decks = await import("./decks.js");
+    if (!decks.loadDecks(PLAYER_ADDRESS).decks.length) {
+      const { deck } = decks.createDeck(PLAYER_ADDRESS, "Demo deck");
+      for (const h of holdingsOf(PLAYER_ADDRESS).slice(0, wantDeck)) {
+        const sp = speciesById.get(h.speciesId);
+        decks.addCard(PLAYER_ADDRESS, deck.id, h.serial, `${sp?.name ?? h.speciesId} · Lv ${h.roll.level}`);
+      }
+      decks.setActiveDeck(PLAYER_ADDRESS, deck.id);
+      console.warn(`[deck] DEV: built "${deck.name}" with ${wantDeck} cards via ?demodeck=`);
+    }
+  }
+}
+
+tab = readTab();
+buildTabs();
+builder = createBuilder({
+  host: buildPane,
+  speciesById,
+  order,
+  season,
+});
+
 // Re-renders on connect, disconnect and the restored-session bootstrap.
-let current = null;
 subscribe((state) => {
   current = state;
-  if (state.connected) renderConnected(state.address);
-  else renderDisconnected();
+  if (state.connected) loadHoldings(state.address);
+  else render();
 });
 
 // A settled trade changes what this page should show, so follow trade state
-// too — otherwise the deck is stale the moment a swap lands.
+// too — otherwise the deck is stale the moment a swap lands, and a decklist
+// that has just lost a card would still look playable.
 onTrades(() => {
-  if (current?.connected) renderConnected(current.address);
+  if (current?.connected) loadHoldings(current.address);
+});
+
+// Back and forward move between tabs and between pages, so the page follows
+// the URL rather than its own memory of where it was.
+addEventListener("popstate", () => {
+  tab = readTab();
+  render();
 });
