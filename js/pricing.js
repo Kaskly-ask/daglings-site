@@ -93,17 +93,39 @@ export function loadPricing() {
 }
 
 /**
- * The products, in the order the file lists them — which is the order the shop
- * shows them in. Anything without a positive dollar price is dropped and said
- * so, rather than rendered at zero.
+ * The products that can actually be BOUGHT, in the order the file lists them —
+ * which is the order the shop shows them in.
+ *
+ * Two ways to be left out, and they are different kinds of thing:
+ *
+ *   `available: false` — DELIBERATE. The entry stays in the file because its
+ *   price is decided; only the selling is not. The starter deck is here: RULES
+ *   §2 makes each variant a fixed curated list, those lists do not exist, and
+ *   a product that can be bought and not opened is not one to leave on a shelf.
+ *   Silent, because it is a decision rather than a fault.
+ *
+ *   No usable price — A FAULT, and it says so. An entry that cannot be priced
+ *   must not be rendered at zero.
+ *
+ * `productById` derives from this, so an unavailable product cannot be quoted
+ * or paid for either — the gate is one flag in one place rather than a hidden
+ * card with a live Buy behind it.
  */
 export function productsOf(cfg) {
   return (cfg.products ?? []).filter((p) => {
+    if (p?.available === false) return false;
     if (p?.id && p.usd > 0) return true;
     console.warn(`[pricing] product ${p?.id ?? "(unnamed)"} has no usable price — not offered.`);
     return false;
   });
 }
+
+/**
+ * Every product the file lists, sellable or not. For anything that has to NAME
+ * a product rather than sell it — an inventory slot for something bought
+ * before it was withdrawn, say.
+ */
+export const allProductsOf = (cfg) => (cfg.products ?? []).slice();
 
 export const productById = (cfg, id) => productsOf(cfg).find((p) => p.id === id) ?? null;
 

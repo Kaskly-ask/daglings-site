@@ -3,13 +3,17 @@
  *
  * Three zones: the products, the burn panel, and your inventory.
  *
- * TWO PRODUCTS, ONE SET OF MACHINERY. A booster and a starter deck at
- * different prices, each with its own live price line and its own Buy — but
- * one rate lookup, one quote format, one confirm panel and one payment call
- * between them. `data/pricing.json` lists them; a third is a JSON entry and no
- * code, which is the test that the machinery really is shared rather than
- * copied. Only one quote can be open at a time: two clocks running with one
- * Confirm button meaning two things is a trap.
+ * ONE SET OF MACHINERY, HOWEVER MANY PRODUCTS. Each gets its own live price
+ * line and its own Buy, but they share one rate lookup, one quote format, one
+ * confirm panel and one payment call. `data/pricing.json` lists them; a new
+ * one is a JSON entry and no code, which is the test that the machinery really
+ * is shared rather than copied. Only one quote can be open at a time: two
+ * clocks running with one Confirm button meaning two things is a trap.
+ *
+ * **ONE PRODUCT IS ON SALE TODAY.** The starter deck is priced and withdrawn
+ * (`available: false`), because it could be bought and not opened — see the
+ * inventory note below. The shop renders whatever `productsOf` returns and has
+ * no opinion about how many that is.
  *
  * WHAT IS REAL. A bought pack is written to the ledger and survives a reload.
  * Opening consumes one and mints a pack of cards into the connected wallet's
@@ -20,9 +24,9 @@
  *
  * WHAT IS A STUB. The payment: `payForProduct` in js/stub-ledger.js moves no
  * KAS and checks no balance. See the contract on that function and the mint
- * server's half of it in HANDOFF. And a starter deck can be bought but not
- * opened — RULES §2 makes each variant a fixed curated list and those lists do
- * not exist yet, so the inventory slot says so rather than pretending.
+ * server's half of it in HANDOFF. A starter deck bought before it was
+ * withdrawn is still held and still cannot be opened; its inventory slot says
+ * so rather than pretending.
  *
  * The burn total is a REAL chain read (js/burn.js), and it is the balance of
  * the public burn address rather than a Daglings-only figure. Anyone can send
@@ -50,6 +54,7 @@ import {
 import {
   loadPricing,
   productsOf,
+  allProductsOf,
   rateForDisplay,
   lockQuote,
   savedQuote,
@@ -521,16 +526,20 @@ function renderInventory() {
     /* STARTER DECKS ARE HELD BUT NOT OPENABLE, and the slot says so rather
        than looking like a button that does nothing. RULES §2 makes each
        variant a fixed curated list; those lists do not exist yet, so there is
-       nothing for an opening to deal. Selling a thing you cannot open is a
-       decision I would not make silently — it is here because the brief asked
-       for the product and the price, and the contents are a separate piece of
-       work. */
+       nothing for an opening to deal — which is also why the product is no
+       longer on sale (`available: false` in data/pricing.json).
+
+       THE SLOT STAYS ANYWAY. Withdrawing a product must not make one that
+       somebody already holds disappear out of their inventory; the name comes
+       from `allProductsOf`, which lists the withdrawn ones too, so it cannot
+       drift from the file. */
+    const deckName = allProductsOf(pricing).find((p) => p.id === "starter")?.name ?? "Starter Deck";
     for (let i = 0; i < Math.min(decks, 6); i++) {
       const slot = el("div", "inv__slot inv__slot--locked");
       const stack = el("div", "deckshot deckshot--small");
       for (let k = 0; k < 3; k++) {
         const layer = el("div", "deckshot__layer");
-        layer.append(createCardBack({ label: "Starter Deck, sealed" }));
+        layer.append(createCardBack({ label: `${deckName}, sealed` }));
         stack.append(layer);
       }
       slot.append(stack, el("span", "inv__locked", "Opening not built yet"));

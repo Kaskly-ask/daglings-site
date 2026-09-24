@@ -1170,20 +1170,26 @@ CLAUDE.md).
 
 ### Branches
 
-> **Out of date as of §19.** `main` has moved on to `578a953` ("One roll
-> engine: roll.js is the single source of truth"), and there are two branches
-> now, stacked:
+> **Superseded — this is the current state.**
 >
-> | branch | off | carries | preview |
-> | --- | --- | --- | --- |
-> | `rules-page-and-dag-cubes` | `main` | the rules page, the DAG cubes, pack pricing, the mobile perf pass | `rules-page-and-dag-cubes.daglings.pages.dev` |
-> | `pricing-and-burn` | the above | two products, the burn, the doc fixes | `pricing-and-burn.daglings.pages.dev` |
+> **There is one branch: `main`, and it is live on daglings.com.** It carries
+> everything in §19–§22: the rules page, the DAG cubes and the round-robin tip
+> rule, product pricing, the mobile performance pass, the two-product shop, the
+> burn counter, and the rules-doc corrections. `sw.js` is at **`v15`**.
 >
-> **`pricing-and-burn` is the tip and contains everything.** `sw.js` is at
-> **`v14`**. Read §19–§22.
+> `rules-page-and-dag-cubes` and `pricing-and-burn` were fast-forward merged
+> into `main` and then **deleted, locally and on origin** — the same thing that
+> happened to `card-back-kaspa` and `mobile-and-pwa` below, and with the same
+> consequence: **their preview URLs are gone.** Every
+> `<branch>.daglings.pages.dev` link in §19, §20 and §22 now 404s. Nothing was
+> lost; every commit either carried is in `main`'s history.
+>
+> The two suites that guard a deploy both pass on the merged tip: `npm test`,
+> `npm run check:pwa` (24/0), `node scripts/check-mobile.mjs` (0 issues across
+> eight pages).
 
-**There is one branch: `main`. The working tree is clean and everything is
-pushed.**
+**Historical, from when this section was written — there was one branch,
+`main`, at `38c54a6`:**
 
 | branch | at | state |
 | --- | --- | --- |
@@ -2547,13 +2553,33 @@ about what a product is — it takes an id, looks up a dollar figure and quotes
 it. **A third product is a JSON entry and no code at all**, which is the test
 that the rate and quote machinery is genuinely shared rather than called twice.
 
-| | | |
-| --- | --- | --- |
-| Season 1 Booster | **$4.00** | 10 cards |
-| Starter Deck | **$10.00** | 50 cards |
+| | | | |
+| --- | --- | --- | --- |
+| Season 1 Booster | **$4.00** | 10 cards | on sale |
+| Starter Deck | **$10.00** | 50 cards | **priced, withdrawn** |
 
 `burnShare` is **0.5** on both — one figure, not per product, because it is a
 property of the purchase contract and not of the thing being bought.
+
+**THE STARTER DECK IS PRICED AND NOT ON SALE.** `"available": false` in
+`data/pricing.json`, with an `unavailableWhy` beside it saying which rule is
+waiting. `productsOf()` drops it, and **`productById` derives from
+`productsOf`**, so it cannot be quoted or paid for either — the gate is one
+flag in one place rather than a hidden card with a live Buy behind it. A
+missing *price* still warns on the console; `available: false` is silent,
+because it is a decision and not a fault.
+
+Two things that follow, and both are deliberate:
+
+- **A deck bought before it was withdrawn still shows in the inventory**, with
+  the same "Opening not built yet" slot. Withdrawing a product must not make
+  one somebody already holds disappear. The name comes from
+  `allProductsOf()`, which lists the withdrawn ones too, so it cannot drift
+  from the file.
+- **Putting it back on sale is deleting one line.** Nothing else in the shop
+  knows how many products there are; it renders whatever `productsOf` returns.
+  Do it when the curated variant lists exist and an opening has something to
+  deal.
 
 - **One rate, two lines.** Both convert from the same cached `rateForDisplay`
   call, so a second product costs one division rather than one request, and —
@@ -2575,13 +2601,11 @@ property of the purchase contract and not of the thing being bought.
 key is **migrated on read** rather than dropped. `payForPack` →
 `payForProduct`, and it refuses a quote that does not say what it is for.
 
-**A starter deck can be bought and NOT opened, and the slot says so.** RULES §2
-makes each variant a fixed curated list and those lists do not exist, so there
-is nothing an opening could deal. It is held, it survives a reload, and its
-inventory slot reads "Opening not built yet" rather than being a button that
-does nothing. **Selling a thing you cannot open is not a call I would make
-silently** — it is here because the brief asked for the product and the price,
-and the contents are separate work.
+**Why it is withdrawn:** RULES §2 makes each variant a fixed curated list and
+those lists do not exist, so a starter deck could be bought and never opened.
+It was on sale for exactly one commit — flagged at the time as a call not to
+make silently — and taken off the shelf in the next. The price stays recorded
+because the price is decided; only the selling is not.
 
 **The deck's shot is three of the site's own card backs, stacked.** There is no
 box render. That placeholder is at least true — a starter deck really is fifty
@@ -2674,13 +2698,18 @@ node scripts/check-mobile.mjs # 0 issues across eight pages, both viewports
 npm run perf:mobile           # index mean 35ms / p95 66.6ms — ahead of main
 ```
 
-Driven in a real browser: both price lines correct at the live rate
-(`$4.00 · ≈ 102.07 KAS · 51.04 KAS burned` and
+Driven in a real browser, while both products were still on sale: both price
+lines correct at the live rate (`$4.00 · ≈ 102.07 KAS · 51.04 KAS burned` and
 `$10.00 · ≈ 255.18 KAS · 127.59 KAS burned`), the deck's quote panel landing in
 the deck's own product row and naming it, Confirm crediting the deck to the
 inventory with its "Opening not built yet" slot, the burn panel showing a real
 balance, and the home page's counter showing the same figure with a working
 explorer link. Console clean on both pages.
+
+After the withdrawal, driven again against a wallet seeded with one
+already-held deck: **one** product on sale (`Season 1 Booster`,
+`$4.00 · ≈ 101.84 KAS · 50.92 KAS burned`), **one** Buy button, the held deck
+still in the inventory with its locked slot, burn panel intact, console clean.
 
 **The home page has no in-page anchor nav** — only the skip link and the one
 `#the-rumor` story link — so there was nothing for the Burned section to be
