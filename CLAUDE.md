@@ -262,6 +262,34 @@ if nothing is answering.
 by `npm test`, because its face-attack assertion needs a board state the AI has
 to concede. `npm run check:clicks` runs it. See HANDOFF §27 before softening it.
 
+## The AI reads only what its player can see
+
+Four difficulties on the battle page — Easy, Medium, Hard, Ultra, default Medium,
+remembered in `localStorage`. Hard and Ultra decide by searching, which means
+running `dispatch` on cloned states.
+
+> **That is only legal because they never see the real state.** `js/ai-view.js`
+> replaces every card the AI cannot see — the opponent's hand, its deck, its
+> face-down board cards — with ONE identical prior before any tier decides. If
+> every hidden card is the same card, altering a hidden card cannot change a
+> decision.
+
+- **Never read `atk`, `def`, `level`, `type`, `species` or `ability` of a card
+  the viewer cannot see.** Position, mode, frozen and shifts are public — the
+  board draws all four — and the AI is entitled to them.
+- The prior's `type` is `null` on purpose: no type is neutral against all five,
+  but an unknown target type gives a zero bonus in `modAtk`, which is the read
+  you actually have.
+- `scripts/battle-rules.test.mjs` rewrites every hidden card and asserts all four
+  tiers choose the same move. It has been verified against a real leak — do not
+  weaken it.
+- **No `Math.random` in the decision path.** Easy's misplays are seeded off the
+  state so a game replays identically.
+
+`npm run arena` plays each tier against Medium and reports win rates. See
+HANDOFF §29, particularly for why Ultra is a greedy rollout and not the beam it
+started as.
+
 ## A card back may never say which card it is
 
 The battle board's face-down cards use **rendered back art**, one of a set listed in

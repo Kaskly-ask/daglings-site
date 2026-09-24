@@ -755,3 +755,42 @@
     justify-content: center;
   }
 }
+
+/* ==========================================================================
+   Opponent difficulty
+   Pills, the same control the sort bars use, because it is the same thing:
+   one of a short set, currently on. The blurb under them says what the
+   current pick means, so the panel carries one line rather than four.
+   ========================================================================== */
+
+#dg-battle .dg-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#dg-battle .dg-tiers__blurb {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--faint);
+}
+
+/* Only rendered while a game in progress is being played against a different
+   tier than the one now chosen. Surge amber, not chain red: it is a notice,
+   and red belongs to the chain (same rule as .dg-decknote). */
+#dg-battle .dg-tiers__pending {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--t-surge);
+  background: rgba(255, 210, 63, 0.07);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #ffe9a8;
+}
+
+@media (max-width: 768px) {
+  /* The label floor for tracked micro-type, as everywhere else on this page. */
+  #dg-battle .dg-tiers__blurb,
+  #dg-battle .dg-tiers__pending { font-size: 13px; }
+}

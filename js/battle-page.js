@@ -42,6 +42,41 @@ const CPU = 1;
 const AI_DELAY = 750;
 const LONG_PRESS_MS = 450;
 
+/* ---- the opponent's difficulty ----------------------------------------
+   TWO VALUES, NOT ONE, and the difference is the whole behaviour. `tierPref`
+   is what the player has chosen and what is remembered; `gameTier` is the
+   opponent THIS game was dealt against, fixed when it was dealt.
+
+   A game keeps the opponent it started with. Swapping brains halfway through a
+   duel makes the result mean nothing and is impossible to explain in a log —
+   so changing the setting mid-game updates the preference, says when it takes
+   over, and leaves the game alone. New game is right there. */
+const TIER_KEY = "daglings.ai.tier";
+
+function loadTier() {
+  try {
+    const saved = localStorage.getItem(TIER_KEY);
+    if (AI.isTier(saved)) return saved;
+  } catch {
+    /* Private window, or site data blocked. The default is not a failure. */
+  }
+  return AI.DEFAULT_TIER;
+}
+
+let tierPref = loadTier();
+let gameTier = tierPref;
+
+function setTier(id) {
+  if (!AI.isTier(id) || id === tierPref) return;
+  tierPref = id;
+  try {
+    localStorage.setItem(TIER_KEY, id);
+  } catch {
+    /* Unremembered is survivable; unusable is not. */
+  }
+  render();
+}
+
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let S = null;
@@ -118,6 +153,8 @@ async function refreshThenDeal() {
 function newGame() {
   clearTimeout(aiTimer);
   aiTimer = null;
+  // The opponent is fixed for the game from here on.
+  gameTier = tierPref;
   const seed = (Math.random() * 2 ** 32) >>> 0;
   const mine = pool ? playerDeck(seed) : { specs: undefined, note: null };
   deckNote = mine.note;
@@ -239,7 +276,7 @@ function scheduleAI() {
   clearTimeout(aiTimer);
   aiTimer = setTimeout(() => {
     if (S.over || busy || (S.active !== CPU && S.discardDue !== CPU)) return;
-    let a = AI.next(S, CPU);
+    let a = AI.next(S, CPU, { tier: gameTier });
     let r = E.dispatch(S, a);
     // A wedged AI must not wedge the game: pass the turn and carry on.
     if (r.error) {
@@ -408,6 +445,7 @@ root.addEventListener("click", (e) => {
       if (myDraw()) act({ type: "draw", player: HUMAN });
       else if (S.active === HUMAN && !S.over) { say("Already drew this turn."); render(); }
       return;
+    case "tier": return setTier(d.tier);
     case "cancel": resetSel(); say(myTurn() ? "Cancelled." : ui.msg); render(); return;
     case "view": e.stopPropagation(); return openViewer(d.id);
     case "hand": return onHand(d.id);
@@ -600,12 +638,60 @@ function render() {
   renderHand();
   renderLane();
   renderLog();
+  renderDifficulty();
   renderSheet();
   $("dg-seed").textContent =
     `Seed ${S.seed} · turn ${S.turn}` + (deckName ? ` · playing "${deckName}"` : "");
   const noteEl = $("dg-decknote");
   noteEl.textContent = deckNote ?? "";
   noteEl.hidden = !deckNote;
+}
+
+/**
+ * The difficulty picker.
+ *
+ * Built from AI.TIERS rather than from markup, so a new tier is one entry in
+ * js/battle-ai.js and nothing here. Pills with `aria-pressed`, the same
+ * control the sort bars use, because it is the same thing: one of a short set,
+ * currently on.
+ */
+function renderDifficulty() {
+  const host = $("dg-difficulty");
+  if (!host) return;
+
+  const row = el("div", "dg-tiers");
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", "Opponent difficulty");
+  for (const t of AI.TIERS) {
+    const b = el("button", "pill cut", t.label);
+    b.type = "button";
+    b.dataset.act = "tier";
+    b.dataset.tier = t.id;
+    b.setAttribute("aria-pressed", String(t.id === tierPref));
+    // The blurb is the tooltip as well as the line below, so a pointer gets it
+    // without the panel having to print four of them.
+    b.title = t.blurb;
+    row.append(b);
+  }
+
+  const chosen = AI.TIERS.find((t) => t.id === tierPref);
+  const blurb = el("p", "dg-tiers__blurb", chosen ? chosen.blurb : "");
+
+  host.replaceChildren(row, blurb);
+
+  /* Only when it differs from the game in progress, and only while there IS a
+     game in progress — on a finished game the next one is a click away and the
+     note would be noise. */
+  if (gameTier !== tierPref && !S.over) {
+    const now = AI.TIERS.find((t) => t.id === gameTier);
+    host.append(
+      el(
+        "p",
+        "dg-tiers__pending",
+        `This game is against ${now ? now.label : gameTier}. ${chosen ? chosen.label : tierPref} takes over on the next one.`
+      )
+    );
+  }
 }
 
 function renderHuds() {

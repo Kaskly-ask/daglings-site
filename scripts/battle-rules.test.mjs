@@ -375,3 +375,117 @@ for (const [atk, def, expect] of [[3, 5, 'attacker dies'], [5, 5, 'nothing'], [7
 
   console.log('decklist rules ok');
 }
+
+/* ---------------------------------------------------------------------------
+   THE AI READS ONLY WHAT ITS PLAYER CAN SEE.
+
+   This is the one test that cannot be written by checking what the AI does. It
+   is written by checking what it does NOT notice: take a real position, ask
+   every tier for a move, then rewrite the hidden fields of every card the AI
+   cannot see — the opponent's hand, its deck, its face-down board cards — and
+   ask again. The answer has to be identical.
+
+   It fails loudly if it ever stops being a real test: a position where the AI
+   only ever draws, or where there is nothing hidden to alter, proves nothing,
+   so both are asserted before the comparison is trusted.
+   --------------------------------------------------------------------------- */
+{
+  const AI = await import('../js/battle-ai.js');
+  const { isHidden, hiddenIds } = await import('../js/ai-view.js');
+
+  /** Rewrite every hidden card into something as different as the rules allow. */
+  const tamper = (s, viewer) => {
+    const t = structuredClone(s);
+    const keys = Object.keys(E.SPECIES);
+    let n = 0;
+    for (const id in t.cards) {
+      const c = t.cards[id];
+      if (!isHidden(c, viewer)) continue;
+      const sp = keys[n % keys.length];
+      const S = E.SPECIES[sp];
+      c.species = sp;
+      c.name = 'Tampered' + n;
+      c.origin = S.type;
+      c.type = S.type;
+      c.level = 1 + ((n * 5) % 16);
+      c.atk = 2 * c.level;
+      c.def = 0;
+      c.finish = n % 2 ? 'red' : 'plain';
+      c.ability = S.ability ? { ...S.ability } : null;
+      n++;
+    }
+    return { state: t, changed: n };
+  };
+
+  /* A position several turns in, so there are face-down cards, a stocked
+     opponent hand and a board worth thinking about. Played out by the medium
+     AI from a fixed seed, so the position is the same every run. */
+  const roster = JSON.parse(readFileSync(new URL('data/daglings.json', root), 'utf8'));
+  const { registerRoster } = await import('../js/battle-pool.js');
+  const pool = registerRoster(roster);
+
+  /* SEARCH FORWARD FOR A POSITION THAT ACTUALLY TESTS SOMETHING, rather than
+     stopping at a ply number and hoping. What is needed is a live main phase
+     where the rival has a face-down card on the board — that is the position
+     in which reading hidden state would actually pay, so it is the only
+     position where this test means anything. */
+  const wanted = (st, p) =>
+    !st.over &&
+    st.discardDue == null &&
+    st.phase === 'main' &&
+    st.players[1 - p].board.some((id) => st.cards[id].faceDown) &&
+    hiddenIds(st, p).length > 4;
+
+  let s = null;
+  let viewer = 0;
+  outer:
+  for (const seed of [20260924, 7, 99, 1234, 55555]) {
+    let g = E.newGame({
+      seed,
+      names: ['You', 'Rival'],
+      decks: [pool.deckFor(seed ^ 1), pool.deckFor(seed ^ 2)],
+    });
+    for (let i = 0; i < 400 && !g.over; i++) {
+      const p = g.discardDue != null ? g.discardDue : g.active;
+      if (wanted(g, g.active)) { s = g; viewer = g.active; break outer; }
+      const r = E.dispatch(g, AI.next(g, p, { tier: 'medium' }));
+      if (r.error) break;
+      g = r.state;
+    }
+  }
+  assert(s, 'no probe position found with a face-down rival card in a live main phase');
+
+  const hidden = hiddenIds(s, viewer);
+  assert(hidden.length > 4, `nothing meaningful is hidden (${hidden.length} cards) — the test would pass vacuously`);
+
+  const { state: tampered, changed } = tamper(s, viewer);
+  assert.equal(changed, hidden.length, 'tamper must rewrite every hidden card');
+
+  // The visible position must be untouched, or the comparison proves nothing.
+  for (const id in s.cards) {
+    if (isHidden(s.cards[id], viewer)) continue;
+    assert.deepEqual(tampered.cards[id], s.cards[id], `tamper touched a visible card: ${id}`);
+  }
+
+  let sawRealMove = false;
+  for (const tier of AI.TIERS.map((t) => t.id)) {
+    const before = AI.next(s, viewer, { tier, budgetMs: 400 });
+    const after = AI.next(tampered, viewer, { tier, budgetMs: 400 });
+    if (before.type !== 'draw') sawRealMove = true;
+    assert.deepEqual(
+      after,
+      before,
+      `${tier} changed its move when hidden cards were altered:\n` +
+        `  before ${JSON.stringify(before)}\n  after  ${JSON.stringify(after)}`
+    );
+  }
+  assert(sawRealMove, 'every tier only drew — the probe position is not exercising a decision');
+
+  /* And the same again for the tier that has randomness in it: Easy must be
+     deterministic, so the same state twice must give the same move. */
+  const e1 = AI.next(s, viewer, { tier: 'easy' });
+  const e2 = AI.next(s, viewer, { tier: 'easy' });
+  assert.deepEqual(e2, e1, 'easy is not deterministic on a repeated state');
+
+  console.log(`ai hidden-information ok — ${hidden.length} hidden cards rewritten, all 4 tiers unmoved`);
+}

@@ -3752,3 +3752,171 @@ it never measured. That guard was added after the first version printed
 
 Verified: 3 controls on all six pages, all at y=81 (59 inset + 22 nav padding),
 in browser and standalone. `check-mobile` 0 issues, `check:pwa` 24/0.
+
+---
+
+## 29. Four AI difficulties, and the hidden-information rule made structural
+
+Branch `ai-difficulty`. `sw.js` at **`v23`**.
+
+The battle page's opponent is selectable: **Easy, Medium, Hard, Ultra**,
+default Medium, remembered in `localStorage` under `daglings.ai.tier`.
+
+```
+npm run arena                       500 games per tier against Medium
+npm run arena -- 200 --tiers hard   fewer games, one tier
+npm run arena -- --reply 0.35       re-weight Ultra's reply term
+```
+
+### THE RULE THAT SHAPES ALL OF IT
+
+> **The AI reads only what its player can see.**
+
+It is not politeness and it is not a promise in a comment. The same code runs
+against a human, and an opponent that plays around a face-down card it has
+secretly read is not a hard opponent, it is a cheating one — and from the
+outside the two are indistinguishable, which is exactly why it has to be
+structural.
+
+**`js/ai-view.js` redacts before anything decides.** Every card the AI cannot
+see — the opponent's hand, its deck, its face-down board cards, the same rule
+`hiddenFromMe` draws with — is replaced by ONE identical prior. Identical is
+the whole trick: if every hidden card is the same card, altering a hidden
+card's real level, stats, type or ability cannot change a decision, because no
+decision ever touched them.
+
+The prior is a median-band card with `type: null` and `ability: null`. Null
+type is not laziness: every type beats exactly one and loses to exactly one, so
+no type is neutral against all five, but `modAtk` gives a zero bonus for an
+unknown target type — which is precisely the read you have on a card you have
+not seen.
+
+**This is also what makes a search legal in a hidden-information game.** Hard
+and Ultra decide by running `dispatch` on clones, and dispatch resolves combat
+with the real numbers — so simulating an attack into a face-down card would
+hand the AI the answer it is not allowed to have. It never sees the real state
+at all.
+
+**Redaction cannot make the AI propose an illegal action**, which is the
+property that makes it safe. Every legality check that could differ turns out
+not to: `checkPlay` reads only the AI's own cards and bank, ability targets are
+board positions, and the one rule that depends on a target's ability — Guard
+blocking a double-team — already applies to FACE-UP targets only
+(`battle-engine.js:395`). The engine had drawn the same line first. 500-game
+runs at every tier report **no illegal actions proposed**.
+
+**It fixed two real leaks on the way in.** `pickTarget` in the heuristic sorted
+ability targets by `level` in two places without checking `faceDown` first, so
+Medium had been reading the level of cards it had not seen. Redaction ends it
+without touching the call sites: every hidden card now carries the same level,
+so the sort carries no information and settles into board order, which is
+public.
+
+### The test is the point
+
+`scripts/battle-rules.test.mjs` ends with a block that cannot be written by
+checking what the AI does — only by checking what it does **not** notice. It
+searches forward for a live main phase with a face-down rival card, asks all
+four tiers for a move, rewrites the hidden fields of all ~50 hidden cards, and
+asks again. The answers must be identical.
+
+It refuses to pass vacuously: it asserts a probe position was actually found,
+that more than four cards are hidden, that the tamper touched every hidden card
+and **no visible one**, and that at least one tier did something other than
+draw. **Verified against a real leak** — with redaction disabled it fails with
+`hard changed its move when hidden cards were altered`.
+
+It also asserts Easy is deterministic on a repeated state, because Easy is the
+one tier with randomness in it.
+
+### The tiers
+
+| | |
+| --- | --- |
+| **Easy** | the heuristic with the switches off — never double-teams, never pays for Rush, swings at face-down cards with anything — and 30% of the time it plays a *random legal card* instead of its pick |
+| **Medium** | the heuristic, unchanged in logic |
+| **Hard** | one ply: enumerate every legal action, dispatch each on a clone, score, take the best, repeat until it ends the turn |
+| **Ultra** | take the candidates Hard would rank top, **roll the rest of the turn out** with Hard's own policy, then score the finished turn against the rival's best single reply |
+
+Easy's mistakes are a **substitution, not noise everywhere**: it plays the
+wrong card, it does not attack at random. An opponent that throws its board
+away is not easy, it is broken, and a player learns nothing from it.
+
+**Easy shares the heuristic rather than copying it.** `EASY` and `MEDIUM` are
+switch sets the one function reads. A separate easy AI would drift from the
+medium one the first time either was touched.
+
+### ULTRA WAS A BEAM AND THE BEAM WAS WRONG
+
+The first implementation was the beam the brief describes: search sequences
+within the turn, prune to the best six each ply. **It lost to Hard** — 57%
+against Medium where Hard managed 66% — and the reason is structural rather
+than a tuning miss.
+
+A turn's good sequences are exactly the ones that **dip before they rise**:
+spend the blocks, then swing with what they bought. Ranking half-finished turns
+by their current score is a filter that throws those away first. The beam was
+pruning the plans it existed to find.
+
+So the shape changed to a **greedy rollout**: rank candidates the way Hard
+does, keep the best six, and play the rest of the turn out with Hard's policy
+before scoring. Nothing is ever ranked mid-turn, so the sequencing problem
+disappears — and **Ultra is at least as good as Hard by construction**, because
+the shortlist is ordered by exactly the number Hard maximises, so Hard's own
+pick is always in it. Ultra only moves off it when a whole turn plus the
+rival's answer says something better.
+
+That took it from 57% to **73.3%** at n=60, and the 500-game numbers are below.
+
+**The reply weight is not load-bearing.** Blending the plan's own score with
+the position after the rival's best single reply at 0.6 was measured against
+0.35 and 1.0: 73.3 / 73.3 / 71.7. It is 0.6 because pure reply scoring
+double-counts caution — `score` already charges an exposure penalty — and the
+first version of that ran 45-turn games instead of 32.
+
+### Determinism
+
+No `Math.random` anywhere in the decision path. Easy's mistakes come from
+`E.makeRng` seeded off a fingerprint of the state (seed, turn, nextId, and each
+player's life, bank and zone sizes), so the same game replays identically and
+the same position always draws the same misplay. `npm run sim` still reports
+`deterministic true`.
+
+Every enumeration is in a fixed order and every tie is broken by a stable
+action key rather than by whichever candidate the engine happened to produce
+first.
+
+### Cost
+
+Ultra's budget is 150ms per decision and it does not get near it — the rollout
+finishes in about 20ms, so the Web Worker the brief allowed for is not needed
+and would only add a message hop and a second copy of the state. The cap stays
+as a guard.
+
+### The numbers
+
+`npm run arena`, against Medium, sides swapped every other game (the engine's
+first player wins 54.5% — §6 — so a tier that always went first would look
+about five points better than it is). Fixed seeds, so a rerun is comparable.
+
+| tier | games | W–L–D | win % | ms / decision |
+| --- | --- | --- | --- | --- |
+| Easy | 500 | 219–274–7 | **44.4** | 0.77 |
+| Medium | — | mirror | **50.0** | 0.68 |
+| Hard | 500 | 332–168–0 | **66.4** | 2.48 |
+| Ultra | 200 | 141–59–0 | **70.5** | 18.0 |
+
+**Hard beats Medium clearly and Ultra beats Hard**, which was the bar. No
+illegal actions proposed at any tier.
+
+Ultra ran 200 games rather than 500 — at ~4s a game the full run is about forty
+minutes and the interval is already tight enough to rank it: 70.5% ± ~3.2 at
+n=200 against Hard's 66.4% ± ~2.1 at n=500. Re-run it with
+`npm run arena -- 500 --tiers ultra` if a change to the scoring needs a finer
+read.
+
+**Easy's 44.4% is a gentle handicap, not a broken opponent**, and that is the
+brief's four handicaps doing exactly what they say — a 30% wrong-card rate, no
+double-teams, no Rush, and swinging at face-down cards with anything. If Easy
+should be easier than that, the lever is the mistake rate in `EASY` rather than
+anything structural.

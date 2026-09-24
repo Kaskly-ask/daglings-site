@@ -84,6 +84,18 @@
               <h3>This game</h3>
               <button class="btn btn--small cut" type="button" data-act="new">New game</button>
             </div>
+            <!-- The opponent's difficulty. Built by js/battle-page.js from
+                 AI.TIERS, so adding a tier is a change in one place and never
+                 a change here. The choice is remembered; a game keeps the
+                 opponent it was dealt against, so changing it mid-duel says
+                 so and takes over on the next game. -->
+            <div class="dg-box framed cut">
+              <div class="framed__in cut">
+                <h4>Opponent</h4>
+                <div id="dg-difficulty"></div>
+              </div>
+            </div>
+
             <div class="dg-box framed cut">
               <div class="framed__in cut">
                 <h4>Battle log</h4>

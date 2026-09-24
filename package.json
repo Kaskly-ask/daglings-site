@@ -20,7 +20,8 @@
     "lore": "node scripts/build-lore.mjs",
     "check:battle": "node scripts/check-clicks.mjs battle",
     "check:clicks": "node scripts/check-clicks.mjs",
-    "check:safearea": "node scripts/check-safearea.mjs"
+    "check:safearea": "node scripts/check-safearea.mjs",
+    "arena": "node scripts/ai-arena.mjs"
   },
   "devDependencies": {
     "sharp": "^0.35.4",
