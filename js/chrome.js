@@ -15,6 +15,10 @@ import {
   subscribe,
   truncateAddress,
 } from "./wallet.js";
+/* The mark lockup moved to its own module when the booster pack started
+   printing one too. It lives outside this file rather than being exported from
+   it, because pack.js must not pick up the wallet import above. */
+import { buildKaspaMark } from "./kaspa-mark.js";
 
 const PAGES = [
   { id: "home", label: "Home", href: "index.html" },
@@ -167,8 +171,8 @@ function buildNav(current) {
     el("span", "brand__secondary", "· Daglings")
   );
   /* THE KASPA MARK, where a plain teal square used to sit. Same file as the
-     footer credit and the hero lockup, used as supplied — see buildKaspaMark
-     below for the whole rule. It borrows `kaspamark__logo` for the two things
+     footer credit and the hero lockup, used as supplied — see js/kaspa-mark.js
+     for the whole rule. It borrows `kaspamark__logo` for the two things
      every placement needs: `flex: none`, so a tight header cannot squash it
      out of square, and the hair of lift behind the disc, because the mark's
      own core is #1a1a1a and all but vanishes on the void.
@@ -269,54 +273,6 @@ function buildMenuToggle(nav, links) {
   return btn;
 }
 
-/**
- * The Kaspa mark with a line of text beside it.
- *
- * THE LOGO IS USED AS SUPPLIED. `assets/brand/Kaspa-logo.svg` is the icon
- * mark on its own — no wordmark — and it carries its own two colours inside
- * the file (#6fc7ba ring, #1a1a1a core). It is never recoloured, never
- * redrawn and never scaled non-uniformly; the clear space around it is the
- * `gap` here plus the mark's own padding, so nothing ever crowds it.
- *
- * WORDING. Kaspa is a community project with no company behind it, so the
- * only claim the site may make is that it is BUILT ON Kaspa. Never "official",
- * never "partnered", never anything that implies an endorsement that cannot
- * exist. Same applies to "Minted on Kaspa" in the hero: a statement about
- * where the tokens live, not about a relationship.
- *
- * @param {string} cls
- * @param {string} text
- * @param {boolean} [asLink]  wrap in a link out to kaspa.org
- */
-function buildKaspaMark(cls, text, asLink = false) {
-  const inner = [
-    Object.assign(document.createElement("img"), {
-      className: "kaspamark__logo",
-      src: "assets/brand/Kaspa-logo.svg",
-      alt: "",
-      width: 16,
-      height: 16,
-      loading: "lazy",
-      decoding: "async",
-    }),
-    el("span", null, text),
-  ];
-
-  if (!asLink) {
-    const span = el("span", `kaspamark ${cls}`);
-    span.append(...inner);
-    return span;
-  }
-  const a = el("a", `kaspamark ${cls}`);
-  a.href = "https://kaspa.org";
-  a.target = "_blank";
-  // noopener for the security of the opener; noreferrer is deliberate too —
-  // an outbound link from here should not leak the page it came from.
-  a.rel = "noopener noreferrer";
-  a.append(...inner);
-  return a;
-}
-
 function buildFooter() {
   const foot = el("footer", "foot");
   const wrap = el("div", "wrap");
@@ -349,7 +305,7 @@ function buildFooter() {
      hand most readers a dead end. It is printed, like an address on a card. */
   const brand = el("div", "foot__brand");
   brand.append(
-    buildKaspaMark("foot__built", "Built on Kaspa", true),
+    buildKaspaMark("foot__built", "Built on Kaspa", { asLink: true }),
     el("span", "foot__kas", "daglings.kas")
   );
   bar.append(links, brand);

@@ -34,6 +34,7 @@
  */
 
 import { buildEmblem } from "./card.js";
+import { buildKaspaMark } from "./kaspa-mark.js";
 /* The printed card count comes from the roll engine, not a literal here —
    two places both claiming to know how many cards are in a pack is how a
    wrapper ends up advertising a number the pack does not contain. */
@@ -370,6 +371,40 @@ function buildFoil() {
 }
 
 /**
+ * The footer line on the wrapper's black lower zone:
+ *
+ *     10 CARDS · SEASON 1 · [mark] KASPA L1
+ *
+ * THE HOUSE EMBLEM DOES NOT MOVE. buildEmblem() stays where it is, inside the
+ * bay under the wordmark — that is the game's own mark and it is what the pack
+ * is branded with. The Kaspa mark states something different, which is which
+ * chain the cards live on, so it belongs on the footer line beside the words
+ * rather than anywhere near the emblem. Two marks in one lockup would read as
+ * a co-brand, which "Built on Kaspa" is specifically not (CLAUDE.md).
+ *
+ * IT IS A THIRD ITEM ON THE EXISTING LINE, not a line of its own. The black
+ * lower zone is one band deep (docs/PACK_ASSET.md, "Live layers"), so a second
+ * row would either crowd the count or fall off the zone onto the film.
+ *
+ * The mark supplies no word of its own, so this placement supplies "Kaspa L1" —
+ * the same words the card footer prints, and for the same reason. Sentence case
+ * here because css/pack.css uppercases the whole line, which is how the count
+ * and the season have always been written.
+ */
+function buildMeta(count, season) {
+  const meta = el("p", "pack__meta");
+  /* The separator is an ordinary "· " like the other two, so the mark sits the
+     same distance off the dot as every other item on the line. Its own clear
+     space — the gap between mark and word — is `.kaspamark`'s, in em, and so
+     holds at every size the pack is drawn. */
+  meta.append(
+    `${count} cards · Season ${season} · `,
+    buildKaspaMark("kaspamark--cap pack__l1", "Kaspa L1")
+  );
+  return meta;
+}
+
+/**
  * Fill a pack body. Everything above the body layer is identical in both
  * modes, which is the point — no page, and nothing in stage 2, needs to know
  * which body it is looking at.
@@ -430,7 +465,7 @@ function fillBody(body, { art, count, season, baked, onImageError }) {
   const print = el("div", "pack__print");
   print.append(el("p", "pack__word", "Daglings"), buildEmblem("pack__emblem"));
   host.append(print);
-  host.append(el("p", "pack__meta", `${count} cards · Season ${season}`));
+  host.append(buildMeta(count, season));
 
   // Printed on the wrapper, so it sits under the glazing with everything else
   // that is printed.

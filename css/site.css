@@ -218,9 +218,15 @@ a { color: inherit; }
      the card footer (HANDOFF §14); it applies here for the same reason.
 
      Derived in `em`, so it holds at every breakpoint by construction rather
-     than needing a value per query. */
+     than needing a value per query.
+
+     `--mark-ink-ratio` is a property of the SVG FILE and now lives on :root
+     with the rest of the mark's rules — see "Kaspa mark" near the end of this
+     file. It was written here twice once the pack needed the same derivation,
+     which is one copy too many for a number measured off an asset. The cap
+     ratio stays local: it is a property of the FONT, and the pack's line is
+     set in IBM Plex Sans rather than Chakra Petch. */
   --mark-cap-ratio: 0.7368;
-  --mark-ink-ratio: 0.5689;
   --mark-box: calc(1em * var(--mark-cap-ratio) / var(--mark-ink-ratio));
 
   display: inline-flex;
@@ -2822,7 +2828,18 @@ a { color: inherit; }
    CLEAR SPACE. The gap below is the mark's minimum breathing room and the
    reason the text never butts against it; `flex: none` keeps it from being
    squeezed out of square when the row is tight.
+
+   HOW BIG THE INK IS. 43% of the file's viewBox is transparent padding — there
+   is a `fill:none` spacer rect in there holding the artwork off its own edges —
+   so a box set to 1em prints well under 1em of mark. The measured figure is the
+   only number here that describes the ASSET rather than a placement, which is
+   why it is on :root and not repeated per use. Re-measure it if the file is
+   ever replaced; nothing else needs to change.
    ========================================================================== */
+
+:root {
+  --mark-ink-ratio: 0.5689; /* inked height / viewBox height, measured */
+}
 
 .kaspamark {
   display: inline-flex;
@@ -2839,6 +2856,51 @@ a { color: inherit; }
      touching a single colour in the file. */
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.06);
+}
+
+/* --- cap-height sizing ----------------------------------------------------
+   For a mark set INSIDE a line of running text rather than in a lockup of its
+   own. The `1.35em` above is a typographic default; this is a measurement.
+
+   THE BOX IS NOT THE CAP HEIGHT. Because the file's ink fills only
+   `--mark-ink-ratio` of its square, a box set to a cap prints well under one,
+   so the box is derived to make the INK stand exactly one cap tall:
+
+       box = 1em * cap-height-ratio / ink-ratio
+
+   The caller supplies `--mark-cap-ratio`, because cap height is a property of
+   the FONT and not of the mark: Chakra Petch is 0.7368, IBM Plex Sans 0.698.
+   `.brand` runs the same derivation inline and predates this; the two agree by
+   construction now that they read one ink ratio.
+
+   THEN THE BOX IS DROPPED ONTO THE BASELINE. The ink is centred in the box, so
+   left alone it floats half the padding above the line and the mark rides high
+   over the caps. The shift is exactly half the difference between box and cap.
+   `align-items: baseline` makes a flex item align on its bottom MARGIN edge,
+   which is why a negative bottom margin is the lever here — `vertical-align`
+   does nothing to a flex item and would silently be ignored.
+
+   Written as a CHILD selector: `.kaspamark__logo` sets its own width a few
+   lines up, and at (0,1,0) a bare descendant match would be a coin toss
+   settled by document order. (0,2,0) settles it wherever either rule moves. */
+.kaspamark--cap {
+  align-items: baseline;
+  --mark-box: calc(1em * var(--mark-cap-ratio) / var(--mark-ink-ratio));
+}
+.kaspamark--cap > .kaspamark__logo {
+  width: var(--mark-box);
+  height: var(--mark-box);
+  margin-bottom: calc((1em * var(--mark-cap-ratio) - var(--mark-box)) / 2);
+  /* The lift behind the disc is scaled to the DARK CORE, not left to fill the
+     box. `.kaspamark__logo` paints a full-box circle, which is invisible at the
+     sizes it was written for and a visible grey halo once the box is derived —
+     the core is only 41.6% of the viewBox, so that is all it ever needed to
+     lift. Same figure and same reason as `.brand .brand__mark`. */
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 255, 255, 0.07) 0 21%,
+    transparent 22%
+  );
 }
 
 /* Footer: the one outbound credit. */
