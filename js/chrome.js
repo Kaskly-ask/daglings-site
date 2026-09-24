@@ -146,6 +146,7 @@ function buildNav(current) {
   brand.append(el("span", "brand__mark"), words);
 
   const links = el("div", "nav__links");
+  links.id = "nav-menu";
   for (const page of PAGES) {
     const a = el("a", "nav__link", page.label);
     a.href = page.href;
@@ -157,10 +158,74 @@ function buildNav(current) {
   }
 
   const end = el("div", "nav__end");
-  end.append(links, buildWallet());
+  end.append(links, buildWallet(), buildMenuToggle(nav, links));
 
   nav.append(brand, end);
   return nav;
+}
+
+/**
+ * The small-screen menu button.
+ *
+ * Below the collapse breakpoint the six tabs do not fit on one line — they
+ * used to be `display: none`, which left a phone with no way to reach any
+ * page but the one it was on. The same `.nav__links` becomes a panel instead
+ * of disappearing: one class on the nav, no second copy of the list to keep
+ * in step.
+ *
+ * The button is always in the DOM and hidden by CSS above the breakpoint, so
+ * there is nothing to rebuild when the viewport changes.
+ */
+function buildMenuToggle(nav, links) {
+  const btn = el("button", "nav__toggle");
+  btn.type = "button";
+  btn.setAttribute("aria-expanded", "false");
+  btn.setAttribute("aria-controls", "nav-menu");
+  btn.setAttribute("aria-label", "Menu");
+  // Three bars, drawn rather than a glyph, so it matches the site's squared
+  // block language instead of arriving in whatever the system font has.
+  btn.append(el("i"), el("i"), el("i"));
+
+  const setOpen = (open) => {
+    nav.classList.toggle("is-menu-open", open);
+    /* Also on the root, because the panel has to out-paint the page and CSS
+       cannot reach an ancestor. `.page-head` and `main` are both z-index 1
+       and `main` comes later, so the nav loses on document order and the menu
+       renders UNDER the page. Raising the header permanently would flip a
+       worse bug the other way — the battle play sheet is fixed INSIDE main,
+       so it would then paint under the nav — hence a class that lasts exactly
+       as long as the menu is open. */
+    document.documentElement.classList.toggle("is-menu-open", open);
+    btn.setAttribute("aria-expanded", String(open));
+  };
+
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setOpen(!nav.classList.contains("is-menu-open"));
+  });
+
+  // Tapping a destination closes it; so does Escape, and so does anything
+  // outside. A menu that stays open behind the page it just navigated to is
+  // the classic version of this bug.
+  links.addEventListener("click", (e) => {
+    if (e.target.closest("a")) setOpen(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && nav.classList.contains("is-menu-open")) {
+      setOpen(false);
+      btn.focus();
+    }
+  });
+  document.addEventListener("click", (e) => {
+    if (!nav.contains(e.target)) setOpen(false);
+  });
+  // Growing past the breakpoint puts the links back in the bar; the open
+  // state would otherwise survive as a stuck panel.
+  matchMedia("(min-width: 961px)").addEventListener("change", (e) => {
+    if (e.matches) setOpen(false);
+  });
+
+  return btn;
 }
 
 function buildFooter() {

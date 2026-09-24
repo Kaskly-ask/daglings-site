@@ -137,3 +137,32 @@
 @media (prefers-reduced-motion: reduce) {
   .inv__open { transition: none; opacity: 1; transform: none; }
 }
+
+
+/* ==========================================================================
+   MOBILE PASS — shop
+   ========================================================================== */
+
+/* The "open" affordance on a pack in the inventory was revealed on hover,
+   which on a touch screen means never. It is the only thing telling you the
+   slot does something, so on a device with no hover it simply stays on. */
+@media (hover: none) {
+  .inv__open { opacity: 1; transform: none; }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .shop__cta,
+  .shop__dev,
+  .inv__slot {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 768px) {
+  /* These win over the floors in css/site.css purely by load order -- shop.css
+     is linked after it -- so the floor has to be restated here. */
+  .shop__note { font-size: 14px; }
+  .inv__count { font-size: 14px; }
+  .shop__dev { font-size: 13px; }
+  .shop__cta { font-size: 13px; }
+}

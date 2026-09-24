@@ -1,0 +1,209 @@
+/**
+ * DAGLINGS — service worker.
+ *
+ * Three caching rules, and which one a request gets is decided by what it IS,
+ * not by where it came from:
+ *
+ *   CHAIN READS      network first, cache only as a last resort.
+ *                    A holding that is one swap out of date is worse than no
+ *                    answer at all — the whole claim of this site is that the
+ *                    wallet tells the truth about what you own. Anything that
+ *                    reads ownership must go to the network first, every time.
+ *
+ *   NAVIGATIONS      network first, falling back to the cached shell.
+ *                    Keeps a deploy from being invisible to anyone who has
+ *                    already installed, while still opening offline.
+ *
+ *   EVERYTHING ELSE  cache first.
+ *                    Card art, css, js, icons. Art URLs carry a `?v=` content
+ *                    hash from assets/daglings/manifest.json, so a changed
+ *                    file is a changed URL and a cache hit can never be stale
+ *                    art — which is exactly what makes cache-first safe here.
+ *
+ * TODO(chain): CHAIN_PATHS is speculative. js/wallet.js is a stub that reads
+ * localStorage, so today NOTHING on this site fetches ownership over the
+ * network and the network-first branch never fires for a real holding. The
+ * rule is written now so that the seam is already correct when the wallet
+ * goes real — add the API's prefix to CHAIN_PATHS and nothing else changes.
+ */
+
+const VERSION = "v1";
+const SHELL = `daglings-shell-${VERSION}`;
+const RUNTIME = `daglings-runtime-${VERSION}`;
+
+/**
+ * The app shell. Kept in step with the repo by scripts/check-sw.mjs, which
+ * fails if a page, stylesheet or module exists that is not listed here —
+ * a precache list that silently drifts is how a PWA ends up serving half an
+ * app offline.
+ */
+const SHELL_FILES = [
+  "./",
+  "./index.html",
+  "./daglabs.html",
+  "./deck.html",
+  "./battle.html",
+  "./shop.html",
+  "./trade.html",
+  "./roster.html",
+  "./gallery.html",
+  "./card-material-preview.html",
+  "./pack-preview.html",
+  "./manifest.webmanifest",
+
+  "./css/card.css",
+  "./css/site.css",
+  "./css/battle.css",
+  "./css/open.css",
+  "./css/pack.css",
+  "./css/shop.css",
+
+  "./js/battle-ai.js",
+  "./js/battle-engine.js",
+  "./js/battle-page.js",
+  "./js/battle-pool.js",
+  "./js/card-sort.js",
+  "./js/card-viewer.js",
+  "./js/card.js",
+  "./js/chrome.js",
+  "./js/dag-flow.js",
+  "./js/daglabs.js",
+  "./js/data.js",
+  "./js/deck-build.js",
+  "./js/deck.js",
+  "./js/decks.js",
+  "./js/discovery.js",
+  "./js/gallery.js",
+  "./js/home.js",
+  "./js/open.js",
+  "./js/pack.js",
+  "./js/paginate.js",
+  "./js/pwa.js",
+  "./js/roll.js",
+  "./js/shop-page.js",
+  "./js/sound.js",
+  "./js/stub-ledger.js",
+  "./js/tilt.js",
+  "./js/trade-page.js",
+  "./js/trade.js",
+  "./js/wallet.js",
+
+  "./data/daglings.json",
+  "./assets/daglings/manifest.json",
+  "./assets/brand/icon-192.png",
+  "./assets/brand/icon-512.png",
+  "./assets/brand/icon-maskable-512.png",
+  "./assets/brand/apple-touch-icon.png",
+  "./assets/brand/favicon-32.png",
+];
+
+/** Anything that reads ownership. See the TODO above. */
+const CHAIN_PATHS = ["/api/", "/__assets.json"];
+const isChainRead = (url) => CHAIN_PATHS.some((p) => url.pathname.includes(p));
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(SHELL);
+      /* One at a time, and failures are swallowed. `cache.addAll` is
+         all-or-nothing: a single 404 — a page that was deleted, a dev-only
+         file that is not deployed — throws away the entire precache and the
+         install fails silently. A shell that is missing one file is much
+         better than no shell. */
+      await Promise.all(
+        SHELL_FILES.map(async (file) => {
+          try {
+            await cache.add(new Request(file, { cache: "reload" }));
+          } catch {
+            /* Not fatal. It will be fetched and cached on first use. */
+          }
+        })
+      );
+    })()
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const keep = new Set([SHELL, RUNTIME]);
+      const names = await caches.keys();
+      await Promise.all(names.map((n) => (keep.has(n) ? null : caches.delete(n))));
+      /* Claim, but do NOT skipWaiting. Claiming means the first visit after
+         install is controlled without a reload; skipping the wait would swap
+         the worker under a page that is already running the old one, which is
+         how you get a half-updated app mid-session. An updated worker takes
+         over when the last tab closes. */
+      await self.clients.claim();
+    })()
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  // Someone else's origin is not ours to cache — fonts, and anything a future
+  // embed pulls in. Let the browser handle it.
+  if (url.origin !== self.location.origin) return;
+
+  if (isChainRead(url)) {
+    event.respondWith(networkFirst(request, RUNTIME));
+    return;
+  }
+  if (request.mode === "navigate") {
+    event.respondWith(navigationFirst(request));
+    return;
+  }
+  event.respondWith(cacheFirst(request));
+});
+
+async function networkFirst(request, cacheName) {
+  try {
+    const fresh = await fetch(request);
+    const cache = await caches.open(cacheName);
+    cache.put(request, fresh.clone());
+    return fresh;
+  } catch {
+    const hit = await caches.match(request);
+    if (hit) return hit;
+    // Say so, rather than handing back something that looks like an answer.
+    return new Response(JSON.stringify({ error: "offline" }), {
+      status: 503,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+}
+
+async function navigationFirst(request) {
+  try {
+    const fresh = await fetch(request);
+    const cache = await caches.open(SHELL);
+    cache.put(request, fresh.clone());
+    return fresh;
+  } catch {
+    return (
+      (await caches.match(request)) ??
+      (await caches.match("./index.html")) ??
+      Response.error()
+    );
+  }
+}
+
+async function cacheFirst(request) {
+  const hit = await caches.match(request);
+  if (hit) return hit;
+  try {
+    const fresh = await fetch(request);
+    /* Only real, complete responses. An opaque or error response cached here
+       would be served back as the permanent answer for that URL. */
+    if (fresh.ok && fresh.type === "basic") {
+      const cache = await caches.open(RUNTIME);
+      cache.put(request, fresh.clone());
+    }
+    return fresh;
+  } catch {
+    return Response.error();
+  }
+}

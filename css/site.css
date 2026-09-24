@@ -1109,8 +1109,86 @@ a { color: inherit; }
 }
 .wallet__off:hover { color: var(--ink); }
 
+/* ==========================================================================
+   Nav: the small-screen menu
+   The six tabs stop fitting on one line at about 960px — measured, not
+   guessed: at a 768px viewport the row wanted 910px inside a 722px wrap, and
+   daglabs.html genuinely scrolled sideways because of it.
+
+   They used to be `display: none` below 720px, which left a phone with no
+   way to reach any page but the one it was on. The same list becomes a panel
+   instead of vanishing.
+   ========================================================================== */
+
+.nav__toggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  padding: 12px 10px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.nav__toggle i {
+  display: block;
+  height: 2px;
+  background: var(--ink);
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+@media (max-width: 960px) {
+  .nav__toggle { display: flex; }
+
+  /* Only while the menu is open. See setOpen() in js/chrome.js: made
+     permanent, this would put the nav above the battle play sheet, which is
+     fixed inside `main` and has to cover everything. */
+  :root.is-menu-open .page-head,
+  :root.is-menu-open .hero { z-index: 30; }
+
+  .nav__links {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: auto;
+    z-index: 20;
+    display: none;
+    flex-direction: column;
+    gap: 0;
+    min-width: min(240px, 72vw);
+    padding: 6px;
+    background: rgba(9, 13, 21, 0.97);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  }
+  .nav.is-menu-open .nav__links { display: flex; }
+
+  /* Full-width rows at a real tap height, not a squeezed inline tab. */
+  .nav__link {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: 13px;
+    letter-spacing: 0.14em;
+  }
+  .nav__link.is-current::after { left: 16px; right: 16px; bottom: 8px; }
+
+  /* The bars become an X while the panel is open. */
+  .nav.is-menu-open .nav__toggle i:nth-child(1) { transform: translateY(9px) rotate(45deg); }
+  .nav.is-menu-open .nav__toggle i:nth-child(2) { opacity: 0; }
+  .nav.is-menu-open .nav__toggle i:nth-child(3) { transform: translateY(-9px) rotate(-45deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav__toggle i { transition: none; }
+}
+
 @media (max-width: 720px) {
-  .nav__links { display: none; }
   .wallet__off { display: none; }
 }
 
@@ -2335,4 +2413,188 @@ a { color: inherit; }
   .band__chip { grid-row: span 2; }
   .band__name { align-self: end; }
   .band__w { align-self: start; }
+}
+
+
+/* ==========================================================================
+   MOBILE PASS
+   Targets measured in a 390px and a 768px viewport with __tmp-audit.html,
+   not eyeballed: every rule below closes a specific finding.
+
+   Two standing decisions, so the next person does not "fix" them back:
+
+   1. TAP TARGETS are raised to 44px on COARSE POINTERS ONLY. A 44px filter
+      pill on a desktop mouse is a fat, ugly chip; the guideline exists for
+      fingers, so it is applied where there are fingers.
+
+   2. TYPE FLOOR. Prose goes to 14px minimum on small screens. Uppercase
+      letter-spaced micro-labels (kickers, footer tags, pile captions) stop
+      at 12px and are deliberately left there: they are labels, not reading,
+      and at 14px with 0.2em tracking they wrap two-up on a 390px screen and
+      cost more legibility than they buy.
+   ========================================================================== */
+
+/* --- tap targets ---------------------------------------------------------
+   `min-height` plus inline-flex rather than padding: padding on a chamfered
+   (.cut) element pushes the clip-path, and several of these are chamfered. */
+@media (max-width: 768px), (pointer: coarse) {
+  .brand,
+  .wallet__btn,
+  .wallet__addr,
+  .tab,
+  .pill,
+  .btn,
+  .pager__step,
+  .pager__num,
+  .foot__links a,
+  .story__link,
+  .dg-view,
+  .dkcard__view {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* The one-word link under Gold is inline in a paragraph; it needs width as
+     well as height or the target is 57x44. */
+  .story__link { padding-inline: 6px; }
+  .foot__links a { padding-inline: 4px; }
+  /* Built with `display: flex` already — keep it, just make it tall enough. */
+  .nav__link { min-height: 48px; }
+}
+
+/* --- type floor ---------------------------------------------------------- */
+@media (max-width: 768px) {
+  /* Prose: 14px floor. */
+  .lede,
+  .section__head p,
+  .names__line,
+  .story__copy p,
+  .enter__lede,
+  .note,
+  .hero__mint,
+  .record__note,
+  .labcell__hint,
+  .empty,
+  .tabs__note,
+  .scale__note,
+  .shop__note,
+  .inv__count,
+  .deck-cell__serial { font-size: max(14px, 1em); }
+
+  .btn { font-size: 14px; }
+  /* The one unclassed h3 on every page: the footer's width-scale heading,
+     built in js/chrome.js. Targeted by its parent so the card component's
+     own h3 (the name chip) is nowhere near this. */
+  .scale__head h3 { font-size: 14px; }
+  .btn--small { font-size: 13px; }
+
+  /* Labels: 12px floor, and they keep their tracking. */
+  .eyebrow,
+  .kicker,
+  .wallet__btn,
+  .pill,
+  .filters__label,
+  .foot__built,
+  .caption,
+  .pager__count { font-size: max(12px, 1em); }
+  .foot__links a { font-size: 14px; }
+  /* The wordmark's second half. Brand text, so it stays a label, but not
+     below the 12px floor. */
+  .brand__secondary { font-size: 12px; }
+
+  /* The ledger panel is monospace and its width animation is in `ch`, so the
+     size change carries through to the type-in without any other change. */
+  .record__rows { font-size: 12px; }
+}
+
+/* --- iOS safe areas ------------------------------------------------------
+   Every page already ships `viewport-fit=cover`, which is what puts content
+   under the notch and the home indicator in the first place. These are the
+   places that then need the insets back: anything FIXED and full-bleed, and
+   the last thing on the page.
+
+   The showcase is the important one — it is the frontmost thing the site
+   shows, and a card centred in it would otherwise sit under the indicator. */
+.dc-showcase {
+  padding:
+    max(4vmin, env(safe-area-inset-top, 0px))
+    max(4vmin, env(safe-area-inset-right, 0px))
+    max(4vmin, env(safe-area-inset-bottom, 0px))
+    max(4vmin, env(safe-area-inset-left, 0px));
+}
+.foot { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.builder__sticky { top: env(safe-area-inset-top, 0px); }
+@media (max-width: 960px) {
+  .nav__links { margin-right: env(safe-area-inset-right, 0px); }
+}
+
+/* --- hover-only affordances need a touch equivalent ---------------------- */
+@media (hover: none) {
+  /* The deck builder's View button is the only way to see a card up close
+     there, and it was revealed on hover. */
+  .dkcard__view { opacity: 0.9; }
+}
+
+
+/* ==========================================================================
+   Install prompt (js/pwa.js)
+   Fixed to the bottom, so it sits over the page rather than pushing it, and
+   it is the one place besides the showcase that has to respect the home
+   indicator: `viewport-fit=cover` puts it under there otherwise.
+   ========================================================================== */
+
+.installbar {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 250;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 12px 14px;
+  background: rgba(10, 14, 22, 0.96);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.28s ease-out, transform 0.28s ease-out;
+}
+.installbar.is-in { opacity: 1; transform: none; }
+
+.installbar__icon { flex: 0 0 auto; width: 36px; height: 36px; }
+.installbar__copy { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.installbar__copy b {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 14px;
+}
+.installbar__copy span { font-size: 13px; color: var(--muted); }
+
+.installbar__actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.installbar__go { --c: 7px; padding: 10px 16px; font-size: 12px; }
+.installbar__close {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--faint);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.installbar__close:hover { color: var(--ink); }
+
+@media (max-width: 480px) {
+  .installbar { flex-wrap: wrap; }
+  .installbar__actions { width: 100%; justify-content: flex-end; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .installbar { transition: none; opacity: 1; transform: none; }
 }

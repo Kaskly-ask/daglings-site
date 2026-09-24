@@ -1576,3 +1576,81 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 160px 160px;
 }
+
+/* ==========================================================================
+   Compact card — what a card shows when it is very small
+
+   The card is a container (`container-type: inline-size`) and every length
+   on it is in `cqw`, so it scales perfectly and illegibly: on the battle
+   board at 46px wide the name rendered at 2.4px and the class line at 1.1px.
+   Measured, on a 390px viewport.
+
+   So below two thresholds the card stops printing things it cannot print.
+   This is a CONTAINER query, not a viewport one, which is the whole point —
+   it fires on the battle board, in the deck builder's panes, in the name fan
+   on a phone and in the graveyard list, without any of them knowing about it
+   or passing a variant class. A card that is small is compact, wherever it
+   got small.
+
+   What goes, in order of what a reader can least afford to lose: flavor text
+   first (it is prose, and prose is the first thing that stops being readable),
+   then the printed furniture, then everything but the art, the name and the
+   level.
+   ========================================================================== */
+
+/* EVERY SELECTOR IN HERE IS PREFIXED `.dc-card`, and that is not tidiness.
+   A container query adds NO SPECIFICITY — `@container { .dc-footer { … } }`
+   is still a (0,1,0) selector, and the base rules it is trying to override
+   are `.dc-card .dc-footer` at (0,2,0), so they win and the compact card
+   silently does nothing. Measured: the battle board's name text stayed at
+   2.6px, exactly its uncompacted size, until these were prefixed. */
+
+/* --- under ~168px: drop the prose and the small print ------------------- */
+@container (max-width: 168px) {
+  .dc-card .dc-text,
+  .dc-card .dc-textzone,
+  .dc-card .dc-footer,
+  .dc-card .dc-typeline,
+  .dc-card .dc-band,
+  .dc-card .dc-name__sub {
+    display: none;
+  }
+  /* The name is the one word that has to survive, so it takes the room the
+     class line gave up. */
+  .dc-card .dc-name__name { font-size: 7.4cqw; line-height: 1.2; }
+  .dc-card .dc-type { font-size: 5.4cqw; }
+  .dc-card .dc-stat__label { font-size: 4.4cqw; }
+  .dc-card .dc-stat__num { font-size: 11cqw; }
+  .dc-card .dc-lv__label { font-size: 4.2cqw; }
+  .dc-card .dc-lv__num { font-size: 9cqw; }
+  /* The windowed layout's panel is mostly the parts just removed; what is
+     left should sit tight under the art rather than float in a gap. */
+  .dc-card--windowed .dc-panel { gap: 1cqw; padding-bottom: 1.5cqw; }
+}
+
+/* --- under ~120px: art, name, level. Nothing else fits ------------------ */
+@container (max-width: 120px) {
+  .dc-card .dc-type,
+  .dc-card .dc-stats,
+  .dc-card .dc-emblems,
+  .dc-card .dc-pills {
+    display: none;
+  }
+  .dc-card .dc-name__name { font-size: 11cqw; }
+  .dc-card .dc-lv__num { font-size: 13cqw; }
+  .dc-card .dc-lv__label { display: none; }
+  /* The card back's DAGLINGS wordmark is cqw-scaled print; on a deck pile
+     at battle size it renders at 3.4px, which is texture, not a word. */
+  .dc-card .dc-back__word { display: none; }
+}
+
+/* --- under ~76px: the art IS the identification ------------------------
+   The battle board is four slots wide at any viewport, so on a phone a card
+   is about 46px and a name rendered at even 11cqw is 5px of mush. Below this
+   the name chip goes entirely: the art is what tells two Daglings apart at
+   that size, the level is what you need to read, and a long press opens the
+   real card. Better an honest silhouette-and-number than unreadable type. */
+@container (max-width: 76px) {
+  .dc-card .dc-name { display: none; }
+  .dc-card .dc-lv__num { font-size: 20cqw; }
+}

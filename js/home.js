@@ -4,7 +4,7 @@
  * live on roster.html; this page sells the world, that page sells the cards.
  */
 
-import { createCard, FINISHES, squareThumbUrl } from "./card.js";
+import { createCard, FINISHES, squareThumbUrl, watchFoils } from "./card.js";
 import { rollFor } from "./roll.js";
 import { loadRoster } from "./data.js";
 import { mountChrome } from "./chrome.js";
@@ -104,6 +104,19 @@ function revealOnScroll() {
 }
 revealOnScroll();
 
+/* Every full-art card on this page animates its foil forever, and this page
+   is long: the hero, three story cards, three in the name fan and one in the
+   chain record. On a phone that is eight foils repainting while you scroll
+   past copy, most of them nowhere near the viewport. Paused for whatever is
+   off screen — the same mechanism the card grids use.
+
+   DECLARED HERE, ABOVE THE FIRST CARD. `const` does not hoist, and the hero
+   below is built during module evaluation — reading `foils` from there with
+   this sited lower down would hit its temporal dead zone and take the whole
+   module out. card.js has the same note on its own `let devServer` for the
+   same reason. */
+const foils = watchFoils();
+
 /**
  * The flagship card that fronts the site. This is a presentation choice, not
  * a roster one — collection numbers still come from file order, so Carapip
@@ -127,6 +140,7 @@ if (lead && heroMount) {
     })
   );
   addTilt(heroMount.closest(".tilt-scene"));
+  foils.observe(heroMount.lastElementChild);
   const cap = document.getElementById("hero-caption");
   if (cap) cap.textContent = `${lead.name} · blue holo`;
 }
@@ -153,6 +167,7 @@ function mountStoryCard(mountId, speciesId, finish, roll) {
     })
   );
   addTilt(mount.closest(".tilt-scene"), 8);
+  foils.observe(mount.lastElementChild);
 }
 
 /* THE FIRST — Carapip, windowed blue, seeded so it is the same specimen on
@@ -214,6 +229,7 @@ function mountNameFan() {
     const float = document.createElement("div");
     float.className = "namefan__float";
     float.append(tilted(card, 10));
+    foils.observe(card);
     slot.append(float);
   }
 }
@@ -254,6 +270,7 @@ function mountChainRecord() {
     eager: true,
   });
   cardHost.append(tilted(card, 7));
+  foils.observe(card);
 
   /* Label, value, and the part of the CARD the value came off. A row with no
      anchor simply gets no line — TOKEN, MINTED and HOLDER have nothing on the

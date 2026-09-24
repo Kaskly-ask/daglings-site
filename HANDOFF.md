@@ -76,9 +76,16 @@ npm run assets                 # regenerate ALL stale derivatives + manifest
 npm run assets:check           # list stale, exit non-zero (CI)
 npm run assets:force           # rebuild everything, ignore freshness
 npm run crops                  # crop review contact sheet
-npm test                       # battle rules tests — every line must say ok/pass
+npm test                       # battle rules + the service-worker precache check
 npm run sim                    # 1000 AI-vs-AI games; expect errs:{} and deterministic true
+npm run icons                  # regenerate the PWA icon set from the site emblem
+npm run check:pwa              # installability, in a real browser. 24 checks
 npm install                    # once; installs sharp
+
+# check:pwa and check-mobile need puppeteer-core, which arrives with lighthouse
+# and is deliberately NOT a dependency (~100MB, nothing ships from it):
+#   npm install --no-save lighthouse
+node scripts/check-mobile.mjs  # 390 + 768, real viewport, touch on. Expect 0 issues
 ```
 
 **The dev server is NOT running.** It was killed by the harness while idle
@@ -809,3 +816,96 @@ below the hero is `opacity: 0` until an IntersectionObserver fires that
 headless does not trigger. The way through is a throwaway copy of the page
 with `data-reveal` stripped and `.hero { min-height: 0 }`, shifted up with a
 negative `body` margin.
+
+---
+
+## 12. Mobile pass
+
+Audited with `node scripts/check-mobile.mjs` (needs `npm install --no-save
+lighthouse` first, for puppeteer-core). It opens every page at 390 and 768 in
+a **real viewport with touch emulation** and fails on horizontal overflow,
+tap targets under 44px and text under the floor. Currently **0 issues**.
+
+**Use that script, not an iframe.** The first version ran each page in a
+390px-wide iframe and was wrong twice: an iframe cannot report `pointer:
+coarse`, so every rule gated on it was invisible to the audit, and it
+disagreed with a real 390px window about overflow in the nav. Both were real
+bugs it reported as fixed.
+
+### What was wrong, and is not now
+
+- **The nav had no menu.** Below 720px `.nav__links` was `display: none`, so a
+  phone could not reach any page but the one it was on; between 721 and ~960
+  it overflowed instead (at 768 the row wanted 910px inside a 722px wrap, and
+  daglabs.html genuinely scrolled sideways). The same list is now a panel
+  under a hamburger at ≤960px.
+- **The menu painted under the page.** `.page-head` and `main` are both
+  `z-index: 1` and `main` comes later, so the nav loses on document order.
+  Fixed with a root class that lasts exactly as long as the menu is open —
+  raising the header permanently flips a worse bug, because the battle play
+  sheet is `position: fixed` INSIDE `main` and must cover the nav.
+- **Cards were illegible when small.** On the battle board a card is ~46px and
+  its name rendered at 2.4px. Now handled by container queries in
+  css/card.css — see "Compact card" there. Three tiers: drop the prose, drop
+  the furniture, then drop everything but art and level.
+- **Tap targets and type floors** across every page. Two standing decisions
+  are written at the top of the MOBILE PASS block in css/site.css: 44px
+  applies on coarse pointers *and* small screens, and uppercase tracked
+  micro-labels stop at 12px rather than 14px on purpose.
+- **Hover-only affordances.** The shop's pack "open" hint was revealed on
+  hover, i.e. never on a phone; the deck builder's View button likewise.
+- **Foils** are now paused off-screen on the home page too (eight animated
+  foils on one long page), via the same `watchFoils()` the grids use.
+
+### Left alone deliberately
+
+Print on an illustrated OBJECT is not UI text and is not held to the type
+floor: a card's footer and the booster pack's "10 CARDS" scale with the thing
+they are printed on, the way they would in the hand. `check-mobile.mjs`
+excludes `.dc-card` and `.pack` for that reason.
+
+---
+
+## 13. PWA
+
+Installable. Verified with `npm run check:pwa` — **24 pass, 0 fail**.
+
+**Lighthouse cannot verify this any more.** The PWA category, and with it the
+`installable-manifest` and `service-worker` audits, was removed in Lighthouse
+12; version 13.5 offers only accessibility, best-practices, performance, seo
+and agentic-browsing. `scripts/check-pwa.mjs` checks Chrome's actual install
+criteria instead, in a real browser.
+
+**Do not check a service worker with `--virtual-time-budget`.** Registration
+never settles under it, and a screenshot-based check reports a timeout whether
+or not the worker is fine. That cost an hour; check-pwa.mjs drives a real
+clock through puppeteer.
+
+### Pieces
+
+| file | what |
+| --- | --- |
+| `manifest.webmanifest` | Relative `start_url`/`scope`, so it works under a subpath (GitHub Pages) as well as at a root. |
+| `sw.js` | Three rules: chain reads network-first, navigations network-first with a cached fallback, everything else cache-first. |
+| `js/pwa.js` | Registration, the install prompt, the iOS hint. |
+| `scripts/make-icons.mjs` | `npm run icons`. Renders the whole set from the site's own emblem. |
+| `scripts/check-sw.mjs` | Fails if a page, stylesheet or module exists that is not precached. Runs inside `npm test`. |
+
+### Three things worth not undoing
+
+- **Card art is cache-first and that is safe** only because art URLs carry a
+  `?v=` content hash from the asset manifest: a changed file is a changed URL,
+  so a cache hit can never be stale art.
+- **The maskable icon is a different render**, not the same PNG reused.
+  Android crops to the launcher's shape and only the middle 80% survives, so
+  it draws the mark at 56% on a full-bleed ground.
+- **No `skipWaiting`.** An updated worker takes over when the last tab closes.
+  Skipping would swap the worker under a page already running the old one.
+
+### TODO(chain)
+
+`CHAIN_PATHS` in sw.js is speculative. js/wallet.js is a stub reading
+localStorage, so **nothing on this site currently fetches ownership over the
+network** and the network-first branch never fires for a real holding. The
+rule is written now so the seam is already right when the wallet goes real:
+add the API's prefix to `CHAIN_PATHS` and nothing else changes.

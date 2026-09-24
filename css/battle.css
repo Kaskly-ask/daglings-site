@@ -513,7 +513,13 @@
   z-index: 120;
   display: grid;
   place-items: center;
-  padding: 4vmin;
+  /* Fixed and full-bleed under `viewport-fit=cover`, so the insets come back
+     here or the play sheet's buttons sit under the home indicator. */
+  padding:
+    max(4vmin, env(safe-area-inset-top, 0px))
+    max(4vmin, env(safe-area-inset-right, 0px))
+    max(4vmin, env(safe-area-inset-bottom, 0px))
+    max(4vmin, env(safe-area-inset-left, 0px));
   background: rgba(3, 5, 9, 0.82);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
@@ -698,4 +704,50 @@
   #dg-battle .dg-piles-spacer { width: calc(var(--cw) + 12px); }
   #dg-battle .dg-field { gap: 8px; }
   #dg-battle .dg-board, #dg-battle .dg-traps { gap: 6px; }
+}
+
+
+/* ==========================================================================
+   MOBILE PASS — battle table
+   Measured at 390px. The board itself already fits without pinch-zoom (no
+   horizontal overflow), so this is about what can be READ on it.
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  /* Label floors. These are all tracked uppercase micro-labels, so they stop
+     at 12-14 rather than going to 14-16; see the note in css/site.css. */
+  #dg-battle .dg-trap { font-size: 12px; }
+  #dg-battle .dg-pile-count { font-size: 13px; }
+  #dg-battle .dg-pile-label { font-size: 12px; }
+  #dg-battle .dg-turn { font-size: 14px; }
+  #dg-battle .dg-msg { font-size: 14px; }
+  #dg-battle .dg-who small { font-size: 13px; }
+  #dg-battle .dg-life small,
+  #dg-battle .dg-meta { font-size: 13px; }
+  #dg-battle .dg-log { font-size: 13px; }
+  #dg-battle .dg-tag,
+  #dg-battle .dg-flag { font-size: 11px; }
+  #dg-battle .dg-decknote { font-size: 13px; }
+  #dg-battle .dg-seed { font-size: 12px; }
+  /* #dg-battle out-specifies the .btn--small floor in css/site.css. */
+  #dg-battle .btn--small { font-size: 13px; }
+
+  /* NO --cw OVERRIDE HERE. The existing max-width:680px rule above sets
+     46px, and a wider rule declared later in the file beats it at every
+     width below 680 - raising it to 50px pushed the board to 406px inside
+     a 390px viewport and reintroduced horizontal scroll. The compact card
+     rules in css/card.css are what make a 46px card readable. */
+}
+
+/* A touch device with a hover-capable pointer (a laptop trackpad, a stylus)
+   still shows the View button, and 42x18 is not a target. Phones never see
+   it — `hover: none` hides it and the long press is the affordance there. */
+@media (max-width: 768px), (pointer: coarse) {
+  #dg-battle .dg-view {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }

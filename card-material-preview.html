@@ -77,7 +77,14 @@
   .legacy .dc-card--windowed .dc-type,
   .legacy .dc-card--windowed .dc-band { background: #0d131d; }
 </style>
-</head>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0e16">
+<link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32">
+<link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daglings"></head>
 <body>
 
 <div class="pagevoid" id="pagevoid" aria-hidden="true"></div>
@@ -268,5 +275,6 @@
     host.append(b);
   }
 </script>
+<script type="module" src="js/pwa.js"></script>
 </body>
 </html>
