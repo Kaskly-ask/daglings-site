@@ -41,7 +41,10 @@
   font-family: "Chakra Petch", system-ui, sans-serif;
   font-size: clamp(24px, 3vw, 34px);
   letter-spacing: -0.01em;
-  scroll-margin-top: 90px; /* the sticky header must not cover the heading */
+  /* The sticky contents BAR must not cover the heading you just jumped to —
+     the page header is not sticky, that bar is. The inset is on top of it
+     because the bar itself is now offset by it (see the ≤900px block). */
+  scroll-margin-top: calc(90px + env(safe-area-inset-top, 0px));
 }
 .rule__sub {
   margin: clamp(34px, 4vw, 48px) 0 0;
@@ -433,9 +436,13 @@
 @media (max-width: 900px) {
   .rules { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   /* The rail becomes a bar that stays reachable while you read. It has to
-     clear the page header, which is not sticky, so 0 is right here. */
+     clear the page header, which is not sticky — so 0 is right here, EXCEPT
+     for the notch: this is a sticky bar pinned to the viewport's top edge, and
+     under `viewport-fit=cover` that edge is behind the status bar. Its own
+     controls would be untappable along their top, the same way the header's
+     were. */
   .toc {
-    top: 0;
+    top: env(safe-area-inset-top, 0px);
     z-index: 2;
     padding-bottom: 10px;
     background: rgba(7, 11, 18, 0.94);

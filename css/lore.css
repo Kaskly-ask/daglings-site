@@ -34,6 +34,10 @@
 .lore__head {
   max-width: 66ch;
   margin-bottom: clamp(26px, 3.5vw, 44px);
+  /* The contents bar is sticky at ≤900px and would otherwise cover the heading
+     a contents link just jumped to. The inset is on top of it because the bar
+     is itself offset by it — see the ≤900px block. */
+  scroll-margin-top: calc(78px + env(safe-area-inset-top, 0px));
 }
 
 /* The roman numeral carries the order the doc gives. It is a label, not a
@@ -309,10 +313,12 @@
 @media (max-width: 900px) {
   .lore { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   /* The rail becomes a bar that stays reachable while you read. It has to
-     clear the page header, which is not sticky, so 0 is right here — same as
-     the rules page, and for the same reason. */
+     clear the page header, which is not sticky — so 0 is right here, EXCEPT
+     for the notch, because this is a sticky bar pinned to the viewport's top
+     edge and `viewport-fit=cover` puts that edge behind the status bar. Same
+     as the rules page, and for the same reason. */
   .toc {
-    top: 0;
+    top: env(safe-area-inset-top, 0px);
     z-index: 2;
     padding-bottom: 10px;
     background: rgba(7, 11, 18, 0.94);

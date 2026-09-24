@@ -2730,11 +2730,50 @@ a { color: inherit; }
 /* --- iOS safe areas ------------------------------------------------------
    Every page already ships `viewport-fit=cover`, which is what puts content
    under the notch and the home indicator in the first place. These are the
-   places that then need the insets back: anything FIXED and full-bleed, and
-   the last thing on the page.
+   places that then need the insets back: anything FIXED and full-bleed, the
+   FIRST thing on the page, and the last thing on the page.
 
    The showcase is the important one — it is the frontmost thing the site
-   shows, and a card centred in it would otherwise sit under the indicator. */
+   shows, and a card centred in it would otherwise sit under the indicator.
+
+   THE HEADER WAS THE MISS, AND IT WAS THE WORST PLACE TO MISS. `viewport-fit
+   =cover` means the page starts at the physical top of the screen, so the nav
+   — wordmark, Connect, hamburger — sat UNDER the status bar and its top edge
+   could not be tapped at all. It is worst in the installed PWA, where
+   standalone mode removes the browser chrome that was accidentally standing in
+   for this padding, so the site is fine in a tab and broken once installed.
+
+   It is padding rather than margin, and it goes on `.page-head` rather than
+   on the nav inside it, so the header's own background and bottom rule cover
+   the inset. A margin would leave a transparent strip with the page's void
+   field showing through above a bar that claims to be the top of the site. */
+.page-head {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* THE HOME PAGE HAS NO `.page-head` AT ALL — it mounts the nav straight into
+   the hero, so the rule above misses the one page most people arrive on and
+   most likely to be the installed one. The hero is full-bleed with its own
+   background, so it can carry the inset itself.
+
+   Padding, not a margin on the nav: `.hero` has no top border or padding of
+   its own, so a child's top margin would COLLAPSE straight out of it and push
+   the hero down instead of insetting the nav within it. */
+.hero {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* The skip link is the first thing a keyboard reaches and it pins itself to
+   the top corner, so it lands under the notch for exactly the same reason. */
+.skip { top: env(safe-area-inset-top, 0px); }
+
+/* Anchor jumps have to clear the inset too, or `#the-rumor` and the rules and
+   lore contents links scroll their heading up under the status bar. The pages
+   with a sticky contents bar add their own on top of this — see the
+   `scroll-margin-top` in css/rules.css. */
+html {
+  scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+}
 .dc-showcase {
   padding:
     max(4vmin, env(safe-area-inset-top, 0px))
