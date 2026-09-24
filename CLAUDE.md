@@ -61,13 +61,28 @@ It is not printed on the **card face's** footer. At the footer's 7.5px the mark
 renders about 8px, where the glyph inside the disc collapses and it reads as a
 teal bullet rather than as Kaspa. That footer stays plain "KASPA L1" text.
 
-**That threshold is currently being crossed on two surfaces, knowingly.** The
-booster pack's footer line and the card back's fine print both print the mark at
-cap height on request, which puts 1.5–5.8px of ink on screen — a teal dot at
-every size either is actually drawn. The lockup is correct and the outcome is
-what the rule above exists to prevent. HANDOFF §23e has the measurements per
-surface and the three ways out; none has been chosen, so **do not treat those
-two as precedent for a third placement.**
+**That threshold is now enforced, not just documented.** The booster pack's
+footer line and the card back's fine print both print the mark — but only where
+it can be read as the mark:
+
+> **THE 8px INK GATE.** The mark is hidden wherever it would render under 8px
+> of ink and shown where it clears it. The words never change. Where it shows,
+> it stands at **1.5× the cap height** — a mark beside micro-type stands above
+> the caps rather than sitting in the band with them — **centred on the text**.
+
+One rule, one breakpoint per placement, because the rule is about ink and lines
+are set at different sizes: `W = 800 / (1.5 × 0.698 × font-size-in-cqw)`, which
+is 283px of pack and 364px of card. **Derived, not chosen** — change a line's
+size and recompute. Both are `@container` queries on named containers (`pack`,
+`card`), hidden by default so a query that does not match can only leave the
+mark off. HANDOFF §23g has the working and the per-surface results.
+
+**Centre it with `align-items: center`, never `align-items: baseline` plus a
+negative margin.** Chromium synthesizes a replaced flex item's baseline from
+the bottom BORDER edge where the spec says margin edge, so the margin moves the
+box and not its alignment — that mistake floated the mark 4.6px high with every
+other measurement still looking correct. `vertical-align` does nothing to a flex
+item at all.
 
 ### Type colors
 
@@ -497,6 +512,22 @@ they are dropped and re-decoded from the kept bytes if it is turned back on.
 The **site** has no build step — it is static files and vanilla ES modules. The **art** does
 have an offline pipeline, which is the only reason `package.json` and `node_modules` exist.
 Nothing the browser loads is generated at runtime.
+
+### Two renders arrive with a checkerboard baked in
+
+`assets/pack/pack-body-source.png` and `assets/brand/deck-stack-source.png` are
+approved renders that ship a transparency **checkerboard as real pixels** — it
+is not alpha. `scripts/cut-pack.mjs` and `scripts/cut-deck.mjs` flood it off
+from the image border and write each one's delivered pair (a lossless PNG and
+the WebP the browser loads). **A flood, never a global brightness threshold**:
+both renders contain near-white artwork of their own — the pack's sashes and
+specular, the deck's DAGLINGS wordmark — which a threshold punches straight out
+and a flood cannot reach, because dark stock encloses it.
+
+Both are under the same freshness guard as the creature art, so a replaced
+source that is not re-cut is reported by `npm run assets:check` and by the dev
+server. The delivered size is **2× the largest placement**; that multiple is
+written down in each script beside the CSS value it is derived from.
 
 ### After ANY art change, run this
 

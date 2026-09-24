@@ -2893,10 +2893,14 @@ Measured: 34 blocks, field 62.8–92.3%, density 15/14/5 across the lower, middl
 and upper thirds of its band, opacity 0.94 down to 0.00, clear of both the
 emblem and the print on every surface.
 
-### 23e. Open — the mark is under its own collapse threshold
+### 23e. The 8px ink gate — SETTLED
 
-**This is the one thing in §23 that wants a decision, and it was left as
-briefed rather than resolved.**
+> **Resolved.** The mark is now **hidden wherever it would render under 8px of
+> ink** and shown where it clears it, and where it shows it stands at **1.5x
+> the cap height**, centred on the text. The words never change. What follows
+> is the record of the problem; the rule and its two breakpoints are §23g.
+
+**This was the one thing in §23 that wanted a decision.**
 
 §14 and the `.brand` comment in `css/site.css` both record that below **~8px of
 actual ink** the glyph inside the Kaspa disc collapses and the mark reads as a
@@ -2920,17 +2924,18 @@ beside the words. **The geometry is right and the outcome is the thing §14
 forbids**; the two are not in conflict, because cap height is simply small on a
 line of pack micro-type.
 
-Three ways out, none taken:
+Three ways out were on the table, and **the answer was 1 and 3 together**:
+grow the mark to 1.5 caps where it shows, and drop it where even that cannot
+reach 8px. See §23g.
 
-1. **Break cap height** — size the mark to ~8px of ink and let it stand above
-   the caps. Cheapest, and it is the only one that fixes the inventory
-   thumbnail. Costs the typographic rule the placement was specified around.
-2. **Grow the line** — bigger type on the footer, which moves the cap and the
-   mark with it. Needs ~1.6x on the shop card and ~3x on the thumbnail, which
-   the print zone cannot hold.
+1. **Break cap height** — size the mark above the caps. Taken, as 1.5x.
+2. **Grow the line** — bigger footer type, moving the cap and the mark with it.
+   Needs ~1.6x on the shop card and ~3x on the thumbnail, which the print zone
+   cannot hold. Not taken.
 3. **Drop the mark where it cannot read** and keep the words, as the card face
-   already does — e.g. mark on the open screen and the card back, text-only on
-   the shop card and the thumbnails. Costs the "same on every surface" property.
+   already does. Taken. It costs the "same on every surface" property, which is
+   the honest trade: the words are on every surface, the mark is on the ones
+   that can print it.
 
 ### 23f. Also worth knowing
 
@@ -2946,3 +2951,165 @@ Three ways out, none taken:
   regression, but it is the first thing anyone will notice.
 - `.dc-back__kaspa` and `.dc-back__tcg` are gone from both `js/card.js` and
   `css/card.css`, with no references left anywhere.
+
+---
+
+## 23g. The 8px ink gate, and the pictured deck
+
+Three more commits on `pack-footer-kaspa-mark`. `sw.js` is at **`v17`**.
+
+### The gate
+
+**The mark is hidden wherever it would render under 8px of ink, and shown where
+it clears it.** The words — "KASPA L1" — never change, on any surface, at any
+size. Below ~8px the glyph inside the disc collapses and the mark reads as a
+teal bullet (§14, and the `.brand` comment in `css/site.css`); a logo nobody can
+identify is not branding, so the mark is the part that goes.
+
+**Where it shows it stands at 1.5x the cap height**, not 1x — a mark beside
+micro-type stands above the caps rather than sitting in the band with them —
+**vertically centred on the text**.
+
+ONE RULE, TWO BREAKPOINTS, because the rule is about ink and the two printed
+lines are set at different sizes. Solve for the container width at which the
+ink reaches 8px:
+
+```
+ink = cap-scale * cap-ratio * font-size(cqw) * W / 100
+W   = 800 / (1.5 * 0.698 * font-size-in-cqw)
+
+pack footer,  2.7cqw  ->  283px of pack   (css/pack.css)
+card back,    2.1cqw  ->  364px of card   (css/card.css)
+```
+
+**Both numbers are derived, not chosen.** Change either line's font-size or
+`--mark-cap-scale` and recompute rather than nudging the breakpoint.
+
+Container queries on **named** containers — `container-name: pack` on `.pack`,
+`card` on `.dc-card`. These are the first container queries in the repo since
+the compact card tiers were deleted; naming them means a container added inside
+either one later cannot silently capture the query.
+
+**Hidden is the base state and the query turns it on**, so a query that does not
+match can only ever leave the mark off, never leave a half-sized one on. Both
+pairs are **order-dependent** — the two selectors tie on specificity and a
+conditional at-rule adds none (CLAUDE.md) — so the `@container` block sits
+immediately below the rule it overrides in both files. Do not separate them.
+
+`display: none`, not `visibility` or an opacity: the 0.6em `gap` is the mark's
+clear space and gap applies only BETWEEN rendered items, so dropping the mark
+takes its clear space with it and the line closes up instead of printing an
+indent where a mark is not. Measured leftover indent: **0.00px** on every pack
+surface.
+
+### Where that lands
+
+| surface | width | mark |
+| --- | --- | --- |
+| sealed pack, open screen, viewport ≥ ~943px tall | 300px | **shown**, ink 8.68px |
+| card back, hero flip | 380px | **shown**, ink 8.37px |
+| card back, showcased card | up to 440px | **shown** |
+| shop card | ≤ 260px | hidden |
+| sealed pack, short or narrow viewport | 240-256px | hidden |
+| card back, preview page | 290px | hidden |
+| inventory thumbnail | 104-140px | hidden |
+| card back, battle board | ~104px | hidden |
+
+The open screen's pack is `clamp(200px, 30vh, 320px)`, so **the same page shows
+the mark on a tall window and not on a short one.** That is the rule working,
+not a bug: it appears exactly where it is legible.
+
+### THE ALIGNMENT TRAP, which cost a round
+
+The first implementation used `align-items: baseline` with a negative
+`margin-bottom` to seat the mark, and **it is silently wrong**. The spec says a
+replaced flex item synthesizes its baseline from the bottom MARGIN edge;
+**Chromium uses the bottom BORDER edge**, so the margin moves the box's layout
+and not its alignment. Measured against a real baseline probe, the mark floated
+**4.6px high** on both placements — and every other number (box square, ink on
+cap, clear space) still looked right, so nothing flagged it.
+
+It is a plain `align-items: center` now, which is also what "centred on the
+text" asks for. That lands within **0.24px** of centring on the cap band at any
+line-height: a line box's content area is always `ascent` above the baseline and
+`descent` below it whatever the leading, so its centre is a fixed
+`(ascent - descent) / 2` up from the baseline — 0.375em in IBM Plex Sans against
+a cap-band centre of 0.349em. Half-leading moves the box's edges, never its
+centre. **`vertical-align` is not the lever either** — it does nothing to a flex
+item at all.
+
+Verified with a zero-size `inline-block` appended to the text, whose bottom
+margin edge IS the baseline by definition. Nothing else in the DOM reports it,
+and the first attempt's error was invisible without it.
+
+### The pictured deck
+
+`assets/brand/deck-stack.png` — a rendered stack of the new card back —
+replaced the three offset `createCardBack()`s everywhere a deck is shown as an
+object. Three CSS backs read as three cards; the render has the stock's edge,
+its thickness and its perspective, which is what says fifty.
+
+**It arrived with a transparency CHECKERBOARD baked in as real pixels**, exactly
+like the pack export. `scripts/cut-deck.mjs` is `cut-pack.mjs`'s flood-from-the-
+border, same thresholds (the border ring measured min channel 203, max 255, max
+chroma 6 — the same profile), plus a trim to the silhouette. A global brightness
+threshold would punch the DAGLINGS wordmark straight out of the artwork; the
+flood cannot reach it because dark card stock encloses it.
+
+| file | what |
+| --- | --- |
+| `assets/brand/deck-stack-source.png` | the untouched render, 1074x1464, kept so the cut can be redone |
+| `assets/brand/deck-stack.png` | cut, trimmed, 380x496, **368KB** — the `<picture>` fallback, lossless |
+| `assets/brand/deck-stack.webp` | same pixels, **41KB** — what the browser actually loads |
+
+**380px is 2x the largest placement**, the shop's 190px product shot
+(`.deckshot`). The battle pile is at most 104px (`--cw`) and the inventory's
+held deck 108px. `DELIVERED_W` in `scripts/cut-deck.mjs` and the 190px in
+`css/shop.css` move together — raise one and raise the other.
+
+**No aspect ratio is stated anywhere, deliberately.** The delivered image is
+380x496 (~0.766), which is NOT a card's 5:7 — a stack in perspective is its own
+shape. Every placement gives it a width and lets the height follow; pinning it
+to 5:7 squashes a photographed object, which is the one thing a render is bought
+to avoid. In the battle slot that means the image sits *shorter* than the 5:7
+slot and is centred in it.
+
+`js/deck-stack.js` is the one builder, used by `js/battle-page.js` and
+`js/shop-page.js`; `.deckstack` sizing is in `css/site.css` because the two
+pages load different stylesheets and a deck has to be the same object on both.
+
+Wired into the freshness guards like the pack: `npm run assets`,
+`assets:check`, `assets:force`, and `tools/serve.py`'s startup and in-page
+stale banner. `assets:check` reports **`deck     up to date`**.
+
+**Precached: the WebP only.** Every browser that ships a service worker ships
+WebP, so the PNG fallback can never run for an installed reader and precaching
+both would double the cost for a path that cannot be taken.
+
+### Verified
+
+| | |
+| --- | --- |
+| battle draw pile | 104px slot, image 104x135.7, WebP served, aspect kept, no overflow |
+| — count badge | reads 45 |
+| — `is-empty` | `.dg-stack` opacity 0.25, unchanged |
+| — `is-draw` | `dg-pulse-warm` 1.2s, label `rgb(255,210,63)`, image intact |
+| shop product shot | 190x248 — **exactly half the delivered 380x496**, so 2x holds |
+| inventory held deck | 108x141, WebP, alt "Starter Deck, sealed" |
+| leftover `.dc-back` | **0** on every deck surface |
+
+The starter deck is still withdrawn (`available: false`), so its product shot
+does not render on the real page — it was checked by serving a patched
+`pricing.json` to one browser instance.
+
+`npm test` ok (54 shell files), `npm run check:pwa` **24 pass, 0 fail**,
+`node scripts/check-mobile.mjs` **0 issues**.
+
+### One trap for the next person on this machine
+
+**Do not rewrite a repo file with `Get-Content -Raw | Set-Content`.** In Windows
+PowerShell 5.1 `Get-Content` reads a UTF-8 file that has no BOM as ANSI, so
+every em dash comes back as mojibake and `Set-Content -Encoding utf8` then
+writes a BOM on top. It silently corrupted `sw.js` and `package.json` here and
+was caught by diffing, not by any test. Edit files with an editor, or read and
+write bytes explicitly.
