@@ -40,18 +40,31 @@ const SWAY_MS = 7000;
 const TAU = Math.PI * 2;
 
 /**
- * Does this device want the sway instead of the tilt?
+ * DESKTOP IS `(hover: hover) and (pointer: fine)`, asked as ONE query.
  *
- * `pointer: coarse` reports the PRIMARY pointer, which is what makes it the
- * right question: a laptop with a touchscreen answers `fine` and keeps the
- * tilt, which works there. The second clause is for the device that reports
- * no pointer capability at all but does have a digitiser — it has touch and
- * nothing fine, so it cannot hover either.
+ * Both halves matter and neither is enough alone. `hover` says the device can
+ * hold a pointer over something without committing to it, which is the whole
+ * premise of a cursor tilt; `pointer: fine` says the pointer is precise. A
+ * machine that answers yes to both has a cursor, so the cursor is the motion
+ * and the sway must not run.
+ *
+ * THE PREVIOUS VERSION OF THIS ASKED THE QUESTION BACKWARDS and shipped a
+ * desktop regression. It tested `(pointer: coarse)` first and then fell back
+ * to `maxTouchPoints > 0 && !(pointer: fine)` — so any machine that reported
+ * a digitiser could take the touch path, the showcased cards swayed on a
+ * desktop, and because the two modes were exclusive the pointer listeners
+ * were never attached at all: the cards stopped answering the cursor
+ * entirely. Asking "is this a desktop?" directly, and treating everything
+ * else as touch, has no such gap.
+ *
+ * `navigator.maxTouchPoints` is deliberately NOT consulted. A touchscreen
+ * laptop has one and is still a desktop; the media query already says so.
  */
-function coarseOnly() {
-  if (typeof window === "undefined" || !window.matchMedia) return false;
-  if (matchMedia("(pointer: coarse)").matches) return true;
-  return (navigator.maxTouchPoints ?? 0) > 0 && !matchMedia("(pointer: fine)").matches;
+const DESKTOP_QUERY = "(hover: hover) and (pointer: fine)";
+
+function desktopMedia() {
+  if (typeof window === "undefined" || !window.matchMedia) return null;
+  return matchMedia(DESKTOP_QUERY);
 }
 
 /* ONE rAF FOR THE WHOLE PAGE, the same economy the pointer tilt buys with its
@@ -157,6 +170,17 @@ function startSway(scene, target) {
       swayers.delete(entry);
       swayScenes.delete(scene);
       swayIO?.unobserve(scene);
+      /* Leave nothing behind. A swayer can now be torn down mid-life when the
+         device turns out to be a desktop after all (see the mode switch in
+         addTilt), and a card still wearing `tilt--sway` would have its
+         transition suppressed for good — the cursor tilt would snap instead
+         of easing, with nothing to explain it. */
+      entry.mark(false);
+      target.style.removeProperty("--rx");
+      target.style.removeProperty("--ry");
+      const c = scene.querySelector(".dc-card");
+      c?.style.removeProperty("--edge-x");
+      c?.style.removeProperty("--edge-y");
     },
   };
 
@@ -187,30 +211,6 @@ export function addTilt(scene, max = 8, opts = {}) {
   if (!scene || reduced()) return noop;
   const target = scene.querySelector("[data-tilt]") ?? scene;
 
-  /* No cursor: sway instead, and do not wire the pointer at all. The two
-     would fight — one writes on a clock, the other on an event. */
-  if (opts.sway && coarseOnly()) {
-    const sway = startSway(scene, target);
-    return {
-      pause() {
-        sway.paused = true;
-        /* Back to square, and eased rather than snapped: putting the
-           transition back before writing rest means the card settles into the
-           flip instead of jumping into it. */
-        sway.mark(false);
-        target.style.setProperty("--rx", "0deg");
-        target.style.setProperty("--ry", "0deg");
-        scene.querySelector(".dc-card")?.style.removeProperty("--edge-x");
-        scene.querySelector(".dc-card")?.style.removeProperty("--edge-y");
-      },
-      resume() {
-        sway.paused = false;
-        sway.mark(true);
-        wakeSway();
-      },
-    };
-  }
-
   let raf = 0;
   let rx = 0;
   let ry = 0;
@@ -223,7 +223,7 @@ export function addTilt(scene, max = 8, opts = {}) {
   const queue = () => {
     if (!raf) raf = requestAnimationFrame(apply);
   };
-  scene.addEventListener("pointermove", (e) => {
+  const onMove = (e) => {
     // Touch has no hover, so a "tilt" there would just be the card lurching
     // under the finger that is trying to tap it.
     if (paused || e.pointerType === "touch") return;
@@ -231,24 +231,79 @@ export function addTilt(scene, max = 8, opts = {}) {
     ry = ((e.clientX - r.left) / r.width - 0.5) * max * 2;
     rx = -((e.clientY - r.top) / r.height - 0.5) * max * 2;
     queue();
-  });
-  scene.addEventListener("pointerleave", () => {
+  };
+  const onLeave = () => {
     rx = 0;
     ry = 0;
     queue();
-  });
+  };
+
+  /* THE TWO MODES ARE EXCLUSIVE AND THE CHOICE IS RE-EVALUATED, not frozen at
+     mount. They cannot both run — one writes the same two custom properties on
+     a clock and the other on an event, so whichever wrote last wins and the
+     card judders.
+
+     Re-evaluating matters because the answer genuinely changes under a live
+     page: toggling Chrome's device toolbar flips this query without a reload,
+     and so does docking a laptop or pairing a mouse. Deciding once at mount is
+     how the desktop regression stayed invisible — the page had to be reloaded
+     to see the right mode, so whichever mode you landed in looked permanent. */
+  const mq = desktopMedia();
+  let sway = null;
+
+  function useSway() {
+    scene.removeEventListener("pointermove", onMove);
+    scene.removeEventListener("pointerleave", onLeave);
+    if (!sway) sway = startSway(scene, target);
+    sway.paused = paused;
+    wakeSway();
+  }
+
+  function usePointer() {
+    if (sway) {
+      sway.stop();
+      sway = null;
+    }
+    // Re-adding an identical (type, listener) pair is a no-op, so switching
+    // modes repeatedly cannot stack duplicate handlers.
+    scene.addEventListener("pointermove", onMove);
+    scene.addEventListener("pointerleave", onLeave);
+    rx = 0;
+    ry = 0;
+    queue();
+  }
+
+  // No `sway` opt, or no matchMedia to ask: the cursor tilt is all there is.
+  const wantsSway = () => Boolean(opts.sway) && mq !== null && !mq.matches;
+  const choose = () => (wantsSway() ? useSway() : usePointer());
+  choose();
+  mq?.addEventListener?.("change", choose);
 
   return {
     pause() {
       paused = true;
+      if (sway) {
+        /* Put the transition back BEFORE writing rest, so the card eases to
+           square and settles into the flip instead of snapping into it. */
+        sway.paused = true;
+        sway.mark(false);
+        const c = scene.querySelector(".dc-card");
+        c?.style.removeProperty("--edge-x");
+        c?.style.removeProperty("--edge-y");
+      }
       // Back to square before handing the element over, so the flip starts
-      // from rest rather than from wherever the cursor left it.
+      // from rest rather than from wherever the cursor — or the clock — left it.
       rx = 0;
       ry = 0;
       queue();
     },
     resume() {
       paused = false;
+      if (sway) {
+        sway.paused = false;
+        sway.mark(true);
+        wakeSway();
+      }
     },
   };
 }

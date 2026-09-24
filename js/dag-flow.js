@@ -36,21 +36,28 @@ const GLOW = 4;
 /**
  * Column spacing, row spacing and scroll speed, per layout.
  *
- * A phone shows a third of the width, so the desktop spacing packs the whole
- * chain into a smear. Wider columns and a faster scroll give the same read —
- * blocks arriving, widening, thinning — with far fewer of them on screen.
+ * THE ROW GAP IS 14 ON BOTH, and that is what keeps the canvas short. A column
+ * is up to sixteen blocks tall, so the row gap sets the height outright:
+ * heightFor(14) is 226px on either layout. It has been round the houses — 14
+ * to 42 for a 646px canvas that ate most of the fold, then 28 for 436px, and
+ * back to 14. The lattice never needed the height; what it needed was
+ * horizontal room.
  *
- * ROW GAP IS PER-LAYOUT TOO, and deliberately not scaled with the desktop's.
- * A column is up to sixteen blocks tall, so the row gap sets the canvas height
- * outright: desktop's 28 needs a 436px canvas, which a desktop has and a phone
- * does not. Doubling the phone's as well would hand a 390px-wide viewport a
- * canvas taller than two thirds of itself to say the same thing.
+ * SO THE SPREAD IS IN THE COLUMN GAP. Desktop's was 34, which packed the
+ * columns until they read as one solid band with no edges between them. At 100
+ * each column stands on its own and you can see a block arrive, the chain
+ * widen and thin again — which is the only thing this figure is for.
  *
- * Desktop's gap was 42, for a 646px canvas that took most of the fold. 28 is
- * the same lattice at a height a desktop can spend on one figure.
+ * Speed rises with the spacing rather than independently of it. At 34px apart
+ * a column crossed the viewport every half second at 52 px/s; at 100 the same
+ * speed would feel becalmed, because the eye times this by columns passing,
+ * not by pixels travelled. 70 px/s keeps that cadence.
+ *
+ * A phone shows a third of the width, so it keeps its own narrower spacing:
+ * 68 apart at 45 px/s gives the same read with far fewer columns on screen.
  */
 const METRICS = {
-  desktop: { colGap: 34, rowGap: 28, speed: 52 }, // px, px, px per second
+  desktop: { colGap: 100, rowGap: 14, speed: 70 }, // px, px, px per second
   mobile: { colGap: 68, rowGap: 14, speed: 45 },
 };
 const metricsFor = () =>

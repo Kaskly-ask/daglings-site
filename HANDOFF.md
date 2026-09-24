@@ -1,4 +1,4 @@
-# HANDOFF
+﻿# HANDOFF
 
 Working handoff for `C:\Users\payde\daglings-site`. Written 2026-09-24.
 
@@ -124,7 +124,7 @@ tests.** For the rest, the verification method is: node scripts against
 > Deleting both halves is still open; see §16.
 >
 > Current: **one branch, `main`, at `38c54a6`**, clean, pushed and live.
-> `sw.js` is at `v9`.
+> `sw.js` is at `v10`.
 
 ### Tabs
 
@@ -921,7 +921,7 @@ reload away, not zero**: unregistering does not evict a live controller.
 `package.json`), which is how the real worker is still exercised — the check has
 to run against a server and the dev one is the only one it has. Verified: plain
 localhost registers nothing and the page is uncontrolled; `?sw=1` registers and
-fills `daglings-shell-v9`; a worker left over from before the gate is gone after
+fills `daglings-shell-v10`; a worker left over from before the gate is gone after
 one plain load; production still registers normally.
 
 ### Three things worth not undoing
@@ -1193,7 +1193,7 @@ See §15 for the whole of it. The two things that bite:
   preview at `https://<branch>.daglings.pages.dev`.** No build step.
 - **Bump `VERSION` in `sw.js` in the same commit as any css or js change.**
   Everything but art is cache-first with no content hash, so the cache name is
-  the only thing that tells an installed reader to re-fetch. **It is at `v9`.**
+  the only thing that tells an installed reader to re-fetch. **It is at `v10`.**
 
 ### What is verified, and by what
 
@@ -1264,7 +1264,7 @@ page. `METRICS` at the top of the module is the whole dial. Per breakpoint:
 
 | | colGap | rowGap | speed | canvas height |
 | --- | --- | --- | --- | --- |
-| desktop | 34 | **28** | 52 px/s | **436px** |
+| desktop | **100** | 14 | **70 px/s** | 226px |
 | mobile (≤768) | 68 | 14 | 45 px/s | 226px |
 
 **The height is DERIVED and must stay that way.** `heightFor(rowGap)` is
@@ -1275,11 +1275,18 @@ hand-set `data-height="180"` against a row gap of 14, which needs 222, so the
 widest columns (the ones the whole rarity story is about) were clipping off
 the top and bottom at every breakpoint.
 
-Desktop's gap was 42 and its canvas 646px, which took most of the fold; 28
-is the same lattice at a height a desktop can spend on one figure. **Mobile's
-14 is deliberately not scaled with it** — at 28 a 390px viewport would get a
-436px canvas to say the same thing. Revisit only if the two start to read as
-different diagrams.
+**The row gap went 14 → 42 → 28 → 14 and is back where it started**, and the
+lesson is in that round trip: the figure never needed height, it needed
+horizontal room. 42 gave a 646px canvas that ate most of the fold, 28 gave
+436px, and neither fixed the actual complaint — at a 34px column gap the
+columns packed into one solid band with no edges between them. **The spread
+belongs in the column gap**, which is now 100 on desktop: each column stands
+alone and a block arriving, the chain widening and thinning again is legible,
+which is the only thing this figure is for.
+
+**Speed tracks the column gap, not the pixels.** The eye times this by columns
+passing, so 52 px/s at 34px apart and 70 px/s at 100px apart read as the same
+cadence; leaving the speed alone after widening the gap made it feel becalmed.
 
 **The record panel is side by side at every width.** It is one figure — a card
 with lines running to the rows that describe it — and stacked it is two
@@ -1488,6 +1495,12 @@ evenly.
 is void** — there are no tiers, so all three print the full card, flavor
 included, scaled down. See §16.
 
+**The fan is FANNED at every width, deliberately.** `-8 / 0 / +8deg` with the
+outer cards riding `+12px` low and the centre `-10px` high, the way a held fan
+sits; only the card size and the overlap change on a phone. There is no
+flattening rule and one must not be added — see the note in `css/site.css` for
+why, and §17c for how that was established.
+
 ---
 
 ## 17b. `81c9df9` — the idle sway, the nav mark, the shorter DAG
@@ -1502,6 +1515,27 @@ ran and **every showcased card sat dead flat on the device most readers
 arrive on.** The one place a card is meant to read as an object was the one
 place it read as a picture. Those cards now sway instead: a slow continuous
 rotation driven by a clock rather than by a cursor that is not there.
+
+**THE GATE IS ONE QUERY, ASKED IN THE POSITIVE:
+`(hover: hover) and (pointer: fine)` means desktop, and everything else gets
+the sway.** Both halves matter — `hover` says the device can hold a pointer
+over something, which is the premise of a cursor tilt; `pointer: fine` says it
+is precise. `navigator.maxTouchPoints` is **deliberately not consulted**: a
+touchscreen laptop has one and is still a desktop, and the query already says
+so.
+
+That is a correction. The first version asked backwards — `(pointer: coarse)`
+first, then a `maxTouchPoints > 0 && !(pointer: fine)` fallback — and shipped a
+desktop regression: showcased cards swayed on desktop **and stopped answering
+the cursor entirely**, because the two modes are exclusive and the pointer
+listeners were never attached.
+
+**The choice is re-evaluated, not frozen at mount.** `addTilt` keeps both modes
+and switches on the media query's `change` event. This matters more than it
+looks: toggling Chrome's device toolbar flips the query without a reload, and
+so does docking a laptop or pairing a mouse. Deciding once at mount is also
+what kept the regression invisible — you had to reload to see the other mode,
+so whichever one you landed in looked permanent.
 
 | | |
 | --- | --- |
@@ -1729,12 +1763,18 @@ Two process notes worth more than the CSS was:
 
 - **Box measurements cannot see this.** Every number agreed with the full-art
   card while the card was visibly wrong. Only a screenshot showed it.
-- **The test harness was hiding the real bug.** The script used to photograph
-  the fan injected `--fan-rot: 0deg !important` "so the cards are not rotated
-  in the shots" -- which is precisely the rule the CSS was failing to apply
-  (see the media-query specificity note in section 16). It applied the missing
-  fix, photographed the result, and reported success three times running.
-  **Do not normalise the thing you are testing.**
+- **The test harness was hiding what the page actually did.** The script used
+  to photograph the fan injected `--fan-rot: 0deg !important` "so the cards are
+  not rotated in the shots" -- which happened to be exactly the declaration the
+  CSS was failing to apply. It normalised away the very difference under
+  investigation, photographed the result, and reported success three times
+  running. **Do not normalise the thing you are testing.**
+- **And the flattening was never wanted anyway.** The inert rule was made to
+  win, the flat row was rejected on sight, and the rule was deleted: the fan is
+  fanned at every width on purpose now. Worth holding on to as a caution --
+  a rule that has never once taken effect has never been reviewed either, so
+  "make it work" is a design question, not a repair. See the note in
+  `css/site.css` and the second half of the specificity rule in CLAUDE.md.
 
 ### The card back is relaid out
 

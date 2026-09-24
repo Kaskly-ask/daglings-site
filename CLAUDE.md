@@ -110,15 +110,22 @@ its print is sub-pixel. That is a board problem.
 `@media (max-width: 900px) { .namefan__slot { --fan-rot: 0deg } }` is still a
 (0,1,0) selector, so it loses to the `.namefan__slot:nth-child(1)` at (0,2,0) that
 set the desktop fan — and the rule silently does nothing. **Nothing warns you: the
-query matches, DevTools shows it matching, and it still loses.** That one shipped,
-and the stacked name fan never once flattened on a phone: measured live at 393px,
-the left card computed `--fan-rot: -8deg` and hung 12px low with the next card
-across it. The fix is to make the conditional rule's selector match or beat the
-one it is overriding — there it is `.namefan__slot:nth-child(n)`.
+query matches, DevTools shows it matching, and it still loses.** That one shipped:
+the name fan never once flattened on a phone, and every phone had always seen the
+fanned version. To make such a rule bite, give its selector equal or greater weight
+than the one it is overriding.
 
-This has now cost four separate afternoons in three different forms (a footer, a
-text box, a fan). **When a rule inside `@media` or `@container` appears to do
-nothing, check specificity before anything else.**
+**And there is a second half to this rule, which that example earned the hard way.
+Before you make an inert rule work, find out what it would change.** When this one
+was finally made to win, the flattened row it produced was the *wrong look* — the
+fanned version that had been shipping by accident was what the design wanted. The
+rule was deleted rather than repaired. An inert rule has, by definition, never been
+seen working; treat what the page does today as the status quo to be argued with,
+not as the bug.
+
+This has now cost four separate afternoons in three forms (a footer, a text box, a
+fan). **When a rule inside `@media` or `@container` appears to do nothing, check
+specificity first — and then check whether anyone wants it to do something.**
 
 **Page CSS must never style card internals.** `site.css` had `.finish h3 { font-size: 18px }`
 for a caption; the card's name is an `<h3>` inside `.finish`, and that selector outranks
