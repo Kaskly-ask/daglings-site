@@ -21,13 +21,21 @@ const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matc
 /**
  * @param {HTMLElement} scene   the .tilt-scene, which owns the pointer events
  * @param {number} [max]        degrees at the far edge
+ * @returns {{pause: () => void, resume: () => void}} a handle. Pause it while
+ *   something else is driving the same element's transform — the hero's flip
+ *   rotates the card on Y, and a tilt writing its own rotateY into the middle
+ *   of that fights it for the whole 600ms.
  */
 export function addTilt(scene, max = 8) {
-  if (reduced()) return;
+  const noop = { pause() {}, resume() {} };
+  // A missing scene is a caller whose card did not mount; the handle is still
+  // returned so the caller does not have to special-case it.
+  if (!scene || reduced()) return noop;
   const target = scene.querySelector("[data-tilt]") ?? scene;
   let raf = 0;
   let rx = 0;
   let ry = 0;
+  let paused = false;
   const apply = () => {
     raf = 0;
     target.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
@@ -39,7 +47,7 @@ export function addTilt(scene, max = 8) {
   scene.addEventListener("pointermove", (e) => {
     // Touch has no hover, so a "tilt" there would just be the card lurching
     // under the finger that is trying to tap it.
-    if (e.pointerType === "touch") return;
+    if (paused || e.pointerType === "touch") return;
     const r = scene.getBoundingClientRect();
     ry = ((e.clientX - r.left) / r.width - 0.5) * max * 2;
     rx = -((e.clientY - r.top) / r.height - 0.5) * max * 2;
@@ -50,6 +58,20 @@ export function addTilt(scene, max = 8) {
     ry = 0;
     queue();
   });
+
+  return {
+    pause() {
+      paused = true;
+      // Back to square before handing the element over, so the flip starts
+      // from rest rather than from wherever the cursor left it.
+      rx = 0;
+      ry = 0;
+      queue();
+    },
+    resume() {
+      paused = false;
+    },
+  };
 }
 
 /**

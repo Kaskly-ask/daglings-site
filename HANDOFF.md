@@ -909,3 +909,123 @@ localStorage, so **nothing on this site currently fetches ownership over the
 network** and the network-first branch never fires for a real holding. The
 rule is written now so the seam is already right when the wallet goes real:
 add the API's prefix to `CHAIN_PATHS` and nothing else changes.
+
+---
+
+## 14. Kaspa branding, the hero flip, and four bugs off a real phone
+
+### The mark
+
+`assets/brand/Kaspa-logo.svg` is the **icon mark alone — no wordmark**.
+`viewBox="0 0 197.05 196.86"` (square), zero `<text>` elements, two shapes: a
+`#1a1a1a` circle and a `#6fc7ba` path. So every use has to supply its own word,
+which is why the three placements below each pair it with text rather than
+letting it stand on its own. `Kaspa-logo.svg.webp` is deleted.
+
+**It is used as shipped.** Never recoloured, never redrawn, never scaled
+non-uniformly. `.kaspamark__logo` sets `flex: none` so a tight row cannot squash
+it out of square, and `.kaspamark`'s `gap: 0.6em` is the mark's clear space —
+it scales with the text it sits beside, so the breathing room holds at every
+size the mark is used at.
+
+One deliberate deviation, and it is background rather than mark: the logo's
+centre is `#1a1a1a`, which all but vanishes on `#0a0e16`. `.kaspamark__logo`
+puts `rgba(255,255,255,.06)` *behind* the disc so the core stays readable. Not
+one colour inside the file is touched. The hero lockup and the record panel
+both turn it off, because they sit on lighter grounds already.
+
+### Wording
+
+**"Built on Kaspa".** Kaspa is a community project with no company behind it,
+so there is nobody to be official with or partnered to. Never write either word.
+The hero says "Minted on Kaspa", which is a claim about where the NFT lives and
+is true.
+
+### Where it is
+
+| place | text | size |
+| --- | --- | --- |
+| footer, every page | Built on Kaspa → `https://kaspa.org` | 16px |
+| `index.html` hero, under the h1 | Minted on Kaspa | 12px, caption-quiet |
+| the record panel's title | ON-CHAIN RECORD | 14px, replaced the generic hex |
+| **card footer** | — | **not used** |
+
+The footer mark is built by `buildKaspaMark()` in `js/chrome.js`, so it lands on
+every page from one place, the same way the nav does.
+
+**Why the card footer prints "KASPA L1" with no mark.** The footer's type is
+7.5px, so the mark would be ~8px. Rendered at 4× and looked at: at that size the
+arrow glyph inside the disc collapses and the whole thing reads as a teal
+bullet, not as Kaspa. A logo nobody can identify is not branding, it is a dot.
+It stays text.
+
+### The hero flip
+
+`mountHeroFlip()` in `js/home.js`. 600ms, `preserve-3d`, backfaces hidden; the
+button is right-aligned to the card's own box (`.hero__cardbar`) and its label
+toggles Flip / Flip back with `aria-pressed`. The foil is on the front face only
+— a back has no art to catch light.
+
+**The tilt is paused for the duration and resumed after.** A tilt handler writing
+its own `rotateY` into the middle of a 600ms Y rotation fights the flip for the
+whole animation. `addTilt()` returns `{pause, resume}` for exactly this, and
+`pause()` returns the card to square first so the flip starts from rest rather
+than from wherever the cursor left it. `js/home.js` had its own copy of the tilt
+code; it now imports the shared one, which is what made the handle possible.
+
+### The DAG canvas
+
+Two bugs, one cause each.
+
+**Blocks were tall blurry rectangles.** `resize()` measured `clientWidth` before
+the canvas had a CSS width, so it read the 300px intrinsic default and sized the
+buffer to it; the browser then stretched that buffer to the real box. The order
+is the fix and it is four steps that cannot be reordered: set the CSS box →
+measure it → size the buffer to `measured × dpr` → `setTransform(dpr,0,0,dpr,0,0)`.
+A `ResizeObserver` plus one `requestAnimationFrame(resize)` at mount covers the
+case where layout has not settled yet. Verified square at both widths: 1440 gives
+`sx:1 sy:1`, 390 gives `css 390×180 / buf 780×360, sx:2 sy:2`.
+
+**Mobile was slow and cramped.** `METRICS` now carries per-breakpoint `colGap`
+and `speed` — desktop `{34, 26}`, mobile `{68, 45}`, so the phone gets ~1.7× the
+speed and double the column gap.
+
+### Three bugs a real phone found that a narrow window did not
+
+**No nav on mobile.** Fixed with a `.nav__toggle` from `js/chrome.js`. Two
+things in it are load-bearing: it is `display: block` rather than `flex`
+(Safari collapses the three bars under flex) with `i + i { margin-top: 6px }`,
+and the open menu raises the page via a **root class that is only set while the
+menu is open**. `.page-head` and `main` are both `z-index: 1`, so the menu
+painted underneath them — but raising the nav permanently would put it over the
+battle sheet, which is why the raise is scoped to the open state.
+
+**The type-in and connector pulse never ran.** Both were gated on an observer
+watching `#mined`, the section heading, which on a phone scrolls past before the
+panel it animates is anywhere near the viewport. The observer now watches **the
+panel**, and sets `.record.is-live` on it.
+
+**The 1–16 ruler stopped updating.** `mountDagFlow` only ran while the canvas
+itself was intersecting, and on a phone the canvas leaves the viewport while the
+ruler it drives is still on screen. It now takes `wakeWith: [...]` and runs while
+**any** watched element intersects, with `rootMargin: "120% 0px"`.
+
+### The regression that came back twice
+
+A `--cw: 50px` rule I added at ≤768 overrode the existing ≤680 rule and pushed
+the battle board to 406px inside a 390px viewport. It is gone. If you add a
+width variable at a breakpoint, check what narrower breakpoints already say
+about it.
+
+### Verification
+
+`npm test` (rules + check-sw), `npm run check:pwa` (**24 pass, 0 fail**) and
+`node scripts/check-mobile.mjs` (**0 issues** across six pages at both
+viewports). The branding pass itself introduced two failures that the mobile
+check caught and are now fixed: the footer credit was a 19px-tall tap target,
+and the flip button's 11px label sat under the 12px floor.
+
+`sw.js` `VERSION` is bumped to `v2`. **Bump it on any deploy that changes a
+shell file.** css and js are cache-first and carry no content hash — only art
+does — so without a bump an already-installed reader keeps serving the old
+`chrome.js` and never sees a word of this.

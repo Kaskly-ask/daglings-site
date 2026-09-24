@@ -23,12 +23,24 @@
  * prefers-reduced-motion rather than a faster animation.
  */
 
-const COL_GAP = 34;
 const ROW_GAP = 14;
 const BLOCK = 8;
 const MAX_W = 16;
 const RED_RATE = 0.08;
-const SPEED = 26; // px per second
+
+/**
+ * Column spacing and scroll speed, per layout.
+ *
+ * A phone shows a third of the width, so the desktop spacing packs the whole
+ * chain into a smear. Wider columns and a faster scroll give the same read —
+ * blocks arriving, widening, thinning — with far fewer of them on screen.
+ */
+const METRICS = {
+  desktop: { colGap: 34, speed: 26 },  // px, px per second
+  mobile: { colGap: 68, speed: 45 },   // twice the gap, ~1.7x the speed
+};
+const metricsFor = () =>
+  matchMedia("(max-width: 768px)").matches ? METRICS.mobile : METRICS.desktop;
 
 /**
  * The blocks are Kaspa teal — the same object the void field, the footer
@@ -80,9 +92,12 @@ function alpha(color, a) {
 
 /**
  * @param {HTMLCanvasElement} canvas
+ * @param {{wakeWith?: Element[]}} [opts]
+ *   Other elements whose visibility should keep the animation running. Pass
+ *   anything driven by the `dagwidth` event that lives elsewhere on the page.
  * @returns {{destroy: () => void}}
  */
-export function mountDagFlow(canvas) {
+export function mountDagFlow(canvas, opts = {}) {
   const ctx = canvas.getContext("2d");
   const H = Number(canvas.dataset.height) || 180;
 
@@ -99,6 +114,9 @@ export function mountDagFlow(canvas) {
 
   let W = 0;
   let dpr = 1;
+  /* Set by resize() from METRICS, and re-set when the breakpoint changes. */
+  let colGap = 0;
+  let speed = 0;
   let cols = [];
   let offset = 0;
   let width = 1;
@@ -114,25 +132,48 @@ export function mountDagFlow(canvas) {
     return rng / 0x7fffffff;
   };
 
+  /**
+   * THE ORDER OF THESE FOUR STEPS IS THE WHOLE BUG FIX.
+   *
+   * 1. Set the CSS box.   2. MEASURE it.   3. Size the buffer from the
+   * measurement.   4. Scale the context by DPR.
+   *
+   * The previous version measured first. On the very first call the canvas
+   * has had no CSS width yet, so as a replaced element it reports its
+   * intrinsic 300px — the buffer was built 300 x dpr wide and the browser
+   * then stretched it across a 1240px box. That is the blur, and the reason
+   * the blocks came out as rectangles instead of squares: the horizontal and
+   * vertical scales were different. It only ever corrected itself if a
+   * window resize happened to fire afterwards.
+   *
+   * The height is pinned inline from data-height so no ancestor (a flex
+   * `align-items: stretch`, a `height: 100%`) can stretch the element away
+   * from the buffer's aspect.
+   */
   function resize() {
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    W = canvas.clientWidth || canvas.parentElement.clientWidth || 600;
-    /* THIS IS WHAT KEEPS THE BLOCKS SQUARE. The backing store is device
-       pixels; the CSS box is the layout size. With only the attribute set,
-       the element lays out at H x dpr CSS pixels tall while the transform
-       still maps H logical pixels into it, so everything drawn is stretched
-       vertically by the device pixel ratio — square blocks come out as
-       rectangles, and only on high-DPR screens, which is why it can look
-       fine on the machine it was written on.
-
-       Written here from the same H as the backing store rather than left to
-       a stylesheet, so a CSS height can never disagree with data-height. */
     canvas.style.width = "100%";
     canvas.style.height = `${H}px`;
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
+
+    const rect = canvas.getBoundingClientRect();
+    const next = Math.max(1, Math.round(rect.width));
+    const m = metricsFor();
+
+    // A breakpoint change rebuilds the chain: existing columns are positioned
+    // at the old gap, so keeping them would leave a visible seam.
+    if (m.colGap !== colGap) {
+      colGap = m.colGap;
+      speed = m.speed;
+      cols = [];
+      offset = 0;
+    }
+
+    W = next;
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    while (cols.length * COL_GAP < W + COL_GAP * 3) addColumn();
+
+    while (cols.length * colGap < W + colGap * 3) addColumn();
   }
 
   /**
@@ -202,7 +243,7 @@ export function mountDagFlow(canvas) {
       for (let k = 0; k < n; k++) parents.push(pool[Math.floor(rand() * pool.length)]);
       blocks.push({ row: i, red: isRed, parents, born: performance.now() + i * 40, col: null });
     }
-    const col = { x: cols.length ? prev.x + COL_GAP : 0, w, blocks };
+    const col = { x: cols.length ? prev.x + colGap : 0, w, blocks };
     blocks.forEach((b) => (b.col = col));
     cols.push(col);
     canvas.dispatchEvent(new CustomEvent("dagwidth", { detail: { width: w } }));
@@ -213,10 +254,10 @@ export function mountDagFlow(canvas) {
   function draw(now) {
     const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
     last = now;
-    if (!reduced) offset += SPEED * dt;
+    if (!reduced) offset += speed * dt;
     // Recycle columns that scrolled off the left; append on the right.
-    while (cols.length && cols[0].x - offset < -COL_GAP) cols.shift();
-    while (cols.length && cols[cols.length - 1].x - offset < W + COL_GAP) addColumn();
+    while (cols.length && cols[0].x - offset < -colGap) cols.shift();
+    while (cols.length && cols[cols.length - 1].x - offset < W + colGap) addColumn();
 
     ctx.clearRect(0, 0, W, H);
     ctx.strokeStyle = C.grid;
@@ -240,7 +281,7 @@ export function mountDagFlow(canvas) {
           ctx.strokeStyle = b.red ? C.edgeRed : C.edge;
           ctx.beginPath();
           ctx.moveTo(x1, y1);
-          ctx.bezierCurveTo(x1 - COL_GAP * 0.5, y1, x2 + COL_GAP * 0.5, y2, x2, y2);
+          ctx.bezierCurveTo(x1 - colGap * 0.5, y1, x2 + colGap * 0.5, y2, x2, y2);
           ctx.stroke();
         }
       }
@@ -275,15 +316,27 @@ export function mountDagFlow(canvas) {
     if (!reduced && visible) raf = requestAnimationFrame(draw);
   }
 
-  /* The generous margin is load-bearing, not slack. What the canvas reports
-     drives a ruler and a set of stage chips further down the page, and those
-     freeze the moment this stops producing columns. Treating "off-screen" as
-     "a viewport and a half away" keeps them moving while the reader is
-     looking at them, and still parks the animation once the whole section is
-     properly behind you. */
+  /* WHAT COUNTS AS "ON SCREEN" IS NOT JUST THE CANVAS.
+     What this paints drives a ruler and a set of stage chips elsewhere on the
+     page, and they freeze the moment it stops producing columns. On a phone
+     the stacked layout puts 2.73 viewports between the canvas and the ruler
+     (measured), so a margin around the canvas alone can never cover both —
+     the old 150% margin left the marker frozen for the entire time the ruler
+     was actually being looked at.
+
+     So the caller passes anything else that should keep it awake, and the
+     animation runs while ANY of them is visible. It parks only when every
+     one of them is off screen. */
+  const watched = new Set([canvas, ...(opts.wakeWith ?? [])].filter(Boolean));
+  const onScreen = new Set();
+
   const io = new IntersectionObserver(
-    ([e]) => {
-      visible = e.isIntersecting;
+    (entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) onScreen.add(e.target);
+        else onScreen.delete(e.target);
+      }
+      visible = onScreen.size > 0;
       if (visible && !raf && !reduced) {
         last = 0;
         raf = requestAnimationFrame(draw);
@@ -293,16 +346,28 @@ export function mountDagFlow(canvas) {
         raf = null;
       }
     },
-    { rootMargin: "150% 0px" }
+    { rootMargin: "120% 0px" }
   );
-  io.observe(canvas);
+  for (const el of watched) io.observe(el);
+
+  /* The element's box, not the window's. A ResizeObserver catches the first
+     layout (when the canvas finally has a real width), a font landing, an
+     orientation change and a container change — all of which move the
+     measurement that resize() depends on, and only one of which fires a
+     window resize event. */
+  const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => resize()) : null;
+  ro?.observe(canvas);
   addEventListener("resize", resize);
+
   resize();
+  // One more after layout has settled, for browsers with no ResizeObserver.
+  requestAnimationFrame(resize);
   raf = requestAnimationFrame(draw);
 
   return {
     destroy() {
       io.disconnect();
+      ro?.disconnect();
       removeEventListener("resize", resize);
       if (raf) cancelAnimationFrame(raf);
       raf = null;

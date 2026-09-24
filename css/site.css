@@ -407,6 +407,32 @@ a { color: inherit; }
 @media (max-width: 900px) {
   .hero__card { margin-top: 8px; }
 }
+/* --- hero flip control ---------------------------------------------------
+   Under the card and hard against its right edge. The card sits inside
+   .hero__card, so aligning to that box aligns to the card. */
+.hero__cardbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.hero__flip {
+  --c: 7px;
+  min-height: 38px;
+  padding: 9px 16px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s;
+}
+.hero__flip:hover { background: rgba(255, 255, 255, 0.11); color: var(--ink); }
+.hero__flip[aria-pressed="true"] { color: var(--teal); }
+
 .caption {
   margin: 20px 0 0;
   text-align: center;
@@ -1120,27 +1146,50 @@ a { color: inherit; }
    instead of vanishing.
    ========================================================================== */
 
+/* THE TOGGLE CAN NEVER BE SQUEEZED OUT. It is last in the bar, so it is the
+   first thing pushed off the edge when the row runs out of room — and at
+   390px the row was 96% full (its right edge landed at 374 of 390), which is
+   no margin at all. On a real iPhone, where Chakra Petch measures slightly
+   differently, that was enough to put it off screen entirely and leave the
+   phone with no way to reach any other page.
+   `flex: 0 0 44px` means it never shrinks and never yields; the wallet button
+   beside it is the one that gives way now (see .wallet__btn below). */
 .nav__toggle {
   display: none;
   width: 44px;
   height: 44px;
-  flex: 0 0 auto;
-  padding: 12px 10px;
+  flex: 0 0 44px;
+  padding: 13px 10px;
   border: 0;
   background: none;
   cursor: pointer;
-  flex-direction: column;
-  justify-content: space-between;
 }
+/* NOT A FLEX CONTAINER. Safari has a long history of mishandling `display:
+   flex` on a <button>, and this is the one control on the site that, if it
+   fails, leaves a phone with no navigation at all. Three stacked blocks with
+   a plain margin need nothing but block layout:
+   3 bars x 2px + 2 gaps x 6px = 18px, + 13px padding top and bottom = 44. */
 .nav__toggle i {
   display: block;
   height: 2px;
   background: var(--ink);
   transition: transform 0.18s ease, opacity 0.18s ease;
 }
+.nav__toggle i + i { margin-top: 6px; }
 
 @media (max-width: 960px) {
-  .nav__toggle { display: flex; }
+  .nav__toggle { display: block; }
+
+  /* The bar is tight at 390. The toggle is fixed at 44 and the wallet is
+     what yields, rather than the toggle being pushed off the edge. */
+  .nav__end { min-width: 0; }
+  .wallet { min-width: 0; }
+  .wallet__btn {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
   /* Only while the menu is open. See setOpen() in js/chrome.js: made
      permanent, this would put the nav above the battle play sheet, which is
@@ -1179,9 +1228,9 @@ a { color: inherit; }
   .nav__link.is-current::after { left: 16px; right: 16px; bottom: 8px; }
 
   /* The bars become an X while the panel is open. */
-  .nav.is-menu-open .nav__toggle i:nth-child(1) { transform: translateY(9px) rotate(45deg); }
+  .nav.is-menu-open .nav__toggle i:nth-child(1) { transform: translateY(8px) rotate(45deg); }
   .nav.is-menu-open .nav__toggle i:nth-child(2) { opacity: 0; }
-  .nav.is-menu-open .nav__toggle i:nth-child(3) { transform: translateY(-9px) rotate(-45deg); }
+  .nav.is-menu-open .nav__toggle i:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2058,7 +2107,7 @@ a { color: inherit; }
   stroke-dasharray: 16 9999;
   opacity: 0;
 }
-#mined.is-in .record__pulse {
+.record.is-live .record__pulse {
   animation: record-pulse 1100ms ease-out 980ms both;
 }
 @keyframes record-pulse {
@@ -2129,7 +2178,7 @@ a { color: inherit; }
 }
 /* Typed in on arrival, once. The width is already --ch without the
    animation, so switching it off leaves the rows simply present. */
-#mined.is-in .record__val {
+.record.is-live .record__val {
   animation: record-type 360ms steps(20, end) both;
   animation-delay: calc(140ms + var(--i, 0) * 95ms);
 }
@@ -2163,7 +2212,7 @@ a { color: inherit; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #mined.is-in .record__val { animation: none; }
+  .record.is-live .record__val { animation: none; }
   .record__pulse { display: none; }
 }
 
@@ -2448,6 +2497,8 @@ a { color: inherit; }
   .pager__num,
   .foot__links a,
   .story__link,
+  .hero__flip,
+  a.foot__built,
   .dg-view,
   .dkcard__view {
     min-height: 44px;
@@ -2502,6 +2553,10 @@ a { color: inherit; }
   /* The wordmark's second half. Brand text, so it stays a label, but not
      below the 12px floor. */
   .brand__secondary { font-size: 12px; }
+  /* Same treatment for the flip control: a tracked uppercase label, lifted to
+     the floor rather than to `1em`, which would inherit the body's 16px and
+     make a small secondary control shout. */
+  .hero__flip { font-size: 12px; }
 
   /* The ledger panel is monospace and its width animation is in `ch`, so the
      size change carries through to the type-in without any other change. */
@@ -2598,3 +2653,49 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .installbar { transition: none; opacity: 1; transform: none; }
 }
+
+
+/* ==========================================================================
+   Kaspa mark
+   assets/brand/Kaspa-logo.svg, used exactly as supplied: the icon mark on its
+   own (no wordmark), carrying its own colours inside the file. It is never
+   recoloured, never redrawn, never scaled non-uniformly.
+
+   CLEAR SPACE. The gap below is the mark's minimum breathing room and the
+   reason the text never butts against it; `flex: none` keeps it from being
+   squeezed out of square when the row is tight.
+   ========================================================================== */
+
+.kaspamark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  text-decoration: none;
+}
+.kaspamark__logo {
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+  /* The mark's own centre is #1a1a1a, which all but disappears on this
+     background. A hair of lift behind it keeps the core readable without
+     touching a single colour in the file. */
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Footer: the one outbound credit. */
+a.foot__built { color: var(--teal); transition: color 0.16s; }
+a.foot__built:hover { color: #7df2d8; }
+
+/* Hero: caption-sized, under the headline, deliberately quiet. */
+.hero__lockup {
+  margin: 18px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.hero__lockup .kaspamark__logo { background: none; }
+
+/* The record panel's title mark replaces the old generic hex. */
+.record__title .kaspamark__logo { width: 14px; height: 14px; background: none; }

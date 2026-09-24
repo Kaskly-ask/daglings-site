@@ -63,6 +63,16 @@
     <div class="hero__copy">
       <p class="eyebrow">DAGnight · Kaspa L1</p>
       <h1>Enter<br><span class="thin">the</span> DAGnight.</h1>
+      <!-- The Kaspa mark, as supplied — icon only, no wordmark, its own
+           colours, never recoloured. Set at caption size on purpose: it sits
+           under the headline without competing with it. "Minted on Kaspa" is
+           a statement about where the tokens live; Kaspa is a community
+           project with nobody to partner with, so the site never implies an
+           endorsement. -->
+      <p class="kaspamark hero__lockup">
+        <img class="kaspamark__logo" src="assets/brand/Kaspa-logo.svg" alt="" width="18" height="18" decoding="async">
+        <span>Minted on Kaspa</span>
+      </p>
       <p class="lede">
         Kaspa is the first proof-of-work blockDAG: instead of one block at a
         time, it mints many in parallel and weaves them into a single ledger.
@@ -84,6 +94,14 @@
     <div class="hero__card">
       <div class="tilt-scene">
         <div class="tilt" data-tilt id="hero-card"></div>
+      </div>
+      <!-- Turns the hero card over to its back. Starts `hidden` and is
+           revealed by js/home.js once the card is actually built: the card is
+           JS-mounted, so a control for it must not exist when it does not. -->
+      <div class="hero__cardbar">
+        <button class="hero__flip cut" id="hero-flip" type="button" aria-pressed="false" hidden>
+          Flip
+        </button>
       </div>
       <p class="caption" id="hero-caption"></p>
     </div>
@@ -220,8 +238,12 @@
         <div class="record__side">
           <div class="record__panel framed cut">
             <div class="framed__in cut">
+              <!-- The Kaspa mark rather than a generic block: this panel is
+                   the one place on the page claiming a real chain record, so
+                   it carries the real chain's mark. -->
               <p class="record__title">
-                <i class="record__hex" aria-hidden="true"></i>On-chain record
+                <img class="kaspamark__logo" src="assets/brand/Kaspa-logo.svg" alt="" width="14" height="14" decoding="async">
+                On-chain record
               </p>
               <dl class="record__rows" id="record-rows"></dl>
             </div>

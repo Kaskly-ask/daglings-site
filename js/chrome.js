@@ -228,6 +228,54 @@ function buildMenuToggle(nav, links) {
   return btn;
 }
 
+/**
+ * The Kaspa mark with a line of text beside it.
+ *
+ * THE LOGO IS USED AS SUPPLIED. `assets/brand/Kaspa-logo.svg` is the icon
+ * mark on its own — no wordmark — and it carries its own two colours inside
+ * the file (#6fc7ba ring, #1a1a1a core). It is never recoloured, never
+ * redrawn and never scaled non-uniformly; the clear space around it is the
+ * `gap` here plus the mark's own padding, so nothing ever crowds it.
+ *
+ * WORDING. Kaspa is a community project with no company behind it, so the
+ * only claim the site may make is that it is BUILT ON Kaspa. Never "official",
+ * never "partnered", never anything that implies an endorsement that cannot
+ * exist. Same applies to "Minted on Kaspa" in the hero: a statement about
+ * where the tokens live, not about a relationship.
+ *
+ * @param {string} cls
+ * @param {string} text
+ * @param {boolean} [asLink]  wrap in a link out to kaspa.org
+ */
+function buildKaspaMark(cls, text, asLink = false) {
+  const inner = [
+    Object.assign(document.createElement("img"), {
+      className: "kaspamark__logo",
+      src: "assets/brand/Kaspa-logo.svg",
+      alt: "",
+      width: 16,
+      height: 16,
+      loading: "lazy",
+      decoding: "async",
+    }),
+    el("span", null, text),
+  ];
+
+  if (!asLink) {
+    const span = el("span", `kaspamark ${cls}`);
+    span.append(...inner);
+    return span;
+  }
+  const a = el("a", `kaspamark ${cls}`);
+  a.href = "https://kaspa.org";
+  a.target = "_blank";
+  // noopener for the security of the opener; noreferrer is deliberate too —
+  // an outbound link from here should not leak the page it came from.
+  a.rel = "noopener noreferrer";
+  a.append(...inner);
+  return a;
+}
+
 function buildFooter() {
   const foot = el("footer", "foot");
   const wrap = el("div", "wrap");
@@ -254,7 +302,7 @@ function buildFooter() {
     a.href = l.href;
     links.append(a);
   }
-  bar.append(links, el("span", "foot__built", "Built on Kaspa"));
+  bar.append(links, buildKaspaMark("foot__built", "Built on Kaspa", true));
 
   wrap.append(head, scale, bar);
   foot.append(wrap);

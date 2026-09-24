@@ -9,42 +9,16 @@ import { rollFor } from "./roll.js";
 import { loadRoster } from "./data.js";
 import { mountChrome } from "./chrome.js";
 import { mountDagFlow } from "./dag-flow.js";
-import { tilted } from "./tilt.js";
+import { addTilt, tilted } from "./tilt.js";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 
 mountChrome("home");
 
-/* ------------------------------------------------------------------- tilt
-   Subtle 3D cursor tilt, GPU-transformed, so the running foil catches it. */
-function addTilt(scene, max = 9) {
-  if (reduced || !scene) return;
-  const target = scene.querySelector("[data-tilt]") ?? scene;
-  let raf = 0;
-  let rx = 0;
-  let ry = 0;
-  const apply = () => {
-    raf = 0;
-    target.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
-    target.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
-  };
-  const queue = () => {
-    if (!raf) raf = requestAnimationFrame(apply);
-  };
-  scene.addEventListener("pointermove", (e) => {
-    if (e.pointerType === "touch") return;
-    const r = scene.getBoundingClientRect();
-    ry = ((e.clientX - r.left) / r.width - 0.5) * max * 2;
-    rx = -((e.clientY - r.top) / r.height - 0.5) * max * 2;
-    queue();
-  });
-  scene.addEventListener("pointerleave", () => {
-    rx = 0;
-    ry = 0;
-    queue();
-  });
-}
+/* The pointer tilt lives in js/tilt.js. home.js used to carry its own copy
+   — it was the second of four — and the hero now needs the pause handle that
+   shared one returns, so the duplicate is gone. */
 
 /* ------------------------------------------------------------ red glitch
    The blocks the chain nearly threw away. Red is used here and on red/gold
@@ -118,6 +92,50 @@ revealOnScroll();
 const foils = watchFoils();
 
 /**
+ * Turn the hero card over.
+ *
+ * All the 3D already exists in the component: `.dc-card__flip` is a
+ * preserve-3d box with the front and the back half a thickness apart, both
+ * backface-hidden, and `dc-card--flipped` rotates it. This adds the
+ * transition (`dc-card--flippable`) and a control.
+ *
+ * The holo foil needs no special handling — it lives inside
+ * `.dc-card__front`, whose backface is hidden, so it is simply not there once
+ * the card is round the other way.
+ *
+ * TILT IS PAUSED FOR THE DURATION. The tilt writes its own rotateY onto
+ * `.tilt`, one element above the flip holder; left running, a cursor moving
+ * across the card during the turn fights the flip for the whole 600ms.
+ */
+const FLIP_MS = 600;
+
+function mountHeroFlip(card, tilt) {
+  const btn = document.getElementById("hero-flip");
+  if (!btn || !card) return;
+
+  card.classList.add("dc-card--flippable");
+  btn.hidden = false;
+
+  let busy = false;
+  btn.addEventListener("click", () => {
+    // Ignore taps mid-turn: a second flip halfway through leaves the label
+    // and the card disagreeing about which way round it is.
+    if (busy) return;
+    busy = true;
+    tilt?.pause();
+
+    const flipped = card.classList.toggle("dc-card--flipped");
+    btn.textContent = flipped ? "Flip back" : "Flip";
+    btn.setAttribute("aria-pressed", String(flipped));
+
+    setTimeout(() => {
+      busy = false;
+      tilt?.resume();
+    }, FLIP_MS + 40);
+  });
+}
+
+/**
  * The flagship card that fronts the site. This is a presentation choice, not
  * a roster one — collection numbers still come from file order, so Carapip
  * remains 001 regardless of what the hero shows.
@@ -139,8 +157,10 @@ if (lead && heroMount) {
       eager: true,
     })
   );
-  addTilt(heroMount.closest(".tilt-scene"));
-  foils.observe(heroMount.lastElementChild);
+  const heroCard = heroMount.lastElementChild;
+  const heroTilt = addTilt(heroMount.closest(".tilt-scene"));
+  foils.observe(heroCard);
+  mountHeroFlip(heroCard, heroTilt);
   const cap = document.getElementById("hero-caption");
   if (cap) cap.textContent = `${lead.name} · blue holo`;
 }
@@ -360,6 +380,33 @@ function mountChainRecord() {
     }
   }
 
+  /* THE TYPE-IN IS GATED ON THE PANEL, NOT THE SECTION.
+     `#mined` carries `data-reveal`, so it gets `.is-in` as soon as its TOP
+     edge appears — but on a phone the section is 1205px tall and the panel
+     sits 811px inside it, which means the rows typed themselves out while
+     still a viewport and a half below the fold and were long finished by the
+     time anyone scrolled to them. Measured, not guessed.
+
+     Its own observer, on its own element, works the same in both layouts. */
+  const record = document.getElementById("chain-record");
+  if (record) {
+    // The class always lands on the record (the CSS gates on `.record.is-live`)
+    // even though what is WATCHED is the panel — on mobile the card is above
+    // it, and waiting for the panel is the point.
+    const live = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        record.classList.add("is-live");
+        live.disconnect(); // one-way: it types once
+      },
+      { threshold: 0.25 }
+    );
+    // Reduced motion never animates, so there is nothing to wait for; mark it
+    // live immediately and let the CSS decline to animate.
+    if (reduced) record.classList.add("is-live");
+    else live.observe(panel ?? record);
+  }
+
   draw();
   addEventListener("resize", draw);
   // The panel is monospace and the card's chips are Chakra Petch; both move
@@ -521,6 +568,11 @@ function wireDagFlow() {
     }
   });
 
-  mountDagFlow(canvas);
+  /* The ruler and the stage chips are what this canvas drives, and on a phone
+     they sit 2.73 viewports below it — far enough that watching the canvas
+     alone left the marker frozen for the whole time the ruler was on screen.
+     Both count as "visible" now; it only parks when neither is. */
+  const level = document.getElementById("level");
+  mountDagFlow(canvas, { wakeWith: [level].filter(Boolean) });
 }
 wireDagFlow();

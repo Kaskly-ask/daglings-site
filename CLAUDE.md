@@ -33,6 +33,22 @@ rather than being thrown away.
 - **Accent:** Kaspa teal — a seafoam mint-teal, used as glowing squares
 - **Fonts:** Chakra Petch (display/headings), IBM Plex Sans (body)
 
+### The Kaspa mark
+
+`assets/brand/Kaspa-logo.svg` is the **icon mark alone, no wordmark** — so every
+placement supplies its own word. Use it **as shipped**: never recoloured, never
+redrawn, never scaled non-uniformly. `.kaspamark` in `css/site.css` owns the
+clear space (`gap: 0.6em`, which scales with the text beside it) and `flex: none`
+keeps a tight row from squashing it out of square.
+
+**Kaspa is a community project with no company behind it.** So the credit is
+**"Built on Kaspa"** — there is nobody to be *official* with or *partnered* to,
+and neither word may appear anywhere on the site.
+
+It is not printed on the card footer. At the footer's 7.5px the mark renders
+about 8px, where the glyph inside the disc collapses and it reads as a teal
+bullet rather than as Kaspa. The footer stays plain "KASPA L1" text.
+
 ### Type colors
 
 | Type    | Hex       |

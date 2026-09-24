@@ -27,7 +27,10 @@
  * goes real — add the API's prefix to CHAIN_PATHS and nothing else changes.
  */
 
-const VERSION = "v1";
+/* Bump on any deploy that changes a shell file. css/js are cache-first and
+   carry no content hash (only art does), so an installed reader keeps serving
+   the old chrome.js until the cache name changes underneath them. */
+const VERSION = "v2";
 const SHELL = `daglings-shell-${VERSION}`;
 const RUNTIME = `daglings-runtime-${VERSION}`;
 
@@ -95,6 +98,8 @@ const SHELL_FILES = [
   "./assets/brand/icon-maskable-512.png",
   "./assets/brand/apple-touch-icon.png",
   "./assets/brand/favicon-32.png",
+  // The Kaspa mark is footer chrome on every page, so it is shell, not art.
+  "./assets/brand/Kaspa-logo.svg",
 ];
 
 /** Anything that reads ownership. See the TODO above. */
