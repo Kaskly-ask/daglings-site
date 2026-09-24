@@ -1194,7 +1194,7 @@ CLAUDE.md).
 > and the footer's "Lore" link points at it instead of at the markdown doc.
 >
 > ```
-> 8a1d2c1  Lore page merged: HANDOFF 24, and the CRLF trap in the drift check
+> 192aeba  Lore page merged: HANDOFF 24, and the CRLF trap in the drift check
 > a656a94  The lore page, built from the doc rather than typed
 > fbc4098  Roster export for lore writing              <- was main
 > ```
