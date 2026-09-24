@@ -1,0 +1,209 @@
+001  Carapip
+     Type: Coolant   Classes: Insect
+     Width band: 1-5
+     Line: BASE  -> into Carapace
+     Flavor: One of the first ever mined, freed from the earliest narrow chain. It sets its shell down and waits the moment out.
+
+002  Carapace
+     Type: Coolant   Classes: Insect
+     Width band: 6-10
+     Line: MID  <- from Carapip  -> into Carapex
+     Flavor: The shell it waited under became a fortress with claws. Miners find it standing exactly where the block caught it, unmoved.
+
+003  Carapex
+     Type: Coolant   Classes: Insect
+     Width band: 11-15
+     Line: FINAL  <- from Carapace
+     Flavor: The patience of the deep widths, grown into crystal. Nothing has ever made it take a step backward.
+
+004  Scalder
+     Type: Heat   Classes: Aquatic
+     Width band: 1-4
+     Line: BASE  -> into Scaldra
+     Flavor: Mined small and already simmering. The vents on its cheek whistle when it's angry, which is always.
+
+005  Scaldra
+     Type: Heat   Classes: Aquatic
+     Width band: 5-9
+     Line: MID  <- from Scalder  -> into Eruptide
+     Flavor: The same creature, mined deeper and running hotter. The grate in its side isn't armor — it's the only way the heat gets out.
+
+006  Eruptide
+     Type: Heat   Classes: Aquatic
+     Width band: 10-14
+     Line: FINAL  <- from Scaldra
+     Flavor: Pulled from the deep tangle already erupting. Every miner tells it the same way: the water boiled first.
+
+007  Megabyte
+     Type: Heat   Classes: Dinosaur
+     Width band: 1-5
+     Line: BASE  -> into Gigabyte
+     Flavor: Small enough to carry, hot enough to regret it. The grate over its jaw is there for everyone else's sake.
+
+008  Gigabyte
+     Type: Heat   Classes: Dinosaur
+     Width band: 6-10
+     Line: MID  <- from Megabyte  -> into Terrorbyte
+     Flavor: It stopped standing upright — too much furnace to lift. Now it moves low and slow, and the floor smokes behind it.
+
+009  Terrorbyte
+     Type: Heat   Classes: Dinosaur
+     Width band: 11-15
+     Line: FINAL  <- from Gigabyte
+     Flavor: The deep widths gave the furnace armor and let it off the chain. The ledger logged it as an error the first three times.
+
+010  Gloamaw
+     Type: Heat   Classes: Aquatic
+     Width band: 4-8
+     Line: STANDALONE (no evolution line)
+     Flavor: From the widths where no light reaches, so it brought its own. The lure drips; the jaw does the rest.
+
+011  Thumper
+     Type: Ground   Classes: Beast
+     Width band: 4-8
+     Line: STANDALONE (no evolution line)
+     Flavor: Mined mid-swing, both pistons firing. The rubble around it wasn't there before it arrived.
+
+012  Pinchill
+     Type: Coolant   Classes: Insect
+     Width band: 1-2
+     Line: STANDALONE (no evolution line)
+     Flavor: One of the smallest things ever pulled from the tangle, and the angriest about it. Usually mined mid-pinch.
+
+013  Barrelice
+     Type: Coolant   Classes: Aquatic
+     Width band: 1-3
+     Line: STANDALONE (no evolution line)
+     Flavor: Mined with its dome already frozen. The eyes inside still turn, watching everything. It has never once blinked.
+
+014  Huskrit
+     Type: Root   Classes: Insect
+     Width band: 1-4
+     Line: STANDALONE (no evolution line)
+     Flavor: It didn't find the husk — it grew it, cap and all. Eight legs fold in and it's just an acorn nobody picks up twice.
+
+015  Bramblet
+     Type: Root   Classes: Beast
+     Width band: 3-7
+     Line: STANDALONE (no evolution line)
+     Flavor: Half the quills grew, half were salvaged from the tangle, and it can't tell the difference anymore. Neither can anything that touches it.
+
+016  Prismek
+     Type: Surge   Classes: Tech, Beast
+     Width band: 3-7
+     Line: STANDALONE (no evolution line)
+     Flavor: Every scale is a screen and every screen is lying. Miners only catch it when it forgets which pattern the void is running.
+
+017  Weldpeck
+     Type: Heat   Classes: Beast
+     Width band: 2-6
+     Line: STANDALONE (no evolution line)
+     Flavor: It drums on the chain like its ancestors drummed on trees. The seam it leaves behind is stronger than the block was.
+
+018  Ruckus
+     Type: Ground   Classes: Dinosaur
+     Width band: 5-9
+     Line: STANDALONE (no evolution line)
+     Flavor: The tail ball is molten rock in a cage of spikes, and it swings it like it's proud of the name. Nothing near it stays standing, including sometimes it.
+
+019  Kiwatt
+     Type: Surge   Classes: Beast
+     Width band: 1-4
+     Line: STANDALONE (no evolution line)
+     Flavor: Flightless, furious, fully charged. The static in its down crackles when it senses a wider block coming.
+
+020  Gravern
+     Type: Ground   Classes: Insect
+     Width band: 5-9
+     Line: STANDALONE (no evolution line)
+     Flavor: It didn't take the lid off a tunnel — it grew the lid, then dug the tunnel to fit. Whole veins go quiet when miners find one open.
+
+021  Coaxolotl
+     Type: Surge   Classes: Aquatic
+     Width band: 2-6
+     Line: STANDALONE (no evolution line)
+     Flavor: Its gills ended in connectors before anyone taught it what a connector was. Whatever it plugs into, it smiles the whole time.
+
+022  Sapsik
+     Type: Root   Classes: Insect
+     Width band: 2-5
+     Line: STANDALONE (no evolution line)
+     Flavor: The spigot isn't a tool — it grew where its mouth should be. Whatever it taps runs a little slower afterward.
+
+023  Brontle
+     Type: Coolant   Classes: Aquatic, Beast
+     Width band: 2-6
+     Line: STANDALONE (no evolution line)
+     Flavor: Its antlers are live coral, and the barnacles came with them. The vent in its flank breathes cold in a slow, patient rhythm.
+
+024  Clatter
+     Type: Coolant   Classes: Aquatic, Beast
+     Width band: 3-7
+     Line: STANDALONE (no evolution line)
+     Flavor: It has never once opened for anyone, which is how everyone knows what's inside. The clatter is it laughing.
+
+025  Kindling
+     Type: Heat   Classes: Humanoid
+     Width band: 1-4
+     Line: BASE  -> into Forgeling
+     Flavor: Small enough to sleep in a lantern, and it does. Everything it touches is warm for days.
+
+026  Forgeling
+     Type: Heat   Classes: Humanoid
+     Width band: 5-9
+     Line: MID  <- from Kindling  -> into Forgekin
+     Flavor: It hammers at things nobody gave it, making parts for something it hasn't explained. The rhythm never speeds up and never stops.
+
+027  Forgekin
+     Type: Heat   Classes: Humanoid
+     Width band: 10-16
+     Line: FINAL  <- from Forgeling
+     Flavor: Mined only from the widest tangles, still working. Whatever it has been building all this time, it is nearly finished.
+
+028  Staticling
+     Type: Surge   Classes: Corrupt
+     Width band: 1-5
+     Line: STANDALONE (no evolution line)
+     Flavor: It shows up as interference first — a flicker in the frame, a hiss in the audio. By the time you see it clearly, it's been there a while.
+
+029  Wattson
+     Type: Surge   Classes: Tech
+     Width band: 1-4
+     Line: BASE  -> into Galvin
+     Flavor: It runs on almost nothing and wants to know how everything else works. Small sparks follow it around like a mood.
+
+030  Galvin
+     Type: Surge   Classes: Tech
+     Width band: 5-9
+     Line: MID  <- from Wattson  -> into Overvolt
+     Flavor: The gauges appeared at this stage, and it checks them constantly. It has started running hotter than it needs to, on purpose.
+
+031  Overvolt
+     Type: Surge   Classes: Tech
+     Width band: 10-16
+     Line: FINAL  <- from Galvin
+     Flavor: Every gauge it has is past the red line and has been since it surfaced. Nothing about it is running at a safe level, including its mood.
+
+032  Pitchling
+     Type: Heat   Classes: Ooze
+     Width band: 1-5
+     Line: STANDALONE (no evolution line)
+     Flavor: Pitch that never cooled and never will. It moves like poured shadow, and the floor smokes faintly wherever it settled.
+
+033  Rublet
+     Type: Ground   Classes: Beast
+     Width band: 1-4
+     Line: BASE  -> into Dredgill
+     Flavor: A mouthful of gravel with legs, and pleased about both. It eats a pebble a day and keeps the ones it likes.
+
+034  Dredgill
+     Type: Ground   Classes: Beast
+     Width band: 5-9
+     Line: MID  <- from Rublet  -> into Dredgmaw
+     Flavor: The vents along its jaw opened at this stage — it filters what it chews now, keeping the ore and spitting the rest. It has opinions about which rocks are worth it.
+
+035  Dredgmaw
+     Type: Ground   Classes: Beast
+     Width band: 10-14
+     Line: FINAL  <- from Dredgill
+     Flavor: It surfaced mid-bite and never stopped chewing. The tunnels it leaves behind are suspiciously straight, as if it's digging toward something.
