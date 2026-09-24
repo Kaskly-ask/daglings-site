@@ -1178,11 +1178,44 @@ CLAUDE.md).
 
 ### Branches
 
-> **Superseded again — go to §23.** There are now two branches:
-> `main` at `5bae1de`, and **`pack-footer-kaspa-mark`** two commits ahead of it,
-> pushed and previewing at `https://pack-footer-kaspa-mark.daglings.pages.dev`.
-> `sw.js` is at **`v16`** on the branch. **It has not been merged**, and §23e is
-> an open decision that ought to be settled before it is.
+> **Superseded again — this is the current state. Detail is in §23.**
+>
+> **There is one branch: `main`, and it is live on daglings.com.** It now also
+> carries §23: the Kaspa mark on the booster pack's footer line, the card back
+> rebuilt around the house emblem, the 8px ink gate, the pictured deck, and the
+> rendered card backs on the battle board. `sw.js` is at **`v18`**.
+>
+> `pack-footer-kaspa-mark` was **fast-forward merged into `main` and then
+> deleted, locally and on origin** — the same thing that happened to
+> `card-back-kaspa`, `mobile-and-pwa`, `rules-page-and-dag-cubes` and
+> `pricing-and-burn` before it, and with the same consequence: **its preview URL
+> is gone.** `https://pack-footer-kaspa-mark.daglings.pages.dev` now 404s, and
+> every link to it in §23 is dead. Nothing was lost; all eight commits are in
+> `main`'s history.
+>
+> The suites that guard a deploy all pass on the merged tip: `npm test` (54
+> shell files), `npm run check:pwa` (24/0), `node scripts/check-mobile.mjs`
+> (0 issues), and `npm run assets:check` clean with 3 card-back variants.
+>
+> ```
+> 5eab93b  HANDOFF 23h and the back-fingerprint rule CLAUDE.md has to carry
+> e1278af  Rendered card backs on the battle board, discovered from a list
+> 53fc17f  HANDOFF 23e settled, 23g added, and the two rules CLAUDE.md now has to state
+> 6ac2ad8  The pictured deck: one render wherever a deck is shown as an object
+> 66b7c34  The 8px ink gate: show the Kaspa mark only where it can be read as one
+> 42677cf  HANDOFF 23 and the Kaspa mark rule: what shipped, and the one open call
+> f4342d1  Card back: the house emblem at the centre, KASPA L1 at the foot, a sediment field
+> 0f76c0c  The Kaspa mark on the booster pack's footer line
+> 5bae1de  HANDOFF 16: one branch again, and it is main   <- was main
+> ```
+>
+> **THE ASSET PIPELINE GREW TWO STEPS.** `npm run assets` now also runs
+> `cut-deck.mjs` and `cut-cardbacks.mjs`. Three separate renders on this site
+> arrive with a transparency checkerboard baked in as real pixels, and all three
+> are cut the same way — see CLAUDE.md and §23g/§23h before touching any of them.
+>
+> **The next piece of work starts a new branch off `main`.** Pushing it is the
+> preview, no extra step (§15).
 >
 > **Superseded — this was the state before §23.**
 >
