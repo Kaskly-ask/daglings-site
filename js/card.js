@@ -1273,6 +1273,15 @@ export function createCard(species, roll, opts = {}) {
   const card = el("article", "dc-card");
   card.classList.add(`dc-card--${finishKey}`, `dc-card--${layout}`);
   if (finish.foil) card.classList.add(`dc-card--foil-${finish.foil}`);
+  /* STILL: the foil is printed and does not travel.
+     For grids, where the card is 170px wide and the reader is scanning rather
+     than admiring, and where there are fifty of them — fifty running foils is
+     fifty compositor layers animating continuously behind a page whose job is
+     to answer taps. The flag lives here rather than in the page's stylesheet
+     because what a card looks like is the card component's to decide; a page
+     reaching in to stop `.dc-foil__glare` would be the exact rule this file
+     exists to hold (CLAUDE.md). */
+  if (opts.animate === false) card.classList.add("dc-card--still");
   const typeColor = TYPE_COLOR[shownType] ?? "#fff";
   card.style.setProperty("--frame", finish.frame);
   card.style.setProperty("--type-color", typeColor);

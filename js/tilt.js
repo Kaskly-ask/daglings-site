@@ -70,10 +70,47 @@ const COARSE =
     ? matchMedia("(pointer: coarse)")
     : null;
 
-function desktopMedia() {
-  if (typeof window === "undefined" || !window.matchMedia) return null;
-  return matchMedia(DESKTOP_QUERY);
+/* ONE MediaQueryList FOR THE WHOLE MODULE, AND ONE LISTENER ON IT.
+   ==================================================================
+   This was `matchMedia(DESKTOP_QUERY)` per call plus an `addEventListener` per
+   call, and NOTHING EVER REMOVED THEM. Every card ever rendered left a live
+   listener on a page-lifetime object, and that listener closed over the card's
+   scene — so the whole detached card subtree was retained, by design, forever.
+
+   Measured on the deck builder (`npm run perf:deck`), twenty taps: 1,210 extra
+   media-query listeners, 8,830 extra listeners in total, 2,460 DOM nodes that
+   survived a forced collection. The nodes are the tell. They were unreachable
+   from the document and still uncollectable, because this held them.
+
+   A shared query with a Set of subscribers costs one listener for the life of
+   the page however many cards are drawn, and unsubscribing is a Set delete. */
+const DESKTOP_MQ =
+  typeof window !== "undefined" && window.matchMedia ? matchMedia(DESKTOP_QUERY) : null;
+
+/* AND THE SET HAS TO FORGET, or the leak has only moved house.
+   A Set of closures on a module-level object retains exactly what a listener on
+   the media query retained: the closure, its scene, and the card inside it. No
+   caller on this site currently calls `destroy()`, so the set sweeps itself —
+   an entry whose scene has left the document is an entry whose card is gone.
+
+   `everConnected` is the guard that makes that safe. `tilted()` calls `addTilt`
+   BEFORE the scene is appended anywhere, so a sweep landing in that window
+   would prune a watcher that was about to be perfectly alive. An entry is only
+   ever pruned once it has been seen in the document and then left it. */
+const modeWatchers = new Set();
+
+function sweepWatchers() {
+  for (const w of modeWatchers) {
+    if (w.scene.isConnected) w.everConnected = true;
+    else if (w.everConnected) modeWatchers.delete(w);
+  }
 }
+
+let sinceSweep = 0;
+DESKTOP_MQ?.addEventListener?.("change", () => {
+  sweepWatchers();
+  for (const w of modeWatchers) w.choose();
+});
 
 /* ONE rAF FOR THE WHOLE PAGE, the same economy the pointer tilt buys with its
    single delegated listener: three cards in the name fan cost what one does.
@@ -288,13 +325,18 @@ function startSway(scene, target) {
  *   `sway` gives the card a slow idle sway on a device with no cursor, where
  *   the pointer tilt can never play. For showcased cards only — see the block
  *   comment above.
- * @returns {{pause: () => void, resume: () => void}} a handle. Pause it while
- *   something else is driving the same element's transform — the hero's flip
- *   rotates the card on Y, and a tilt writing its own rotateY into the middle
- *   of that fights it for the whole 600ms.
+ * @returns {{pause: () => void, resume: () => void, destroy: () => void}} a
+ *   handle. Pause it while something else is driving the same element's
+ *   transform — the hero's flip rotates the card on Y, and a tilt writing its
+ *   own rotateY into the middle of that fights it for the whole 600ms.
+ *
+ *   DESTROY IT WHEN THE CARD GOES. Nothing used to, because there was nothing
+ *   to call; see the note on DESKTOP_MQ above for what that cost. `destroyTilt`
+ *   below finds the handle from the scene, so a caller tearing down a grid does
+ *   not have to have kept one.
  */
 export function addTilt(scene, max = 8, opts = {}) {
-  const noop = { pause() {}, resume() {} };
+  const noop = { pause() {}, resume() {}, destroy() {} };
   // A missing scene is a caller whose card did not mount; the handle is still
   // returned so the caller does not have to special-case it.
   if (!scene || reduced()) return noop;
@@ -337,7 +379,7 @@ export function addTilt(scene, max = 8, opts = {}) {
      and so does docking a laptop or pairing a mouse. Deciding once at mount is
      how the desktop regression stayed invisible — the page had to be reloaded
      to see the right mode, so whichever mode you landed in looked permanent. */
-  const mq = desktopMedia();
+  const mq = DESKTOP_MQ;
   let sway = null;
 
   function useSway() {
@@ -366,9 +408,28 @@ export function addTilt(scene, max = 8, opts = {}) {
   const wantsSway = () => Boolean(opts.sway) && mq !== null && !mq.matches;
   const choose = () => (wantsSway() ? useSway() : usePointer());
   choose();
-  mq?.addEventListener?.("change", choose);
+  const watcher = { scene, choose, everConnected: scene.isConnected };
+  modeWatchers.add(watcher);
+  /* Amortised: a page that draws a grid of fifty adds fifty watchers and pays
+     for one sweep, and a page that draws one pays for none. */
+  if (++sinceSweep >= 64) {
+    sinceSweep = 0;
+    sweepWatchers();
+  }
 
-  return {
+  const handle = {
+    destroy() {
+      modeWatchers.delete(watcher);
+      scene.removeEventListener("pointermove", onMove);
+      scene.removeEventListener("pointerleave", onLeave);
+      if (sway) {
+        sway.stop();
+        sway = null;
+      }
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      handles.delete(scene);
+    },
     pause() {
       paused = true;
       if (sway) {
@@ -395,6 +456,54 @@ export function addTilt(scene, max = 8, opts = {}) {
       }
     },
   };
+  handles.set(scene, handle);
+  return handle;
+}
+
+/* Scene -> handle, so a caller tearing down a grid of fifty cards does not have
+   to have kept fifty handles. Weak, so a scene that is simply dropped without
+   anyone calling destroy is still collectable — which is what this map has to
+   be, given that forgetting to call destroy is the bug it exists to fix. */
+const handles = new WeakMap();
+
+/**
+ * Tear down the tilt on one scene, or on every scene inside an element.
+ *
+ * @param {HTMLElement} node  a `.tilt-scene`, or any ancestor of some
+ */
+export function destroyTilt(node) {
+  if (!node) return 0;
+  let n = 0;
+  const one = (scene) => {
+    const h = handles.get(scene);
+    if (h) {
+      h.destroy();
+      n++;
+    }
+  };
+  if (node.classList?.contains("tilt-scene")) one(node);
+  for (const scene of node.querySelectorAll?.(".tilt-scene") ?? []) one(scene);
+  return n;
+}
+
+/**
+ * The same three-element scene, with NO tilt on it at all.
+ *
+ * For grids. A cursor tilt on a card in a fifty-card grid buys very little —
+ * the card is 170px wide and the reader is scanning, not admiring — and it
+ * costs two pointer listeners, a rAF and a mode subscription per card, on
+ * exactly the screen where there are the most of them. The markup is identical
+ * so the CSS does not have to know the difference.
+ */
+export function staticScene(cardEl) {
+  const scene = document.createElement("div");
+  scene.className = "tilt-scene";
+  const inner = document.createElement("div");
+  inner.className = "tilt";
+  inner.setAttribute("data-tilt", "");
+  inner.append(cardEl);
+  scene.append(inner);
+  return scene;
 }
 
 /**
