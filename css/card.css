@@ -379,7 +379,8 @@
     linear-gradient(180deg, #0c1322 0%, #080e1b 55%, #050810 100%);
 }
 
-/* The block field: sediment along the bottom, thinning and fading as it rises,
+/* The block field on the DRAWN back — the default back everywhere but the
+   battle board. Sediment along the bottom, thinning and fading as it rises,
    gone before the emblem. Position, size and per-block opacity are all written
    inline by js/card.js from one seeded list — see BACK_BLOCKS there for the
    distribution and for why every back gets the identical field. Each block is
@@ -390,6 +391,80 @@
   position: absolute;
   background: #1a5f55;
   border: 1px solid #49e0c0;
+}
+
+/* The centre mark: the HOUSE EMBLEM, the same one the booster pack prints.
+
+   It replaced the Kaspa mark over "TCG", at the same --back-mark box and on
+   the same spot. The offset arithmetic went with TCG: with nothing under it
+   the emblem is simply centred, so the translate is a plain -50%/-50% and the
+   box's own midpoint lands on 50/50 — which is where the old rule was trying
+   to put the mark by pulling the column up by half of it. One element, no
+   column, nothing to drift. */
+.dc-back__emblem {
+  --back-mark: 31cqw;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+}
+
+/* The emblem draws in currentColor (js/card.js, buildEmblem), so the colour is
+   set here rather than inside the SVG — the same teal and the same weight the
+   pack gives it, because it is the same mark on the same brand's goods.
+   Prefixed with .dc-card because a page stylesheet's `svg { … }` would
+   otherwise reach inside the card — the trap documented in CLAUDE.md. */
+.dc-card .dc-back__mark {
+  display: block;
+  width: var(--back-mark, 31cqw);
+  height: var(--back-mark, 31cqw);
+  flex: none;
+  color: var(--kaspa-teal);
+  opacity: 0.9;
+}
+
+/* THE BATTLE BOARD'S BACK ART, and the light over it.
+
+   THE IMAGE IS THE BATTLE BOARD'S ONLY. Everywhere else — the hero flip, the
+   home page, Daglabs, My Deck, the trade picker, the preview pages — shows the
+   drawn back above. js/card.js only reaches for art when it is handed a board
+   slot index, and only js/battle-page.js hands it one.
+
+   ONE CLIPPING WRAPPER for both, at the card's OUTER edge and the FRONT'S
+   radius — which is the whole trick that makes a flip show the same silhouette
+   on both sides. The image is cut to the card's own edge and delivered at
+   exactly 5:7 by scripts/cut-cardbacks.mjs, so it needs no ratio here; this
+   clip is what guarantees the corners match the front rather than whatever the
+   render happened to draw.
+
+   It is full-bleed, OVER `.dc-back__trim` — the teal ring belongs to the CSS
+   fallback underneath and the render draws its own frame. The sheen lives here
+   too rather than inside `.dc-back__face`: it is `inset: -30%`, deliberately
+   oversized, so it has to be clipped by something, and the face is inset by
+   the trim width and cannot clip a full-bleed layer. */
+.dc-back__over {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dc-back__art {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.dc-card .dc-back__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Belt to the 5:7 braces: the asset is already exactly the box's ratio, so
+     this never actually crops. It is here so a re-render delivered at a
+     slightly different ratio fills the card instead of letterboxing inside it. */
+  object-fit: cover;
 }
 
 /* The fall across the surface, at the SAME 170deg as .dc-card__stock, so the
@@ -456,39 +531,11 @@
   text-align: center;
 }
 
-/* The centre mark: the HOUSE EMBLEM, the same one the booster pack prints.
-
-   It replaced the Kaspa mark over "TCG", at the same --back-mark box and on
-   the same spot. The offset arithmetic went with TCG: with nothing under it
-   the emblem is simply centred, so the translate is a plain -50%/-50% and the
-   box's own midpoint lands on 50/50 — which is where the old rule was trying
-   to put the mark by pulling the column up by half of it. One element, no
-   column, nothing to drift. */
-.dc-back__emblem {
-  --back-mark: 31cqw;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  display: flex;
-  align-items: center;
-}
-
-/* The emblem draws in currentColor (js/card.js, buildEmblem), so the colour is
-   set here rather than inside the SVG — the same teal and the same weight the
-   pack gives it, because it is the same mark on the same brand's goods.
-   Prefixed with .dc-card because a page stylesheet's `svg { … }` would
-   otherwise reach inside the card — the trap documented in CLAUDE.md. */
-.dc-card .dc-back__mark {
-  display: block;
-  width: var(--back-mark, 31cqw);
-  height: var(--back-mark, 31cqw);
-  flex: none;
-  color: var(--kaspa-teal);
-  opacity: 0.9;
-}
-
 /* The fine print across the bottom, inside the trim.
+
+   Part of the DRAWN back, so it is what almost every card on the site shows.
+   On the battle board the render covers it, and the render has its own KASPA
+   L1 printed in — so the statement is on the back either way.
 
    THE TYPE IS THE FACE FOOTER'S, restated rather than shared: 2.1cqw at 0.14em
    in the face's teal, matching `.dc-footer` / `.dc-footer__right` further down

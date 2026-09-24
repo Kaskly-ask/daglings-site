@@ -66,6 +66,15 @@ def stale_derivatives() -> list[str]:
     if deck_src.exists():
         check(deck_src, BRAND / "deck-stack.png", BRAND / "deck-stack.webp")
 
+    # The card backs. A SET that grows, so this globs rather than naming them:
+    # the count lives nowhere, here or anywhere else. data/cardbacks.json is a
+    # derivative too -- a back added and not cut leaves the site rendering a
+    # list that does not mention it.
+    for back_src in sorted(BRAND.glob("cardback-*.png")):
+        out = BRAND / "cardbacks"
+        check(back_src, out / f"{back_src.stem}.png", out / f"{back_src.stem}.webp",
+              ROOT / "data" / "cardbacks.json")
+
     if not ART.is_dir():
         return stale
 

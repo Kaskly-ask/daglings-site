@@ -241,6 +241,102 @@ export function buildEmblem(className) {
   return svg;
 }
 
+/* ---- the card back's art ------------------------------------------------
+   The back is a RENDERED IMAGE now, one of a set. The generated block field
+   and the house emblem that used to be drawn here are gone; buildEmblem() is
+   kept and still prints on the booster pack, which is the one place it is
+   still a live mark rather than something the render already contains.
+
+   THE LIST IS DISCOVERED, NEVER COUNTED. data/cardbacks.json is written by
+   scripts/cut-cardbacks.mjs from whatever `assets/brand/cardback-*.png` files
+   exist, and js/data.js hands it here. Nothing in this file, the stylesheets
+   or the service worker states how many variants there are, so adding a fourth
+   is: drop the PNG in and run `npm run assets`. */
+let CARD_BACKS = [];
+let CARD_BACK_BOX = { width: 880, height: 1232 };
+
+/**
+ * @param {{box?: {width:number,height:number}, variants?: object[]}} data
+ *   data/cardbacks.json, as js/data.js loads it. Absent or unreadable is not
+ *   fatal — `pickBack` then returns null and every back falls back to the
+ *   CSS-drawn one, which is why that is kept.
+ */
+export function setCardBacks(data) {
+  CARD_BACKS = Array.isArray(data?.variants) ? data.variants : [];
+  if (data?.box?.width && data?.box?.height) CARD_BACK_BOX = data.box;
+}
+
+/**
+ * Which back a card shows.
+ *
+ * THE VARIANT MUST NEVER DERIVE FROM THE CARD. Not from its species, its
+ * finish, its roll, its id, its serial — nothing about the card and nothing
+ * about its stats. A back that varied with any of those would be a fingerprint
+ * on a face-down card, readable off the page by anyone who learned the
+ * mapping, and createCardBack() exists precisely so a rival's card carries
+ * nothing to read. This is the single rule in this file most worth defending:
+ * it is easy to "improve" by seeding from the card id, and that silently turns
+ * the back into an oracle.
+ *
+ * So there are exactly two legitimate inputs:
+ *
+ *   A BOARD SLOT INDEX, for a card on the field. Position is already public —
+ *   everyone can see which slot a card is in — so keying off it leaks nothing,
+ *   and it keeps a board visually stable instead of reshuffling its backs on
+ *   every re-render. Both players' boards index the same set, so slot 2 is the
+ *   same back on either side of the table.
+ *
+ *   NOTHING, for everywhere else — the hero flip, a showcased card, the
+ *   preview pages. Then it is a fresh random draw, re-drawn every time a back
+ *   is built, which is the strongest possible guarantee that the back cannot
+ *   be telling you anything about the card behind it.
+ *
+ * @param {number} [variant]  a board slot index, or undefined for a draw
+ */
+function pickBack(variant) {
+  if (!CARD_BACKS.length) return null;
+  /* A BOARD SLOT INDEX IS THE ONLY THING THAT ASKS FOR THE ART. Anything else
+     — undefined, null, a string — gets the drawn back, which is the default
+     everywhere but the battle board. So the art is strictly opt-in and one
+     caller opts in; `js/battle-page.js` passes the slot for a card on the
+     board and nothing at all for a card in the hand, which is why a hand card
+     draws the CSS back without that file having to say so. */
+  if (!Number.isInteger(variant) || variant < 0) return null;
+  return CARD_BACKS[variant % CARD_BACKS.length];
+}
+
+/**
+ * WebP with the PNG as fallback. Both are cut to the card's own edge and
+ * delivered at exactly 5:7 by scripts/cut-cardbacks.mjs, so the box here needs
+ * no ratio of its own — see `.dc-back__art` in css/card.css.
+ */
+function buildBackArt(v) {
+  const pic = document.createElement("picture");
+  pic.className = "dc-back__art";
+
+  const webp = document.createElement("source");
+  webp.type = "image/webp";
+  webp.srcset = v.webp;
+
+  const img = Object.assign(document.createElement("img"), {
+    className: "dc-back__img",
+    src: v.png,
+    alt: "",
+    width: CARD_BACK_BOX.width,
+    height: CARD_BACK_BOX.height,
+    decoding: "async",
+    loading: "lazy",
+  });
+  /* If the art cannot load, REMOVE the picture rather than leaving it empty:
+     the CSS back is painted underneath and becomes what shows, which is the
+     whole reason it is still built. An <img alt=""> that fails renders nothing
+     in most browsers, but "most" is not a fallback. */
+  img.addEventListener("error", () => pic.remove(), { once: true });
+
+  pic.append(webp, img);
+  return pic;
+}
+
 /* A tiny deterministic LCG, for the block field below. Local, like the copies
    in js/pack.js and js/stub-ledger.js — this is four lines, and reaching into
    js/roll.js for it would tie the card component to the mint path. */
@@ -252,7 +348,7 @@ function backRng(seed) {
   };
 }
 
-/* ---- the block field on the back ---------------------------------------
+/* ---- the block field on the drawn back ----------------------------------
    Sediment: densest along the bottom, thinning as it rises, gone before the
    emblem. Size and opacity both fall off with height, so the field reads as
    something that settled rather than as a scatter.
@@ -314,17 +410,33 @@ const BACK_BLOCKS = (() => {
  * The card back. One uniform design for every card — it must never carry
  * species, finish or roll information, or it stops being a back.
  *
- * Drawn in CSS at the same 750x1050 proportions and 26px corner radius as the
- * face: DAGLINGS across the top, the house emblem on the card's own centre,
- * KASPA L1 in fine print across the bottom, over a near-black void with the
- * block field settled along the lower half.
+ * THE DRAWN BACK IS THE DEFAULT, EVERYWHERE BUT THE BATTLE BOARD. It is built
+ * in CSS at the same 750x1050 proportions and 26px corner radius as the face:
+ * DAGLINGS across the top, the house emblem on the card's own centre, KASPA L1
+ * in fine print across the bottom, over a near-black void with the block field
+ * settled along the lower half. The hero flip, the home page's cards, Daglabs,
+ * My Deck, the trade picker and the preview pages all show this.
+ *
+ * THE RENDERED IMAGE IS FOR THE BATTLE BOARD ONLY, and strictly opt-in: it
+ * appears only when a caller passes a board slot index, which `pickBack` is
+ * the sole judge of. `js/battle-page.js` passes one for a card on the board
+ * and nothing for a card in the hand, so a hand card draws like every other
+ * card on the site without that file needing to know the rule.
+ *
+ * Both are built either way and the image simply covers the drawing when it is
+ * there. That is what makes the image's failure path free: if it 404s or will
+ * not decode, `buildBackArt` removes itself and the drawn back underneath is
+ * already correct and complete.
  *
  * Every card on the site carries this — createCard(), createCardSilhouette()
  * and createCardBack() all call it — so changing it here changes the rival's
- * face-down cards, the deck pile, the hero flip and the preview pages at once.
- * That is the point of it being one function.
+ * face-down cards, the hero flip, a showcased card and the preview pages at
+ * once. That is the point of it being one function.
+ *
+ * @param {number} [variant]  board slot index. Omitted everywhere but the
+ *   battle board. See `pickBack` — it may never be derived from the card.
  */
-function buildBack() {
+function buildBack(variant) {
   const back = el("div", "dc-back");
   back.setAttribute("aria-hidden", "true");
 
@@ -337,6 +449,7 @@ function buildBack() {
      underside, not to the printed face. */
   const slab = el("div", "dc-back__slab");
 
+  /* ---- the drawn back: the default, and the image's fallback ----------- */
   const trim = el("div", "dc-back__trim");
   const face = el("div", "dc-back__face");
 
@@ -375,18 +488,27 @@ function buildBack() {
      card. Each is positioned against the face now — the wordmark across the
      top inside the trim, the emblem on the card's own centre, the fine print
      across the bottom — so moving any one of them cannot move the others. */
-  face.append(
-    blocks,
-    el("p", "dc-back__word", "Daglings"),
-    emblem,
-    fine,
-    /* The moving highlight. A translating element rather than a gradient whose
-       stops are recomputed from --edge-x, because the front's tilt response is
-       a transform and transforms are the cheap half of this. */
-    el("div", "dc-back__sheen")
-  );
+  face.append(blocks, el("p", "dc-back__word", "Daglings"), emblem, fine);
   trim.append(face);
   back.append(slab, trim);
+
+  /* ---- the battle board's art, and the light over it -------------------- */
+  /* ONE CLIPPING WRAPPER for both, at the card's outer edge and the front's
+     radius. The sheen needs a clip — it is `inset: -30%`, deliberately
+     oversized so its own edge can never travel into view — and it used to get
+     one from `.dc-back__face`'s overflow. The art is full-bleed and so cannot
+     live inside the inset face, so both moved out here together. The wrapper
+     is built whether or not there is art, because the sheen belongs to every
+     back. */
+  const over = el("div", "dc-back__over");
+  const art = pickBack(variant);
+  if (art) over.append(buildBackArt(art));
+  /* The moving highlight, over the print. A translating element rather than a
+     gradient whose stops are recomputed from --edge-x, because the front's
+     tilt response is a transform and transforms are the cheap half of this. */
+  over.append(el("div", "dc-back__sheen"));
+  back.append(over);
+
   return back;
 }
 
@@ -1162,7 +1284,7 @@ export function createCard(species, roll, opts = {}) {
   const front = el("div", "dc-card__front");
   flip.append(
     front,
-    buildBack(),
+    buildBack(opts.backVariant),
     el("div", "dc-card__side dc-card__side--l"),
     el("div", "dc-card__side dc-card__side--r"),
     el("div", "dc-card__side dc-card__side--t"),
@@ -1407,6 +1529,9 @@ export function watchFoils(margin = 200) {
  *
  * @param {object} [opts]
  * @param {string} [opts.label]  aria-label, when the context has a better one
+ * @param {number} [opts.backVariant]  board slot index. Omit everywhere else —
+ *   it is then a fresh random draw. NEVER pass anything derived from the card;
+ *   see `pickBack`.
  * @returns {HTMLElement}
  */
 export function createCardBack(opts = {}) {
@@ -1418,7 +1543,7 @@ export function createCardBack(opts = {}) {
 
   const flip = el("div", "dc-card__flip");
   flip.append(
-    buildBack(),
+    buildBack(opts.backVariant),
     el("div", "dc-card__side dc-card__side--l"),
     el("div", "dc-card__side dc-card__side--r"),
     el("div", "dc-card__side dc-card__side--t"),

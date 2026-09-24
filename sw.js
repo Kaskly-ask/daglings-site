@@ -30,7 +30,7 @@
 /* Bump on any deploy that changes a shell file. css/js are cache-first and
    carry no content hash (only art does), so an installed reader keeps serving
    the old chrome.js until the cache name changes underneath them. */
-const VERSION = "v17";
+const VERSION = "v18";
 const SHELL = `daglings-shell-${VERSION}`;
 const RUNTIME = `daglings-runtime-${VERSION}`;
 
@@ -112,6 +112,10 @@ const SHELL_FILES = [
      unknown — the counter shows a dash rather than a remembered number. */
   "./data/chain.json",
   "./assets/daglings/manifest.json",
+  /* The card-back list. Precached because js/data.js fetches it on every page
+     that renders a card, and because the install step below reads it to find
+     the backs themselves. */
+  "./data/cardbacks.json",
   "./assets/brand/icon-192.png",
   "./assets/brand/icon-512.png",
   "./assets/brand/icon-maskable-512.png",
@@ -151,6 +155,33 @@ self.addEventListener("install", (event) => {
           }
         })
       );
+
+      /* THE CARD BACKS ARE READ, NOT LISTED. There are three today and there
+         may be more tomorrow; scripts/cut-cardbacks.mjs writes the list from
+         whatever `assets/brand/cardback-*.png` files exist, so naming them
+         here would be the one place the count got written down and the one
+         place it would silently drift. Fetch the same list the site does.
+
+         The WebP only, for the same reason as the deck stack: every browser
+         that ships a service worker ships WebP, so the PNG fallback cannot be
+         taken by an installed reader. Wrapped whole — a missing or malformed
+         list costs the backs their precache and nothing else. */
+      try {
+        const res = await fetch(new Request("./data/cardbacks.json", { cache: "reload" }));
+        const list = await res.json();
+        await Promise.all(
+          (list.variants ?? []).map(async (v) => {
+            if (!v?.webp) return;
+            try {
+              await cache.add(new Request(v.webp, { cache: "reload" }));
+            } catch {
+              /* Same bargain as above: fetched on first use instead. */
+            }
+          })
+        );
+      } catch {
+        /* No list, no precached backs. The site still renders them. */
+      }
     })()
   );
 });

@@ -274,12 +274,19 @@ const hiddenFromMe = (c) =>
  * print the opposite type), which is the same rule the engine applied when it
  * built the card, so `c.type` and what the card prints agree by construction.
  */
-function buildCardNode(c, { states = [], facedown = false, anonymous = false, viewable = true } = {}) {
+function buildCardNode(c, { states = [], facedown = false, anonymous = false, viewable = true, slot } = {}) {
   let node;
   if (anonymous) {
-    // The rival's face-down cards. Not "a card with its name hidden" — a card
-    // with no name in the document at all.
-    node = createCardBack();
+    /* The rival's face-down cards. Not "a card with its name hidden" — a card
+       with no name in the document at all.
+
+       THE BACK'S VARIANT IS THE BOARD SLOT, never the card. Slot position is
+       already public — everyone can see which slot a card is in — so it leaks
+       nothing, and it keeps the board's backs from reshuffling on every
+       re-render. Anything derived from the card itself would make the back a
+       fingerprint; see `pickBack` in js/card.js. `slot` is undefined in the
+       hand, which is a random draw, which is also safe. */
+    node = createCardBack({ backVariant: slot });
   } else {
     const species = pool?.speciesById.get(c.species);
     node = species
@@ -293,9 +300,12 @@ function buildCardNode(c, { states = [], facedown = false, anonymous = false, vi
             sizes: "180px",
             // The card's own click belongs to the game here.
             showcase: false,
+            // Your own face-down card is this card turned over, so its back
+            // takes the slot's variant too — same rule, same reason.
+            backVariant: slot,
           }
         )
-      : createCardBack({ label: `${c.name}, level ${c.level}` });
+      : createCardBack({ label: `${c.name}, level ${c.level}`, backVariant: slot });
     if (facedown) node.classList.add("dc-card--flipped");
   }
 
@@ -672,7 +682,9 @@ function renderBoards() {
   const abTargets = ui.mode === "target-ability" ? abilityTargetsValid() : [];
 
   for (const p of [0, 1]) {
-    const cells = S.players[p].board.map((id) => {
+    // `slot` is the board position, which is what a face-down card's back is
+    // keyed on — see buildCardNode. Both boards index the same set.
+    const cells = S.players[p].board.map((id, slotIndex) => {
       const c = card(id);
       const st = [];
       if (atkTargets.includes(id) || abTargets.includes(id)) st.push("is-target");
@@ -684,7 +696,7 @@ function renderBoards() {
 
       const cell = el("div", "dg-cell");
       const slot = el("div", `dg-slot${c.mode === "defense" ? " is-def" : ""}`);
-      slot.append(buildCardNode(c, { states: st, ...faceOpts(c) }));
+      slot.append(buildCardNode(c, { states: st, slot: slotIndex, ...faceOpts(c) }));
       if (c.owner === HUMAN && c.faceDown) slot.append(el("span", "dg-tag", c.name));
       if (E.isFrozen(S, c)) slot.append(el("span", "dg-flag", "Frozen"));
       cell.append(slot);
