@@ -4,9 +4,13 @@
  * is not a diagram of the idea, it is a readout of the thing above it.
  *
  * Usage:
- *   <canvas class="dag-flow" data-height="180"></canvas>
+ *   <canvas class="dag-flow"></canvas>
  *   import { mountDagFlow } from "./dag-flow.js";
  *   mountDagFlow(canvas);
+ *
+ * The canvas sizes itself: its height is derived from the row gap so that the
+ * widest column it can draw always fits (see heightFor). `data-height` is an
+ * optional MINIMUM for a roomier canvas, never a cap.
  *
  * Emits `dagwidth` on the canvas — `detail.width`, 1–16 — whenever a new
  * column is added, so the page can move a marker or light a stage. The widget
@@ -23,24 +27,45 @@
  * prefers-reduced-motion rather than a faster animation.
  */
 
-const ROW_GAP = 14;
 const BLOCK = 8;
 const MAX_W = 16;
 const RED_RATE = 0.08;
+/** Room for the block itself and its glow past the outermost row's centre. */
+const GLOW = 4;
 
 /**
- * Column spacing and scroll speed, per layout.
+ * Column spacing, row spacing and scroll speed, per layout.
  *
  * A phone shows a third of the width, so the desktop spacing packs the whole
  * chain into a smear. Wider columns and a faster scroll give the same read —
  * blocks arriving, widening, thinning — with far fewer of them on screen.
+ *
+ * ROW GAP IS PER-LAYOUT TOO, and deliberately not scaled with the desktop's.
+ * A column is up to sixteen blocks tall, so the row gap sets the canvas height
+ * outright: desktop's 42 needs a 642px canvas, which a desktop has and a phone
+ * does not. Tripling the phone's as well would hand a 390px-wide viewport a
+ * canvas taller than two thirds of itself to say the same thing.
  */
 const METRICS = {
-  desktop: { colGap: 34, speed: 26 },  // px, px per second
-  mobile: { colGap: 68, speed: 45 },   // twice the gap, ~1.7x the speed
+  desktop: { colGap: 34, rowGap: 42, speed: 52 }, // px, px, px per second
+  mobile: { colGap: 68, rowGap: 14, speed: 45 },
 };
 const metricsFor = () =>
   matchMedia("(max-width: 768px)").matches ? METRICS.mobile : METRICS.desktop;
+
+/**
+ * The canvas height that fits the WIDEST possible column without clipping.
+ *
+ * DERIVED, not configured, and that is a bug fix as much as a convenience.
+ * rowY() centres a column on H/2 and spreads it (w-1)*rowGap tall, so a
+ * 16-wide column needs (MAX_W-1)*rowGap plus the block and its glow. The
+ * height was a hand-set data-height="180" against a row gap of 14, which needs
+ * 222 — so the widest columns, the ones the whole rarity story is about, have
+ * been silently clipped off the top and bottom of the canvas at every
+ * breakpoint since this shipped. Deriving it means no future gap change can
+ * reintroduce that.
+ */
+const heightFor = (rowGap) => (MAX_W - 1) * rowGap + BLOCK + GLOW * 2;
 
 /**
  * The blocks are Kaspa teal — the same object the void field, the footer
@@ -99,7 +124,10 @@ function alpha(color, a) {
  */
 export function mountDagFlow(canvas, opts = {}) {
   const ctx = canvas.getContext("2d");
-  const H = Number(canvas.dataset.height) || 180;
+  /* An optional MINIMUM, not a height. It can make the canvas roomier than
+     the widest column needs; it can never make it small enough to clip one,
+     which is the trap the old data-height fell into. */
+  const minH = Number(canvas.dataset.height) || 0;
 
   const red = token(canvas, "--chain-red", FALLBACK_RED);
   const C = {
@@ -113,9 +141,11 @@ export function mountDagFlow(canvas, opts = {}) {
   };
 
   let W = 0;
+  let H = 0;
   let dpr = 1;
   /* Set by resize() from METRICS, and re-set when the breakpoint changes. */
   let colGap = 0;
+  let rowGap = 0;
   let speed = 0;
   let cols = [];
   let offset = 0;
@@ -151,21 +181,26 @@ export function mountDagFlow(canvas, opts = {}) {
    * from the buffer's aspect.
    */
   function resize() {
+    /* Metrics first, because the height is now one of them and step 1 below
+       cannot set the CSS box without it. The four-step order itself is
+       untouched — see the note above. */
+    const m = metricsFor();
+    // A breakpoint change rebuilds the chain: existing columns are positioned
+    // at the old gap, so keeping them would leave a visible seam.
+    if (m.colGap !== colGap) {
+      colGap = m.colGap;
+      rowGap = m.rowGap;
+      speed = m.speed;
+      H = Math.max(minH, heightFor(rowGap));
+      cols = [];
+      offset = 0;
+    }
+
     canvas.style.width = "100%";
     canvas.style.height = `${H}px`;
 
     const rect = canvas.getBoundingClientRect();
     const next = Math.max(1, Math.round(rect.width));
-    const m = metricsFor();
-
-    // A breakpoint change rebuilds the chain: existing columns are positioned
-    // at the old gap, so keeping them would leave a visible seam.
-    if (m.colGap !== colGap) {
-      colGap = m.colGap;
-      speed = m.speed;
-      cols = [];
-      offset = 0;
-    }
 
     W = next;
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -249,7 +284,7 @@ export function mountDagFlow(canvas, opts = {}) {
     canvas.dispatchEvent(new CustomEvent("dagwidth", { detail: { width: w } }));
   }
 
-  const rowY = (col, row) => H / 2 + (row - (col.w - 1) / 2) * ROW_GAP;
+  const rowY = (col, row) => H / 2 + (row - (col.w - 1) / 2) * rowGap;
 
   function draw(now) {
     const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
@@ -262,7 +297,7 @@ export function mountDagFlow(canvas, opts = {}) {
     ctx.clearRect(0, 0, W, H);
     ctx.strokeStyle = C.grid;
     ctx.lineWidth = 1;
-    for (let y = (H / 2) % ROW_GAP; y < H; y += ROW_GAP) {
+    for (let y = (H / 2) % rowGap; y < H; y += rowGap) {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(W, y);

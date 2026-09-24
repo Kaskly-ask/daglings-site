@@ -239,14 +239,27 @@ export function buildEmblem(className) {
  * The card back. One uniform design for every card — it must never carry
  * species, finish or roll information, or it stops being a back.
  *
- * Drawn in CSS and inline SVG at the same 750x1050 proportions and 26px
- * corner radius as the face: a teal block held in a knot of angular chain links,
- * DAGLINGS beneath, over a near-black void with blocks gathering toward the
- * bottom the way the art style does.
+ * Drawn in CSS at the same 750x1050 proportions and 26px corner radius as the
+ * face: the Kaspa mark over TCG, DAGLINGS beneath, over a near-black void with
+ * blocks gathering toward the bottom the way the art style does.
+ *
+ * Every card on the site carries this — createCard(), createCardSilhouette()
+ * and createCardBack() all call it — so changing it here changes the rival's
+ * face-down cards, the deck pile, the hero flip and the preview pages at once.
+ * That is the point of it being one function.
  */
 function buildBack() {
   const back = el("div", "dc-back");
   back.setAttribute("aria-hidden", "true");
+
+  /* The same resting-thickness slab the front carries, for the same reason:
+     real edge geometry gives a card lying square to the camera nothing at all
+     — no side is pointing at you — so the thickness at rest has to be drawn.
+     The front had it and the back did not, which is the whole of why a flipped
+     card read as a printed plane rather than as the object turned over.
+     It carries the drop shadows too, because they belong to the slab's
+     underside, not to the printed face. */
+  const slab = el("div", "dc-back__slab");
 
   const trim = el("div", "dc-back__trim");
   const face = el("div", "dc-back__face");
@@ -267,14 +280,37 @@ function buildBack() {
     blocks.append(b);
   }
 
-  const emblem = buildEmblem("dc-back__emblem");
+  /* The centre emblem is the Kaspa mark over "TCG".
+     The house emblem buildEmblem() draws is still the brand mark and still
+     prints on the booster pack — this is the one surface where the chain the
+     cards live on is the thing being stated, so it is the mark itself rather
+     than a house symbol.
+     THE LOGO IS USED AS SUPPLIED: assets/brand/Kaspa-logo.svg carries its own
+     two colours, and nothing here recolours, mirrors, rotates or stretches it.
+     The gap below it is its clear space and scales with the card, so the mark
+     is never crowded at any size the card is drawn. */
+  const emblem = el("div", "dc-back__emblem");
+  emblem.append(
+    Object.assign(document.createElement("img"), {
+      className: "dc-back__kaspa",
+      src: "assets/brand/Kaspa-logo.svg",
+      alt: "",
+      width: 64,
+      height: 64,
+      decoding: "async",
+    }),
+    el("p", "dc-back__tcg", "TCG")
+  );
 
   const mark = el("div", "dc-back__mark");
   mark.append(emblem, el("p", "dc-back__word", "Daglings"));
 
-  face.append(blocks, mark);
+  /* The moving highlight. A translating element rather than a gradient whose
+     stops are recomputed from --edge-x, because the front's tilt response is
+     a transform and transforms are the cheap half of this. */
+  face.append(blocks, mark, el("div", "dc-back__sheen"));
   trim.append(face);
-  back.append(trim);
+  back.append(slab, trim);
   return back;
 }
 

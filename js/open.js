@@ -68,7 +68,20 @@ const SEG_SHARE = [0.22, 0.33, 0.45];
 
 const GLOW_MS = 600;
 const RARE = new Set(["holo", "red", "gold", "purple"]);
-const GRID_COLS = 5;
+/* FOUR, not five. At five across the grid dealt cards at ~105px, and a card
+   under 150px drops its flavor text while one under 90px drops its type pill
+   and stats (the compact tiers at the end of card.css) — so a pack opened to
+   ten bald art rectangles. Four across lands them at ~187px on a desktop.
+   css/open.css reads this through --g-cols rather than hardcoding it.
+
+   THREE ON A PHONE, because four cannot be made to work there: 94vw of a
+   390px screen is 367px, which four columns divide into 81px cards — below
+   the 90px floor, so they would lose the type pill and stats that this whole
+   change is about. Three divide it into 113px, which keeps them. */
+const COLS_WIDE = 4;
+const COLS_NARROW = 3;
+const narrowGrid = matchMedia("(max-width: 700px)");
+const gridCols = () => (narrowGrid.matches ? COLS_NARROW : COLS_WIDE);
 
 const reduced = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -254,6 +267,7 @@ export class PackOpening {
     const stage = el("div", "opening__stage");
     overlay.append(stage);
     this.stage = stage;
+
 
     // Audio toggle. Lives on the overlay because this is the only place the
     // site makes noise.
@@ -482,6 +496,13 @@ export class PackOpening {
     this.stage.append(grid);
     this.deck = deck;
 
+    /* The grid's shape, published to CSS — open.css sizes the slots, the grid
+       box and the summary bar off --g-cols/--g-rows, so the column count has
+       one definition instead of being re-typed into three calcs. Has to run
+       after this.grid exists, because it also places any slots already in it. */
+    this.relayoutGrid();
+    narrowGrid.addEventListener("change", this.relayoutGrid);
+
     /* Seat the first card BEFORE the deck moves. Two reasons, and the first
        is not cosmetic: the seat is what gives the deck its height, so an
        empty one emerges as a sliver and the rise distance measures to almost
@@ -681,13 +702,42 @@ export class PackOpening {
     this.seatNext();
   }
 
-  /** Grid slot: five across, rows growing UPWARD from the bottom. */
+  /** Grid slot: --g-cols across, rows growing UPWARD from the bottom. */
   slotFor(i) {
     const slot = el("div", "opening__slot");
-    slot.style.setProperty("--col", String(i % GRID_COLS));
-    slot.style.setProperty("--row", String(Math.floor(i / GRID_COLS)));
+    slot.dataset.i = String(i);
+    this.placeSlot(slot);
     return slot;
   }
+
+  placeSlot(slot) {
+    const cols = gridCols();
+    const total = this.cards?.length || PACK_SIZE;
+    const i = Number(slot.dataset.i) || 0;
+    const row = Math.floor(i / cols);
+    /* The LAST row is centred, and --col is allowed to be fractional to do
+       it. Ten cards divided four ways leaves two on the top row; left-aligned
+       they read as a layout that ran out rather than as the top of a spread.
+       At five columns this never came up, because ten filled two rows exactly. */
+    const inRow = Math.min(cols, total - row * cols);
+    const indent = (cols - inRow) / 2;
+    slot.style.setProperty("--col", String((i % cols) + indent));
+    slot.style.setProperty("--row", String(row));
+  }
+
+  /* A rotate mid-open changes the column count under cards that have already
+     landed. Their positions are written once, so without this they would stay
+     in the old grid's slots while the box around them resized. */
+  relayoutGrid = () => {
+    if (!this.grid || !this.stage) return;
+    const cols = gridCols();
+    this.stage.style.setProperty("--g-cols", String(cols));
+    this.stage.style.setProperty(
+      "--g-rows",
+      String(Math.max(1, Math.ceil((this.cards?.length || PACK_SIZE) / cols)))
+    );
+    for (const slot of this.grid.children) this.placeSlot(slot);
+  };
 
   finish() {
     this.deck.classList.add("is-empty");
@@ -727,6 +777,7 @@ export class PackOpening {
 
   close() {
     document.removeEventListener("keydown", this.onKey);
+    narrowGrid.removeEventListener("change", this.relayoutGrid);
     this.overlay?.remove();
     this.onDone?.();
   }

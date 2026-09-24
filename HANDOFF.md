@@ -1110,3 +1110,253 @@ check whether something made it a flex container** — that is the second time
 this exact interaction has cost an afternoon (the first was `-webkit-line-clamp`
 on the card's flavor text, §"Two rules that have each bitten twice" in
 CLAUDE.md).
+
+---
+
+## 16. Where things stand — read this first
+
+### Branches
+
+All three branches are at commit `b1c84c8`. **`mobile-and-pwa` has nothing
+outstanding on it**: it was fast-forward merged into `main` and both are pushed,
+so the two are the same commit. It is kept only because its Cloudflare preview
+URL has been shared around; it can be deleted whenever that stops mattering.
+
+| branch | state |
+| --- | --- |
+| `main` | pushed, **live on daglings.com** |
+| `mobile-and-pwa` | pushed, identical to `main`, merged |
+| `card-back-kaspa` | branched from `main`; carries the work in §17 |
+
+`card-back-kaspa` has **not been reviewed on localhost yet** — it was committed
+and pushed so nothing lived only in one session, not because it was signed off.
+That review is the next thing anyone should do with it.
+
+### The deploy flow
+
+See §15 for the whole of it. The two things that bite:
+
+- **A push to `main` deploys `daglings.com`; a push to any other branch gets a
+  preview at `https://<branch>.daglings.pages.dev`.** No build step.
+- **Bump `VERSION` in `sw.js` in the same commit as any css or js change.**
+  Everything but art is cache-first with no content hash, so the cache name is
+  the only thing that tells an installed reader to re-fetch. It is at `v3`.
+
+### What is verified, and by what
+
+Every number quoted in §17 came from a real browser at a real viewport
+(puppeteer-core, which arrives with lighthouse), not from an iframe or a narrow
+window — an iframe cannot report `pointer: coarse` and got nav overflow wrong
+twice. The standing suite:
+
+```
+npm test                      # battle rules + check-sw (precache drift)
+npm run check:pwa             # 24 checks, real install criteria
+node scripts/check-mobile.mjs # 7 pages x 2 viewports: overflow, 44px, 12px
+```
+
+All three pass on `card-back-kaspa`: `npm test` ok, check-pwa **24/24**,
+check-mobile **0 issues**.
+
+**Not covered by any of them**, and therefore only ever checked by eye or by a
+throwaway script: how a card looks at a given size, where the record panel's
+connector lines land, whether the pack grid fits on screen, and anything about
+the DAG canvas. If you change a card tier, a grid, or the record layout, you
+are re-opening ground no test guards. §17 says how each was measured.
+
+### Three rules that now have numbers attached
+
+**Card tiers.** `.dc-card` is a container and every length on it is in `cqw`, so
+it scales perfectly and illegibly. Three thresholds, at the end of `css/card.css`:
+
+| card width | what it prints |
+| --- | --- |
+| **≥ 150px** | everything, flavor text included |
+| **90–150px** | name, level, type pill, stats. No flavor, no footer |
+| **76–90px** | name, level, art |
+| **< 76px** | art and level only |
+
+Every threshold is a promise to every grid on the site, because a container
+query fires on whatever got small without that layout opting in. **Before
+lowering a grid's card size, check it against this table.**
+
+**The DAG canvas** (`js/dag-flow.js`) derives its own height so the widest
+column always fits — `data-height` is an optional minimum and is not set on the
+page. Per breakpoint:
+
+| | colGap | rowGap | speed | canvas height |
+| --- | --- | --- | --- | --- |
+| desktop | 34 | 42 | 52 px/s | 646px |
+| mobile (≤768) | 68 | 14 | 45 px/s | 226px |
+
+**The record panel is side by side at every width.** It is one figure — a card
+with lines running to the rows that describe it — and stacked it is two
+unrelated objects. The old rule admitted this by hiding the wires. Under 600px
+the card takes 33% of the row and the panel the rest; the connector lines are
+measured from live geometry, never written down.
+
+### Open items
+
+Ordered by how likely they are to matter.
+
+1. **The battle board cannot show type or stats on a phone.** Four slots across
+   a 390px screen, each cell 1.4x the card to allow the defence rotation, puts
+   the ceiling at ~53px — and pushing toward it is what reintroduced horizontal
+   scroll once already (§14). At 46px a type pill renders at about 1.3px. The
+   ≤90 and ≤76 tiers exist for this. Fixing it means redesigning the board, not
+   retuning a number.
+2. **The desktop DAG canvas is 646px tall**, which is a lot of the fold. That is
+   forced by the row gap: 16 rows at 42px span 630px. It is a design call that
+   has not been made — either accept it or lower the row gap.
+3. **Mobile's DAG row gap is 14 where desktop's is 42**, so the lattice has a
+   different vertical scale on a phone. Deliberate: tripling it would give a
+   390px viewport a 646px canvas. Revisit if the two start to read as different
+   diagrams.
+4. **At 1366x768 the pack deals 147px cards**, three pixels under the flavor
+   threshold, so a common laptop sees no flavor text. Nudging the height term
+   in `--g-w` fixes it but tightens the three-row fit on a 950px screen.
+5. `FINISH_NOTE.purple` in `js/daglabs.js` still reads "No species band reaches
+   16 yet" and is stale against the data.
+6. Mobile Lighthouse **Performance is 64**. Never investigated.
+7. `carapip` is registered twice in the battle engine — once as the placeholder
+   pool's on-reveal Freeze that the tests depend on, once by the real roster,
+   which overwrites it. It works; it is a collision waiting to confuse someone.
+8. **TODO(chain)**, in three places and all the same cause — the wallet is a
+   stub: `CHAIN_PATHS` in `sw.js` is speculative, and the record panel's MINTED
+   and HOLDER rows are placeholders rendered in a dimmed `is-todo` style so
+   nobody reads them as live data.
+
+---
+
+## 17. What is on `card-back-kaspa`
+
+Six changes. Eight files, no test or doc changes beyond this section.
+
+### The card back prints the Kaspa mark
+
+Everything else on it is untouched — background, block field, teal trim,
+DAGLINGS wordmark. Only the centre emblem changed: the Kaspa mark over **TCG**
+in white, Chakra Petch at 0.34em tracking, in the same 46cqw box the house
+emblem had. Clear space is `gap: 4.5cqw`, in `cqw` so it holds at every size
+the card is drawn at.
+
+**The logo is used as supplied** — verified in the browser as `filter: none,
+transform: none, mixBlendMode: normal, opacity: 1`, and square at every size.
+
+`buildBack()` is called by `createCard()`, `createCardSilhouette()` **and**
+`createCardBack()`, so one edit moved all of it. Confirmed on all five
+surfaces: the preview page (19 backs), the hero flip (8), the battle board's
+face-down cards and deck pile (11), Daglabs (35), and the pack.
+
+**The booster pack still prints the house emblem**, and that is deliberate:
+`buildEmblem()` is untouched and `js/pack.js` still calls it. The back is the
+one surface where the chain the cards live on is the thing being stated.
+
+### The flipped back has depth now
+
+`slab` and `trim` — the resting thickness, the stock shading and all three drop
+shadows — were appended to `.dc-card__front`. The back was a bare `trim > face`,
+so a flip threw away every depth cue at once and left a printed plane.
+
+The back now carries the same slab, with the **identical** transform (measured:
+front and back both `matrix(1,0,0,1,-1.87,3.11)`), the same three shadows, a
+vignette, and a specular that answers the pointer.
+
+Two things not to "fix":
+
+- **The signs are not mirrored.** `.dc-back` is `rotateY(180deg)` inside the
+  holder and a flipped card turns the holder another 180deg, so when the back
+  is the face you can see its net rotation is 360deg and its local +x already
+  points screen-right. Negating `--edge-x` would put the exposed edge on the
+  wrong side and the two faces of one card would disagree about the light.
+- **The sheen opposes the pointer**, like the slab, rather than following it.
+  The pointer pushes its own side away and lifts the far side, so the lifted
+  side is both the one you can see under and the one turned toward the light.
+  A cursor-following highlight would be a second lighting model.
+
+The four edge planes needed nothing — `backface-visibility: visible`, siblings
+inside the preserve-3d holder, so they were always on both sides.
+
+### DAG canvas: roomier and faster on desktop
+
+Row gap 14 -> 42, speed 26 -> 52. Square at both widths (`scaleX === scaleY`).
+Numbers in §16.
+
+**It derives its own height now**, and that fixed a latent bug: `rowY()` spreads
+a column `(w-1)*rowGap` tall, so 16 rows at the old gap of 14 needed 222px
+against a hand-set `data-height="180"`. **The widest columns — the ones the
+whole rarity story is about — had been clipping off the top and bottom at every
+breakpoint since it shipped.** `data-height` is now an optional minimum that
+cannot cause clipping, and it is no longer set on `index.html`.
+
+### The record panel does not stack
+
+Measured at three phone widths, with the card at 33% of the row throughout:
+
+| | 360 | 390 | 430 |
+| --- | --- | --- | --- |
+| card | 108px | 118px | 131px |
+| panel | 200px | 220px | 247px |
+| wires drawn | 4 | 4 | 4 |
+| off the nearest row | **0px** | **0px** | **0px** |
+| clipped values | none | none | none |
+
+Panel type is **12px**, the top of the 11-12px that was asked for, because
+`check-mobile` enforces a 12px floor. Labels all fit unabbreviated.
+
+Two things the compact layout forced:
+
+- **FINISH falls back to the card frame.** A card under 150px hides its footer,
+  and a blue holo prints its finish nowhere else (the HOLOGRAPHIC badge is red
+  and gold only). Anchors are a list now, first one actually boxed wins, with
+  an optional vertical fraction so the frame's wire leaves low rather than
+  through the middle of the art.
+- **MINTED has a short form** (`block #######`). `.record__val` is
+  `overflow: hidden`, so the long value was being silently cut to
+  `block ####### · Kas`. The dropped suffix was the redundant half — the
+  panel's own title already says Kaspa.
+
+The overlay re-measures on resize, `orientationchange`, the breakpoint change,
+font load, image load, **and a ResizeObserver on the record, card and panel** —
+the panel reflows when a value swaps, and that fires no `resize`.
+
+The gap between card and panel is 20px because at 12px the lines landed on the
+right rows but read as four dashes rather than as wiring.
+
+### The compact tiers were wrong, twice
+
+The pack was dealing ten cards with nothing under the art. Moving the top
+threshold from 168 to 150 was not enough, for two separate reasons:
+
+1. **The prose tier was also hiding `.dc-typeline` and `.dc-textzone`** — and on
+   a *windowed* card the type pill lives in the first and the ATK/DEF plates in
+   the second. So the tier named for flavor text was taking type and stats with
+   it. They are in the ≤90 tier now, and `.dc-textzone` shrinks to the plates
+   rather than holding a column of nothing above them.
+2. **A specificity trap.** `.dc-card--windowed .dc-text.dc-textbox` sets
+   `display: flex` at (0,3,0) and beat the tier's (0,2,0) hide. **A container
+   query adds no weight of its own**, so the rule silently did nothing. The
+   tier now spells the selector out to match. This is the third time this exact
+   trap has cost real time — see the two rules in CLAUDE.md.
+
+### The pack grid deals readable cards
+
+| viewport | cols x rows | card | prints |
+| --- | --- | --- | --- |
+| 1440x950 | 4 x 3 | **187px** | everything, flavor included |
+| 1366x768 | 4 x 3 | 147px | name, type, stats, level |
+| 390x844 | 3 x 4 | 117px | name, type, stats, level |
+
+Four columns on a phone would divide a 367px stage into 81px cards, under the
+90px floor, so `js/open.js` drops to three under 700px. `--g-w` is capped by
+**width as well as height** — a height-only rule ran the grid 680px wide inside
+a 367px stage. The column and row counts have one definition now
+(`--g-cols`/`--g-rows`, set from JS) instead of being re-typed into three
+calcs, and the partial top row is centred, since ten cards no longer divide
+evenly.
+
+### The name fan
+
+115 / 125 / 138px at 360 / 390 / 430, all printing name, level, type and stats.
+Three cards cannot reach 150px on a phone — that needs a 414px row inside a
+358px one — so flavor drops, which is the tier working rather than the bug.

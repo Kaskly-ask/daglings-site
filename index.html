@@ -178,9 +178,10 @@
          still drives the 1–16 ruler and the evolution stages further down the
          page: the canvas says what width it is on and js/home.js decides what
          that means, so the two do not have to be next to each other. -->
+    <!-- No data-height: the widget derives its own from the row gap, so a
+         16-wide column always fits. A hand-set 180 was clipping them. -->
     <canvas
       class="dag-flow"
-      data-height="180"
       role="img"
       aria-label="An animated blockDAG scrolling past, its width changing as it goes."
     ></canvas>

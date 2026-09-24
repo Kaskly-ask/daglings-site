@@ -299,34 +299,61 @@ function mountChainRecord() {
      FINISH points at the footer, not at a badge: a blue holo prints no
      HOLOGRAPHIC badge (that is red and gold only), it is tagged in the footer
      — so the footer is where the word "HOLO" actually is. */
+  /* `at` is a LIST of candidate anchors on the card, first one actually
+     rendered wins. That matters because the card is compact on a phone: below
+     150px it stops printing its footer, so FINISH falls back to the frame —
+     the holo surface IS the finish, and it is the honest thing left to point
+     at. `fy` is where up the anchor the line leaves from, as a fraction of its
+     height, one per candidate; the frame is a whole card, so its wire leaves
+     low rather than through the middle of the art.
+
+     `compact` is a shorter value for the narrow layout. `.record__val` is
+     `overflow: hidden`, so a value too wide for its column is not wrapped, it
+     is silently cut — "block ####### · Kaspa L1" became "block ####### · Kas"
+     in a 390px panel. The suffix is the redundant half: the panel's own title
+     already says Kaspa. */
   const rows = [
-    ["Token", `#${String(numberOf(sp.id)).padStart(4, "0")} · 1 of 1`, null],
-    ["Species", sp.name, ".dc-name__name"],
-    ["Level", `${RECORD.roll.level} (width ${RECORD.roll.level})`, ".dc-lv"],
-    ["Roll", `${RECORD.roll.atk} / ${RECORD.roll.def}`, ".dc-stats"],
-    ["Finish", FINISHES[RECORD.finish].label, ".dc-footer__left"],
-    ["Minted", "block ####### · Kaspa L1", null, true],
-    ["Holder", "kaspa:qq…3xk", null, true],
+    { label: "Token", value: `#${String(numberOf(sp.id)).padStart(4, "0")} · 1 of 1` },
+    { label: "Species", value: sp.name, at: [".dc-name__name"] },
+    { label: "Level", value: `${RECORD.roll.level} (width ${RECORD.roll.level})`, at: [".dc-lv"] },
+    { label: "Roll", value: `${RECORD.roll.atk} / ${RECORD.roll.def}`, at: [".dc-stats", ".dc-emblems"] },
+    { label: "Finish", value: FINISHES[RECORD.finish].label, at: [".dc-footer__left", ".dc-card__frame"], fy: [0.5, 0.9] },
+    { label: "Minted", value: "block ####### · Kaspa L1", compact: "block #######", todo: true },
+    { label: "Holder", value: "kaspa:qq…3xk", todo: true },
   ];
 
+  /* The breakpoint the compact record layout uses. Kept in step with the
+     `@media (max-width: 600px)` block in css/site.css by hand — there is no
+     build step to share a number through. */
+  const narrow = matchMedia("(max-width: 600px)");
+
   const links = [];
-  rows.forEach(([label, value, anchor, todo], i) => {
+  rows.forEach((row, i) => {
     const dt = document.createElement("dt");
-    dt.textContent = label;
+    dt.textContent = row.label;
     const dd = document.createElement("dd");
-    if (todo) dd.className = "is-todo";
+    if (row.todo) dd.className = "is-todo";
     const val = document.createElement("span");
     val.className = "record__val";
-    val.textContent = value;
-    /* The type-in is a width animation in `ch`, which is exact because the
-       panel is monospace — no per-character timer, and the row is already at
-       its full width when the animation is switched off. --i staggers them. */
-    val.style.setProperty("--ch", `${value.length}ch`);
     val.style.setProperty("--i", String(i));
     dd.append(val);
     rowsHost.append(dt, dd);
-    if (anchor) links.push({ anchor, dd });
+    row.val = val;
+    if (row.at) links.push({ at: row.at, fy: row.fy, dd });
   });
+
+  /* The type-in is a width animation in `ch`, which is exact because the panel
+     is monospace — no per-character timer, and the row is already at its full
+     width when the animation is switched off. Re-run on a breakpoint change so
+     a rotate swaps the long and short forms rather than clipping one. */
+  function setValues() {
+    for (const row of rows) {
+      const text = (narrow.matches && row.compact) || row.value;
+      row.val.textContent = text;
+      row.val.style.setProperty("--ch", `${text.length}ch`);
+    }
+  }
+  setValues();
 
   /* --- the connector lines ---------------------------------------------
      Drawn from live geometry rather than written as fixed coordinates: the
@@ -346,9 +373,25 @@ function mountChainRecord() {
 
   const panel = document.querySelector(".record__panel");
 
+  /* First candidate anchor that is actually BOXED. `display: none` on an
+     ancestor leaves an element's own computed display alone, so asking the
+     style is the wrong question — getClientRects() is the one that knows
+     whether the compact card printed its footer. */
+  function resolve(link) {
+    const list = Array.isArray(link.at) ? link.at : [link.at];
+    for (let i = 0; i < list.length; i++) {
+      const el = card.querySelector(list[i]);
+      if (el && el.getClientRects().length) {
+        return { el, fy: link.fy?.[i] ?? 0.5 };
+      }
+    }
+    return null;
+  }
+
   function draw() {
-    // Below the stacking breakpoint the wires are display:none and the card
-    // sits above the panel, so there is nothing sensible to draw.
+    /* The record no longer stacks at any width, so there is always something
+       to draw — but the guard stays: print, and anything that hides the
+       overlay, would otherwise get a viewBox computed from a zero box. */
     if (getComputedStyle(svg).display === "none") return;
     const box = svg.getBoundingClientRect();
     if (!box.width || !panel) return;
@@ -361,12 +404,19 @@ function mountChainRecord() {
     const edge = panel.getBoundingClientRect().left - box.left - 7;
 
     for (const link of links) {
-      const from = card.querySelector(link.anchor);
-      if (!from) continue;
-      const a = from.getBoundingClientRect();
+      const hit = resolve(link);
+      // A row whose anchor is not on the card at this size draws no line
+      // rather than a line to nowhere.
+      const on = Boolean(hit);
+      link.wire.style.display = on ? "" : "none";
+      link.dot.style.display = on ? "" : "none";
+      link.pulse.style.display = on ? "" : "none";
+      if (!on) continue;
+
+      const a = hit.el.getBoundingClientRect();
       const b = link.dd.getBoundingClientRect();
-      const x1 = a.right - box.left + 5;
-      const y1 = a.top + a.height / 2 - box.top;
+      const x1 = Math.min(a.right - box.left + 5, edge - 4);
+      const y1 = a.top + a.height * hit.fy - box.top;
       const y2 = b.top + b.height / 2 - box.top;
       // Right angles, not a curve: this is a spec callout, and the elbow is
       // what makes it read as one.
@@ -407,15 +457,33 @@ function mountChainRecord() {
     else live.observe(panel ?? record);
   }
 
+  /* EVERY LINE IS MEASURED, NEVER WRITTEN DOWN, so the only job here is to
+     re-measure whenever anything could have moved. A window resize is the
+     obvious one and the least reliable: the panel reflows when a row's value
+     swaps at the breakpoint, the card's height lands when its art decodes,
+     and both chips and rows shift when the webfonts arrive — none of which
+     fires `resize`. A ResizeObserver on the three boxes that matter catches
+     all of it, including an orientation change, which on iOS can report the
+     old viewport to a resize handler and the new one a frame later. */
+  const redraw = () => requestAnimationFrame(draw);
   draw();
-  addEventListener("resize", draw);
+  addEventListener("resize", redraw);
+  addEventListener("orientationchange", redraw);
+  narrow.addEventListener("change", () => {
+    setValues();
+    redraw();
+  });
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(redraw);
+    for (const el of [record, cardHost, panel]) if (el) ro.observe(el);
+  }
   // The panel is monospace and the card's chips are Chakra Petch; both move
   // when the webfonts land, and a line drawn before that points at where the
   // text used to be.
   document.fonts?.ready.then(draw);
   // The art is `eager`, but the card only reaches its final height once the
   // image has a size to give it.
-  card.querySelector("img")?.addEventListener("load", draw, { once: true });
+  card.querySelector("img")?.addEventListener("load", redraw, { once: true });
 }
 mountChainRecord();
 

@@ -18,12 +18,47 @@
 }
 @keyframes opening-in { from { opacity: 0 } to { opacity: 1 } }
 
+/* THE PACK GRID'S SIZING LIVES HERE, not on .opening__grid, because the
+   summary bar has to sit exactly on top of the grid and custom properties
+   inherit down rather than sideways. Both are children of the stage. */
 .opening__stage {
   position: relative;
   width: min(1180px, 94vw);
   height: 100%;
   display: grid;
   place-items: center;
+
+  /* Overwritten by js/open.js from GRID_COLS and the real card count, so the
+     layout has ONE source: CSS used to hardcode "five across, two rows" in
+     three separate calcs while open.js held GRID_COLS, and the two could
+     disagree without anything failing loudly. */
+  --g-cols: 4;
+  --g-rows: 3;
+  --g-gap: clamp(6px, 1vh, 14px);
+
+  /* FOUR ACROSS AT ~180px, not five at ~105px.
+     A card narrower than 150px drops its flavor text and one narrower than
+     90px drops its type pill and stats — see the compact tiers at the end of
+     card.css. Dealing at 105px therefore handed the reader ten cards with
+     nothing at all under the art, at the single moment on the site when they
+     most want to read what they just pulled.
+
+     TWO CONSTRAINTS, WHICHEVER BITES FIRST.
+     The height term fits --g-rows rows plus the summary on a laptop: ~187px
+     at 950px tall, ~154px at 800px, ~132px at 700px. On a desktop that is the
+     only one that matters — four 187px cards is 790px and every desktop has
+     that. On a phone it is not: 22vh of an 844px screen is 164px, and four of
+     those is 680px inside a 367px stage, which is how a height-only rule ran
+     the grid off both sides of the screen. The width term divides the stage
+     the grid actually sits in, so the row can never be wider than it.
+     (js/open.js drops to three columns under 700px for the same reason —
+     four would divide 367px into 81px cards, under the 90px floor.) */
+  --g-w: min(
+    clamp(96px, calc(22vh - 22px), 190px),
+    calc(
+      (min(1180px, 94vw) - (var(--g-cols) - 1) * var(--g-gap)) / var(--g-cols)
+    )
+  );
 }
 
 .opening__mute {
@@ -338,19 +373,16 @@
 }
 @keyframes opening-pulse { 50% { opacity: 0.45 } }
 
-/* The grid: five across, rows growing UPWARD from the bottom of the stage.
-   Card width is derived from viewport height so four rows plus the deck fit a
-   laptop screen without scrolling. */
-/* Five across, and --g-rows deep. A ten-card pack is two rows, so the cards
-   can be nearly twice the size the four-row layout allowed. */
+/* The grid: --g-cols across, rows growing UPWARD from the bottom of the
+   stage. Every length here reads the sizing vars on .opening__stage — see the
+   note there for why they live one level up and how --g-w is derived. */
 .opening__grid {
-  --g-rows: 2;
-  --g-w: clamp(76px, 13vh, 150px);
-  --g-gap: clamp(6px, 1vh, 14px);
   position: absolute;
   left: 50%;
   bottom: 2.5vh;
-  width: calc(var(--g-w) * 5 + var(--g-gap) * 4);
+  width: calc(
+    var(--g-w) * var(--g-cols) + var(--g-gap) * (var(--g-cols) - 1)
+  );
   transform: translateX(-50%);
   height: calc((var(--g-w) * 1.4 + var(--g-gap)) * var(--g-rows));
 }
@@ -368,9 +400,12 @@
 
 .opening__summary {
   position: absolute;
-  /* Sits just above the grid. Mirrors the grid's own sizing rather than
-     hard-coding a row count, so changing PACK_SIZE moves both together. */
-  bottom: calc(2.5vh + (clamp(76px, 13vh, 150px) * 1.4 + clamp(6px, 1vh, 14px)) * 2 + 16px);
+  /* Sits just above the grid, off the SAME vars rather than a second copy of
+     the grid's arithmetic — the old version re-inlined the clamps and the row
+     count, so changing either left the bar overlapping the top row. */
+  bottom: calc(
+    2.5vh + (var(--g-w) * 1.4 + var(--g-gap)) * var(--g-rows) + 16px
+  );
   display: flex;
   align-items: center;
   gap: 14px;

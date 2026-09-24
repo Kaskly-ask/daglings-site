@@ -311,6 +311,48 @@
    information — the moment it does, it stops being a back.
    ========================================================================== */
 
+/* THE BACK IS THE SAME OBJECT TURNED OVER.
+   Everything in this block mirrors what .dc-card__front already does; none of
+   it invents a second lighting model. The front's sense of depth is NOT the 3D
+   side planes — a card square to the camera shows no edge at all — it is the
+   slab drawn behind the face, the shadows the slab carries, and the way both
+   answer the pointer through --edge-x / --edge-y. The back had none of those,
+   so a flipped card lost every depth cue at once and read as a flat plane.
+
+   SIGNS ARE NOT FLIPPED, and that is not an oversight. `.dc-back` is
+   rotateY(180deg) inside the holder, and a flipped card rotates the holder
+   another 180deg — so when the back is the face you can see, its net rotation
+   is 360deg and its local +x points screen-right exactly as the front's does.
+   Negating --edge-x here would walk the exposed edge to the wrong side and the
+   two faces of one card would disagree about where the light is. */
+.dc-back__slab {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  /* Identical to .dc-card__slab. See the sign note there: the offset opposes
+     the pointer, because the side you can see under is the one tilting up. */
+  transform: translate(
+    calc(var(--card-edge-reveal) * (0.25 - var(--edge-x, 0) * 1.05)),
+    calc(var(--card-edge-reveal) * (0.45 - var(--edge-y, 0) * 0.95))
+  );
+  transition: transform 0.14s ease-out;
+  background: linear-gradient(
+    196deg,
+    var(--stock-face) 0%,
+    #33405a 22%,
+    #1b2434 58%,
+    var(--stock-core) 100%
+  );
+  filter:
+    drop-shadow(0 0.25cqw 0.35cqw rgba(0, 0, 0, 0.85))
+    drop-shadow(0 1cqw 1.4cqw rgba(0, 0, 0, 0.6))
+    drop-shadow(0 3cqw 4.5cqw rgba(0, 0, 0, 0.45));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-back__slab { transition: none; }
+}
+
 .dc-back__trim {
   position: absolute;
   inset: 0;
@@ -342,6 +384,59 @@
   border: 1px solid #49e0c0;
 }
 
+/* The fall across the surface, at the SAME 170deg as .dc-card__stock, so the
+   light on the two faces of one card comes from one place — plus a vignette,
+   which the front gets for free from its printed border and the back, being
+   one uncut field, does not. Painted last so it lies over the print. */
+.dc-back__face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      170deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0) 44%,
+      rgba(0, 0, 0, 0.22) 100%
+    ),
+    radial-gradient(
+      105% 80% at 50% 38%,
+      rgba(0, 0, 0, 0) 42%,
+      rgba(0, 0, 0, 0.34) 100%
+    );
+}
+
+/* The specular, and the one part of the back that answers the pointer. It
+   TRANSLATES rather than recomputing its gradient stops from --edge-x: the
+   front's tilt response is a transform, and transforms are the cheap half.
+   Oversized so its own edge can never travel into the face. */
+.dc-back__sheen {
+  position: absolute;
+  inset: -30%;
+  pointer-events: none;
+  background: radial-gradient(
+    38% 30% at 50% 36%,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(255, 255, 255, 0) 72%
+  );
+  /* It OPPOSES the pointer, like the slab, and for the same reason rather than
+     a different one: the pointer pushes its own side away and lifts the far
+     side, so the lifted side is both the one you can see under and the one
+     turned toward the light. Exposed edge and highlight end up on the same
+     side of the card, which is what a real object does. Following the cursor
+     instead would be the second lighting model this block exists to avoid. */
+  transform: translate(
+    calc(var(--edge-x, 0) * -5%),
+    calc(var(--edge-y, 0) * -4%)
+  );
+  transition: transform 0.14s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-back__sheen { transition: none; }
+}
+
 /* The mark sits in the upper-middle, clear of the block field below it. */
 .dc-back__mark {
   position: absolute;
@@ -353,11 +448,41 @@
   gap: 6cqw;
 }
 
-/* The emblem: a teal block held in a knot of angular chain links. */
+/* The emblem: the Kaspa mark over "TCG", occupying the box the house emblem
+   used to. The box keeps its old 46cqw so nothing else on the back moves. */
 .dc-back__emblem {
   width: 46cqw;
   height: 46cqw;
-  color: var(--kaspa-teal);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* The mark's clear space. In cqw, so it holds at every size the card is
+     drawn at rather than only at the one it was eyeballed on. */
+  gap: 4.5cqw;
+}
+
+/* THE LOGO IS USED AS SUPPLIED. No filter, no recolour, no mirroring, and
+   the box is square so it can never be scaled non-uniformly. Prefixed with
+   .dc-card because a page stylesheet's `img { … }` would otherwise reach
+   inside the card — the trap documented in CLAUDE.md. */
+.dc-card .dc-back__kaspa {
+  display: block;
+  width: 31cqw;
+  height: 31cqw;
+  flex: none;
+}
+
+.dc-card .dc-back__tcg {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 8cqw;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em; /* balance the tracking on the last letter */
+  text-transform: uppercase;
+  line-height: 1;
+  color: #fff;
 }
 
 .dc-card .dc-back__word {
@@ -1601,7 +1726,14 @@
    board at 46px wide the name rendered at 2.4px and the class line at 1.1px.
    Measured, on a 390px viewport.
 
-   So below two thresholds the card stops printing things it cannot print.
+   So below three thresholds — 150px, 90px, 76px — the card stops printing
+   things it cannot print.
+
+   EACH THRESHOLD IS A PROMISE TO EVERY GRID ON THE SITE, because a container
+   query fires on whatever got small without that grid opting in. Set one too
+   high and a layout that was fine yesterday loses its type pill today with
+   nothing in that layout's own CSS to explain why. That is exactly how the
+   pack grid came to deal five cards with nothing below the art.
    This is a CONTAINER query, not a viewport one, which is the whole point —
    it fires on the battle board, in the deck builder's panes, in the name fan
    on a phone and in the graveyard list, without any of them knowing about it
@@ -1621,16 +1753,38 @@
    silently does nothing. Measured: the battle board's name text stayed at
    2.6px, exactly its uncompacted size, until these were prefixed. */
 
-/* --- under ~168px: drop the prose and the small print ------------------- */
-@container (max-width: 168px) {
+/* --- under ~150px: drop the prose and the small print -------------------
+   A FULL CARD DOWN TO 150px. This was 168, which is above the ~105px the
+   pack grid was laying cards out at — so opening a pack showed five cards
+   with nothing below the art, which is the one moment on the site where a
+   reader most wants to read what they just pulled. The threshold is not the
+   only fix (the pack grid now lays out at ~180px, see .pack-results in
+   site.css), but a tier that fires at 168 makes any grid below that size
+   silently unreadable, and grids get retuned. */
+@container (max-width: 150px) {
+  /* THE PROSE, AND ONLY THE PROSE. `.dc-text` is the full-art flavor box and
+     `.dc-textbox` the windowed one. This list used to carry .dc-typeline and
+     .dc-textzone as well, which is what actually produced the bald cards: on
+     a windowed card the TYPE PILL lives inside .dc-typeline and the ATK/DEF
+     plates inside .dc-textzone, so hiding those two took the type and the
+     stats with the flavor — at 168px, above most of the site's small grids. */
   .dc-card .dc-text,
-  .dc-card .dc-textzone,
+  /* SPELLED OUT to match `.dc-card--windowed .dc-text.dc-textbox` above,
+     which sets `display: flex` at (0,3,0) and beats a plain
+     `.dc-card .dc-textbox` at (0,2,0) — a container query adds no weight of
+     its own, so the tier would silently do nothing here. Equal specificity
+     and later in the file, which is how this block wins everywhere else too. */
+  .dc-card--windowed .dc-text.dc-textbox,
   .dc-card .dc-footer,
-  .dc-card .dc-typeline,
   .dc-card .dc-band,
   .dc-card .dc-name__sub {
     display: none;
   }
+  /* The stat plates are absolutely positioned inside .dc-textzone, so the zone
+     has to outlive the flavor box it used to wrap. It stops claiming the
+     leftover space and shrinks to the plates, or the panel holds a column of
+     nothing above them. */
+  .dc-card--windowed .dc-textzone { flex: none; height: var(--emblem-h); }
   /* The name is the one word that has to survive, so it takes the room the
      class line gave up. */
   .dc-card .dc-name__name { font-size: 7.4cqw; line-height: 1.2; }
@@ -1644,9 +1798,17 @@
   .dc-card--windowed .dc-panel { gap: 1cqw; padding-bottom: 1.5cqw; }
 }
 
-/* --- under ~120px: art, name, level. Nothing else fits ------------------ */
-@container (max-width: 120px) {
+/* --- under ~90px: art, name, level. Nothing else fits -------------------
+   The type pill and the stats survive to 90px rather than 120. At 120 a card
+   is still 14px of stat number and a readable pill; dropping them there took
+   the two things that tell two Daglings apart out of the deck builder's
+   collection pane and the name fan for no gain. */
+@container (max-width: 90px) {
+  /* Both layouts' type and stats, together: .dc-type/.dc-stats are the
+     full-art pair, .dc-typeline/.dc-textzone the windowed one. */
   .dc-card .dc-type,
+  .dc-card .dc-typeline,
+  .dc-card .dc-textzone,
   .dc-card .dc-stats,
   .dc-card .dc-emblems,
   .dc-card .dc-pills {
@@ -1655,9 +1817,11 @@
   .dc-card .dc-name__name { font-size: 11cqw; }
   .dc-card .dc-lv__num { font-size: 13cqw; }
   .dc-card .dc-lv__label { display: none; }
-  /* The card back's DAGLINGS wordmark is cqw-scaled print; on a deck pile
-     at battle size it renders at 3.4px, which is texture, not a word. */
-  .dc-card .dc-back__word { display: none; }
+  /* The card back's print is cqw-scaled; on a deck pile at battle size the
+     wordmark renders at 3.4px and TCG at 3.7px, which is texture, not words.
+     The Kaspa mark stays — a shape survives what type does not. */
+  .dc-card .dc-back__word,
+  .dc-card .dc-back__tcg { display: none; }
 }
 
 /* --- under ~76px: the art IS the identification ------------------------

@@ -75,7 +75,38 @@ older in RULES/LORE. **Width bands are a live design decision, not a doc lookup*
 set in `data/daglings.json` and the docs lag them (Carapip is band **1–5**; the BASE_ROSTER
 header still says every base species is 1–4). Take the data file as current.
 
-## Two rules that have each bitten twice
+## A card prints less as it gets smaller
+
+`.dc-card` is a container and every length on it is in `cqw`, so it scales
+perfectly and illegibly. Three thresholds at the end of `css/card.css` decide what
+it stops printing. **Check a grid against this table before making its cards
+smaller** — a container query fires on whatever got small, without that layout
+opting in, so the symptom appears in a page whose own CSS says nothing about it.
+
+| card width | prints |
+| --- | --- |
+| ≥ 150px | everything, flavor text included |
+| 90–150px | name, level, type pill, stats — no flavor, no footer |
+| 76–90px | name, level, art |
+| < 76px | art and level only |
+
+That is how the pack grid came to deal ten cards with nothing under the art: it
+laid them out at ~105px against a tier that then started at 168px.
+
+**Both layouts have to be listed.** A full-art card's type and stats are
+`.dc-type` / `.dc-stats`; a *windowed* card's live inside `.dc-typeline` and
+`.dc-textzone`. Hiding the windowed pair in the flavor-text tier is what took
+type and stats down with the prose.
+
+## Three rules that have each bitten at least twice
+
+**A container query adds NO SPECIFICITY.** `@container { .dc-footer { … } }` is still
+a (0,1,0) selector, so it loses to the `.dc-card .dc-footer` it is trying to override
+and the rule silently does nothing — nothing warns you, the card just keeps printing.
+Every selector in the compact tiers is therefore prefixed `.dc-card`, and where a base
+rule is heavier still (`.dc-card--windowed .dc-text.dc-textbox`, at (0,3,0)) the tier
+spells the whole thing out to match and wins on document order. Three separate
+afternoons have gone to this one.
 
 **Page CSS must never style card internals.** `site.css` had `.finish h3 { font-size: 18px }`
 for a caption; the card's name is an `<h3>` inside `.finish`, and that selector outranks

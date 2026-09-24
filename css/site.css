@@ -2217,18 +2217,43 @@ a { color: inherit; }
 @media (max-width: 1040px) {
   .mined-grid { grid-template-columns: 1fr; }
   .mined-grid .section__head { margin-bottom: 0; }
-  /* Stacked: card above panel, and the wires go — there is nothing to run
-     between when the two are one above the other. */
+
+  /* THE RECORD DOES NOT STACK, AT ANY WIDTH.
+     It is one figure — a card with lines running to the rows that describe
+     it — and the card above the panel is not a narrower version of that, it
+     is two unrelated objects. The old rule admitted as much by setting
+     `.record__wires { display: none }`: there was nothing left to draw.
+     So the columns get tighter here and tighter again under 600px; they never
+     become rows. */
+  .record { grid-template-columns: clamp(118px, 30vw, 172px) minmax(0, 1fr); }
+}
+
+/* --- the record, compact -------------------------------------------------
+   Card at 33% of the row — about 118px at 390 — which is the tier that keeps
+   the name, level, type pill and stats and drops only the flavor text (see
+   the compact tiers at the end of card.css). The panel takes the rest, and
+   the wires are measured, so they land wherever those two end up. */
+@media (max-width: 600px) {
   .record {
-    grid-template-columns: 1fr;
-    justify-items: start;
-    gap: clamp(20px, 4vw, 30px);
+    grid-template-columns: 33% minmax(0, 1fr);
+    /* THE GAP IS THE CONNECTORS' ONLY ROOM. At 12px the lines still landed on
+       the right rows, but an elbow with 12px to turn in reads as four dashes
+       rather than as wiring. 20px is what makes the figure legible, and the
+       panel can spare it — the longest row needs ~172px of the ~196px left. */
+    gap: 20px;
+    align-items: start;
   }
-  .record__wires { display: none; }
-  .record__card { width: clamp(140px, 38vw, 190px); }
-  /* The card shrinks to its own width; the panel must not — `justify-items:
-     start` would otherwise leave it shrink-wrapped to the longest row. */
-  .record__side { width: 100%; }
+  /* The -4deg jaunt is charm the row can no longer afford: it costs width the
+     card needs and skews the box every wire is measured from. Flat here. */
+  .record__card { transform: none; }
+  /* Room back for the value column. At 12px monospace the longest row is
+     SPECIES + a 14-character value, which needs ~195px of the ~228px the
+     panel gets at 390 — the padding is where the slack comes from. */
+  .record__panel .framed__in { padding: 12px 11px; }
+  .record__rows { gap: 6px 9px; }
+  .record__title { gap: 7px; }
+  .record__title .kaspamark__logo { width: 12px; height: 12px; }
+  .record__note { margin-top: 9px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2285,7 +2310,19 @@ a { color: inherit; }
 @media (max-width: 900px) {
   .names-grid { grid-template-columns: 1fr; }
   .namefan {
-    --fan-w: clamp(86px, 26vw, 130px);
+    /* AS LARGE AS THREE WILL FIT, which is what decides this number. At the
+       old 26vw a phone drew them at 101px, and the compact tiers in card.css
+       stripped everything below the art — the cards in the section about what
+       the cards are called showed no name furniture at all.
+       The row is 2.76 card-widths wide (three cards less two 12% overlaps),
+       so 32vw lands at 115px on a 360 and 138px on a 430 and still clears the
+       wrap's gutters. Every one of those is above the 90px floor, so name,
+       level, type and stats all print; flavor does not, which is the tier
+       working as intended rather than the bug above.
+       Three cards cannot reach 150px here — that needs 414px of row inside a
+       358px one — so the choice is three readable cards or two complete ones,
+       and the fan is a fan. */
+    --fan-w: clamp(96px, 32vw, 150px);
     justify-content: flex-start;
     padding-bottom: 0;
   }
