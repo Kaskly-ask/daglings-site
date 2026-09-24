@@ -1821,6 +1821,43 @@
      does on the other layout. */
   .dc-card--windowed .dc-emblems { justify-content: stretch; gap: 1.2cqw; }
   .dc-card--windowed .dc-emblem { flex: 1; width: auto; }
+
+  /* THE BAND TEXT GOES, and with it the pill's exile to the right edge.
+     The full-art card prints ONE row here: the type pill, left-aligned, on
+     its own. The windowed card was printing "DAGLING · W 1-4" beside it at
+     3.6px — that is the card's small print, not a row, and it is the same
+     information the band already carries. Worse, it was the reason the pill
+     sat right: `.dc-typeline` is `space-between`, so the text held the left
+     and pushed the pill into the corner, where it clipped.
+     With the text gone, `space-between` leaves the single remaining child at
+     the start — which is exactly where the full-art pill is. */
+  .dc-card--windowed .dc-typeline__text { display: none; }
+  /* The pill is the row now, so it must not be squeezed by a bar sized for
+     two children. */
+  .dc-card--windowed .dc-typeline__mark { min-width: 0; }
+  .dc-card--windowed .dc-type--compact { overflow: visible; }
+
+  /* THE PLATES READ LIKE `.dc-stats`: label BESIDE number, not stacked above
+     it. `.dc-emblem__inner` is a column, which is right at full size where
+     the plate is tall and narrow — and wrong here, where the tier has just
+     made it a wide bar. Measured, the column put 19.2px of content inside a
+     17.5px plate, so it overflowed the chamfer as well as disagreeing with
+     the full-art layout.
+
+     ATK reads label-then-number and DEF number-then-label, mirroring
+     `.dc-stat--atk` / `.dc-stat--def` exactly, so the two numbers sit inboard
+     and the two labels sit at the outer edges. The DOM order is the same for
+     both emblems, so DEF gets there by reversing rather than by rebuilding. */
+  .dc-card--windowed .dc-emblem__inner {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 1.8cqw;
+    padding-inline: 2.4cqw;
+  }
+  .dc-card--windowed .dc-emblem--def .dc-emblem__inner {
+    flex-direction: row-reverse;
+  }
   /* Same content at the same width means the same SIZE too. `.dc-stats` sets
      4.4cqw / 11cqw just below; the emblems were staying at the full card's
      2cqw / 6.4cqw and reading as specks next to it. The zone grows to hold
@@ -1837,8 +1874,19 @@
   .dc-card .dc-lv__label { font-size: 4.2cqw; }
   .dc-card .dc-lv__num { font-size: 9cqw; }
   /* The windowed layout's panel is mostly the parts just removed; what is
-     left should sit tight under the art rather than float in a gap. */
-  .dc-card--windowed .dc-panel { gap: 1cqw; padding-bottom: 1.5cqw; }
+     left should sit tight under the art rather than float in a gap.
+
+     AND IT HANGS FROM THE BOTTOM. `.dc-panel` is `flex: 1`, so it still
+     reserves the whole band under the art window while holding two short
+     rows — top-aligned, that left the stat bar floating 12px high of where
+     the full-art card puts its own, with a dead strip beneath it. The
+     full-art stats sit near the card's lower edge; these now do too, and the
+     slack collects under the art where there is already a printed gap. */
+  .dc-card--windowed .dc-panel {
+    gap: 1cqw;
+    padding-bottom: 1.5cqw;
+    justify-content: flex-end;
+  }
 }
 
 /* --- under ~90px: art, name, level. Nothing else fits -------------------
