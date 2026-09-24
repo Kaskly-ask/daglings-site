@@ -195,7 +195,10 @@ a { color: inherit; }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  /* The mark's own clear space, not a round number that happens to look like
+     it. 0.6em is what `.kaspamark` uses everywhere else, and in `em` it scales
+     with the wordmark it sits beside instead of holding at 12px. */
+  gap: 0.6em;
   font-family: "Chakra Petch", system-ui, sans-serif;
   font-weight: 700;
   font-size: 19px;
@@ -218,11 +221,18 @@ a { color: inherit; }
 @media (max-width: 560px) {
   .brand__secondary { display: none; }
 }
-.brand__mark {
+/* The Kaspa mark keeps the box the teal square had — 13px, vertically centred
+   on the wordmark by the `align-items: center` above. `flex: none` and the disc
+   lift come from `.kaspamark__logo`, which the img also carries.
+
+   WRITTEN AS A DESCENDANT SELECTOR ON PURPOSE. `.kaspamark__logo` sets
+   `1.35em` and lives ~2500 lines further down this file, so a bare
+   `.brand__mark` would tie on specificity and LOSE on document order — the
+   mark would render at 26px and this rule would silently do nothing. (0,2,0)
+   settles it wherever either rule moves to. */
+.brand .brand__mark {
   width: 13px;
   height: 13px;
-  background: var(--teal);
-  flex: none;
 }
 
 .nav__links {
@@ -450,6 +460,15 @@ a { color: inherit; }
   transition: transform 0.14s ease-out;
   will-change: transform;
 }
+
+/* Set by js/tilt.js on a showcased card that is swaying on a cursorless
+   device. The ease-out above smooths a pointer that jumps between frames; a
+   clock does not jump, so against it the transition is one restarted every
+   frame — it damps the sway below its stated amplitude and pays for the
+   privilege. It goes back on the moment the sway pauses, so the card eases to
+   square for the hero flip rather than snapping to it. */
+.tilt--sway { transition: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .square { animation: none; opacity: 0.85; }
   .tilt { transform: none; transition: none; }

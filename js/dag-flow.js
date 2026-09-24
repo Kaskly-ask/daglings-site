@@ -42,12 +42,15 @@ const GLOW = 4;
  *
  * ROW GAP IS PER-LAYOUT TOO, and deliberately not scaled with the desktop's.
  * A column is up to sixteen blocks tall, so the row gap sets the canvas height
- * outright: desktop's 42 needs a 642px canvas, which a desktop has and a phone
- * does not. Tripling the phone's as well would hand a 390px-wide viewport a
+ * outright: desktop's 28 needs a 436px canvas, which a desktop has and a phone
+ * does not. Doubling the phone's as well would hand a 390px-wide viewport a
  * canvas taller than two thirds of itself to say the same thing.
+ *
+ * Desktop's gap was 42, for a 646px canvas that took most of the fold. 28 is
+ * the same lattice at a height a desktop can spend on one figure.
  */
 const METRICS = {
-  desktop: { colGap: 34, rowGap: 42, speed: 52 }, // px, px, px per second
+  desktop: { colGap: 34, rowGap: 28, speed: 52 }, // px, px, px per second
   mobile: { colGap: 68, rowGap: 14, speed: 45 },
 };
 const metricsFor = () =>

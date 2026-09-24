@@ -30,7 +30,7 @@
 /* Bump on any deploy that changes a shell file. css/js are cache-first and
    carry no content hash (only art does), so an installed reader keeps serving
    the old chrome.js until the cache name changes underneath them. */
-const VERSION = "v4";
+const VERSION = "v5";
 const SHELL = `daglings-shell-${VERSION}`;
 const RUNTIME = `daglings-runtime-${VERSION}`;
 
@@ -101,7 +101,8 @@ const SHELL_FILES = [
   "./assets/brand/icon-maskable-512.png",
   "./assets/brand/apple-touch-icon.png",
   "./assets/brand/favicon-32.png",
-  // The Kaspa mark is footer chrome on every page, so it is shell, not art.
+  // The Kaspa mark is nav AND footer chrome on every page, so it is shell, not
+  // art — and being nav chrome it is now above the fold, not lazy.
   "./assets/brand/Kaspa-logo.svg",
 ];
 

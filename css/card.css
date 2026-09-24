@@ -1219,6 +1219,20 @@
   animation-play-state: paused;
 }
 
+/* Set by js/tilt.js while a showcased card is swaying on a cursorless device,
+   where there is no pointer to tilt it and a clock drives --edge-x/--edge-y
+   instead. Every 0.14s ease-out below is there to smooth a pointer that jumps
+   between frames; a clock does not jump, so against it each one is a
+   transition restarted sixty times a second, which damps the response below
+   the amplitude the sway asks for and pays for the privilege. The class is
+   removed whenever the sway pauses, so the card still eases back to rest for
+   the hero flip. */
+.dc-card--swaying .dc-card__slab,
+.dc-card--swaying .dc-back__slab,
+.dc-card--swaying .dc-back__sheen {
+  transition: none;
+}
+
 /* ==========================================================================
    Silhouette — a species the holder has never mined (Daglabs)
    The card keeps its full anatomy and loses its content: see

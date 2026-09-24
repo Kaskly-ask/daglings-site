@@ -156,7 +156,22 @@ function buildNav(current) {
     el("span", "brand__primary", "DAGnight"),
     el("span", "brand__secondary", "· Daglings")
   );
-  brand.append(el("span", "brand__mark"), words);
+  /* THE KASPA MARK, where a plain teal square used to sit. Same file as the
+     footer credit and the hero lockup, used as supplied — see buildKaspaMark
+     below for the whole rule. It borrows `kaspamark__logo` for the two things
+     every placement needs: `flex: none`, so a tight header cannot squash it
+     out of square, and the hair of lift behind the disc, because the mark's
+     own core is #1a1a1a and all but vanishes on the void.
+     NOT lazy, unlike the footer's: this one is above the fold on every page. */
+  const mark = Object.assign(document.createElement("img"), {
+    className: "brand__mark kaspamark__logo",
+    src: "assets/brand/Kaspa-logo.svg",
+    alt: "",
+    width: 13,
+    height: 13,
+    decoding: "async",
+  });
+  brand.append(mark, words);
 
   const links = el("div", "nav__links");
   links.id = "nav-menu";

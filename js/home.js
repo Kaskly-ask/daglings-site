@@ -158,7 +158,10 @@ if (lead && heroMount) {
     })
   );
   const heroCard = heroMount.lastElementChild;
-  const heroTilt = addTilt(heroMount.closest(".tilt-scene"));
+  /* `sway` is the tilt for a phone: no cursor, so the pointer tilt can never
+     play and the hero would sit flat on the device most readers arrive on.
+     mountHeroFlip pauses it through the same handle the pointer tilt uses. */
+  const heroTilt = addTilt(heroMount.closest(".tilt-scene"), 8, { sway: true });
   foils.observe(heroCard);
   mountHeroFlip(heroCard, heroTilt);
   const cap = document.getElementById("hero-caption");
@@ -186,7 +189,8 @@ function mountStoryCard(mountId, speciesId, finish, roll) {
       sizes: "(max-width: 880px) 82vw, 360px",
     })
   );
-  addTilt(mount.closest(".tilt-scene"), 8);
+  // One showcased card per section, so each one sways on touch — see js/tilt.js.
+  addTilt(mount.closest(".tilt-scene"), 8, { sway: true });
   foils.observe(mount.lastElementChild);
 }
 
@@ -248,7 +252,11 @@ function mountNameFan() {
 
     const float = document.createElement("div");
     float.className = "namefan__float";
-    float.append(tilted(card, 10));
+    /* The fan is the one place three cards sway at once, which is why
+       js/tilt.js spreads their phases: three cards rocking in unison would be
+       one swaying slab rather than a hand of cards. Its own float is a
+       separate layer with its own stagger, and the two compose. */
+    float.append(tilted(card, 10, { sway: true }));
     foils.observe(card);
     slot.append(float);
   }
@@ -289,6 +297,13 @@ function mountChainRecord() {
     number: numberOf(sp.id),
     eager: true,
   });
+  /* NO SWAY HERE, deliberately, and it is the one showcased card that goes
+     without. The connector lines are measured off this card's own
+     `.dc-name__name`, `.dc-lv`, `.dc-stats` and footer and redrawn on resize,
+     font load and art load — not per frame. A card that never stops moving
+     would walk its anchors out from under wires that are not following them,
+     and the panel's whole claim is that each line lands on the thing it
+     describes. The pointer tilt is safe because it returns to rest. */
   cardHost.append(tilted(card, 7));
   foils.observe(card);
 

@@ -43,6 +43,11 @@ export function viewCard(species, roll, opts = {}) {
   if (!species) return;
   const host = getStage();
   const card = createCard(species, roll, { ...opts, eager: true });
-  host.replaceChildren(tilted(card, 10));
+  /* A showcased card, so it sways on a cursorless device — which is the one
+     this viewer exists for: on touch it is reached by a long press, because
+     the table card's tap is a move. The showcase's own spin is on
+     `.dc-card__flip` and the fly-in is on the scene, so the sway on `.tilt`
+     between them composes with both instead of fighting either. */
+  host.replaceChildren(tilted(card, 10, { sway: true }));
   openShowcase(card);
 }
