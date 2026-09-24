@@ -1225,6 +1225,41 @@
    run it for cards nobody is looking at: a grid of 21 holos would otherwise
    paint 21 foils every frame while you scroll. Toggled by an
    IntersectionObserver; paused animations cost nothing. */
+/* ==========================================================================
+   MOBILE BUDGET — HALF THE FOIL FRAMES, on coarse pointers only.
+
+   The foil is the most expensive thing a card does: `dc-bands` animates a
+   background-position under `mix-blend-mode: color-dodge`, so every frame is
+   a full repaint of the card's box and then a blend of it. Profiled at 4x CPU
+   on a 390px viewport, switching the foil animation off took 20% off the
+   home page's raster time.
+
+   IT IS NOT SWITCHED OFF, IT IS SAMPLED AT HALF RATE. `steps()` quantises the
+   animation's own progress, so a 4s band sweep in 120 steps advances 30 times
+   a second instead of 60 — the same sweep, the same speed, the same endpoints,
+   half the repaints. The step count is DERIVED from the duration (seconds x
+   30) and has to move with it: change `4s` above and change 120 here, or the
+   rate silently stops being 30.
+
+   `steps(n, end)` rather than `jump-none` or a shorter duration: the sweep has
+   to land exactly on itself at the loop point (the 1668.77px note above), and
+   only a plain step count preserves that.
+
+   Not applied on a desktop, which has the frames to spare and where the band
+   edges are visibly smoother at 60.
+   ========================================================================== */
+@media (pointer: coarse) {
+  .dc-foil__bands { animation-timing-function: steps(120, end); }  /* 4s  x 30 */
+  .dc-foil__glare { animation-timing-function: steps(180, end); }  /* 6s  x 30 */
+
+  /* The glare is a transform sweep, which the compositor can run on its own
+     layer — but it asks for that layer on EVERY foiled card, and a grid asks
+     for it dozens of times over. Layerize was 708ms across a seven-second
+     scroll on the home page. The promotion buys a transform that is already
+     cheap; the layer costs memory and a composite per card. */
+  .dc-foil__glare { will-change: auto; }
+}
+
 .dc-card--offscreen .dc-foil__bands,
 .dc-card--offscreen .dc-foil__glare {
   animation-play-state: paused;

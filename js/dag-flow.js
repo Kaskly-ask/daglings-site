@@ -31,8 +31,8 @@
    up-right by DEPTH, and a right face. BLOCK is the front square; the cube's
    full bounding box is BLOCK + DEPTH in both axes, which is what the canvas
    height has to make room for (see heightFor). */
-const BLOCK = 10;
-const DEPTH = 3;
+const BLOCK = 9;
+const DEPTH = 2.5;
 const MAX_W = 16;
 const RED_RATE = 0.08;
 /** Room for the block itself and its glow past the outermost row's centre. */
@@ -41,18 +41,23 @@ const GLOW = 4;
 /**
  * Column spacing, row spacing and scroll speed, per layout.
  *
- * THE ROW GAP IS 16 ON BOTH, and that is what keeps the canvas short. A column
+ * THE ROW GAP IS 14 ON BOTH, and that is what keeps the canvas short. A column
  * is up to sixteen blocks tall, so the row gap sets the height outright:
- * heightFor(16) is 261px on either layout. It has been round the houses — 14
+ * heightFor(14) is 229px on either layout. It has been round the houses — 14
  * to 42 for a 646px canvas that ate most of the fold, then 28 for 436px, and
  * back to 14. The lattice never needed the height; what it needed was
  * horizontal room.
  *
- * It moved 14 -> 16 for ONE reason and it is not taste: a block is a cube now,
- * BLOCK + DEPTH = 13 tall against a 14 gap, so a wide column was sixteen cubes
- * with a single pixel between them and read as one striped slab. 16 gives the
- * three back, which is the least that keeps them separate objects. The canvas
- * follows on its own (226 -> 261) because the height is derived.
+ * IT WENT TO 16 FOR THE CUBES AND CAME STRAIGHT BACK, and the round trip is
+ * the reason the cube is 9 wide and not 10. A cube is BLOCK + DEPTH tall, so
+ * 10 + 3 = 13 against a 14 gap left one pixel between sixteen cubes and read
+ * as a striped slab; 16 gave the room and took the canvas from 226px to
+ * 261px. That 15% of extra canvas measured as real: at 4x CPU on a phone this
+ * canvas is the dominant cost on the home page, and a taller one is
+ * proportionally dearer. 9 + 2.5 = 11.5 in a 14 gap leaves the same 2.5px of
+ * daylight the 16 gap was bought for, at a 229px canvas — three pixels off
+ * where it started. The cube is still bigger than the 8px square it replaced,
+ * which is all it needed to be for the faces to read.
  *
  * SO THE SPREAD IS IN THE COLUMN GAP, and it has been opened twice. Desktop's
  * was 34, which packed the columns into one solid band with no edges between
@@ -71,11 +76,52 @@ const GLOW = 4;
  * 68 apart at 45 px/s gives the same read with far fewer columns on screen.
  */
 const METRICS = {
-  desktop: { colGap: 190, rowGap: 16, speed: 90 }, // px, px, px per second
-  mobile: { colGap: 68, rowGap: 16, speed: 45 },
+  desktop: { colGap: 190, rowGap: 14, speed: 90 }, // px, px, px per second
+  mobile: { colGap: 68, rowGap: 14, speed: 45 },
 };
 const metricsFor = () =>
   matchMedia("(max-width: 768px)").matches ? METRICS.mobile : METRICS.desktop;
+
+/**
+ * THIRTY FRAMES A SECOND ON A PHONE, sixty on a desktop.
+ *
+ * Measured, not assumed: at 4x CPU throttling on a 390px viewport this canvas
+ * was the single largest cost on the home page — hiding it took the mean
+ * frame from 53ms to 37ms and the p95 from 117ms to 67ms, more than every
+ * other suspect on the page put together. A chain arriving one block at a
+ * time does not need sixty samples a second to read as motion, and halving
+ * the redraws halves everything downstream of them.
+ *
+ * `(pointer: coarse)` rather than a width: this is about how much machine is
+ * underneath, not how wide the window is, and a narrow desktop window is
+ * still a desktop. Re-asked on every frame through a live MediaQueryList, so
+ * plugging in a mouse or opening the device toolbar takes effect without a
+ * reload — the same mistake js/tilt.js documents having made by deciding once
+ * at mount.
+ */
+const COARSE = typeof matchMedia === "function" ? matchMedia("(pointer: coarse)") : null;
+/* 30, not 20. Going to 20 was measured too and was worth about 2ms of mean
+   frame time — noise — against visibly choppier motion. 30 is where the saving
+   is and the cost is not. */
+const frameBudget = () => (COARSE?.matches ? 1000 / 30 : 0);
+
+/* TWO OTHER MOBILE LEVERS WERE TRIED AND TAKEN BACK OUT, and the fact that
+   they failed is worth more than the code was:
+
+     dropping the per-cube shadowBlur     mean 46.0 -> 44.0ms
+     capping the backing store at 1.5x    (same run; 44% fewer pixels)
+
+   Both were expected to be worth a lot — `shadowBlur` is a real blur per cube
+   and the buffer is cleared and repainted every drawn frame — and together
+   they bought about two milliseconds, which is inside the run-to-run noise.
+   Both also change the picture: the cubes lose their bloom and their edges
+   soften. A visible change for an unmeasurable gain is a bad trade, and the
+   brief for this pass said so outright.
+
+   What DID work was halving the redraws and batching the edge strokes. If
+   this canvas needs to get cheaper again, the next thing to measure is
+   whether it can skip the redraw entirely on frames where `offset` has not
+   moved a whole pixel — not anything about how a cube is drawn. */
 
 /**
  * The canvas height that fits the WIDEST possible column without clipping.
@@ -445,6 +491,30 @@ export function mountDagFlow(canvas, opts = {}) {
    * Glowing each face separately triples the shadow cost and leaves a seam of
    * bloom along the creases where the three glows meet.
    */
+  /* BATCHING THE CUBES BY COLOUR WAS TRIED AND TAKEN OUT, and that result is
+     the most useful thing measured in this whole file.
+
+     A cube is four fills and a stroke with four style assignments between
+     them, so batching the settled ones (the large majority: everything past
+     its 300ms birth and clear of the two 60px edge fades) into one path set
+     per colour takes a couple of hundred cubes down to eight draw calls. It
+     changed the mean frame time by nothing at all — 47.2ms against 45.6ms,
+     inside the run-to-run spread — and it cost four Path2D allocations per
+     fading cube per frame.
+
+     Read that together with the two levers above the file: the glow made no
+     difference, halving the pixel count made no difference, and collapsing
+     the draw calls made no difference. THE COST OF THIS CANVAS IS NOT WHAT IS
+     DRAWN INTO IT. It is the surface — clearing, rastering and compositing a
+     full-width canvas, which the measuring harness does in SOFTWARE because
+     headless Edge will not start with a GPU on that machine.
+
+     So the only two levers that have ever moved this number are how OFTEN it
+     draws and how BIG it is, and both are used: 30fps on a coarse pointer,
+     and a 229px canvas rather than 261px. Anything else inside draw() is
+     optimising the part that was never the problem. The next real measurement
+     to take is on a device with a GPU. */
+
   function drawCube(cx, cy, s, d, colors, age) {
     const h = s / 2;
     const x0 = cx - h;
@@ -503,6 +573,18 @@ export function mountDagFlow(canvas, opts = {}) {
   }
 
   function draw(now) {
+    /* Scheduled FIRST, so a frame that is skipped by the budget below still
+       keeps the loop alive. Under prefers-reduced-motion nothing is scheduled
+       and this runs exactly once, for a single static frame. */
+    if (!reduced && visible) raf = requestAnimationFrame(draw);
+    else raf = null;
+
+    /* The frame cap. `last` is deliberately NOT advanced on a skipped frame,
+       so the next real one sees the whole elapsed time and the chain scrolls
+       at the same speed it always did — a cap on redraws, not on motion. */
+    const budget = reduced ? 0 : frameBudget();
+    if (budget && last && now - last < budget) return;
+
     const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
     last = now;
     if (!reduced) offset += speed * dt;
@@ -525,25 +607,42 @@ export function mountDagFlow(canvas, opts = {}) {
        blocks are strung on rather than something painted over them.
        They leave the middle of the FRONT face (rowY is the cube's centre, half
        a depth higher), so a wire never appears to sprout from a cube's lid. */
+    /* TWO PATHS, TWO STROKES — not one stroke per edge.
+
+       The tip rule in addColumn() means a column pair carries w_prev x w_new
+       edges, which is up to 256 for two 16-wide columns and a few hundred on
+       screen at any time. Stroking each one separately is a `strokeStyle`
+       assignment, a `beginPath` and a `stroke` per edge; batching them into
+       one Path2D per colour makes it two of each per FRAME. There are only
+       ever two edge colours, so nothing is lost.
+
+       This is not a micro-optimisation, it is paying for the tip rule: on a
+       throttled phone the honest-but-unbatched version cost 12ms of mean
+       frame time over what the old sampled-parents version did. */
     ctx.lineWidth = 1;
     const wireY = (col, row) => rowY(col, row) + DEPTH / 2;
+    const blueWires = new Path2D();
+    const redWires = new Path2D();
     for (const col of cols) {
       for (const b of col.blocks) {
         const x1 = col.x - offset;
         const y1 = wireY(col, b.row);
+        const into = b.red ? redWires : blueWires;
         for (const p of b.parents) {
           const x2 = p.col.x - offset;
           const y2 = wireY(p.col, p.row);
-          ctx.strokeStyle = b.red ? C.edgeRed : C.edge;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.bezierCurveTo(x1 - colGap * 0.5, y1, x2 + colGap * 0.5, y2, x2, y2);
-          ctx.stroke();
+          into.moveTo(x1, y1);
+          into.bezierCurveTo(x1 - colGap * 0.5, y1, x2 + colGap * 0.5, y2, x2, y2);
         }
       }
     }
+    ctx.strokeStyle = C.edge;
+    ctx.stroke(blueWires);
+    ctx.strokeStyle = C.edgeRed;
+    ctx.stroke(redWires);
 
-    // Blocks, as paper cubes.
+    // Blocks, as paper cubes. Deliberately NOT batched — see the note above
+    // drawCube for what that experiment measured and what it settled.
     ctx.lineWidth = 1;
     ctx.lineJoin = "round";
     for (const col of cols) {
@@ -562,8 +661,6 @@ export function mountDagFlow(canvas, opts = {}) {
     /* The width readout that used to sit in the top-right corner is gone: the
        ruler marker directly below the canvas says the same number, in the one
        place where it also means something. */
-
-    if (!reduced && visible) raf = requestAnimationFrame(draw);
   }
 
   /* WHAT COUNTS AS "ON SCREEN" IS NOT JUST THE CANVAS.

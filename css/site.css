@@ -107,7 +107,16 @@ main,
   100% { opacity: 0; transform: translate3d(var(--dx), calc(-1 * var(--rise)), 0); }
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* THE FIELD HOLDS STILL ON A PHONE, and it looks the same standing still.
+   Thirty blocks each running a 20-30 second drift is thirty compositor layers
+   and thirty opacity keyframes, for a decoration nobody is looking at. At
+   rest the field is identical — same blocks, same places, same alpha — so
+   this costs the page nothing a reader would notice and takes thirty animated
+   layers off a machine that has none to spare.
+
+   Exactly what prefers-reduced-motion already asked for, which is why the two
+   share a rule rather than each having one: same outcome, two reasons. */
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
   .pagevoid i {
     animation: none;
     opacity: var(--peak, 0.4);

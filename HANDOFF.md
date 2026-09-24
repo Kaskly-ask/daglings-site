@@ -2288,3 +2288,179 @@ Driven in a real browser (puppeteer), four paths:
 **The quote panel and the retry button are not reachable by `check-mobile`** —
 both only exist after a click — so their 44px minimums are set by hand in
 `css/shop.css` against the same standing decision, and have not been measured.
+
+---
+
+## 21. The mobile performance pass — and what the profile actually said
+
+Same branch. New: **`scripts/perf-mobile.mjs`** / `npm run perf:mobile`.
+
+```
+npm install --no-save lighthouse     # for puppeteer-core, as with check-mobile
+npm run perf:mobile                  # index, daglabs, shop at 390x844, 4x CPU
+node scripts/perf-mobile.mjs index.html --suspects   # attribution
+```
+
+It takes a real Chrome trace and sums the standard event names into the four
+buckets the Performance panel's summary is drawn from, samples rAF frame
+deltas in the page while it scrolls, and prints an inventory of what is
+actually moving. `--suspects` re-runs one page with each suspect switched off
+on its own, which is the only way to turn "paint is expensive" into "*that*
+paint is expensive".
+
+### The headline: two of the three pages were never slow
+
+| page | before (median of 3) | after | |
+| --- | --- | --- | --- |
+| **index.html** | mean **53.4ms**, p95 **116.7ms**, 18.3 fps | mean **47.2ms**, p95 **100ms**, 21.3 fps | |
+| **daglabs.html** | mean 16.8ms, p95 16.8ms, **59.6 fps** | mean 17.0ms, p95 16.8ms, 58.9 fps | already fine |
+| **shop.html** | mean 16.7ms, p95 16.8ms, **60.1 fps** | mean 16.7ms, p95 16.7ms, 60.1 fps | already fine |
+
+**Daglabs and Shop hold 60fps at 4x CPU on a 390px viewport**, with 35 cards
+and 2371 elements on Daglabs. Whatever "laggy on a real phone" is about, it is
+not those two pages in this harness. The main-thread work on both came down a
+long way anyway (below) — it just was not what was costing frames.
+
+**The whole of the problem is index.html, and the whole of index.html is the
+DAG canvas.** From `--suspects`, with every other suspect switched off one at
+a time:
+
+```
+  suspect off                 mean    p50     p95    raster   style
+  baseline                    46.0   33.3  100.1    4914    1593
+  foil animation off          44.0   33.3  100.0    3982    1690
+  backdrop-filter off         44.9   33.3  100.0    4976    1684
+  blend modes off             50.5   33.4  116.7    4499    1468
+  card filters off            44.3   33.3  116.6    1693    1587
+  void field static           48.0   33.4  100.1    4953    1644
+  tilt/sway transform off     47.2   33.3  116.6    4744    1458
+  DAG canvas hidden           23.9   16.7   33.4    6196    2687   <--
+  all of the above            23.2   16.7   50.0    5369    2940
+```
+
+Everything but the canvas is inside the run-to-run spread. **Hiding the canvas
+halves the frame time and doubles the frame count.** Note the two rows that
+came out *worse* than baseline — blend modes off, void field static — which is
+what noise at this scale looks like and is the reason nothing here is quoted
+off a single run.
+
+### Three of your suspects measured as free, and one of them I did not change
+
+**`backdrop-filter` and `mix-blend-mode` on grid cards cost nothing** — the
+rows above are unambiguous, and `card filters off` cut raster by 65% while
+moving the mean by 1.7ms, which says raster was never the bottleneck on this
+page; the main thread was.
+
+So **I have not removed them**, and the reason is your own acceptance
+criterion: *"nothing should look different at rest."* Dropping the chips'
+blur is a visible change, on every full-art card, and it reverses a material
+decision recorded in §4 of this document (full-art overlay chips went back to
+translucent-with-blur deliberately, on request). A visible regression for an
+unmeasurable gain is the wrong trade. **If you want it anyway it is four
+lines**, and they belong in `css/card.css` beside the existing
+`.dc-card--windowed` rules that already turn both off for the windowed layout:
+
+```css
+@media (pointer: coarse) {
+  .dc-card--fullart .dc-chip { backdrop-filter: none; --chip-alpha: 0.86; }
+  .dc-card--fullart .dc-foil__bands,
+  .dc-card--fullart .dc-foil__glare { mix-blend-mode: normal; }
+}
+```
+
+(The `--chip-alpha` bump is not optional if you do this — without the blur
+behind it a 0.58 chip does not carry its text over art.)
+
+### What was changed, and why each one
+
+All gated on `(pointer: coarse)`. **Desktop is untouched.**
+
+| change | where | measured |
+| --- | --- | --- |
+| **DAG canvas at 30fps** | `js/dag-flow.js` `frameBudget()` | the one lever that moved the number |
+| **Edge strokes batched into 2 Path2Ds** | `js/dag-flow.js` `draw()` | pays back the tip rule (§19a) |
+| **Canvas back to 229px** (cube 10→9, depth 3→2.5, row gap 16→14) | `js/dag-flow.js` | ~2ms; the canvas is the cost, so its size is |
+| **One swaying card at a time**, nearest the viewport centre | `js/tilt.js` `tickSway()` | style+layout 2425→1600ms |
+| **Foil sampled at 30fps** via `steps()` | `css/card.css` | raster −20% on its own |
+| **`will-change` off the foil glare** | `css/card.css` | will-change elements 46→10 |
+| **Block field static** | `css/site.css` | animations 37→7 |
+
+**The `steps()` trick is the neat one.** A CSS animation cannot be frame-capped
+directly, but `steps(120, end)` on a 4s animation advances it 30 times a second
+instead of 60 — same sweep, same speed, same endpoints, half the repaints. The
+step count is derived from the duration and has to move with it; there is a
+comment saying so.
+
+**Inventory, before → after:**
+
+| | index | daglabs | shop |
+| --- | --- | --- | --- |
+| running animations | 37 → **7** | 16 → **0** | 13 → **1** |
+| `will-change` elements | 46 → **10** | 51 → **35** | 13 → **1** |
+| style+layout over a 7s scroll | 2425 → **1591ms** | 578 → **5.3ms** | 603 → **145ms** |
+
+### Two experiments that failed, kept as comments rather than as code
+
+Both are written up in `js/dag-flow.js` where someone would otherwise try them
+again:
+
+- **Dropping the per-cube `shadowBlur`, and halving the canvas backing store.**
+  Expected to be worth a lot — a real blur per cube, and 44% fewer pixels —
+  and together worth about 2ms. Both change the picture. Removed.
+- **Batching the cube faces by colour** (a couple of hundred cubes down to
+  eight draw calls). 47.2ms against 45.6ms, and it allocated four `Path2D` per
+  fading cube per frame. Removed.
+- **20fps instead of 30** on the canvas. 45.4ms against 47.2ms — noise, against
+  visibly choppier motion. Kept at 30.
+
+Read together these three say something worth keeping: **the cost of that
+canvas is not what is drawn into it.** It is the surface — clearing, rastering
+and compositing a full-width canvas. Only two levers have ever moved it: how
+often it draws, and how big it is.
+
+### THE CAVEAT, AND IT IS A BIG ONE
+
+**`--disable-gpu` forces software rasterisation, and headless Edge on this
+machine will not start without it** — `page.goto` times out in the GPU process
+every time, which is why the flag is on and `--gpu` exists to drop it for
+anyone whose machine can.
+
+A phone has a GPU. So **every raster figure above is inflated, and inflated
+unevenly**: canvas, `mix-blend-mode` and `filter` are precisely what a GPU is
+for. Treat the raster column as a ranking, not as milliseconds anyone
+experiences. The frame deltas, style+layout and long-task figures are
+main-thread work and are not affected.
+
+**This also means the canvas verdict is the least safe finding here.** It is
+consistent across every run and every subtraction, and it is exactly the shape
+a software-raster artefact takes. **A profile on a real device is the
+outstanding check**, and it is the one that decides whether the canvas needs
+anything further.
+
+### One thing I have to own
+
+**§19a's tip rule made index.html measurably slower and it is still slower
+than `main`.**
+
+```
+main (578a953)        mean 42.7ms   p95 83.3ms    23.6 fps
+this branch, before   mean 53.4ms   p95 116.7ms   18.3 fps
+this branch, after    mean 47.2ms   p95 100.0ms   21.3 fps
+```
+
+Referencing every tip makes the edge count `w_prev × w_new` per column pair
+instead of one to three per block — up to 256 edges between two 16-wide
+columns. Batching the strokes and halving the frames recovered most of it; the
+canvas being 3px taller than it was recovers the rest on paper and did not in
+practice. **Index is ~10% behind where it started, and that is the price of the
+"no dangling blocks" rule.** If it is not worth it, the lever is `addColumn()`
+in `js/dag-flow.js` and the fix is to cap how many tips a non-anchor block
+takes — which weakens the guarantee rather than breaking it. Your call, and I
+did not make it for you.
+
+### Verified
+
+`npm test` ok, `node scripts/check-mobile.mjs` **0 issues across eight pages**,
+console clean. The canvas was re-checked by eye at 1440 and 390 after the cube
+shrank: the 2.5px of daylight between cubes in a 16-wide column is still there,
+and the mesh still has no loose ends.

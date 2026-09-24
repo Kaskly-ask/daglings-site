@@ -62,6 +62,14 @@ const TAU = Math.PI * 2;
  */
 const DESKTOP_QUERY = "(hover: hover) and (pointer: fine)";
 
+/* The mobile budget, asked as a live query so docking a laptop or opening the
+   device toolbar takes effect without a reload — the same lesson as the mode
+   switch below. Only `tickSway` reads it. */
+const COARSE =
+  typeof window !== "undefined" && window.matchMedia
+    ? matchMedia("(pointer: coarse)")
+    : null;
+
 function desktopMedia() {
   if (typeof window === "undefined" || !window.matchMedia) return null;
   return matchMedia(DESKTOP_QUERY);
@@ -74,9 +82,76 @@ function desktopMedia() {
 const swayers = new Set();
 let swayRaf = 0;
 
+/**
+ * ONE CARD SWAYS AT A TIME, and it is the one nearest the middle of the
+ * screen.
+ *
+ * The loop was already shared and already parked off-screen cards, so this is
+ * not about rAF callbacks — it is about STYLE INVALIDATION. Every ticking
+ * swayer writes four custom properties into its own subtree every frame, and
+ * a card is a deep subtree: eight of them on the home page is eight style
+ * recalculations a frame, which showed up as the second-largest cost in the
+ * profile (2.4s of UpdateLayoutTree across a seven-second scroll).
+ *
+ * Nearest the viewport centre rather than "the first one" because that is the
+ * card the reader is looking at, and it changes as they scroll — so the
+ * motion follows them down the page instead of living on whichever card
+ * happened to mount first.
+ *
+ * The others are not frozen mid-sway: `rest()` puts them back to square, so a
+ * card that loses the focus settles rather than stopping at an angle.
+ */
+function pickSwayer() {
+  const mid = innerHeight / 2;
+  let best = null;
+  let bestDist = Infinity;
+  for (const s of swayers) {
+    if (s.paused || !s.onScreen || !s.scene.isConnected) continue;
+    const r = s.scene.getBoundingClientRect();
+    const d = Math.abs(r.top + r.height / 2 - mid);
+    if (d < bestDist) {
+      bestDist = d;
+      best = s;
+    }
+  }
+  return best;
+}
+
+/* Re-picked on a slow beat rather than every frame: a getBoundingClientRect
+   per swayer per frame is exactly the kind of work this is meant to remove,
+   and the card nearest the middle of the screen does not change six times a
+   second. */
+const PICK_EVERY_MS = 250;
+let pickedAt = -Infinity;
+let picked = null;
+
 function tickSway(now) {
   swayRaf = 0;
   let live = false;
+
+  if (COARSE?.matches) {
+    if (now - pickedAt > PICK_EVERY_MS) {
+      const next = pickSwayer();
+      if (next !== picked) {
+        picked?.rest();
+        // Takes the smoothing transition back off, so the sway it is about to
+        // drive is not damped by a 0.14s ease restarted every frame.
+        next?.mark(true);
+      }
+      picked = next;
+      pickedAt = now;
+    }
+    for (const s of swayers) {
+      // Everything else still has to report whether it COULD run, or the loop
+      // stops the moment the chosen card scrolls away.
+      if (s === picked) live = s.tick(now) || live;
+      else if (!s.paused && s.onScreen && s.scene.isConnected) live = true;
+    }
+    if (live) swayRaf = requestAnimationFrame(tickSway);
+    return;
+  }
+
+  picked = null;
   for (const s of swayers) if (s.tick(now)) live = true;
   if (live) swayRaf = requestAnimationFrame(tickSway);
 }
@@ -118,8 +193,22 @@ function startSway(scene, target) {
   let card = null;
 
   const entry = {
+    scene,
     onScreen: true,
     paused: false,
+
+    /* Back to square, keeping the swayer registered. Used when this card
+       stops being the one nearest the middle of the screen — it settles
+       rather than freezing at whatever angle it was passing through. The
+       0.14s ease is put back first, which is what makes it a settle and not a
+       snap; `mark(true)` on the next pick takes it off again. */
+    rest() {
+      entry.mark(false);
+      target.style.setProperty("--rx", "0deg");
+      target.style.setProperty("--ry", "0deg");
+      (card ??= scene.querySelector(".dc-card"))?.style.removeProperty("--edge-x");
+      card?.style.removeProperty("--edge-y");
+    },
 
     tick(now) {
       /* A scene that has left the document takes its swayer with it.
