@@ -321,9 +321,30 @@ export function createBuilder({ host, speciesById, order, season }) {
       const b = sticky.querySelector("b");
       if (b) b.textContent = `${check.size}/${DECK_SIZE}`;
     }
-    // Rebuilt rather than patched: it is a few dozen bars and no cards.
-    deckPane.querySelector(".dksummary")?.replaceWith(renderSummary(sorted));
+    /* THE SUMMARY IS REBUILT OFF THE TAP'S CRITICAL PATH.
+       It is a few dozen bars and no cards, so it is cheap to build — but it
+       sits below the grid, and replacing it in the click handler puts its
+       layout in the same frame as the card the player is actually waiting to
+       see. Deferred by a frame, the card lands immediately and the stats catch
+       up; and COALESCED, so someone adding ten cards quickly rebuilds it once
+       rather than ten times. Nobody is reading a bar chart mid-tap. */
+    queueSummary();
     return true;
+  }
+
+  let summaryRaf = 0;
+  function queueSummary() {
+    if (summaryRaf) return;
+    summaryRaf = requestAnimationFrame(() => {
+      summaryRaf = 0;
+      const deck = current();
+      const pane = host.querySelector(".pane--deck");
+      const box = pane?.querySelector(".dksummary");
+      if (!deck || !box) return;
+      const owned = bySerial();
+      const held = deck.cards.map((s) => owned.get(s)).filter(Boolean);
+      box.replaceWith(renderSummary(sortCards(held, deckSort, speciesById)));
+    });
   }
 
   /* ------------------------------------------------------------- the bar */

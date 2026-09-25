@@ -1180,22 +1180,29 @@ CLAUDE.md).
 
 > **Current state. Detail is in §29 and §30.**
 >
-> **Two branches.** `main` is live on daglings.com at `sw.js` **`v24`**, and
+> **Two branches.** `main` is live on daglings.com at `sw.js` **`v25`**, and
 > carries §29 (the four AI difficulties) and §30 (the deck builder performance
-> pass). **`story-mode`** carries Story Mode, is merged up to date with `main`,
-> and is at `sw.js` **`v25`**; pushing it is the preview (§15):
-> `https://story-mode.daglings.pages.dev`.
+> pass, desktop and phone). **`story-mode`** carries Story Mode, is merged up to
+> date with `main`, and is at `sw.js` **`v26`**; pushing it is the preview
+> (§15): `https://story-mode.daglings.pages.dev`.
 >
 > **The two are deliberately a version apart.** If `story-mode` merged down
-> while both said `v24`, the Story Mode deploy would carry no cache change at
-> all, and every installed reader would keep the pre-campaign shell.
+> while both carried the same version, the Story Mode deploy would land with no
+> cache change at all, and every installed reader would keep the pre-campaign
+> shell.
 >
 > **§30 added no file**, so the precache list did not change — but `tilt.js`,
-> `card.js`, `deck-build.js` and `card.css` are all cache-first and carry no
-> content hash (only art does), so without the bump an installed reader would
-> have kept the leaking `tilt.js` indefinitely. That is the whole reason the
-> rule at the top of `sw.js` is "bump on any deploy that changes a shell file",
-> not "bump when the file list changes".
+> `card.js`, `deck-build.js`, `card.css` and `site.css` are all cache-first and
+> carry no content hash (only art does), so without a bump an installed reader
+> would have kept the leaking `tilt.js` indefinitely. That is the whole reason
+> the rule at the top of `sw.js` is "bump on any deploy that changes a shell
+> file", not "bump when the file list changes".
+>
+> **If a fix looks like it has not shipped, check this first.** The worker
+> claims but deliberately does not `skipWaiting`, so a new version takes over
+> only once every tab of the site is closed. A tab left open from before a
+> deploy keeps running the old JS, which is indistinguishable from the fix not
+> working.
 >
 > `ai-difficulty` was fast-forward merged and **deleted, locally and on
 > origin**, so `https://ai-difficulty.daglings.pages.dev` now 404s — the same
@@ -4044,7 +4051,99 @@ screen, at ~124 nodes each. It is the *retained* growth that is gone — heap
 `scripts/clicks/deck-builder.mjs` now covers both paths: the patched add and
 remove, a re-sort, and adding *while grouped by type*, which is the fallback.
 
-### 30d. What was NOT done, and why
+### 30e. The phone was still slow, and the desktop numbers had hidden it
+
+§30a–c were measured on a desktop, where a tap came down to 15ms. On a real
+phone it still degraded as the deck filled. `npm run perf:deck -- --phone` is
+the reading that tells the truth: 390x844 at DPR 3 with **4x CPU throttling**,
+and **ms/tap in buckets of ten** rather than as one mean, because "it gets worse
+as the deck fills" is a question a mean cannot answer.
+
+**Before, on the phone preset, 40 cards added:**
+
+| cards | script | on-screen |
+| --- | --- | --- |
+| 1–10 | — | 105ms (median) |
+| 11–20 | — | 104ms |
+| 21–30 | — | 116ms |
+| 31–40 | — | 127ms |
+
+and **122.7 DOM nodes per card added.**
+
+**Where they went.** One deck-builder card was 113 nodes inside `.dc-card`, and
+the profiler now prints the breakdown (`one card:` in its output). Sixty-one of
+them drew nothing:
+
+- **45 were the card's BACK** — 34 of those the block field's `<i>`s. A grid
+  card cannot be turned over. The deck builder's View button builds its own card
+  for the viewer.
+- **16 were the slab** — four edge planes and twelve corner walls, which are the
+  stock's thickness and read only when the card is tilted or spun. Each corner
+  wall also carries an inline `filter: brightness()`, which is a compositing
+  layer of its own.
+
+So `animate: false` now means **still**, and a still card is not built with a
+back, a slab or a travelling foil. `animation-play-state: paused` was the wrong
+fix: it stops the motion and keeps the compositing, and compositing is the half
+a phone feels.
+
+> **THIS IS NOT "a card is the same card at every size" BEING BROKEN.** That
+> rule is about the card's FACE: nothing on it hides or rearranges, at any
+> width, in either layout — and none of that changed. What is dropped is a
+> second face nobody can turn to and the geometry of an edge nobody can see.
+
+Two more, both about the work not escaping its own box:
+
+- **`contain: layout paint style` on `.dkcard`**, and `layout style` on
+  `.dkgrid`. Inserting a card at its sorted position moves every card after it;
+  contained, that invalidation stops at the grid instead of walking out into the
+  pane, the two-column panes grid and the page.
+- **`content-visibility: auto` on `.dkcard`**, with `contain-intrinsic-size`. A
+  card scrolled out of view is not laid out, styled or painted at all — on a
+  phone, ninety cards across two panes is most of a metre of page nobody is
+  looking at.
+- The **"Art not mined yet" panel is built on the image's `error`**, not up
+  front. Four nodes on every card on the site to say something true of almost
+  none of them.
+- The **summary is rebuilt a frame later and coalesced**, so ten quick taps
+  rebuild it once and none of them wait for it.
+
+**After, same preset, 50 cards added:**
+
+| cards | script | on-screen |
+| --- | --- | --- |
+| 1–10 | 3ms | 34ms |
+| 11–20 | 3ms | 34ms |
+| 21–30 | 3ms | 44ms |
+| 31–40 | 2ms | 44ms |
+| 41–50 | 3ms | 42ms |
+
+**48.0 nodes per card added**, heap 1.7 → 2.0MB, and the **idle frame is 16.7ms
+at every deck size** — a flat 60fps whether the deck holds one card or fifty.
+
+**Two honest notes on the targets.**
+
+*Flat:* script is flat at 3ms from card 1 to card 50, and idle frame cost does
+not move at all. `on-screen` steps once, by about ten milliseconds, around card
+twenty — one extra frame as the deck pane passes a screen in height — and is
+then flat to fifty. It is bounded, not cumulative.
+
+*~30 nodes per card:* **not reached, and it should not be chased.** A still card
+is 39 nodes inside `.dc-card` and 46 in its wrapper, and the profiler's
+breakdown shows all 39 are the printed face — the art, the name, the level, the
+type line, the flavour, the two stat plates, the footer. Getting to 30 means
+taking printed content off a card in a grid, which is the one thing
+"a card is the same card at every size" forbids. 46 is the floor with the rule
+intact.
+
+**A measurement trap worth inheriting.** The harness's own wait predicate was
+`querySelectorAll(".pane--deck .dkcard")`, re-run on every poll and O(the whole
+document) — so as the deck filled, the PROFILER got slower and reported it as
+the page getting slower. It showed as a 37→67ms "regression" that was entirely
+that line. The headline is now timed inside the page, click to painted frame,
+with the driver's round trips excluded.
+
+### 30f. What was NOT done, and why
 
 - **The bar, the pagers and the sort controls are still rebuilt** on a full
   render, which is where most of the remaining +98 listeners come from. They are

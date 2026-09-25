@@ -1482,9 +1482,45 @@ a { color: inherit; }
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(clamp(104px, 13vw, 150px), 1fr));
   gap: 12px;
+  /* Inserting one card at its sorted position moves every card after it. With
+     the grid contained, that relayout stops at the grid: it cannot walk out
+     into the pane, the summary below it, the two-column panes grid and the
+     page. `style` as well as `layout`, because a counter or a font-relative
+     unit changing inside would otherwise escape the same way. */
+  contain: layout style;
 }
 
-.dkcard { position: relative; min-width: 0; }
+/* ONE CARD'S WORK STOPS AT ITS OWN BOX, and the ones off screen do none.
+   ======================================================================
+   The deck builder is the only grid on the site that holds a hundred cards at
+   once and changes one of them on every tap, and two things made that cost
+   grow with the deck:
+
+   `contain: layout paint style` — inserting a card into the deck grid at its
+   sorted position moves every card after it, and without containment that
+   invalidation walks back out into the pane, the two-column `.builder__panes`
+   grid, and the page. Contained, a card's internal layout and paint cannot
+   escape its own box, so a tap dirties the grid and stops.
+
+   `content-visibility: auto` — a card scrolled out of view is not laid out,
+   not styled and not painted at all. On a phone, ninety cards in two panes is
+   most of a metre of page that nobody is looking at; this is what makes the
+   fiftieth card cost what the first did. `contain-intrinsic-size` gives the
+   skipped cards a placeholder height so the scrollbar and the page length stay
+   honest — 5/7 of the column width for the card's aspect ratio, plus the
+   serial line under it.
+
+   NOT applied to `.dc-card` itself: the card component is shared by every
+   surface on the site, and paint containment there would clip the battle
+   board's lunge and the showcase's spin, which deliberately draw outside the
+   card's box. This belongs to the grid that has the problem. */
+.dkcard {
+  position: relative;
+  min-width: 0;
+  contain: layout paint style;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 100% auto 210px;
+}
 .dkcard .tilt-scene { position: relative; }
 .dkcard__serial {
   margin: 5px 0 0;

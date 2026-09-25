@@ -212,13 +212,80 @@ export async function run(page) {
   r.expect(/4\s*\/\s*50/.test(d.count ?? ""), "and the count follows a patched remove", `count read ${JSON.stringify(d.count)}`);
   r.eq(d.markedInDeck, 4, "and the collection badge comes off");
 
-  // Back to two, so the persistence check below reads as it always has.
-  await page.evaluate(() => {
-    [...document.querySelectorAll(".pane--deck .dkcard .dc-card[role='button']")]
-      .slice(0, 2)
-      .forEach((c) => c.click());
+  /* --- THE COUNT, EVERY TIME, INCLUDING OVER FIFTY ------------------------
+     Reported as reading 51/50 after a removal and only correcting itself when
+     something else re-rendered. It could not be reproduced on this code — both
+     patched paths and the grouped fallback update it — so this is the cover
+     that says so from now on, at the size where it was seen. It checks the
+     VALID/INVALID state too: `is-bad` at 51 and `is-ok` at 50 is the half a
+     count-only assertion would miss. */
+  const countState = () => {
+    const c = document.querySelector(".pane--deck .pane__count");
+    return {
+      text: c?.textContent.trim() ?? null,
+      ok: c?.classList.contains("is-ok") ?? null,
+      bad: c?.classList.contains("is-bad") ?? null,
+      sticky: document.querySelector(".builder__sticky b")?.textContent.trim() ?? null,
+      cards: document.querySelectorAll(".pane--deck .dkcard").length,
+    };
+  };
+
+  /* Fill to 51 through the real API — the flow opened with 40 holdings, which
+     is not enough to go over the limit, so the wallet is topped up first. The
+     two removals after it are real taps; only the setup is by API. */
+  await page.evaluate(async () => {
+    const { PLAYER_ADDRESS, holdingsOf, seedDemoHoldings } = await import("./js/stub-ledger.js");
+    const { loadRoster } = await import("./js/data.js");
+    const { species } = await loadRoster();
+    seedDemoHoldings(60, species);
+    const d = await import("./js/decks.js");
+    const state = d.loadDecks(PLAYER_ADDRESS);
+    const deck = state.decks.find((x) => x.id === state.activeId) ?? state.decks[0];
+    /* Counted locally: `addCard` returns new state and does not mutate the
+       array read above, so testing `deck.cards.length` in the loop never sees
+       it grow and adds every holding. */
+    const have = new Set(deck.cards);
+    for (const h of holdingsOf(PLAYER_ADDRESS)) {
+      if (have.size >= 51) break;
+      if (have.has(h.serial)) continue;
+      d.addCard(PLAYER_ADDRESS, deck.id, h.serial, "x");
+      have.add(h.serial);
+    }
   });
-  await wait(1000);
+  await open(page, "deck.html?tab=build", { settle: 3200 });
+  await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, { timeout: 12000 });
+
+  let cs = await page.evaluate(countState);
+  r.eq(cs.text, "51/50", "a deck over the limit says so");
+  r.expect(cs.bad, "and is marked invalid");
+
+  await page.evaluate(() => document.querySelector(".pane--deck .dkcard .dc-card[role='button']")?.click());
+  await wait(900);
+  cs = await page.evaluate(countState);
+  r.eq(cs.text, "50/50", "removing from 51 updates the count immediately");
+  r.expect(cs.ok, "and flips it to valid");
+  r.eq(cs.sticky, "50/50", "the sticky count agrees");
+  r.eq(cs.cards, 50, "and the pane really holds 50");
+
+  await page.evaluate(() =>
+    document.querySelector(".pane--collection .dkcard.is-in .dc-card[role='button']")?.click()
+  );
+  await wait(900);
+  cs = await page.evaluate(countState);
+  r.eq(cs.text, "49/50", "removing from the collection pane updates it too");
+  r.expect(cs.bad, "and flips it back to invalid");
+
+  // Back to two, so the persistence check below reads as it always has.
+  await page.evaluate(async () => {
+    const { PLAYER_ADDRESS } = await import("./js/stub-ledger.js");
+    const d = await import("./js/decks.js");
+    const state = d.loadDecks(PLAYER_ADDRESS);
+    const deck = state.decks.find((x) => x.id === state.activeId) ?? state.decks[0];
+    for (const s of [...deck.cards].slice(2)) d.removeCard(PLAYER_ADDRESS, deck.id, s);
+  });
+  await open(page, "deck.html?tab=build", { settle: 3200 });
+  await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, { timeout: 12000 });
+
   d = await page.evaluate(deckPaneState);
   r.eq(d.inDeck, 2, "and back down to two");
 
