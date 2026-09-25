@@ -366,6 +366,99 @@ check("no page hardcodes a pull rate in prose", () => {
 });
 
 /* ========================================================================== */
+/* 6b. THE BURN IS PROVENANCE AND COST, NEVER SUPPLY OR VALUE.               */
+/* ========================================================================== */
+
+/* Rec 7, and the same class of check as the one above it: a copy rule nobody has
+   to remember. The home page carried "gone from the supply for good" and "a burn
+   is the only subtraction Kaspa knows" — both true, both the wrong frame, and
+   both invisible to every test on the repo.
+
+   THE RISK IS REAL AND IT IS LEGAL, not aesthetic. Rec 7's cited precedents are
+   the UK Gambling Commission's Sorare prosecution and the ESRB's AO 18+ rating
+   for Gods Unchained: a cosmetic stat presented as a reason to expect value is a
+   financial promise, and the first "not to do" on the list is keeping the token
+   price out of the game loop entirely.
+
+   It lives in this file rather than its own because it is the same mechanism —
+   scan the surfaces, ban the phrasings — and a second file that did one scan
+   would be a second file to remember to run. */
+check("no page frames the burn as supply, deflation or holder value", () => {
+  const FILES = [
+    "../index.html",
+    "../shop.html",
+    "../rules.html",
+    "../daglabs.html",
+    "../js/burn.js",
+    "../js/shop-page.js",
+    "../js/home.js",
+  ];
+
+  /* Each entry is [pattern, what is wrong with it]. Deliberately narrow: these
+     match the FRAMING, not the vocabulary. "burn", "burned" and "burn address"
+     are all fine and all necessary — what is banned is tying them to supply,
+     scarcity, price or a benefit to holders. */
+  const BANNED = [
+    [/\bfrom the supply\b/i, "supply framing"],
+    [/\bcirculating supply\b/i, "supply framing"],
+    [/\bremoved from circulation\b/i, "supply framing"],
+    [/\bdeflat(ion|ionary)\b/i, "deflation"],
+    [/\bsupply shock\b/i, "supply framing"],
+    [/\bonly subtraction\b/i, "supply framing"],
+    [/\b(your|the) collection is worth\b/i, "valuation"],
+    [/\bholder (value|benefit|reward)s?\b/i, "holder benefit"],
+    [/\bprice (support|floor)\b/i, "price promise"],
+    [/\bscarcer\b/i, "scarcity framing"],
+  ];
+
+  /* COMMENTS ARE NOT EXEMT HERE, unlike the rate check above, and the difference
+     is worth stating: a rate quoted in a comment is documentation, while a supply
+     claim sitting in a comment is a sentence somebody will paste into the page
+     when they next rewrite the section.
+
+     But the rule has to be writable next to the code it governs, and writing it
+     means naming the phrasings it bans. So there is ONE exemption and it is
+     explicit: a block fenced by these markers is skipped.
+
+     A MARKER, NOT A HEURISTIC. The first version of this tried to recognise a
+     rule-statement by nearby words ("used to say", "never pair"), and it
+     exempted the wrong lines both ways — it is guessing at intent from prose. A
+     marker cannot be earned by accident: somebody has to type it, which is
+     exactly the deliberateness this check is for. Grep it to find every
+     exemption on the repo. */
+  const BEGIN = "BURN-FRAME-RULE-BEGIN";
+  const END = "BURN-FRAME-RULE-END";
+
+  const offenders = [];
+  for (const rel of FILES) {
+    let text;
+    try {
+      text = readFileSync(new URL(rel, import.meta.url), "utf8");
+    } catch {
+      continue;
+    }
+    let inRule = false;
+    text.split(/\r?\n/).forEach((line, i) => {
+      if (line.includes(BEGIN)) { inRule = true; return; }
+      if (line.includes(END)) { inRule = false; return; }
+      if (inRule) return;
+      for (const [pattern, why] of BANNED) {
+        if (pattern.test(line)) {
+          offenders.push(`${rel.replace("../", "")}:${i + 1}  [${why}]  ${line.trim()}`);
+          break;
+        }
+      }
+    });
+    assert.ok(!inRule, `${rel.replace("../", "")}: ${BEGIN} was never closed with ${END}`);
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    "the burn is framed as supply, price or holder value:\n  " + offenders.join("\n  ")
+  );
+});
+
+/* ========================================================================== */
 /* 7. The wording is derived, and it stays readable.                          */
 /* ========================================================================== */
 

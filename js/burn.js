@@ -19,6 +19,37 @@
  * Every caller here passes its own label and the shop and the home page both
  * say "to the burn address".
  *
+ * ==========================================================================
+ * AND THE ONE COPY RULE: THIS IS PROVENANCE AND COST, NEVER SUPPLY OR VALUE.
+ * ==========================================================================
+ *
+ * BURN-FRAME-RULE-BEGIN
+ * (That marker exempts this block from the scanner in scripts/odds.test.mjs,
+ * which bans these phrasings across every burn surface. Writing the rule means
+ * naming what it bans; grep the marker to find every exemption on the repo.)
+ *
+ * A burn total is a fact about what a card cost to mine and about where that
+ * money went. It is NOT a supply statistic and must never be dressed as one.
+ * docs/RESEARCH_TCG_RETENTION.md rec 7 is explicit: never pair it with price,
+ * "deflation", "supply shock" or holder-benefit language; its first "not to do"
+ * is keeping the token price out of the game loop at all. The precedents are the
+ * UK Gambling Commission's Sorare prosecution and the ESRB's AO 18+ rating for
+ * Gods Unchained — a cosmetic stat marketed as a reason to expect value stops
+ * being a cosmetic stat and starts being a financial promise.
+ *
+ * So no caller may pass a label, and no page may write copy around this
+ * counter, that says or implies:
+ *
+ *   * anything about total supply, circulating or otherwise
+ *   * "deflationary", "scarce", "fewer coins", "removed from circulation"
+ *   * what a Dagling, a pack or a collection might be worth
+ *   * any benefit a holder gets from the burn having happened
+ *
+ * The home page carried "gone from the supply for good" and "a burn is the only
+ * subtraction Kaspa knows" for a while. Both were true. Both were the wrong
+ * frame, and index.html now has this rule written out beside the section.
+ * BURN-FRAME-RULE-END
+ *
  * Three more rules, all of them the same rule:
  *
  *   NEVER A FAKE NUMBER. No seeded value, no last-good fallback, no zero
