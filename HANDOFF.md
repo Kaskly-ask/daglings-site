@@ -1178,26 +1178,42 @@ CLAUDE.md).
 
 ### Branches
 
-> **Current state. Detail is in §30 and §31.**
+> **Current state. Detail is in §29, §30 and §31.**
 >
-> **Two branches.** `main` is live on daglings.com at `sw.js` **`v25`**, and
-> carries §29 (the four AI difficulties) and §30 (the deck builder performance
-> pass, desktop and phone, and the builder's Save / My decks / dev deck).
-> **`story-mode`** carries Story Mode (§31), is merged up to date with `main`,
-> and is at `sw.js` **`v26`**; pushing it is the preview (§15):
-> `https://story-mode.daglings.pages.dev`.
+> **One branch, `main`, live on daglings.com.** `sw.js` is at **`v26`**. It
+> carries §29 (the four AI difficulties), §30 (the deck builder — the leak, the
+> phone pass, and Save / My decks / dev deck) and §31 (**Story Mode**).
 >
-> **The two are deliberately a version apart.** If `story-mode` merged down
-> while both carried the same version, the Story Mode deploy would land with no
-> cache change at all, and every installed reader would keep the pre-campaign
-> shell.
+> `story-mode` was fast-forward merged into `main` and **deleted, locally and on
+> origin**, so `https://story-mode.daglings.pages.dev` now 404s — the same fate
+> as every branch before it, with the same consequence: **the preview links in
+> §31 are dead.** Nothing was lost; the work is in `main`'s history.
 >
-> **§30 added no file**, so the precache list did not change — but `tilt.js`,
-> `card.js`, `deck-build.js`, `card.css` and `site.css` are all cache-first and
-> carry no content hash (only art does), so without a bump an installed reader
-> would have kept the leaking `tilt.js` indefinitely. That is the whole reason
-> the rule at the top of `sw.js` is "bump on any deploy that changes a shell
-> file", not "bump when the file list changes".
+> ```
+> 5b5ec4d  Save is authoritative, a dev deck in one tap, and Replay intro
+> 3be54d2  Merge main: the phone perf pass, Save UX, My decks and the dev deck
+> 654c41f  Story Mode: ten duelists, a ladder under the Battle tab, and a card
+> c88ab6a  Deck builder: a visible Save, a My decks panel, and a dev deck   <- was main
+> ```
+>
+> **THE SITE HAS A CAMPAIGN NOW.** Ten duelists, a ladder, a cutscene player
+> and a card for a first win — all under the **Battle tab**, not beside it: the
+> nav still has one Battle entry and `battle.html` carries a Quick Duel / Story
+> switch. `story.html` is a redirect to `battle.html?mode=story`.
+>
+> **The three rules this work added, all in CLAUDE.md**, because each is the
+> kind that is easy to undo by accident:
+>
+> | | |
+> | --- | --- |
+> | §31a | the AI's search is capped in **evaluated states, not milliseconds** — a clock made the opponent's move a function of the machine, so a match played on a phone would not have replayed on the server that validates it |
+> | §30 | a grid of cards must not accumulate; anything attaching to a page-lifetime object on behalf of an element must be able to let go |
+> | §30g | the deck builder's **Save is authoritative** — the builder edits a working copy and the store does not move until it is pressed |
+>
+> **`v26` is the bump the campaign needs.** `story-mode` was deliberately kept a
+> version ahead of `main` for exactly this merge: had both said `v25`, the Story
+> Mode deploy would have landed with no cache change at all and every installed
+> reader would have kept the pre-campaign shell.
 >
 > **If a fix looks like it has not shipped, check this first.** The worker
 > claims but deliberately does not `skipWaiting`, so a new version takes over
@@ -1205,19 +1221,14 @@ CLAUDE.md).
 > deploy keeps running the old JS, which is indistinguishable from the fix not
 > working.
 >
-> **Story Mode lives under the Battle tab**, not beside it — the nav still has
-> one Battle entry, and `battle.html` carries a Quick Duel / Story switch.
-> `story.html` is a redirect to `battle.html?mode=story`.
+> **`npm test` is ten gating click flows now**, plus the campaign drift check,
+> the placeholder-deck check and the dialogue-trigger check. `npm run sim`
+> returns the §6 baseline unchanged, `npm run check:pwa` and
+> `node scripts/check-mobile.mjs` are clean, and `npm run assets:check` includes
+> the ten duelist portraits.
 >
-> **The AI's search is capped in evaluated states, not milliseconds** (§31a).
-> That is a determinism requirement, not a performance one: a clock made the
-> opponent's move a function of the machine, so a match played on a phone would
-> not have replayed on the server that has to validate it. It cost nothing —
-> Hard 67.5%, Ultra 71.0% against Medium after the change.
->
-> `npm test` now also runs the campaign drift check, the deck check, the trigger
-> check and two story click flows: **9/9 gating flows**, and the usually-flaky
-> `battle-turn` passes too now that the boot path is lighter.
+> **The next piece of work starts a new branch off `main`.** Pushing it is the
+> preview, no extra step (§15).
 >
 > **Superseded — this was the state before §31. Detail is in §29.**
 >
@@ -4280,9 +4291,11 @@ the run dies on a protocol timeout that names nothing.
 
 ## 31. Story Mode
 
-Branch `story-mode`. `sw.js` at **`v25`** — one ahead of `main`'s `v24` on
-purpose, so that merging this down cannot land a campaign with no cache change
-behind it.
+Built on `story-mode`, **merged into `main` and the branch deleted** (§16). It
+was deliberately kept one `sw.js` version ahead of `main` all the way through,
+so that merging it down could not land a campaign with no cache change behind
+it; `main` is at **`v26`** because of that. Its preview URL is gone with the
+branch, so the `story-mode.daglings.pages.dev` links below are dead.
 
 Ten duelists, a ladder, a cutscene player, and a card for a first win. The copy
 is `docs/DAGLINGS_CAMPAIGN_DIALOGUE.md` and the register is
