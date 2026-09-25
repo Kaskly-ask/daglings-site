@@ -208,6 +208,14 @@ export const canPlay = (id) => {
 export const isOpen = (id) => C.isOpen(id, who());
 
 /**
+ * What the barks need to know about this player, for battle-page.js: how many
+ * duels in (a bark pool rotates per duel) and which first-ever lines have been
+ * heard. Asked here for the same reason as isOpen — the guest bucket is here.
+ */
+export const barkContext = (id) => ({ rotation: C.duelCount(id, who()), heard: C.heardFirst(id, who()) });
+export const noteFirstHeard = (id, trigger) => C.markHeard(id, trigger, who());
+
+/**
  * The opening cutscene, the first time Story is opened.
  *
  * Not on page load — on the first time this VIEW is shown, which is what the
@@ -445,8 +453,11 @@ async function start(id) {
     return;
   }
 
-  const rematch = C.hasBeaten(id, who());
-  const scene = rematch && d.scenes.rematch.length ? d.scenes.rematch : d.scenes.intro;
+  /* After the first finished duel the intro gives way to ONE rematch line,
+     picked by the player's record against them (C.rematchLines): after a
+     loss, after three, or after beating them. */
+  const again = C.rematchLines(d, who());
+  const scene = again.length ? again : d.scenes.intro;
   await playScene({
     beats: beatsFromScene(scene, d.speakers),
     portrait: { src: d.portrait.w720, name: d.name, frame: d.frame },
@@ -471,13 +482,19 @@ export async function finishDuel(result) {
   if (!d) return void render();
 
   if (!result.won) {
-    await playScene({
+    C.recordLoss(d.id, who());
+    const { skipped } = (await playScene({
       beats: beatsFromScene(d.scenes.loss, d.speakers),
       portrait: { src: d.portrait.w720, name: d.name, frame: d.frame },
       label: `${d.name} — you lost`,
       ...sceneCommon(),
-    });
+    })) ?? {};
     render();
+    /* The loss scene ends on "Again." or "One more." — pressing it asks for
+       the rematch, so it starts, rematch line first. Skip is the way back to
+       the ladder. Queued rather than awaited: battle-page puts its own board
+       back when this returns, and the rematch has to come after that. */
+    if (skipped === false) setTimeout(() => start(d.id), 0);
     return;
   }
 
