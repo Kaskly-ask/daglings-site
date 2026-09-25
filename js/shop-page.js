@@ -227,21 +227,46 @@ function renderQuote() {
      which product it was for. */
   const quoteProduct = quote.product;
 
+  /* THE AMOUNT IS THE DOLLAR PRICE, AND THE KAS IS THE CONVERSION UNDER IT.
+     This used to be the other way round, and it was the one screen on the site
+     that got it wrong: `css/shop.css` has sized the product line's dollar
+     figure above its KAS figure from the start — "THE DOLLAR IS THE PRICE AND
+     IS SIZED LIKE IT" — and then this panel, which is where the money actually
+     moves, led with 102.60 KAS at 24px and buried "$4.00" in the detail line at
+     13px muted.
+
+     That is exactly the pattern the FTC's Genshin order calls a dark pattern:
+     the cost is stated in a unit the buyer does not think in, so the number they
+     read is not the number they are spending. The dollar price is also the
+     stable one — it is the product's price, fixed in data/pricing.json — while
+     the KAS amount is a conversion of it that was different a minute ago.
+
+     THE KAS IS NOT DEMOTED OUT OF SIGHT, and must not be: it is what the
+     payment carries, so it stays on its own line at reading size, with the
+     exact eight-decimal figure below it. Both numbers are on screen before
+     anyone agrees to anything. Only the order of emphasis changed. */
   const head = el("div", "quote__head");
   head.append(
     el("span", "quote__label", "Pay"),
-    el("span", "quote__amount", `${showKas(quote.kas, d)} KAS`)
+    el("span", "quote__amount", showUsd(quote.usd))
   );
   // Which product, spelled out. Two products at two prices means the amount
   // alone no longer says what is being bought.
   const what = el("p", "quote__what", `for one ${quote.productName}`);
 
+  /* The conversion, as its own line rather than as a clause in the detail. It
+     carries no tilde: the product line's KAS figure is approximate because it
+     tracks a live rate, but THIS number is the locked one and is the number the
+     payment request will carry. */
+  const inKas = el("p", "quote__kas");
+  inKas.append(
+    el("strong", null, `${showKas(quote.kas, d)} KAS`),
+    document.createTextNode(` at $${quote.usdPerKas.toPrecision(4)} / KAS`)
+  );
+
   const detail = el("p", "quote__detail");
   detail.append(
-    document.createTextNode(`${showUsd(quote.usd)} at `),
-    el("strong", null, `$${quote.usdPerKas.toPrecision(4)}`),
-    document.createTextNode(" / KAS · "),
-    el("span", null, `${showKas(quote.burnKas, d)} KAS burned`)
+    document.createTextNode(`${showKas(quote.burnKas, d)} KAS of that is burned`)
   );
 
   /* The exact figure, spelled out. The line above rounds to two decimals for
@@ -280,7 +305,14 @@ function renderQuote() {
       const product = quoteProduct;
       again.addEventListener("click", () => startQuote(product));
       row.append(again);
+      /* THE KAS FIGURES GO AND THE DOLLAR PRICE STAYS, because that is which of
+         them expired. $4.00 is the product's price and is still true; the KAS
+         amount was a conversion at a rate that has moved, so leaving it on
+         screen beside "that quote expired" would be showing a number the shop
+         has stopped standing behind. */
       exact.remove();
+      inKas.remove();
+      detail.remove();
       return;
     }
     timeLeft.textContent = showCountdown(left);
@@ -318,7 +350,7 @@ function renderQuote() {
     paint();
   });
 
-  panel.append(head, what, detail, exact, clock, row);
+  panel.append(head, what, inKas, detail, exact, clock, row);
   return panel;
 }
 

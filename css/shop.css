@@ -121,12 +121,26 @@
   text-transform: uppercase;
   color: var(--faint);
 }
+/* THE DOLLAR PRICE, and it is sized like the price because it is the price —
+   the same rule the product line above follows. It used to be the KAS amount
+   here, which made the confirm panel the one screen on the site that led with
+   the figure that moves. See the note in renderQuote(). */
 .quote__amount {
   font-family: "Chakra Petch", system-ui, sans-serif;
   font-weight: 700;
-  font-size: 24px;
+  font-size: 28px;
   color: var(--kaspa-teal, #49e0c0);
 }
+/* What the payment actually carries. A step down from the price and a step up
+   from the detail line: it is not the headline, but nobody should have to hunt
+   for it before agreeing to pay it. */
+.quote__kas {
+  margin: 8px 0 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 17px;
+  color: var(--ink);
+}
+.quote__kas strong { font-weight: 700; }
 /* Which product. Two products at two prices means the amount alone no longer
    says what is being bought. */
 .quote__what {
