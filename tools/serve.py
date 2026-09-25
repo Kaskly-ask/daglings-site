@@ -75,6 +75,46 @@ def stale_derivatives() -> list[str]:
         check(back_src, out / f"{back_src.stem}.png", out / f"{back_src.stem}.webp",
               ROOT / "data" / "cardbacks.json")
 
+    # Composited card art (scripts/composite-cards.mjs). The cutouts are the
+    # source of truth for any species that has one, so a cutout or master newer
+    # than its composite -- or a cutout that has never been composited -- is
+    # stale art. The per-species PLACEMENT key (art_scale / art_offset in
+    # data/daglings.json) is checked by `npm run assets:check`, not here: it
+    # needs the same hash the script computes, and this is a surfacer.
+    cutouts = ROOT / "assets" / "Daglings_NoBackground"
+    masters = ROOT / "assets" / "masterbackgroundimage"
+    if cutouts.is_dir():
+        try:
+            composites = json.loads((ART / "composites.json").read_text("utf-8"))
+        except (OSError, ValueError):
+            composites = {"species": []}
+        done = {e["id"]: e for e in composites.get("species", []) if e.get("status") == "composited"}
+        try:
+            known = {s["id"] for s in json.loads((ROOT / "data" / "daglings.json").read_text("utf-8"))}
+        except (OSError, ValueError, TypeError, KeyError):
+            known = set()
+        for cut in sorted(cutouts.glob("*_blue.png")):
+            sid = cut.name[: -len("_blue.png")]
+            if sid not in known:
+                continue  # an orphan; the script warns about it
+            entry = done.get(sid)
+            if not entry:
+                stale.append(f"{cut.name} -> not composited yet")
+                continue
+            red_cut = cutouts / f"{sid}_red.png"
+            layouts = {
+                "full": (cut, masters / "cardbackground_3x4_blue.png"),
+                "window": (cut, masters / "card_background_4x4_blue.png"),
+                "red": (red_cut if red_cut.exists() else cut, masters / "cardbackground_3x4_red.png"),
+            }
+            for layout, sources in layouts.items():
+                out = entry.get("art", {}).get(layout)
+                if not out or (layout == "red" and entry.get("red") == "kept"):
+                    continue
+                for src in sources:
+                    if src.exists():
+                        check(src, ROOT / out)
+
     if not ART.is_dir():
         return stale
 

@@ -1,0 +1,715 @@
+/**
+ * DAGLINGS — card art composited from cutouts.
+ *
+ *     node scripts/composite-cards.mjs [--check] [--force]
+ *
+ * THE CUTOUTS ARE THE SOURCE OF TRUTH FOR CARD ART. Every creature arrives as a
+ * figure with real transparency in assets/Daglings_NoBackground/, named
+ * `<species id>_blue.png` and, when a red render exists, `<species id>_red.png`.
+ * This places each one on the master void and writes the three pieces of art a
+ * card can ask for:
+ *
+ *   full-art blue  cutout _blue on cardbackground_3x4_blue   -> assets/daglings/<id>_blue.png
+ *   windowed blue  cutout _blue on card_background_4x4_blue  -> assets/daglings/square/<id>_blue.png
+ *   full-art red   cutout _red  on cardbackground_3x4_red    -> assets/daglings/<id>_red.png
+ *
+ * Those are the paths js/card.js already reads, so the card needs no change and
+ * make-square / make-thumbs (which run AFTER this) make their crops, thumbs and
+ * manifest hashes from the composites. There is no windowed red: red is always
+ * full-art (DAGLINGS_CARD_SPEC §1). Gold and purple are grades over the red in
+ * CSS, so they need nothing from here.
+ *
+ * NOTHING HERE KNOWS THE ROSTER. Cutouts are found by globbing and matched to
+ * species by id through data/daglings.json. A cutout with no species entry is a
+ * warning, not a crash; a species with no cutout keeps whatever art it has,
+ * untouched. Adding a creature is: drop the cutout in, add the JSON entry, run
+ * `npm run assets`.
+ *
+ * ---------------------------------------------------------------- AUTO-RED --
+ * A species with a blue cutout and no red one still gets a red card, derived
+ * from the blue cutout (`autoRed` below) and flagged "auto-red" in the
+ * manifest. It is a FIRST PASS, there so a red pull never shows a blue creature
+ * under a RED ART MISSING banner — drop a real `_red.png` cutout in and it
+ * replaces the derivation on the next run.
+ *
+ * ---------------------------------------------------------------- PLACEMENT --
+ * The creature is trimmed to its alpha bounding box and fitted, aspect intact,
+ * into a box on the frame, standing on that box's bottom edge and centred
+ * across it (DEFAULT_FIT below). Per species, in data/daglings.json, and only
+ * where a species needs something other than the default:
+ *
+ *   "art_scale":  1        multiplies the fitted size (0.85 = 15% smaller)
+ *   "art_offset": [0, 0]   moves it, as fractions of the frame's width and
+ *                          height; +x right, +y down
+ *   "window_scale", "window_offset"
+ *                          the same for the windowed (square) art only. When
+ *                          absent the window uses art_scale / art_offset.
+ *
+ * "crop_y" is a different thing and still works: it frames the sq/ CROP that
+ * make-square.mjs cuts from the portrait, which is only ever a fallback for a
+ * species with no square/ art. A composited species always has square/ art.
+ *
+ * A figure the render cut off at its own canvas edge (Prismek's pipe runs off
+ * both sides) is detected, and that side is pushed out past the frame edge so
+ * the straight cut is never visible mid-card. See `cutSides`.
+ *
+ * ---------------------------------------------------------------- FRESHNESS --
+ * A composite is stale when it is missing, when any image it was made from has
+ * a newer mtime (the rule every other script here uses), or when its recorded
+ * INPUT KEY differs. The key is a hash of the cutout's bytes, the master's
+ * bytes, the effective placement and RECIPE — so editing a species' art_scale
+ * marks exactly that species stale, which an mtime on data/daglings.json never
+ * could without marking all of them stale on every flavor-text edit. Keys live
+ * in assets/daglings/composites.json, which is also the manifest the preview
+ * page reads. --check is the same code path as a real run; it just stops
+ * before writing.
+ *
+ * ---------------------------------------------------------------- BEFORE ------
+ * A composite overwrites art that existed before it. The first time a species
+ * is composited, whatever the card was showing is saved as a 540px WebP under
+ * assets/daglings/precomposite/ so the preview can put old and new side by
+ * side. Written once, never overwritten, never precached, never linked from the
+ * site; delete the folder whenever the comparison stops being useful.
+ */
+
+import sharp from "sharp";
+import { createHash } from "node:crypto";
+import { readFile, readdir, mkdir, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const CUTOUTS = path.join(ROOT, "assets", "Daglings_NoBackground");
+const MASTERS = path.join(ROOT, "assets", "masterbackgroundimage");
+const ART = path.join(ROOT, "assets", "daglings");
+const BEFORE = path.join(ART, "precomposite");
+const MANIFEST = path.join(ART, "composites.json");
+const DATA = path.join(ROOT, "data", "daglings.json");
+
+const force = process.argv.includes("--force");
+const checkOnly = process.argv.includes("--check");
+
+/** Bump when the compositing CODE changes, so every composite is rebuilt. */
+const RECIPE = 5;
+
+/**
+ * Where a creature stands, per layout, as fractions of the frame.
+ *
+ * FULL ART: the card is 5:7 and covers this 3:4 art, trimming ~2.4% off each
+ * side, and the bottom ~30% of the card is overlay territory (type pill, text
+ * box, stats). So the box keeps clear of the side trim, and its floor at 0.80
+ * stands the creature on the master's grid a little way into the overlay
+ * zone — the chips are translucent, and feet under the text box read as
+ * standing ON something, where a creature ending at 0.70 floats.
+ *
+ * WINDOWED: the square window shows the whole square and nothing overlaps it,
+ * so the box is nearly the full frame, floored on the grid.
+ */
+const DEFAULT_FIT = {
+  full: { left: 0.03, right: 0.97, top: 0.06, bottom: 0.84 },
+  window: { left: 0.03, right: 0.97, top: 0.04, bottom: 0.95 },
+};
+
+/** A soft contact shadow under the figure, so it stands rather than hovers. */
+const SHADOW = { opacity: 0.55, width: 0.62, height: 0.07 };
+
+/** Alpha sanity. A cutout must actually be cut out. */
+const ALPHA = { clear: 16, minClearFraction: 0.05, minBorderClear: 0.5 };
+
+/**
+ * A side of the source canvas the figure runs off: its longest unbroken run of
+ * opaque border pixels, as a fraction of that side. 1.5% is a claw or a spout
+ * sliced flat by the render's own frame — visible as a straight line if the
+ * figure were placed with air around it. Below that it is a speck of spark or
+ * spray touching the edge, which nobody can see is cut.
+ */
+const CUT_SIDE_MIN = 0.015;
+
+const LAYOUTS = {
+  full: { master: "cardbackground_3x4_blue.png", out: (f) => f, size: [1086, 1448] },
+  window: { master: "card_background_4x4_blue.png", out: (f) => `square/${f}`, size: [1254, 1254] },
+  red: { master: "cardbackground_3x4_red.png", out: (f) => f, size: [1086, 1448], fit: "full" },
+};
+
+const BEFORE_WIDTH = 540;
+
+// ---------------------------------------------------------------- helpers --
+
+/** Same resolution as js/card.js artFile(): the one filename rule. */
+function artFile(species, variant) {
+  const art = species.art;
+  if (art && typeof art === "object") return art[variant] ?? `${species.id}_${variant}.png`;
+  if (typeof art === "string" && art.includes(".")) {
+    return art.replace(/_(?:blue|red)(\.\w+)$/i, `_${variant}$1`);
+  }
+  return `${art ?? species.id}_${variant}.png`;
+}
+
+async function exists(p) {
+  try {
+    await stat(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function mtime(p) {
+  try {
+    return (await stat(p)).mtimeMs;
+  } catch {
+    return -Infinity;
+  }
+}
+
+const hashCache = new Map();
+async function fileHash(p) {
+  if (!hashCache.has(p)) {
+    hashCache.set(p, createHash("sha256").update(await readFile(p)).digest("hex").slice(0, 16));
+  }
+  return hashCache.get(p);
+}
+
+const num = (v, d) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+const pair = (v, d) =>
+  Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === "number") ? v : d;
+
+/** The effective placement for one layout, defaults applied. */
+function placementFor(species, layout) {
+  const scale = num(species.art_scale, 1);
+  const offset = pair(species.art_offset, [0, 0]);
+  if (layout === "window") {
+    return {
+      scale: num(species.window_scale, scale),
+      offset: pair(species.window_offset, offset),
+    };
+  }
+  return { scale, offset };
+}
+
+// ------------------------------------------------------------ alpha check --
+
+/**
+ * Does this file really have transparency, or is it an RGBA container around
+ * an opaque picture (or a baked checkerboard)? Asks the ORIGINAL channels —
+ * ensureAlpha would fabricate an opaque channel and make every file pass.
+ */
+async function alphaReport(file) {
+  const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true });
+  const { width: W, height: H, channels: C } = info;
+  if (C !== 4 && C !== 2) {
+    return { ok: false, reason: `${C} channels, no alpha at all`, W, H };
+  }
+  const a = (x, y) => data[(y * W + x) * C + (C - 1)];
+  let clear = 0;
+  for (let i = 0; i < W * H; i++) if (data[i * C + (C - 1)] < ALPHA.clear) clear++;
+  let border = 0;
+  let borderClear = 0;
+  const longestRun = (n, at) => {
+    let run = 0;
+    let best = 0;
+    for (let i = 0; i < n; i++) {
+      const v = at(i);
+      border++;
+      if (v < ALPHA.clear) borderClear++;
+      run = v > 128 ? run + 1 : 0;
+      if (run > best) best = run;
+    }
+    return best;
+  };
+  const side = {
+    top: longestRun(W, (x) => a(x, 0)),
+    bottom: longestRun(W, (x) => a(x, H - 1)),
+    left: longestRun(H, (y) => a(0, y)),
+    right: longestRun(H, (y) => a(W - 1, y)),
+  };
+  const clearFraction = clear / (W * H);
+  const borderFraction = borderClear / border;
+  const corners = [a(0, 0), a(W - 1, 0), a(0, H - 1), a(W - 1, H - 1)];
+  const cut = {
+    top: side.top / W >= CUT_SIDE_MIN,
+    bottom: side.bottom / W >= CUT_SIDE_MIN,
+    left: side.left / H >= CUT_SIDE_MIN,
+    right: side.right / H >= CUT_SIDE_MIN,
+  };
+  let reason = null;
+  if (clearFraction < ALPHA.minClearFraction) {
+    reason = `only ${(clearFraction * 100).toFixed(1)}% of pixels are transparent`;
+  } else if (borderFraction < ALPHA.minBorderClear) {
+    reason = `only ${(borderFraction * 100).toFixed(0)}% of the border is transparent`;
+  }
+  return { ok: !reason, reason, W, H, clearFraction, borderFraction, corners, cut };
+}
+
+// --------------------------------------------------------------- auto-red --
+
+/**
+ * A first-pass red creature from a blue cutout.
+ *
+ * NOT a photo negative. Inverting lightness turns every black outline white and
+ * every highlight into a hole, and these are ink-outlined illustrations — the
+ * outline is most of what makes them read. So lightness is KEPT and only hue
+ * moves, and it moves by MIRROR rather than rotation:
+ *
+ *     h' = 200° − h
+ *
+ * which swaps the two ends that matter: blue/cyan (185–215°) lands on crimson
+ * and red-orange (345–15°), and any red already on the creature (Coaxolotl's
+ * fins) goes to blue — exactly what the hand-made reds do. Its fixed points are
+ * 100° and 280°, so yellow-green and violet barely move.
+ *
+ * Orange, brown, gold and tan (12–70°) are PROTECTED: the hand-made reds keep
+ * them (Clatter's bands, Galvin's rivets, Brontle's antlers), and mirroring
+ * them would turn every claw, bone, pelt and lava crack teal. The first pass
+ * protected only 25–70° and it was wrong in an instructive way: fire and fur
+ * sit at 15–25°, inside the ramp, and a PARTIAL hue move travels round the
+ * wheel through green — Kindling came out with green lava. So the band is
+ * wide, its ramp is short (6°), and inside the ramp the mirrored colour is
+ * BLENDED with the original in RGB rather than reached by turning the hue.
+ * Near-grey pixels barely change either way, because hue at low saturation is
+ * invisible — blacks, whites and steel stay put for free.
+ *
+ * Mirrored reds come out a touch dark next to the blues they replace (the eye
+ * reads red at equal HSL lightness as heavier), so the moved pixels get a small
+ * saturation and lightness lift, scaled by how far they moved.
+ */
+function autoRed(data, channels) {
+  const out = Buffer.from(data);
+  for (let i = 0; i < out.length; i += channels) {
+    const r = out[i] / 255;
+    const g = out[i + 1] / 255;
+    const b = out[i + 2] / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    const d = max - min;
+    if (d < 1e-4) continue;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h;
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    else if (max === g) h = ((b - r) / d + 2) * 60;
+    else h = ((r - g) / d + 4) * 60;
+
+    // Protection weight: 0 inside the gold band, 1 outside, 12° ramps.
+    const gold = (lo, hi, ramp) => {
+      if (h >= lo && h <= hi) return 0;
+      const dist = h < lo ? lo - h : h - hi;
+      return Math.min(1, dist / ramp);
+    };
+    const w = gold(12, 70, 6);
+    if (w === 0) continue;
+
+    /* The full mirror, then a blend by w in RGB. NOT a partial hue move: that
+       travels round the wheel, so a pixel 30% of the way from orange to cyan
+       passes through magenta and violet — the ramp came out as a rainbow
+       fringe on Scalder's fins. An RGB blend of the two ends just mutes. */
+    const nh = (((200 - h) % 360) + 360) % 360;
+    let delta = Math.abs(nh - h);
+    if (delta > 180) delta = 360 - delta;
+    const moved = delta / 180; // 0..1, how far round the wheel it went
+    const ns = Math.min(1, s * (1 + 0.12 * moved));
+    const nl = Math.min(1, l * (1 + 0.08 * moved));
+
+    // HSL -> RGB
+    const q = nl < 0.5 ? nl * (1 + ns) : nl + ns - nl * ns;
+    const p = 2 * nl - q;
+    const hk = nh / 360;
+    const ch = (t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    out[i] = Math.round((r + (ch(hk + 1 / 3) - r) * w) * 255);
+    out[i + 1] = Math.round((g + (ch(hk) - g) * w) * 255);
+    out[i + 2] = Math.round((b + (ch(hk - 1 / 3) - b) * w) * 255);
+  }
+  return out;
+}
+
+// --------------------------------------------------------------- compositing --
+
+/** Alpha bounding box of raw RGBA. */
+function alphaBox(data, W, H) {
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (data[(y * W + x) * 4 + 3] >= ALPHA.clear) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  return { left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+}
+
+/**
+ * Where the trimmed figure goes on a frame of size [FW, FH].
+ * @returns {{ w: number, h: number, x: number, y: number }}  may overhang
+ */
+function place(box, cut, fit, placement, FW, FH) {
+  const bw = (fit.right - fit.left) * FW;
+  const bh = (fit.bottom - fit.top) * FH;
+  let s = Math.min(bw / box.width, bh / box.height) * placement.scale;
+
+  /* A figure cut off at two opposite sides must span the frame between them,
+     or both cuts show. Cut on all four, it covers the frame, which is simply
+     the render's own full-bleed framing back again. */
+  if (cut.left && cut.right) s = Math.max(s, (FW * 1.02) / box.width);
+  if (cut.top && cut.bottom) s = Math.max(s, (FH * 1.02) / box.height);
+
+  const w = Math.round(box.width * s);
+  const h = Math.round(box.height * s);
+  let x = Math.round(fit.left * FW + (bw - w) / 2);
+  let y = Math.round(fit.bottom * FH - h);
+
+  // Push a single cut side past the frame edge so the straight line is off-card.
+  const bleed = 0.012;
+  if (cut.left && cut.right) x = Math.round((FW - w) / 2);
+  else if (cut.left) x = Math.round(-bleed * FW);
+  else if (cut.right) x = Math.round(FW * (1 + bleed) - w);
+  if (cut.top && cut.bottom) y = Math.round((FH - h) / 2);
+  else if (cut.bottom) y = Math.round(FH * (1 + bleed) - h);
+  else if (cut.top) y = Math.round(-bleed * FH);
+
+  x += Math.round(placement.offset[0] * FW);
+  y += Math.round(placement.offset[1] * FH);
+  return { w, h, x, y, s };
+}
+
+/** Crop an overhanging layer to the frame; sharp will not composite past it. */
+async function clipped(buf, w, h, x, y, FW, FH) {
+  const left = Math.max(0, -x);
+  const top = Math.max(0, -y);
+  const right = Math.min(w, FW - x);
+  const bottom = Math.min(h, FH - y);
+  if (right <= left || bottom <= top) return null;
+  const input = await sharp(buf, { raw: { width: w, height: h, channels: 4 } })
+    .extract({ left, top, width: right - left, height: bottom - top })
+    .png()
+    .toBuffer();
+  return { input, left: x + left, top: y + top };
+}
+
+async function contactShadow(pos, FW, FH) {
+  const sw = Math.max(8, Math.round(pos.w * SHADOW.width));
+  const sh = Math.max(4, Math.round(pos.w * SHADOW.height));
+  const pad = Math.round(sh * 1.5);
+  const W = sw + pad * 2;
+  const H = sh + pad * 2;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">` +
+    `<ellipse cx="${W / 2}" cy="${H / 2}" rx="${sw / 2}" ry="${sh / 2}" fill="black" fill-opacity="${SHADOW.opacity}"/></svg>`;
+  const buf = await sharp(Buffer.from(svg)).blur(Math.max(1, sh * 0.35)).ensureAlpha().raw().toBuffer();
+  const x = Math.round(pos.x + pos.w / 2 - W / 2);
+  const y = Math.round(pos.y + pos.h - H / 2 - sh * 0.15);
+  return clipped(buf, W, H, x, y, FW, FH);
+}
+
+/**
+ * One composite. `cutout` is { data, info, box, cut } of the (possibly
+ * auto-red) figure; returns nothing, writes `dst`.
+ */
+async function composite(cutout, layoutKey, placement, dst) {
+  const layout = LAYOUTS[layoutKey];
+  const fit = DEFAULT_FIT[layout.fit ?? layoutKey];
+  const [FW, FH] = layout.size;
+  const pos = place(cutout.box, cutout.cut, fit, placement, FW, FH);
+
+  const figure = await sharp(cutout.data, { raw: { width: cutout.info.width, height: cutout.info.height, channels: 4 } })
+    .extract(cutout.box)
+    .resize(pos.w, pos.h, { kernel: "lanczos3", fit: "fill" })
+    .raw()
+    .toBuffer();
+
+  const layers = [];
+  if (!cutout.cut.bottom) {
+    const shadow = await contactShadow(pos, FW, FH);
+    if (shadow) layers.push(shadow);
+  }
+  const fig = await clipped(figure, pos.w, pos.h, pos.x, pos.y, FW, FH);
+  if (fig) layers.push(fig);
+
+  await sharp(path.join(MASTERS, layout.master))
+    .resize(FW, FH, { fit: "cover" })
+    .composite(layers)
+    .removeAlpha()
+    .png({ compressionLevel: 9, adaptiveFiltering: true })
+    .toFile(dst);
+  return pos;
+}
+
+async function loadCutout(file, info, red = false) {
+  const { data, info: raw } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const px = red ? autoRed(data, 4) : data;
+  return { data: px, info: raw, box: alphaBox(px, raw.width, raw.height), cut: info.cut };
+}
+
+
+// ------------------------------------------------------------------- plan --
+
+const rel = (p) => path.relative(ROOT, p).split(path.sep).join("/");
+
+const rawData = JSON.parse(await readFile(DATA, "utf8"));
+const species = Array.isArray(rawData) ? rawData : rawData.species ?? [];
+const byId = new Map(species.map((s, i) => [s.id, { s, number: i + 1 }]));
+
+let previous = {};
+try {
+  previous = JSON.parse(await readFile(MANIFEST, "utf8"));
+} catch {
+  /* first run, or deleted: everything is stale and nothing has a "before" yet */
+}
+const prevById = new Map((previous.species ?? []).map((e) => [e.id, e]));
+
+const warnings = [];
+const warn = (m) => warnings.push(m);
+
+/* Discover. Anything that is not exactly `<id>_<blue|red>.png` in lowercase
+   is named, not guessed at — a capitalised file works on Windows and 404s on
+   a real server, and the rule for that is to rename it, not to accommodate. */
+const cutouts = new Map(); // id -> { blue?: path, red?: path }
+let cutoutFiles = [];
+try {
+  cutoutFiles = (await readdir(CUTOUTS)).filter((f) => /\.png$/i.test(f)).sort();
+} catch {
+  console.log("composites  no assets/Daglings_NoBackground — nothing to do");
+  process.exit(0);
+}
+for (const f of cutoutFiles) {
+  const m = f.match(/^([a-z0-9-]+)_(blue|red)\.png$/);
+  if (!m) {
+    warn(`${f}: not named <species id>_blue.png / _red.png in lowercase — ignored`);
+    continue;
+  }
+  const [, id, variant] = m;
+  if (!cutouts.has(id)) cutouts.set(id, {});
+  cutouts.get(id)[variant] = path.join(CUTOUTS, f);
+}
+
+const orphans = [...cutouts.keys()].filter((id) => !byId.has(id)).sort();
+for (const id of orphans) {
+  warn(`${id}: cutout(s) with no species entry in data/daglings.json — skipped`);
+}
+
+/* The alpha check, on every cutout. A failure is loud and that FILE is not
+   composited: a failed blue leaves the species on its old art, a failed red
+   falls back to auto-red from the blue. */
+const alpha = {};
+const alphaFailures = [];
+for (const [, files] of [...cutouts].sort()) {
+  for (const variant of ["blue", "red"]) {
+    const file = files[variant];
+    if (!file) continue;
+    const r = await alphaReport(file);
+    alpha[path.basename(file)] = r;
+    if (!r.ok) {
+      alphaFailures.push(path.basename(file));
+      warn(`${path.basename(file)}: NO USABLE ALPHA — ${r.reason}. Not composited.`);
+      delete files[variant];
+    }
+  }
+}
+
+const jobs = [];
+const entries = [];
+for (const [id, { s, number }] of byId) {
+  const files = cutouts.get(id) ?? {};
+  const blueFile = artFile(s, "blue");
+  const redFile = artFile(s, "red");
+  const prev = prevById.get(id);
+
+  if (!files.blue) {
+    if (files.red) warn(`${id}: a red cutout but no blue one — the species keeps its old art`);
+    entries.push({
+      id,
+      number,
+      name: s.name,
+      status: "old-art",
+      red: (await exists(path.join(ART, redFile))) ? "old-art" : "none",
+      art: { full: `assets/daglings/${blueFile}`, red: `assets/daglings/${redFile}` },
+    });
+    continue;
+  }
+
+  const cut = alpha[path.basename(files.blue)].cut;
+  const redCut = files.red ? alpha[path.basename(files.red)].cut : cut;
+
+  /* AUTO-RED FILLS A GAP; IT NEVER REPLACES A RED SOMEBODY MADE. A species
+     whose red portrait already exists, and was not written by this script
+     (no recorded key), has a hand-made red render — and a hue-mirrored guess
+     is not an upgrade on that. It keeps it, flagged "kept" so the preview
+     shows it and so nobody mistakes it for a composite. A `_red.png` cutout
+     replaces it on the next run, as it would anything else. */
+  const handMadeRed =
+    !files.red && !prev?.keys?.red && (await exists(path.join(ART, redFile)));
+  const entry = {
+    id,
+    number,
+    name: s.name,
+    status: "composited",
+    red: files.red ? "cutout" : handMadeRed ? "kept" : "auto-red",
+    cutouts: { blue: rel(files.blue), red: files.red ? rel(files.red) : null },
+    cutSides: Object.keys(cut).filter((k) => cut[k]),
+    placement: { full: placementFor(s, "full"), window: placementFor(s, "window") },
+    art: {},
+    keys: {},
+    before: {},
+  };
+
+  const plan = [
+    { layout: "full", src: files.blue, auto: false, cut, file: blueFile },
+    { layout: "window", src: files.blue, auto: false, cut, file: blueFile },
+    { layout: "red", src: files.red ?? files.blue, auto: !files.red, cut: redCut, file: redFile },
+  ].filter((p) => !(p.layout === "red" && handMadeRed));
+  if (handMadeRed) entry.art.red = `assets/daglings/${redFile}`;
+  for (const p of plan) {
+    const layout = LAYOUTS[p.layout];
+    const master = path.join(MASTERS, layout.master);
+    const dst = path.join(ART, layout.out(p.file));
+    const placement = placementFor(s, p.layout === "window" ? "window" : "full");
+    const key = createHash("sha256")
+      .update(
+        JSON.stringify({
+          RECIPE,
+          layout: p.layout,
+          cutout: await fileHash(p.src),
+          master: await fileHash(master),
+          placement,
+          auto: p.auto,
+          fit: DEFAULT_FIT[layout.fit ?? p.layout],
+          size: layout.size,
+          SHADOW,
+        })
+      )
+      .digest("hex")
+      .slice(0, 16);
+
+    entry.art[p.layout] = rel(dst);
+    entry.keys[p.layout] = key;
+
+    /* What the card showed before its first composite. The window's "before"
+       is the generated square if there was one, else the sq/ crop the card
+       fell back to; a red that never existed has no before (the card showed
+       the blue art under a RED ART MISSING banner). */
+    const beforeOut = path.join(BEFORE, layout.out(p.file).replace(/\.png$/, ".webp"));
+    let beforeSrc = null;
+    if (!prev?.keys?.[p.layout]) {
+      if (p.layout === "window") {
+        const sq = path.join(ART, "square", p.file);
+        const crop = path.join(ART, "sq", p.file);
+        beforeSrc = (await exists(sq)) ? sq : (await exists(crop)) ? crop : null;
+      } else if (await exists(dst)) {
+        beforeSrc = dst;
+      }
+    }
+    entry.before[p.layout] =
+      prev?.before?.[p.layout] ?? ((await exists(beforeOut)) || beforeSrc ? rel(beforeOut) : null);
+
+    const stale =
+      force ||
+      !(await exists(dst)) ||
+      (await mtime(p.src)) > (await mtime(dst)) ||
+      (await mtime(master)) > (await mtime(dst)) ||
+      prev?.keys?.[p.layout] !== key;
+    if (stale) jobs.push({ ...p, id, dst, placement, beforeSrc, beforeOut });
+  }
+  entries.push(entry);
+}
+
+const manifest = {
+  about:
+    "Written by scripts/composite-cards.mjs. Which species' card art is composited from a " +
+    "cutout, which reds are auto-red, and the input key each composite was built from. " +
+    "Read by dev/composites.html. Do not edit by hand.",
+  recipe: RECIPE,
+  defaults: {
+    fit: DEFAULT_FIT,
+    art_scale: 1,
+    art_offset: [0, 0],
+    window_scale: "art_scale",
+    window_offset: "art_offset",
+    shadow: SHADOW,
+  },
+  alpha: Object.fromEntries(
+    Object.entries(alpha)
+      .sort()
+      .map(([f, r]) => [
+        f,
+        r.ok
+          ? { ok: true, clear: +r.clearFraction.toFixed(3), borderClear: +r.borderFraction.toFixed(3) }
+          : { ok: false, reason: r.reason },
+      ])
+  ),
+  alphaFailures,
+  orphans,
+  species: entries,
+};
+const manifestText = JSON.stringify(manifest, null, 2) + "\n";
+
+// ------------------------------------------------------------------ report --
+
+function summary() {
+  const comp = entries.filter((e) => e.status === "composited");
+  const auto = comp.filter((e) => e.red === "auto-red");
+  const kept = comp.filter((e) => e.red === "kept");
+  const old = entries.filter((e) => e.status === "old-art");
+  const names = (l) => l.map((e) => e.id).join(", ") || "-";
+  console.log(`\n  composited  ${comp.length}   ${names(comp)}`);
+  console.log(`  auto-red    ${auto.length}   ${names(auto)}`);
+  if (kept.length) console.log(`  red kept    ${kept.length}   ${names(kept)}   (hand-made red, no _red cutout)`);
+  console.log(`  old art     ${old.length}   ${names(old)}`);
+  console.log(
+    alphaFailures.length
+      ? `  NO ALPHA    ${alphaFailures.length}   ${alphaFailures.join(", ")}`
+      : `  alpha       all ${Object.keys(alpha).length} cutouts have real transparency`
+  );
+  if (orphans.length) console.log(`  orphans     ${orphans.length}   ${orphans.join(", ")}`);
+  for (const w of warnings) console.warn(`  !! ${w}`);
+}
+
+console.log(`composites  ${cutoutFiles.length} cutout(s) -> assets/daglings/ (full, square/, red)`);
+
+if (checkOnly) {
+  for (const j of jobs) console.log(`  STALE  ${rel(j.dst)}`);
+  const current = await readFile(MANIFEST, "utf8").catch(() => "");
+  const drift = current === manifestText ? 0 : 1;
+  if (drift) console.log(`  STALE  ${rel(MANIFEST)}`);
+  const stale = jobs.length + drift;
+  summary();
+  console.log(stale ? `\n${stale} stale composite(s). Run: npm run assets` : "\nAll composites current.");
+  process.exit(stale ? 1 : 0);
+}
+
+await mkdir(path.join(ART, "square"), { recursive: true });
+
+/* One species' figure in memory at a time — a decoded cutout is ~6MB raw. */
+let loaded = { k: null, v: null };
+async function figure(src, cut, auto) {
+  const k = `${src}|${auto}`;
+  if (loaded.k !== k) loaded = { k, v: await loadCutout(src, { cut }, auto) };
+  return loaded.v;
+}
+
+for (const j of jobs) {
+  if (j.beforeSrc && !(await exists(j.beforeOut))) {
+    await mkdir(path.dirname(j.beforeOut), { recursive: true });
+    await sharp(j.beforeSrc)
+      .resize({ width: BEFORE_WIDTH, withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toFile(j.beforeOut);
+  }
+  const pos = await composite(await figure(j.src, j.cut, j.auto), j.layout, j.placement, j.dst);
+  console.log(
+    `  ${rel(j.dst).padEnd(40)} ${j.auto ? "auto-red " : ""}x${pos.s.toFixed(3)} ` +
+      `at ${pos.x},${pos.y} ${pos.w}x${pos.h}`
+  );
+}
+if (!jobs.length) console.log("  all composites up to date (--force to rebuild)");
+
+await writeFile(MANIFEST, manifestText);
+summary();
