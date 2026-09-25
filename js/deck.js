@@ -35,17 +35,25 @@ import { lockedSerials, subscribe as onTrades } from "./trade.js";
 import { PER_PAGE, buildPager, pageFromUrl, setPageInUrl, slicePage } from "./paginate.js";
 import { DEFAULT_SORT, buildSortControl, sortCards } from "./card-sort.js";
 import { createBuilder } from "./deck-build.js";
+import { loadDecklists } from "./decklists.js";
+import * as notes from "./notes.js";
+import { renderLists } from "./deck-lists-pane.js";
 
 const countEl = document.getElementById("deck-count");
 const tabRow = document.getElementById("deck-tabs");
 const cardsPane = document.getElementById("deck-cards");
 const buildPane = document.getElementById("deck-build");
+const listsPane = document.getElementById("deck-lists");
 
 mountChrome("deck");
 
 const TABS = [
   { id: "cards", label: "My cards" },
   { id: "build", label: "Build my decks" },
+  /* Curated lists with a "you own X/50" overlay (research rec 18). LAST, because
+     it is the answer to "I do not know what to build" and somebody who does know
+     should not have to pass it. */
+  { id: "lists", label: "Community decks" },
 ];
 
 let speciesById = new Map();
@@ -114,6 +122,7 @@ function syncTabs() {
   }
   cardsPane.hidden = tab !== "cards";
   buildPane.hidden = tab !== "build";
+  listsPane.hidden = tab !== "lists";
 }
 
 /* -------------------------------------------------------- empty state --
@@ -186,7 +195,31 @@ function render() {
   builder?.setWallet(current);
   builder?.setHoldings(holdings, lockedSerials());
   if (tab === "build") builder?.render();
+  else if (tab === "lists") renderCommunity();
   else renderCards();
+}
+
+/**
+ * The Community decks pane.
+ *
+ * The lists are fetched ON FIRST VIEW rather than at boot. My cards is where
+ * almost everybody lands, and a reader who never opens this tab should not pay for
+ * a file they will not read — `loadDecklists()` caches its own promise, so a
+ * second visit costs nothing.
+ */
+async function renderCommunity() {
+  const { decks } = await loadDecklists();
+  renderLists({
+    mount: listsPane,
+    decks,
+    holdings,
+    speciesById,
+    address: current?.address ?? null,
+    /* Starting a list makes a real deck, so the obvious next thing is the builder
+       with it open. Switching tabs here rather than inside the pane keeps the
+       pane a view — it knows about decklists, not about this page's tabs. */
+    onStarted: () => setTab("build"),
+  });
 }
 
 function renderCards() {
@@ -255,7 +288,33 @@ function renderCards() {
       scene.append(el("span", "intrade", "In trade"));
     }
 
-    cell.append(scene, el("p", "deck-cell__serial", holding.serial));
+    /* THE NICKNAME REPLACES THE SERIAL AS THE HEADLINE, and keeps the serial
+       underneath it. Research rec 15, and §4's finding that on-chain ownership
+       retains collectors when it attaches to IDENTITY rather than to yield — a
+       card called Pip is yours in a way that S1-000117 is not.
+
+       The serial does not go away. It is what the ledger, the trade page and the
+       decklists actually use, so hiding it behind a pet name would make a card
+       hard to identify at the moment somebody most needs to. */
+    const written = notes.get(current?.address ?? null, holding.serial);
+    const label = el("p", "deck-cell__serial");
+    if (written.nickname) {
+      label.append(
+        el("span", "deck-cell__nick", written.nickname),
+        el("span", "deck-cell__id", holding.serial)
+      );
+    } else {
+      label.textContent = holding.serial;
+    }
+
+    const name = el("button", "deck-cell__name");
+    name.type = "button";
+    name.textContent = written.nickname || written.note ? "Edit note" : "Name it";
+    name.addEventListener("click", () => openNoteEditor(holding, species));
+
+    cell.append(scene, label);
+    if (written.note) cell.append(el("p", "deck-cell__note", written.note));
+    cell.append(name);
     grid.append(cell);
     foils.observe(card);
   }
@@ -265,6 +324,108 @@ function renderCards() {
   if (top) cardsPane.append(top);
   cardsPane.append(grid);
   if (bottom) cardsPane.append(bottom);
+}
+
+/* ------------------------------------------------------ nicknames ------- */
+
+/**
+ * Name a card, and write a line about it.
+ *
+ * A BUILT DIALOGUE rather than `prompt()`, because there are two fields and
+ * because this one has something to say: it has to be able to report that a price
+ * was taken out of what was typed. (HANDOFF §9 notes rename and delete still use
+ * `prompt()` and that they look like a different website; this does not add a
+ * third one.)
+ */
+function openNoteEditor(holding, species) {
+  const address = current?.address ?? null;
+  const written = notes.get(address, holding.serial);
+
+  const overlay = el("div", "noteedit");
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", `Name your ${species.name}`);
+
+  const box = el("div", "noteedit__box framed cut");
+  const inner = el("div", "framed__in cut");
+  inner.append(
+    el("p", "noteedit__kicker", species.name),
+    el("p", "noteedit__serial", holding.serial)
+  );
+
+  const form = el("form", "noteedit__form");
+
+  const nickLabel = el("label", "care__label", `Nickname (${notes.MAX_NICKNAME} characters)`);
+  const nick = el("input", "noteedit__input");
+  nick.type = "text";
+  nick.maxLength = notes.MAX_NICKNAME;
+  nick.value = written.nickname;
+  nick.id = "note-nick";
+  nick.placeholder = species.name;
+  nickLabel.htmlFor = nick.id;
+
+  const noteLabel = el("label", "care__label", `Field note (${notes.MAX_NOTE} characters)`);
+  const note = el("textarea", "noteedit__area");
+  note.maxLength = notes.MAX_NOTE;
+  note.rows = 3;
+  note.value = written.note;
+  note.id = "note-text";
+  note.placeholder = "Where it came from, what it does, why you kept it.";
+  noteLabel.htmlFor = note.id;
+
+  /* SAID UP FRONT, not sprung after typing. The filter exists so a note cannot
+     become a price tag on a trade listing, and a reader is owed the rule before
+     they write rather than an edit afterwards. */
+  const rule = el(
+    "p",
+    "noteedit__rule",
+    "Prices are taken out — a note is about the card, not about what it is worth. " +
+      "Nothing else is checked yet, and notes on a trade listing will be moderated " +
+      "when trading goes live."
+  );
+
+  const said = el("p", "noteedit__said");
+  said.hidden = true;
+
+  const row = el("div", "cooldown__row");
+  const save = el("button", "btn btn--primary cut", "Save");
+  save.type = "submit";
+  const cancel = el("button", "btn cut", "Cancel");
+  cancel.type = "button";
+  row.append(save, cancel);
+
+  form.append(nickLabel, nick, noteLabel, note, rule, said, row);
+  inner.append(form);
+  box.append(inner);
+  overlay.append(box);
+  document.body.append(overlay);
+  nick.focus();
+
+  const close = () => overlay.remove();
+  cancel.addEventListener("click", close);
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) close();
+  });
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const res = notes.set(address, holding.serial, {
+      nickname: nick.value,
+      note: note.value,
+    });
+    if (res.strippedMoney) {
+      /* Shown rather than silently applied, and the dialogue stays open with the
+         cleaned text in it so the writer can see what happened and decide. */
+      nick.value = res.nickname;
+      note.value = res.note;
+      said.hidden = false;
+      said.textContent =
+        "A price was taken out. Saved without it — press Save again if that is fine.";
+      return;
+    }
+    close();
+    render();
+  });
 }
 
 /* ----------------------------------------------------------- bootstrap -- */

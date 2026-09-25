@@ -1,0 +1,48 @@
+{
+  "_note": "Curated decklists, for the Community decks tab on deck.html. Research rec 18: 'Publish curated decks that can be built from the starter deck, plus player-submitted lists with \"you own X/50\" overlays.' A list names SPECIES AND COUNTS, not serials — a decklist you can hand to somebody else cannot name specific physical cards, which is exactly what js/decks.js's own lists do (see CLAUDE.md, 'A deck is a list of card IDs'). The overlay turns a species list back into 'how many of these fifty slots can you fill from what you hold'.",
+  "_counts": "Every list totals RULES 7's fifty. scripts/decklists.test.mjs fails if one does not, and fails if a list names a species that is not on the roster or asks for more copies than the deck rules allow.",
+  "_authors": "'Daglings' is a house list. Player-submitted lists carry the submitter's own name and are moderated before they land here — there is no submission form on the site yet, and the deferred list says so.",
+
+  "maxCopies": 2,
+  "decks": [
+    {
+      "id": "first-light",
+      "name": "First Light",
+      "author": "Daglings",
+      "blurb": "Cheap, wide and forgiving. Everything costs little enough to play the turn you draw it, which is the deck to learn the turn structure on.",
+      "cards": {
+        "carapip": 2, "kindling": 2, "staticling": 2, "rublet": 2, "bramblet": 2,
+        "sapsik": 2, "clatter": 2, "kiwatt": 2, "pitchling": 2, "huskrit": 2,
+        "wattson": 2, "thumper": 2, "ruckus": 2, "galvin": 2, "weldpeck": 2,
+        "brontle": 2, "carapace": 2, "pinchill": 2, "barrelice": 2, "coaxolotl": 2,
+        "scalder": 2, "forgeling": 2, "gravern": 2, "dredgill": 2, "prismek": 2
+      }
+    },
+    {
+      "id": "the-long-block",
+      "name": "The Long Block",
+      "author": "Daglings",
+      "blurb": "Slower, and built to still be standing at turn twenty. Heavy on defense splits and the high bands, so it wants the blocks a long game gives it.",
+      "cards": {
+        "forgekin": 2, "overvolt": 2, "terrorbyte": 2, "megabyte": 2, "gigabyte": 2,
+        "dredgmaw": 2, "gloamaw": 2, "eruptide": 2, "scaldra": 2, "carapex": 2,
+        "prismek": 2, "gravern": 2, "forgeling": 2, "coaxolotl": 2, "barrelice": 2,
+        "brontle": 2, "weldpeck": 2, "galvin": 2, "ruckus": 2, "thumper": 2,
+        "wattson": 2, "huskrit": 2, "pitchling": 2, "kiwatt": 2, "clatter": 2
+      }
+    },
+    {
+      "id": "running-hot",
+      "name": "Running Hot",
+      "author": "Daglings",
+      "blurb": "Heat and Surge, and it attacks. It gives up the Coolant matchup on purpose — the wheel says you cannot cover everything, so this one picks.",
+      "cards": {
+        "kindling": 2, "forgeling": 2, "forgekin": 2, "scalder": 2, "scaldra": 2,
+        "eruptide": 2, "pitchling": 2, "weldpeck": 2, "staticling": 2, "wattson": 2,
+        "kiwatt": 2, "galvin": 2, "overvolt": 2, "gigabyte": 2, "megabyte": 2,
+        "terrorbyte": 2, "clatter": 2, "thumper": 2, "ruckus": 2, "rublet": 2,
+        "huskrit": 2, "brontle": 2, "gravern": 2, "carapace": 2, "carapex": 2
+      }
+    }
+  ]
+}
