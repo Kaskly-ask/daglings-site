@@ -16,6 +16,7 @@ import { connect, subscribe as onWallet, truncateAddress } from "./wallet.js";
 import * as T from "./trade.js";
 import { PER_PAGE, buildPager, pageFromUrl, setPageInUrl, slicePage } from "./paginate.js";
 import { gate } from "./agegate.js";
+import * as care from "./responsible.js";
 
 const kicker = document.getElementById("trade-kicker");
 const title = document.getElementById("trade-title");
@@ -605,6 +606,27 @@ function render() {
     title.textContent = "Open offers.";
     sub.textContent = "";
     body.replaceChildren(connectFirst("Connect your wallet to trade"));
+    return;
+  }
+
+  /* SELF-EXCLUSION CLOSES TRADING TOO, and it has to: the shop's panel promises
+     it in as many words ("Trading is closed too"), and a self-exclusion that left
+     a market open would be a promise the site broke on the next tab. Trades move
+     real cards, so it is the same activity from a harm-reduction point of view
+     even though neither side ever pays. */
+  const excluded = care.exclusion(wallet.address);
+  if (excluded) {
+    kicker.textContent = "Trading";
+    title.textContent = "Closed to you.";
+    sub.textContent =
+      excluded === "forever"
+        ? "You have closed the shop and trading to yourself."
+        : `You have closed the shop and trading to yourself until ${care.dateText(excluded)}.`;
+    const note = el("p", "trade__closed");
+    note.textContent =
+      "Duels, the campaign, Daglabs and the lore are unaffected and always free. " +
+      "Your limits are on the shop page.";
+    body.replaceChildren(note);
     return;
   }
   const v = view();

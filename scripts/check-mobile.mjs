@@ -131,6 +131,21 @@ try {
     console.log(`\n${"=".repeat(58)}\n${vp.name}\n${"=".repeat(58)}`);
     const page = await browser.newPage();
     await page.setViewport(vp);
+
+    /* PAST THE 18+ GATE, or this audits the gate instead of the shop.
+       shop.html and trade.html mount js/agegate.js before they build anything, so
+       with no answer stored this loop would measure a two-button interstitial and
+       report both pages clean — silently dropping mobile coverage from the two
+       pages with the most controls on them. Answered here rather than in the audit
+       so it is visible at the top of the run.
+
+       Set on 404.html first because localStorage is per origin and needs a
+       document on that origin to write to. */
+    await page.goto(`${BASE}/404.html`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await page.evaluate(() => {
+      try { localStorage.setItem("daglings.age.v1", "over"); } catch {}
+    });
+
     for (const p of PAGES) {
       await page.goto(`${BASE}/${p}`, { waitUntil: "networkidle2", timeout: 30000 });
       await new Promise((r) => setTimeout(r, 900)); // async modules build cards

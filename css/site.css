@@ -716,6 +716,17 @@ a { color: inherit; }
    to know the gate exists. */
 :root[data-agegated] [data-gated-hide] { display: none !important; }
 
+/* Trading, closed by self-exclusion. The shop's limits panel promises this in as
+   many words ("Trading is closed too"), so it has to actually happen — see
+   render() in js/trade-page.js. */
+.trade__closed {
+  margin: 0;
+  max-width: 58ch;
+  font-size: 15px;
+  color: var(--muted);
+}
+@media (max-width: 768px) { .trade__closed { font-size: max(14px, 1em); } }
+
 .agegate { margin: 0 0 24px; max-width: 62ch; }
 .agegate__kicker {
   margin: 0;

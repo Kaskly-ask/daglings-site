@@ -354,6 +354,241 @@
   color: var(--faint);
 }
 
+/* A purchase a limit refused. Amber, like every other "something is in the way"
+   on this site — it is not an error and it is not styled as one, but it is a
+   thing the reader has to decide about. */
+.shop__blocked {
+  margin: 12px 0 0;
+  max-width: 48ch;
+  font-size: 13.5px;
+  color: #ffd166;
+}
+.shop__blocked-link { color: var(--kaspa-teal, #49e0c0); white-space: nowrap; }
+
+/* The shop, closed by self-exclusion. */
+.shop__closed {
+  margin: 0;
+  max-width: 54ch;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: clamp(18px, 2.4vw, 24px);
+  color: var(--ink);
+}
+
+/* ==========================================================================
+   THE COOL-DOWN, AND THE ONE CONFIRMATION THAT ASKS TWICE
+   ==========================================================================
+   Research rec 9's "short cool-down screen summarising session spend", and the
+   self-exclusion confirmation, which share this furniture because they are the
+   same kind of moment: a pause with figures on it.
+
+   NO TIMER, NO PROGRESS BAR, NOTHING TICKING. A cooling-off clock is a brake
+   rather than pressure, but a ticking number on a purchase screen is a ticking
+   number and "don't use countdown timers" is on the never-build list. The friction
+   is that the screen has to be read. */
+.cooldown {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(4, 7, 12, 0.88);
+  backdrop-filter: blur(3px);
+  animation: cooldown-in 200ms ease-out both;
+}
+@keyframes cooldown-in { from { opacity: 0 } to { opacity: 1 } }
+.cooldown__box { width: min(520px, 100%); }
+.cooldown__kicker {
+  margin: 0;
+  font: 700 12px/1 "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.cooldown__title {
+  margin: 10px 0 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: clamp(20px, 2.8vw, 26px);
+  letter-spacing: -0.01em;
+}
+.cooldown__rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  margin: 20px 0 0;
+  font-size: 14px;
+}
+.cooldown__rows dt { margin: 0; color: var(--muted); }
+.cooldown__rows dd {
+  margin: 0;
+  text-align: right;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.cooldown__note {
+  margin: 16px 0 0;
+  max-width: 52ch;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.cooldown__row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.cooldown__limits {
+  display: inline-block;
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--kaspa-teal, #49e0c0);
+}
+
+/* ==========================================================================
+   YOUR LIMITS
+   ==========================================================================
+   The spend cap, the statement and self-exclusion. Research rec 21; the rules the
+   controls follow are in js/responsible.js.
+
+   PLAIN FURNITURE, no alarm colours. These are settings somebody may be using
+   because they want to, and a panel that looks like a warning is a panel people
+   avoid opening. */
+.care { margin: 34px 0 0; }
+.care__title {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.care__lead { margin: 10px 0 0; max-width: 58ch; font-size: 14px; color: var(--muted); }
+.care__block {
+  margin: 26px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.care__block:first-of-type { margin-top: 22px; }
+.care__h {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+.care__now {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+.care__pending {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--t-surge);
+  background: rgba(255, 210, 63, 0.07);
+  font-size: 13.5px;
+  color: #ffe9a8;
+}
+.care__undo {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--kaspa-teal, #49e0c0);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.care__why { margin: 10px 0 0; max-width: 58ch; font-size: 12.5px; color: var(--faint); }
+.care__none { margin: 10px 0 0; font-size: 13.5px; color: var(--muted); }
+.care__said { margin: 10px 0 0; max-width: 58ch; font-size: 13.5px; color: var(--ink); }
+
+.care__form { margin: 14px 0 0; }
+.care__label {
+  display: block;
+  font: 600 12px/1 "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.care__input {
+  display: block;
+  width: 10ch;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 15px;
+}
+.care__row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+.care__history {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.care__entry {
+  display: grid;
+  grid-template-columns: 13ch minmax(0, 1fr) 7ch 11ch;
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 10px;
+  background: var(--panel);
+  font-size: 13px;
+}
+.care__when { color: var(--faint); font-variant-numeric: tabular-nums; }
+.care__what { color: var(--ink); }
+/* The dollar figure is the price and is the emphasis; the KAS is what the payment
+   carried. Same ordering as the confirm panel, for the same reason. */
+.care__usd {
+  text-align: right;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.care__kas {
+  text-align: right;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+}
+
+/* Permanent exclusion. Marked apart from the timed ones because it is a different
+   decision, not a longer one. */
+.care__forever { border-color: rgba(255, 90, 90, 0.4); }
+
+.care__caveat {
+  margin: 26px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  max-width: 62ch;
+  font-size: 12.5px;
+  color: var(--faint);
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .care__undo { min-height: 44px; display: inline-flex; align-items: center; }
+  .care__input { min-height: 44px; }
+}
+@media (max-width: 768px) {
+  .care__lead,
+  .care__now,
+  .care__why,
+  .care__none,
+  .care__said,
+  .care__caveat,
+  .care__entry,
+  .cooldown__note,
+  .cooldown__rows,
+  .cooldown__limits,
+  .shop__blocked { font-size: max(14px, 1em); }
+}
+@media (max-width: 620px) {
+  /* The statement's four columns will not fit. Time and amount on one line, the
+     product under them. */
+  .care__entry { grid-template-columns: minmax(0, 1fr) 7ch 11ch; }
+  .care__when { grid-column: 1 / -1; }
+}
+
 .shop__dev {
   display: block;
   margin-top: 14px;

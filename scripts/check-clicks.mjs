@@ -39,6 +39,7 @@ const FLOWS = [
   "wallet.mjs",
   "shop-agegate.mjs",
   "shop-odds.mjs",
+  "shop-limits.mjs",
   "pack-purchase.mjs",
   "pack-reveal.mjs",
   "daglabs-titles.mjs",
