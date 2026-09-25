@@ -464,7 +464,11 @@
         "intro": [
           {
             "who": "pell",
-            "text": "Oh! You're the new one. Don't mind the noise, that's just the jar. They're always like this."
+            "text": "Oh! You're the new one."
+          },
+          {
+            "who": "pell",
+            "text": "Don't mind the noise, that's just the jar. They're always like this."
           },
           {
             "who": "pell",
@@ -472,7 +476,15 @@
           },
           {
             "who": "pell",
-            "text": "Nobody ever wants to duel intake. Come on, I've got a deck. It's mostly Pinchills."
+            "text": "An old miner visits the jar sometimes. Never says a word. Neither do they."
+          },
+          {
+            "who": "pell",
+            "text": "Nobody ever wants to duel intake."
+          },
+          {
+            "who": "pell",
+            "text": "Come on, I've got a deck. It's mostly Pinchills."
           },
           {
             "who": "you",
@@ -481,11 +493,56 @@
         ],
         "during": [
           {
+            "trigger": "start",
+            "lines": [
+              {
+                "who": "pell",
+                "text": "Right! Pinchills first. Pinchills are always first."
+              }
+            ]
+          },
+          {
+            "trigger": "signature",
+            "lines": [
+              {
+                "who": "pell",
+                "text": "It's watching you. It watches everyone. I've stopped minding."
+              }
+            ]
+          },
+          {
+            "trigger": "signature",
+            "lines": [
+              {
+                "who": "pell",
+                "text": "Nobody's ever seen one blink. I've checked. A lot."
+              }
+            ]
+          },
+          {
             "trigger": "play:pinchill",
             "lines": [
               {
                 "who": "pell",
                 "text": "Careful, that one's Dennis."
+              }
+            ]
+          },
+          {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "pell",
+                "text": "Oh, that's a big one. Where did you— never mind."
+              }
+            ]
+          },
+          {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "pell",
+                "text": "Wow. That came from somewhere wide. Can I hold it after?"
               }
             ]
           },
@@ -499,11 +556,48 @@
             ]
           },
           {
-            "trigger": "play:barrelice",
+            "trigger": "lost",
             "lines": [
               {
                 "who": "pell",
-                "text": "It's watching you. It watches everyone. I've stopped minding."
+                "text": "Oh no. Oh, that's fine. That's in the paperwork."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "pell",
+                "text": "Okay, that one's going in the report. Gently."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "pell",
+                "text": "Sorry! Sorry. They pinch. It's not personal."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "pell",
+                "text": "Cold, right? You get used to it. I didn't, but you might."
+              }
+            ]
+          },
+          {
+            "trigger": "low-life",
+            "flag": "first-ever",
+            "lines": [
+              {
+                "who": "pell",
+                "text": "Okay, okay. You're good at this. That's fine. That's fine."
               }
             ]
           },
@@ -512,7 +606,43 @@
             "lines": [
               {
                 "who": "pell",
-                "text": "Okay, okay. You're good at this. That's fine. That's fine."
+                "text": "Oh, I'm losing. I'm actually losing. At intake!"
+              }
+            ]
+          },
+          {
+            "trigger": "player-low-life",
+            "lines": [
+              {
+                "who": "pell",
+                "text": "Are you all right? You can stop. You don't have to stop."
+              }
+            ]
+          },
+          {
+            "trigger": "red-enters",
+            "lines": [
+              {
+                "who": "pell",
+                "text": "A red one. The jar just went all quiet. No— no, it's back."
+              }
+            ]
+          },
+          {
+            "trigger": "finishing-blow",
+            "lines": [
+              {
+                "who": "pell",
+                "text": "Pinchills win! Sorry. They always want me to say that."
+              }
+            ]
+          },
+          {
+            "trigger": "idle",
+            "lines": [
+              {
+                "who": "pell",
+                "text": "Take your time. I'll just… talk to the jar."
               }
             ]
           }
@@ -520,31 +650,66 @@
         "win": [
           {
             "who": "pell",
-            "text": "Ha! Fine. You earned something. Not a card. Something better."
+            "text": "Ha! Fine. You found something. It isn't the card. Something better."
           },
           {
             "who": "pell",
-            "text": "You know the jar noise? All the little arguments? Right before the chain runs wide, they stop. All of them. At once."
+            "text": "You know the jar noise? All the little arguments?"
           },
           {
             "who": "pell",
-            "text": "Before the Kiwatts crackle. Before the rigs know. Just… quiet. Like they heard it first."
+            "text": "Right before the chain runs wide, they stop. All of them. At once."
           },
           {
             "who": "pell",
-            "text": "Anyway. Marrow's on the narrow stretch. He won't want to talk to you. Go anyway."
+            "text": "Before the Kiwatts crackle. Before the rigs know."
+          },
+          {
+            "who": "pell",
+            "text": "Just… quiet. Like they heard it first."
+          },
+          {
+            "who": "pell",
+            "text": "Anyway. Marrow's on the narrow stretch."
+          },
+          {
+            "who": "pell",
+            "text": "He won't want to talk to you. Go anyway."
           }
         ],
         "loss": [
           {
             "who": "pell",
-            "text": "Aw. The Pinchills got you. Don't feel bad, they're mean. Come back, I'm always here. Literally, they don't let me leave."
+            "text": "Aw. The Pinchills got you. Don't feel bad, they're mean."
+          },
+          {
+            "who": "pell",
+            "text": "Tip: the face-down ones bite. And they hate anything that crackles."
+          },
+          {
+            "who": "pell",
+            "text": "Come back, I'm always here. Literally, they don't let me leave."
+          },
+          {
+            "who": "you",
+            "text": "Again."
           }
         ],
         "rematch": [
           {
             "who": "pell",
-            "text": "Back for the jar? Dennis missed you."
+            "text": "Back for the jar? Dennis missed you.",
+            "state": "lost-1"
+          },
+          {
+            "who": "pell",
+            "text": "You again! I'm rooting for you. Don't tell the jar.",
+            "state": "lost-3"
+          },
+          {
+            "who": "pell",
+            "text": "Back at intake! Marrow says you're all right. From him, that's a lot.",
+            "state": "beaten"
           }
         ]
       }
@@ -963,11 +1128,23 @@
           },
           {
             "who": "marrow-vey",
-            "text": "Small blocks, small catches. You know where you stand with a width-two. Nobody's ever been surprised by a Rublet."
+            "text": "Small blocks, small catches. You know where you stand with a width-two."
           },
           {
             "who": "marrow-vey",
-            "text": "You people keep reaching deeper. One day something's going to reach back. Deal."
+            "text": "Nobody's ever been surprised by a Rublet."
+          },
+          {
+            "who": "marrow-vey",
+            "text": "I owe an old hand a pick. He won't take it back. Says he's finished."
+          },
+          {
+            "who": "marrow-vey",
+            "text": "You people keep reaching deeper. One day something's going to reach back."
+          },
+          {
+            "who": "marrow-vey",
+            "text": "Deal."
           },
           {
             "who": "you",
@@ -975,6 +1152,33 @@
           }
         ],
         "during": [
+          {
+            "trigger": "start",
+            "lines": [
+              {
+                "who": "marrow-vey",
+                "text": "Walls first. Always walls first."
+              }
+            ]
+          },
+          {
+            "trigger": "signature",
+            "lines": [
+              {
+                "who": "marrow-vey",
+                "text": "Thumper. Breaks things on the way in. Honest about it."
+              }
+            ]
+          },
+          {
+            "trigger": "signature",
+            "lines": [
+              {
+                "who": "marrow-vey",
+                "text": "Another Thumper. Mind the rubble."
+              }
+            ]
+          },
           {
             "trigger": "play:rublet",
             "lines": [
@@ -1003,11 +1207,111 @@
             ]
           },
           {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "marrow-vey",
+                "text": "Wide one. Hope you know what it's thinking."
+              }
+            ]
+          },
+          {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "marrow-vey",
+                "text": "That came from deep. It knows it, too."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "marrow-vey",
+                "text": "Hnh. Plenty more rock."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "marrow-vey",
+                "text": "Walls come down. You build another."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "marrow-vey",
+                "text": "That's a wall doing its job."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "marrow-vey",
+                "text": "Should've stayed narrow."
+              }
+            ]
+          },
+          {
+            "trigger": "low-life",
+            "flag": "first-ever",
+            "lines": [
+              {
+                "who": "marrow-vey",
+                "text": "…Huh. Been a while since anyone got through."
+              }
+            ]
+          },
+          {
+            "trigger": "low-life",
+            "lines": [
+              {
+                "who": "marrow-vey",
+                "text": "Still standing. Barely counts."
+              }
+            ]
+          },
+          {
             "trigger": "player-low-life",
             "lines": [
               {
                 "who": "marrow-vey",
                 "text": "See? Nothing fancy. Just walls."
+              }
+            ]
+          },
+          {
+            "trigger": "red-enters",
+            "lines": [
+              {
+                "who": "marrow-vey",
+                "text": "Red. Should've been left where it was."
+              }
+            ]
+          },
+          {
+            "trigger": "finishing-blow",
+            "lines": [
+              {
+                "who": "marrow-vey",
+                "text": "That's the narrow stretch for you. Steady."
+              }
+            ]
+          },
+          {
+            "trigger": "idle",
+            "lines": [
+              {
+                "who": "marrow-vey",
+                "text": "No rush. Rock's patient. So am I."
               }
             ]
           }
@@ -1023,11 +1327,19 @@
           },
           {
             "who": "marrow-vey",
-            "text": "Didn't see it come free. Heard him stop typing, is all. Just stopped. Then one line, and he sat there till morning."
+            "text": "Didn't see it come free. Heard him stop typing, is all."
           },
           {
             "who": "marrow-vey",
-            "text": "Nobody who was there talks about it. Now you know why I work the narrow stretch."
+            "text": "Just stopped. Then one line, and he sat there till morning."
+          },
+          {
+            "who": "marrow-vey",
+            "text": "Nobody who was there talks about it."
+          },
+          {
+            "who": "marrow-vey",
+            "text": "Now you know why I work the narrow stretch."
           },
           {
             "who": "marrow-vey",
@@ -1037,13 +1349,36 @@
         "loss": [
           {
             "who": "marrow-vey",
-            "text": "Told you. Walls. Come back when you've learned to wait."
+            "text": "Told you. Walls."
+          },
+          {
+            "who": "marrow-vey",
+            "text": "Guard walls don't care how many you send. Bring something with roots."
+          },
+          {
+            "who": "marrow-vey",
+            "text": "Come back when you've learned to wait."
+          },
+          {
+            "who": "you",
+            "text": "Again."
           }
         ],
         "rematch": [
           {
             "who": "marrow-vey",
-            "text": "Again? Fine. Same walls."
+            "text": "Again? Fine. Same walls.",
+            "state": "lost-1"
+          },
+          {
+            "who": "marrow-vey",
+            "text": "You keep coming back. I'll allow it. Same walls, mind.",
+            "state": "lost-3"
+          },
+          {
+            "who": "marrow-vey",
+            "text": "Rask still talking? Figured. Sit, if you want. Walls are quiet.",
+            "state": "beaten"
           }
         ]
       }
@@ -1462,7 +1797,11 @@
           },
           {
             "who": "odile-rask",
-            "text": "Makes them fast. Everything I own runs hot and none of it waits. Neither do I."
+            "text": "Makes them fast."
+          },
+          {
+            "who": "odile-rask",
+            "text": "Everything I own runs hot and none of it waits. Neither do I."
           },
           {
             "who": "odile-rask",
@@ -1475,11 +1814,29 @@
         ],
         "during": [
           {
-            "trigger": "play:kiwatt",
+            "trigger": "start",
+            "lines": [
+              {
+                "who": "odile-rask",
+                "text": "Clock's running. Figuratively. Go."
+              }
+            ]
+          },
+          {
+            "trigger": "signature",
             "lines": [
               {
                 "who": "odile-rask",
                 "text": "Hear that crackle? Something's coming."
+              }
+            ]
+          },
+          {
+            "trigger": "signature",
+            "lines": [
+              {
+                "who": "odile-rask",
+                "text": "Two birds. Twice the warning. Half the patience."
               }
             ]
           },
@@ -1511,11 +1868,111 @@
             ]
           },
           {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "odile-rask",
+                "text": "Big. Slow. I'll be done before it wakes up."
+              }
+            ]
+          },
+          {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "odile-rask",
+                "text": "Wide one! Bird didn't warn me. Rude."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "odile-rask",
+                "text": "Next."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "odile-rask",
+                "text": "Gone. Fine. Faster than replacing a fan."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "odile-rask",
+                "text": "Too slow."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "odile-rask",
+                "text": "Blink and it's gone. You blinked."
+              }
+            ]
+          },
+          {
             "trigger": "low-life",
+            "flag": "first-ever",
             "lines": [
               {
                 "who": "odile-rask",
                 "text": "Okay. You're faster than you look."
+              }
+            ]
+          },
+          {
+            "trigger": "low-life",
+            "lines": [
+              {
+                "who": "odile-rask",
+                "text": "Wait. Wait. Don't— fine. Go."
+              }
+            ]
+          },
+          {
+            "trigger": "player-low-life",
+            "lines": [
+              {
+                "who": "odile-rask",
+                "text": "Almost done. Try to keep up."
+              }
+            ]
+          },
+          {
+            "trigger": "red-enters",
+            "lines": [
+              {
+                "who": "odile-rask",
+                "text": "Red. The rig just dropped a frame. They always do that."
+              }
+            ]
+          },
+          {
+            "trigger": "finishing-blow",
+            "lines": [
+              {
+                "who": "odile-rask",
+                "text": "Throughput. That's the whole secret."
+              }
+            ]
+          },
+          {
+            "trigger": "idle",
+            "lines": [
+              {
+                "who": "odile-rask",
+                "text": "Any day now. The bird's ageing."
               }
             ]
           }
@@ -1531,7 +1988,15 @@
           },
           {
             "who": "odile-rask",
-            "text": "That's the bird's lead. It crackles, and four point two seconds later the width starts to climb. Every time. To the second."
+            "text": "That's the bird's lead. It crackles."
+          },
+          {
+            "who": "odile-rask",
+            "text": "Four point two seconds later, the width starts to climb."
+          },
+          {
+            "who": "odile-rask",
+            "text": "Every time. To the second."
           },
           {
             "who": "odile-rask",
@@ -1539,68 +2004,82 @@
           },
           {
             "who": "odile-rask",
-            "text": "Tam's next. He's calm. It's worse than it sounds."
+            "text": "Varga's next. She's slow. On purpose. It's worse than it sounds."
           }
         ],
         "loss": [
           {
             "who": "odile-rask",
             "text": "Too slow. Not your fault. Everyone is."
+          },
+          {
+            "who": "odile-rask",
+            "text": "Walls ruin my whole day. Ground ones worst. You didn't hear that."
+          },
+          {
+            "who": "you",
+            "text": "One more."
           }
         ],
         "rematch": [
           {
             "who": "odile-rask",
-            "text": "Again. Faster this time. Go."
+            "text": "Again. Faster this time. Go.",
+            "state": "lost-1"
+          },
+          {
+            "who": "odile-rask",
+            "text": "You're getting quicker. Don't tell the bird I said so.",
+            "state": "lost-3"
+          },
+          {
+            "who": "odile-rask",
+            "text": "Varga still measuring things? Tell her the bird says hurry.",
+            "state": "beaten"
           }
         ]
       }
     },
     {
-      "id": "brother-tam",
+      "id": "ilse-varga",
       "order": 4,
-      "name": "Brother Tam",
-      "title": "Leave-It Faction",
+      "name": "Dr. Ilse Varga",
+      "title": "Tunnel Cartographer",
       "tier": "medium",
       "hidden": false,
       "frame": "blue",
       "portrait": {
-        "png": "assets/NpcDuelests/Monk_BrotherTam.png",
-        "w360": "assets/NpcDuelests/Monk_BrotherTam-360.webp",
-        "w720": "assets/NpcDuelests/Monk_BrotherTam-720.webp"
+        "png": "assets/NpcDuelests/Cartographer_IlseVarga.png",
+        "w360": "assets/NpcDuelests/Cartographer_IlseVarga-360.webp",
+        "w720": "assets/NpcDuelests/Cartographer_IlseVarga-720.webp"
       },
       "speakers": {
-        "brother-tam": "Brother Tam"
+        "ilse-varga": "Dr. Ilse Varga"
       },
       "unlocks": [
         {
-          "id": "field-notes",
-          "para": 2,
-          "qualifier": null
-        },
-        {
-          "id": "022",
+          "id": "034",
           "para": null,
           "qualifier": null
         },
         {
-          "id": "015",
+          "id": "035",
           "para": null,
           "qualifier": null
         },
         {
-          "id": "020",
-          "para": null,
+          "id": "open-questions",
+          "para": 5,
           "qualifier": null
         }
       ],
       "deck": {
         "placeholder": true,
-        "theme": "Root drain (Sapsik, Huskrit, Bramblet, Wispire-type; Blocks primitives)",
+        "theme": "Ground control (Rublet line to Dredgmaw, Gravern, Guard walls, Bedrock types)",
         "style": [],
         "size": 50,
         "signature": {
-          "species": "bramblet",
+          "species": "dredgmaw",
           "index": 2
         },
         "curve": [
@@ -1611,98 +2090,168 @@
         ],
         "cards": [
           {
-            "species": "sapsik",
-            "level": 4,
-            "atk": 6,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
-            "species": "huskrit",
-            "level": 3,
-            "atk": 3,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "bramblet",
-            "level": 6,
-            "atk": 3,
-            "def": 9,
-            "finish": "plain"
-          },
-          {
             "species": "rublet",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "huskrit",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "thumper",
-            "level": 4,
-            "atk": 3,
-            "def": 5,
-            "finish": "plain"
-          },
-          {
-            "species": "bramblet",
-            "level": 3,
-            "atk": 4,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
-            "species": "ruckus",
-            "level": 6,
-            "atk": 5,
-            "def": 7,
-            "finish": "plain"
-          },
-          {
-            "species": "sapsik",
             "level": 2,
-            "atk": 1,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "gravern",
-            "level": 5,
-            "atk": 9,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "rublet",
-            "level": 1,
-            "atk": 1,
+            "atk": 3,
             "def": 1,
             "finish": "plain"
           },
           {
             "species": "dredgill",
             "level": 5,
+            "atk": 8,
+            "def": 2,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgmaw",
+            "level": 10,
+            "atk": 16,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
+            "species": "gravern",
+            "level": 5,
+            "atk": 6,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
+            "species": "thumper",
+            "level": 5,
+            "atk": 4,
+            "def": 6,
+            "finish": "plain"
+          },
+          {
+            "species": "ruckus",
+            "level": 5,
             "atk": 5,
             "def": 5,
             "finish": "plain"
           },
           {
+            "species": "rublet",
+            "level": 3,
+            "atk": 4,
+            "def": 2,
+            "finish": "plain"
+          },
+          {
+            "species": "rublet",
+            "level": 2,
+            "atk": 3,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "rublet",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "rublet",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
             "species": "thumper",
+            "level": 4,
+            "atk": 4,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
+            "species": "rublet",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "ruckus",
+            "level": 5,
+            "atk": 4,
+            "def": 6,
+            "finish": "plain"
+          },
+          {
+            "species": "gravern",
+            "level": 8,
+            "atk": 13,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "rublet",
+            "level": 2,
+            "atk": 1,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgill",
+            "level": 5,
+            "atk": 4,
+            "def": 6,
+            "finish": "plain"
+          },
+          {
+            "species": "thumper",
+            "level": 7,
+            "atk": 9,
+            "def": 5,
+            "finish": "plain"
+          },
+          {
+            "species": "rublet",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "ruckus",
+            "level": 5,
+            "atk": 6,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
+            "species": "gravern",
             "level": 7,
             "atk": 4,
             "def": 10,
             "finish": "plain"
           },
           {
-            "species": "huskrit",
+            "species": "rublet",
+            "level": 3,
+            "atk": 3,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgill",
+            "level": 5,
+            "atk": 7,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "thumper",
+            "level": 8,
+            "atk": 9,
+            "def": 7,
+            "finish": "plain"
+          },
+          {
+            "species": "rublet",
             "level": 1,
             "atk": 1,
             "def": 1,
@@ -1710,247 +2259,37 @@
           },
           {
             "species": "ruckus",
-            "level": 6,
-            "atk": 3,
-            "def": 9,
+            "level": 5,
+            "atk": 7,
+            "def": 3,
             "finish": "plain"
           },
           {
             "species": "gravern",
             "level": 9,
-            "atk": 15,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "bramblet",
-            "level": 3,
-            "atk": 2,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgill",
-            "level": 5,
-            "atk": 5,
-            "def": 5,
-            "finish": "plain"
-          },
-          {
-            "species": "thumper",
-            "level": 7,
-            "atk": 7,
-            "def": 7,
-            "finish": "plain"
-          },
-          {
-            "species": "sapsik",
-            "level": 3,
-            "atk": 2,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "ruckus",
-            "level": 5,
-            "atk": 8,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
-            "species": "gravern",
-            "level": 7,
-            "atk": 7,
-            "def": 7,
-            "finish": "plain"
-          },
-          {
-            "species": "rublet",
-            "level": 3,
-            "atk": 2,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgill",
-            "level": 6,
-            "atk": 8,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "thumper",
-            "level": 8,
-            "atk": 7,
-            "def": 9,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgmaw",
-            "level": 10,
-            "atk": 12,
+            "atk": 10,
             "def": 8,
             "finish": "plain"
           },
           {
-            "species": "huskrit",
+            "species": "rublet",
             "level": 1,
             "atk": 1,
             "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "bramblet",
-            "level": 4,
-            "atk": 5,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "ruckus",
-            "level": 9,
-            "atk": 13,
-            "def": 5,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgmaw",
-            "level": 10,
-            "atk": 16,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "sapsik",
-            "level": 2,
-            "atk": 1,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "gravern",
-            "level": 5,
-            "atk": 6,
-            "def": 4,
             "finish": "plain"
           },
           {
             "species": "dredgill",
-            "level": 8,
-            "atk": 5,
-            "def": 11,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgmaw",
-            "level": 10,
-            "atk": 3,
-            "def": 17,
-            "finish": "plain"
-          },
-          {
-            "species": "rublet",
-            "level": 2,
-            "atk": 1,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "thumper",
-            "level": 4,
-            "atk": 5,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "bramblet",
-            "level": 7,
-            "atk": 9,
-            "def": 5,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgmaw",
-            "level": 10,
-            "atk": 13,
-            "def": 7,
-            "finish": "plain"
-          },
-          {
-            "species": "huskrit",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "ruckus",
             "level": 5,
-            "atk": 7,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "gravern",
-            "level": 8,
-            "atk": 5,
-            "def": 11,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgmaw",
-            "level": 10,
-            "atk": 16,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "sapsik",
-            "level": 2,
-            "atk": 2,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
-            "species": "rublet",
-            "level": 4,
             "atk": 4,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgill",
-            "level": 9,
-            "atk": 12,
             "def": 6,
             "finish": "plain"
           },
           {
-            "species": "dredgmaw",
-            "level": 10,
-            "atk": 7,
-            "def": 13,
-            "finish": "plain"
-          },
-          {
-            "species": "huskrit",
-            "level": 3,
-            "atk": 2,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
             "species": "thumper",
-            "level": 4,
-            "atk": 4,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "bramblet",
-            "level": 7,
-            "atk": 9,
-            "def": 5,
+            "level": 8,
+            "atk": 6,
+            "def": 10,
             "finish": "plain"
           },
           {
@@ -1959,62 +2298,288 @@
             "atk": 10,
             "def": 10,
             "finish": "plain"
+          },
+          {
+            "species": "rublet",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "ruckus",
+            "level": 5,
+            "atk": 5,
+            "def": 5,
+            "finish": "plain"
+          },
+          {
+            "species": "gravern",
+            "level": 9,
+            "atk": 7,
+            "def": 11,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgmaw",
+            "level": 12,
+            "atk": 9,
+            "def": 15,
+            "finish": "plain"
+          },
+          {
+            "species": "rublet",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgill",
+            "level": 6,
+            "atk": 3,
+            "def": 9,
+            "finish": "plain"
+          },
+          {
+            "species": "thumper",
+            "level": 8,
+            "atk": 7,
+            "def": 9,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgmaw",
+            "level": 10,
+            "atk": 6,
+            "def": 14,
+            "finish": "plain"
+          },
+          {
+            "species": "rublet",
+            "level": 2,
+            "atk": 3,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "ruckus",
+            "level": 6,
+            "atk": 9,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "gravern",
+            "level": 8,
+            "atk": 6,
+            "def": 10,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgmaw",
+            "level": 11,
+            "atk": 13,
+            "def": 9,
+            "finish": "plain"
+          },
+          {
+            "species": "rublet",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgill",
+            "level": 6,
+            "atk": 6,
+            "def": 6,
+            "finish": "plain"
+          },
+          {
+            "species": "thumper",
+            "level": 7,
+            "atk": 7,
+            "def": 7,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgmaw",
+            "level": 10,
+            "atk": 8,
+            "def": 12,
+            "finish": "plain"
+          },
+          {
+            "species": "rublet",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "ruckus",
+            "level": 5,
+            "atk": 8,
+            "def": 2,
+            "finish": "plain"
+          },
+          {
+            "species": "gravern",
+            "level": 8,
+            "atk": 10,
+            "def": 6,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgmaw",
+            "level": 11,
+            "atk": 10,
+            "def": 12,
+            "finish": "plain"
           }
         ]
       },
       "scenes": {
         "intro": [
           {
-            "who": "brother-tam",
-            "text": "I don't hate them. I want to be clear about that first."
+            "who": "ilse-varga",
+            "text": "Rask sent you. She tells everyone I have a map. I do."
           },
           {
-            "who": "brother-tam",
-            "text": "I think we should stop. Those aren't the same thing."
+            "who": "ilse-varga",
+            "text": "One line on this map isn't mine. Initials W.A. In pencil."
           },
           {
-            "who": "brother-tam",
-            "text": "You've beaten three people who think reaching deeper is fine. I'd like to show you what it costs. Slowly."
+            "who": "ilse-varga",
+            "text": "You're going to attack my walls. Everyone does."
+          },
+          {
+            "who": "ilse-varga",
+            "text": "Take your time. I have a great deal of it."
           },
           {
             "who": "you",
-            "text": "Show me."
+            "text": "Begin."
           }
         ],
         "during": [
           {
-            "trigger": "drain",
+            "trigger": "start",
             "lines": [
               {
-                "who": "brother-tam",
-                "text": "Slower, now."
+                "who": "ilse-varga",
+                "text": "Begin. I'll note the time."
               }
             ]
           },
           {
-            "trigger": "play:sapsik",
+            "trigger": "signature",
             "lines": [
               {
-                "who": "brother-tam",
-                "text": "It taps. Whatever it taps runs slower afterward. Nobody's found where it goes."
+                "who": "ilse-varga",
+                "text": "Straight lines. Always straight. I've measured."
               }
             ]
           },
           {
-            "trigger": "play:gravern",
+            "trigger": "signature",
             "lines": [
               {
-                "who": "brother-tam",
-                "text": "It grew the lid first. Then dug the tunnel to fit. Think about that order."
+                "who": "ilse-varga",
+                "text": "Another. Facing the same way. They always are."
               }
             ]
           },
           {
-            "trigger": "player-low-life",
+            "trigger": "guard",
             "lines": [
               {
-                "who": "brother-tam",
-                "text": "You can't spend what you don't have. That's the whole lesson."
+                "who": "ilse-varga",
+                "text": "Not that one."
+              }
+            ]
+          },
+          {
+            "trigger": "play:rublet",
+            "lines": [
+              {
+                "who": "ilse-varga",
+                "text": "It's choosing rocks. It hasn't started digging yet. It will."
+              }
+            ]
+          },
+          {
+            "trigger": "shift",
+            "lines": [
+              {
+                "who": "ilse-varga",
+                "text": "Harder than it looked. They usually are."
+              }
+            ]
+          },
+          {
+            "trigger": "double-team",
+            "lines": [
+              {
+                "who": "ilse-varga",
+                "text": "Two on one. Sensible. It won't be enough."
+              }
+            ]
+          },
+          {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "ilse-varga",
+                "text": "A wide one. I'd like to measure it afterwards."
+              }
+            ]
+          },
+          {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "ilse-varga",
+                "text": "Large. Large isn't the same as deep."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "ilse-varga",
+                "text": "Noted."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "ilse-varga",
+                "text": "One wall. I have others."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "ilse-varga",
+                "text": "You left it facing the wrong way."
+              }
+            ]
+          },
+          {
+            "trigger": "low-life",
+            "flag": "first-ever",
+            "lines": [
+              {
+                "who": "ilse-varga",
+                "text": "Interesting. Note the time."
               }
             ]
           },
@@ -2022,44 +2587,115 @@
             "trigger": "low-life",
             "lines": [
               {
-                "who": "brother-tam",
-                "text": "…Hm. Perhaps I'm the one being taught."
+                "who": "ilse-varga",
+                "text": "Recalculating."
+              }
+            ]
+          },
+          {
+            "trigger": "player-low-life",
+            "lines": [
+              {
+                "who": "ilse-varga",
+                "text": "The arithmetic isn't in your favour."
+              }
+            ]
+          },
+          {
+            "trigger": "red-enters",
+            "lines": [
+              {
+                "who": "ilse-varga",
+                "text": "Red. The compass drifted a degree. It does that."
+              }
+            ]
+          },
+          {
+            "trigger": "finishing-blow",
+            "lines": [
+              {
+                "who": "ilse-varga",
+                "text": "The end of the line. Straight, as usual."
+              }
+            ]
+          },
+          {
+            "trigger": "idle",
+            "lines": [
+              {
+                "who": "ilse-varga",
+                "text": "Take your time. I'm used to it."
               }
             ]
           }
         ],
         "win": [
           {
-            "who": "brother-tam",
-            "text": "Well. You've made your point, and made it politely. So I'll make mine."
+            "who": "ilse-varga",
+            "text": "Adequate. Better than adequate. Very well."
           },
           {
-            "who": "brother-tam",
-            "text": "We keep count. Per run, per width, every season."
+            "who": "ilse-varga",
+            "text": "The tunnels all point the same way."
           },
           {
-            "who": "brother-tam",
-            "text": "The ratio is climbing. Same width, more Daglings, season over season. Faster than the chain's own growth explains."
+            "who": "ilse-varga",
+            "text": "You've read that. They read it off my map. What I didn't write is the angle."
           },
           {
-            "who": "brother-tam",
-            "text": "Either the chain is reaching further at the same width. Or they're coming to meet it."
+            "who": "ilse-varga",
+            "text": "They're converging."
           },
           {
-            "who": "brother-tam",
-            "text": "I'd prefer the first. I don't believe it. Halloran's on the red rigs. Be careful what you ask him."
+            "who": "ilse-varga",
+            "text": "Two seasons ago, four degrees between the outermost pair."
+          },
+          {
+            "who": "ilse-varga",
+            "text": "Last season, one and a half."
+          },
+          {
+            "who": "ilse-varga",
+            "text": "Do the arithmetic. Then don't."
+          },
+          {
+            "who": "ilse-varga",
+            "text": "Halloran is next. He's tired. Don't mistake that for slow."
           }
         ],
         "loss": [
           {
-            "who": "brother-tam",
-            "text": "You spent everything early. Most do. Come back when you've learned to hold something back."
+            "who": "ilse-varga",
+            "text": "Walls. As predicted."
+          },
+          {
+            "who": "ilse-varga",
+            "text": "Leave my face-down pebbles. Turning one over only hardens it."
+          },
+          {
+            "who": "ilse-varga",
+            "text": "Come back when you've read the rules page."
+          },
+          {
+            "who": "you",
+            "text": "Again."
           }
         ],
         "rematch": [
           {
-            "who": "brother-tam",
-            "text": "Again? Sit. I'll be as patient as before."
+            "who": "ilse-varga",
+            "text": "Again. The map hasn't changed. Neither have my walls.",
+            "state": "lost-1"
+          },
+          {
+            "who": "ilse-varga",
+            "text": "You're closer each time. I've been measuring. Sit.",
+            "state": "lost-3"
+          },
+          {
+            "who": "ilse-varga",
+            "text": "Halloran asked after you. He doesn't ask after anyone.",
+            "state": "beaten"
           }
         ]
       }
@@ -2483,7 +3119,19 @@
           },
           {
             "who": "halloran",
-            "text": "You know what a red block is? It's the one the chain almost didn't keep. Almost. It's still there, at the edge, and the ledger's still not sure about it."
+            "text": "You know what a red block is?"
+          },
+          {
+            "who": "halloran",
+            "text": "It's the one the chain almost didn't keep. Almost."
+          },
+          {
+            "who": "halloran",
+            "text": "It's still there, at the edge, and the ledger's still not sure about it."
+          },
+          {
+            "who": "halloran",
+            "text": "One old hand walked off the rigs for good. I used to think he was soft."
           },
           {
             "who": "halloran",
@@ -2496,6 +3144,15 @@
         ],
         "during": [
           {
+            "trigger": "start",
+            "lines": [
+              {
+                "who": "halloran",
+                "text": "Fine. Let's get it over with."
+              }
+            ]
+          },
+          {
             "trigger": "signature",
             "lines": [
               {
@@ -2505,11 +3162,11 @@
             ]
           },
           {
-            "trigger": "lost:terrorbyte",
+            "trigger": "signature",
             "lines": [
               {
                 "who": "halloran",
-                "text": "It'll turn up. Things like that turn up."
+                "text": "There it is. It won't settle. Never has."
               }
             ]
           },
@@ -2523,6 +3180,15 @@
             ]
           },
           {
+            "trigger": "burn",
+            "lines": [
+              {
+                "who": "halloran",
+                "text": "Straight past your walls. Heat does that."
+              }
+            ]
+          },
+          {
             "trigger": "reveal",
             "lines": [
               {
@@ -2532,11 +3198,111 @@
             ]
           },
           {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "halloran",
+                "text": "Wide one. Somebody lost a night's sleep for that."
+              }
+            ]
+          },
+          {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "halloran",
+                "text": "That's heavy. Hope it's on your side."
+              }
+            ]
+          },
+          {
+            "trigger": "lost:terrorbyte",
+            "lines": [
+              {
+                "who": "halloran",
+                "text": "It'll turn up. Things like that turn up."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "halloran",
+                "text": "Yeah. They go."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "halloran",
+                "text": "Sorry. No, I'm not."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "halloran",
+                "text": "Hot, wasn't it."
+              }
+            ]
+          },
+          {
             "trigger": "low-life",
+            "flag": "first-ever",
             "lines": [
               {
                 "who": "halloran",
                 "text": "Yeah. Yeah, all right."
+              }
+            ]
+          },
+          {
+            "trigger": "low-life",
+            "lines": [
+              {
+                "who": "halloran",
+                "text": "Not done. Tired's not done."
+              }
+            ]
+          },
+          {
+            "trigger": "player-low-life",
+            "lines": [
+              {
+                "who": "halloran",
+                "text": "Almost there. For one of us."
+              }
+            ]
+          },
+          {
+            "trigger": "red-enters",
+            "lines": [
+              {
+                "who": "halloran",
+                "text": "Another red. The ledger's having a bad day."
+              }
+            ]
+          },
+          {
+            "trigger": "finishing-blow",
+            "lines": [
+              {
+                "who": "halloran",
+                "text": "That's it. Go get some sleep. I won't."
+              }
+            ]
+          },
+          {
+            "trigger": "idle",
+            "lines": [
+              {
+                "who": "halloran",
+                "text": "Take your time. I'm not going anywhere. Evidently."
               }
             ]
           }
@@ -2544,7 +3310,11 @@
         "win": [
           {
             "who": "halloran",
-            "text": "…Fourth try. That's the part everyone knows. The ledger refused it three times."
+            "text": "…Fourth try. That's the part everyone knows."
+          },
+          {
+            "who": "halloran",
+            "text": "The ledger refused it three times."
           },
           {
             "who": "halloran",
@@ -2552,7 +3322,11 @@
           },
           {
             "who": "halloran",
-            "text": "Between the third and the fourth, I walked away. An hour. Came back and the tangle had loosened by itself."
+            "text": "Between the third and the fourth, I walked away. An hour."
+          },
+          {
+            "who": "halloran",
+            "text": "Came back and the tangle had loosened by itself."
           },
           {
             "who": "halloran",
@@ -2560,63 +3334,87 @@
           },
           {
             "who": "halloran",
-            "text": "Varga's got the maps. She won't show you. Beat her anyway."
+            "text": "Tam's next. He'll ask you to stop. Beat him anyway."
           }
         ],
         "loss": [
           {
             "who": "halloran",
             "text": "Reds don't lose clean. Neither do I. Come back."
+          },
+          {
+            "who": "halloran",
+            "text": "Burn goes round your walls. Bring something cold and keep your life up."
+          },
+          {
+            "who": "you",
+            "text": "One more."
           }
         ],
         "rematch": [
           {
             "who": "halloran",
-            "text": "Still here. So's it."
+            "text": "Still here. So's it.",
+            "state": "lost-1"
+          },
+          {
+            "who": "halloran",
+            "text": "You keep coming back. I know how that goes. Sit.",
+            "state": "lost-3"
+          },
+          {
+            "who": "halloran",
+            "text": "Tam'll try to talk you out of it. Let him try.",
+            "state": "beaten"
           }
         ]
       }
     },
     {
-      "id": "ilse-varga",
+      "id": "brother-tam",
       "order": 6,
-      "name": "Dr. Ilse Varga",
-      "title": "Tunnel Cartographer",
+      "name": "Brother Tam",
+      "title": "Leave-It Faction",
       "tier": "hard",
       "hidden": false,
       "frame": "blue",
       "portrait": {
-        "png": "assets/NpcDuelests/Cartographer_IlseVarga.png",
-        "w360": "assets/NpcDuelests/Cartographer_IlseVarga-360.webp",
-        "w720": "assets/NpcDuelests/Cartographer_IlseVarga-720.webp"
+        "png": "assets/NpcDuelests/Monk_BrotherTam.png",
+        "w360": "assets/NpcDuelests/Monk_BrotherTam-360.webp",
+        "w720": "assets/NpcDuelests/Monk_BrotherTam-720.webp"
       },
       "speakers": {
-        "ilse-varga": "Dr. Ilse Varga"
+        "brother-tam": "Brother Tam"
       },
       "unlocks": [
         {
-          "id": "034",
+          "id": "field-notes",
+          "para": 2,
+          "qualifier": null
+        },
+        {
+          "id": "022",
           "para": null,
           "qualifier": null
         },
         {
-          "id": "035",
+          "id": "015",
           "para": null,
           "qualifier": null
         },
         {
-          "id": "open-questions",
-          "para": 5,
+          "id": "020",
+          "para": null,
           "qualifier": null
         }
       ],
       "deck": {
         "placeholder": true,
-        "theme": "Ground control (Rublet line to Dredgmaw, Gravern, Guard walls, Bedrock types)",
+        "theme": "Root drain (Sapsik, Huskrit, Bramblet, Wispire-type; Blocks primitives)",
         "style": [],
         "size": 50,
         "signature": {
-          "species": "dredgmaw",
+          "species": "bramblet",
           "index": 2
         },
         "curve": [
@@ -2627,17 +3425,206 @@
         ],
         "cards": [
           {
-            "species": "rublet",
-            "level": 2,
+            "species": "sapsik",
+            "level": 4,
+            "atk": 6,
+            "def": 2,
+            "finish": "plain"
+          },
+          {
+            "species": "huskrit",
+            "level": 3,
             "atk": 3,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "bramblet",
+            "level": 6,
+            "atk": 3,
+            "def": 9,
+            "finish": "plain"
+          },
+          {
+            "species": "rublet",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "huskrit",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "thumper",
+            "level": 4,
+            "atk": 3,
+            "def": 5,
+            "finish": "plain"
+          },
+          {
+            "species": "bramblet",
+            "level": 3,
+            "atk": 4,
+            "def": 2,
+            "finish": "plain"
+          },
+          {
+            "species": "ruckus",
+            "level": 6,
+            "atk": 5,
+            "def": 7,
+            "finish": "plain"
+          },
+          {
+            "species": "sapsik",
+            "level": 2,
+            "atk": 1,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "gravern",
+            "level": 5,
+            "atk": 9,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "rublet",
+            "level": 1,
+            "atk": 1,
             "def": 1,
             "finish": "plain"
           },
           {
             "species": "dredgill",
             "level": 5,
+            "atk": 5,
+            "def": 5,
+            "finish": "plain"
+          },
+          {
+            "species": "thumper",
+            "level": 7,
+            "atk": 4,
+            "def": 10,
+            "finish": "plain"
+          },
+          {
+            "species": "huskrit",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "ruckus",
+            "level": 6,
+            "atk": 3,
+            "def": 9,
+            "finish": "plain"
+          },
+          {
+            "species": "gravern",
+            "level": 9,
+            "atk": 15,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "bramblet",
+            "level": 3,
+            "atk": 2,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgill",
+            "level": 5,
+            "atk": 5,
+            "def": 5,
+            "finish": "plain"
+          },
+          {
+            "species": "thumper",
+            "level": 7,
+            "atk": 7,
+            "def": 7,
+            "finish": "plain"
+          },
+          {
+            "species": "sapsik",
+            "level": 3,
+            "atk": 2,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
+            "species": "ruckus",
+            "level": 5,
             "atk": 8,
             "def": 2,
+            "finish": "plain"
+          },
+          {
+            "species": "gravern",
+            "level": 7,
+            "atk": 7,
+            "def": 7,
+            "finish": "plain"
+          },
+          {
+            "species": "rublet",
+            "level": 3,
+            "atk": 2,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgill",
+            "level": 6,
+            "atk": 8,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
+            "species": "thumper",
+            "level": 8,
+            "atk": 7,
+            "def": 9,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgmaw",
+            "level": 10,
+            "atk": 12,
+            "def": 8,
+            "finish": "plain"
+          },
+          {
+            "species": "huskrit",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "bramblet",
+            "level": 4,
+            "atk": 5,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "ruckus",
+            "level": 9,
+            "atk": 13,
+            "def": 5,
             "finish": "plain"
           },
           {
@@ -2648,6 +3635,13 @@
             "finish": "plain"
           },
           {
+            "species": "sapsik",
+            "level": 2,
+            "atk": 1,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
             "species": "gravern",
             "level": 5,
             "atk": 6,
@@ -2655,45 +3649,108 @@
             "finish": "plain"
           },
           {
-            "species": "thumper",
-            "level": 5,
-            "atk": 4,
-            "def": 6,
-            "finish": "plain"
-          },
-          {
-            "species": "ruckus",
-            "level": 5,
+            "species": "dredgill",
+            "level": 8,
             "atk": 5,
-            "def": 5,
+            "def": 11,
             "finish": "plain"
           },
           {
-            "species": "rublet",
-            "level": 3,
-            "atk": 4,
-            "def": 2,
+            "species": "dredgmaw",
+            "level": 10,
+            "atk": 3,
+            "def": 17,
             "finish": "plain"
           },
           {
             "species": "rublet",
             "level": 2,
-            "atk": 3,
-            "def": 1,
+            "atk": 1,
+            "def": 3,
             "finish": "plain"
           },
           {
-            "species": "rublet",
+            "species": "thumper",
+            "level": 4,
+            "atk": 5,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "bramblet",
+            "level": 7,
+            "atk": 9,
+            "def": 5,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgmaw",
+            "level": 10,
+            "atk": 13,
+            "def": 7,
+            "finish": "plain"
+          },
+          {
+            "species": "huskrit",
             "level": 1,
             "atk": 1,
             "def": 1,
             "finish": "plain"
           },
           {
+            "species": "ruckus",
+            "level": 5,
+            "atk": 7,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "gravern",
+            "level": 8,
+            "atk": 5,
+            "def": 11,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgmaw",
+            "level": 10,
+            "atk": 16,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
+            "species": "sapsik",
+            "level": 2,
+            "atk": 2,
+            "def": 2,
+            "finish": "plain"
+          },
+          {
             "species": "rublet",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
+            "level": 4,
+            "atk": 4,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgill",
+            "level": 9,
+            "atk": 12,
+            "def": 6,
+            "finish": "plain"
+          },
+          {
+            "species": "dredgmaw",
+            "level": 10,
+            "atk": 7,
+            "def": 13,
+            "finish": "plain"
+          },
+          {
+            "species": "huskrit",
+            "level": 3,
+            "atk": 2,
+            "def": 4,
             "finish": "plain"
           },
           {
@@ -2704,276 +3761,17 @@
             "finish": "plain"
           },
           {
-            "species": "rublet",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "ruckus",
-            "level": 5,
-            "atk": 4,
-            "def": 6,
-            "finish": "plain"
-          },
-          {
-            "species": "gravern",
-            "level": 8,
-            "atk": 13,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "rublet",
-            "level": 2,
-            "atk": 1,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgill",
-            "level": 5,
-            "atk": 4,
-            "def": 6,
-            "finish": "plain"
-          },
-          {
-            "species": "thumper",
+            "species": "bramblet",
             "level": 7,
             "atk": 9,
             "def": 5,
             "finish": "plain"
           },
           {
-            "species": "rublet",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "ruckus",
-            "level": 5,
-            "atk": 6,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "gravern",
-            "level": 7,
-            "atk": 4,
-            "def": 10,
-            "finish": "plain"
-          },
-          {
-            "species": "rublet",
-            "level": 3,
-            "atk": 3,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgill",
-            "level": 5,
-            "atk": 7,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "thumper",
-            "level": 8,
-            "atk": 9,
-            "def": 7,
-            "finish": "plain"
-          },
-          {
-            "species": "rublet",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "ruckus",
-            "level": 5,
-            "atk": 7,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "gravern",
-            "level": 9,
-            "atk": 10,
-            "def": 8,
-            "finish": "plain"
-          },
-          {
-            "species": "rublet",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgill",
-            "level": 5,
-            "atk": 4,
-            "def": 6,
-            "finish": "plain"
-          },
-          {
-            "species": "thumper",
-            "level": 8,
-            "atk": 6,
-            "def": 10,
-            "finish": "plain"
-          },
-          {
             "species": "dredgmaw",
             "level": 10,
             "atk": 10,
             "def": 10,
-            "finish": "plain"
-          },
-          {
-            "species": "rublet",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "ruckus",
-            "level": 5,
-            "atk": 5,
-            "def": 5,
-            "finish": "plain"
-          },
-          {
-            "species": "gravern",
-            "level": 9,
-            "atk": 7,
-            "def": 11,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgmaw",
-            "level": 12,
-            "atk": 9,
-            "def": 15,
-            "finish": "plain"
-          },
-          {
-            "species": "rublet",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgill",
-            "level": 6,
-            "atk": 3,
-            "def": 9,
-            "finish": "plain"
-          },
-          {
-            "species": "thumper",
-            "level": 8,
-            "atk": 7,
-            "def": 9,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgmaw",
-            "level": 10,
-            "atk": 6,
-            "def": 14,
-            "finish": "plain"
-          },
-          {
-            "species": "rublet",
-            "level": 2,
-            "atk": 3,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "ruckus",
-            "level": 6,
-            "atk": 9,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "gravern",
-            "level": 8,
-            "atk": 6,
-            "def": 10,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgmaw",
-            "level": 11,
-            "atk": 13,
-            "def": 9,
-            "finish": "plain"
-          },
-          {
-            "species": "rublet",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgill",
-            "level": 6,
-            "atk": 6,
-            "def": 6,
-            "finish": "plain"
-          },
-          {
-            "species": "thumper",
-            "level": 7,
-            "atk": 7,
-            "def": 7,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgmaw",
-            "level": 10,
-            "atk": 8,
-            "def": 12,
-            "finish": "plain"
-          },
-          {
-            "species": "rublet",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "ruckus",
-            "level": 5,
-            "atk": 8,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
-            "species": "gravern",
-            "level": 8,
-            "atk": 10,
-            "def": 6,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgmaw",
-            "level": 11,
-            "atk": 10,
-            "def": 12,
             "finish": "plain"
           }
         ]
@@ -2981,56 +3779,146 @@
       "scenes": {
         "intro": [
           {
-            "who": "ilse-varga",
-            "text": "Halloran sent you. He tells everyone I have a map. I do."
+            "who": "brother-tam",
+            "text": "I don't hate them. I want to be clear about that first."
           },
           {
-            "who": "ilse-varga",
-            "text": "You're going to attack my walls. Everyone does."
+            "who": "brother-tam",
+            "text": "I think we should stop. Those aren't the same thing."
           },
           {
-            "who": "ilse-varga",
-            "text": "Take your time. I have a great deal of it."
+            "who": "brother-tam",
+            "text": "The man who freed the First. I blame him, and I pray for him. Both."
+          },
+          {
+            "who": "brother-tam",
+            "text": "You've beaten five people. Most of them think reaching deeper is fine."
+          },
+          {
+            "who": "brother-tam",
+            "text": "I'd like to show you what it costs. Slowly."
           },
           {
             "who": "you",
-            "text": "Begin."
+            "text": "Show me."
           }
         ],
         "during": [
           {
-            "trigger": "guard",
+            "trigger": "start",
             "lines": [
               {
-                "who": "ilse-varga",
-                "text": "Not that one."
+                "who": "brother-tam",
+                "text": "Sit comfortably. This takes a while."
               }
             ]
           },
           {
-            "trigger": "play:dredgmaw",
+            "trigger": "signature",
             "lines": [
               {
-                "who": "ilse-varga",
-                "text": "Straight lines. Always straight. I've measured."
+                "who": "brother-tam",
+                "text": "It can't tell which quills are its own. Neither can you."
               }
             ]
           },
           {
-            "trigger": "play:rublet",
+            "trigger": "signature",
             "lines": [
               {
-                "who": "ilse-varga",
-                "text": "It's choosing rocks. It hasn't started digging yet. It will."
+                "who": "brother-tam",
+                "text": "Mind the quills. It doesn't mean it. Mostly."
               }
             ]
           },
           {
-            "trigger": "double-team",
+            "trigger": "drain",
             "lines": [
               {
-                "who": "ilse-varga",
-                "text": "Two on one. Sensible. It won't be enough."
+                "who": "brother-tam",
+                "text": "Slower, now."
+              }
+            ]
+          },
+          {
+            "trigger": "play:sapsik",
+            "lines": [
+              {
+                "who": "brother-tam",
+                "text": "It taps. Whatever it taps runs slower. Nobody's found where it goes."
+              }
+            ]
+          },
+          {
+            "trigger": "play:gravern",
+            "lines": [
+              {
+                "who": "brother-tam",
+                "text": "It grew the lid first. Then dug the tunnel to fit. Think about that order."
+              }
+            ]
+          },
+          {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "brother-tam",
+                "text": "That came from very deep. Did anyone ask if it wanted to?"
+              }
+            ]
+          },
+          {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "brother-tam",
+                "text": "Wider every season. You see what I mean."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "brother-tam",
+                "text": "Let it go. That's rather the point."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "brother-tam",
+                "text": "Rest, then."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "brother-tam",
+                "text": "I'm sorry. I did warn you it costs."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "brother-tam",
+                "text": "Put it down gently. It's done enough."
+              }
+            ]
+          },
+          {
+            "trigger": "low-life",
+            "flag": "first-ever",
+            "lines": [
+              {
+                "who": "brother-tam",
+                "text": "…Hm. Perhaps I'm the one being taught."
               }
             ]
           },
@@ -3038,44 +3926,111 @@
             "trigger": "low-life",
             "lines": [
               {
-                "who": "ilse-varga",
-                "text": "Interesting. Note the time."
+                "who": "brother-tam",
+                "text": "Patience. Mine, this time."
+              }
+            ]
+          },
+          {
+            "trigger": "player-low-life",
+            "lines": [
+              {
+                "who": "brother-tam",
+                "text": "You can't spend what you don't have. That's the whole lesson."
+              }
+            ]
+          },
+          {
+            "trigger": "red-enters",
+            "lines": [
+              {
+                "who": "brother-tam",
+                "text": "Red. Even the ledger didn't want that one. Listen to it."
+              }
+            ]
+          },
+          {
+            "trigger": "finishing-blow",
+            "lines": [
+              {
+                "who": "brother-tam",
+                "text": "Enough. Enough now. Rest."
+              }
+            ]
+          },
+          {
+            "trigger": "idle",
+            "lines": [
+              {
+                "who": "brother-tam",
+                "text": "Take the time. It's the only thing here that's free."
               }
             ]
           }
         ],
         "win": [
           {
-            "who": "ilse-varga",
-            "text": "Adequate. Better than adequate. Very well."
+            "who": "brother-tam",
+            "text": "Well. You've made your point, and made it politely. So I'll make mine."
           },
           {
-            "who": "ilse-varga",
-            "text": "The tunnels all point the same way. You've read that; I wrote it. What I didn't write is the angle."
+            "who": "brother-tam",
+            "text": "We keep count. Per run, per width, every season."
           },
           {
-            "who": "ilse-varga",
-            "text": "They're converging. Two seasons ago, four degrees between the outermost pair. Last season, one and a half."
+            "who": "brother-tam",
+            "text": "The ratio is climbing. Same width, more Daglings, season over season."
           },
           {
-            "who": "ilse-varga",
-            "text": "Do the arithmetic. Then don't."
+            "who": "brother-tam",
+            "text": "Faster than the chain's own growth explains."
           },
           {
-            "who": "ilse-varga",
-            "text": "The Colts are next. There are two of them. That's the difficulty."
+            "who": "brother-tam",
+            "text": "Either the chain is reaching further at the same width."
+          },
+          {
+            "who": "brother-tam",
+            "text": "Or they're coming to meet it."
+          },
+          {
+            "who": "brother-tam",
+            "text": "I'd prefer the first. I don't believe it."
+          },
+          {
+            "who": "brother-tam",
+            "text": "The Colts are next. There are two of them. Be patient with both."
           }
         ],
         "loss": [
           {
-            "who": "ilse-varga",
-            "text": "Walls. As predicted. Come back when you've read the rules page."
+            "who": "brother-tam",
+            "text": "Don't be sorry. Most people want more than they can hold."
+          },
+          {
+            "who": "brother-tam",
+            "text": "Whatever you save, my Sapsiks take. Spend it while it's yours."
+          },
+          {
+            "who": "you",
+            "text": "One more."
           }
         ],
         "rematch": [
           {
-            "who": "ilse-varga",
-            "text": "Again. The map hasn't changed. Neither have my walls."
+            "who": "brother-tam",
+            "text": "Again? Sit. I'll be as patient as before.",
+            "state": "lost-1"
+          },
+          {
+            "who": "brother-tam",
+            "text": "You keep returning. I'd hoped you would. Don't tell anyone.",
+            "state": "lost-3"
+          },
+          {
+            "who": "brother-tam",
+            "text": "The Colts wrote to ask about you. Be gentle with them. They won't.",
+            "state": "beaten"
           }
         ]
       }
@@ -3497,7 +4452,19 @@
           },
           {
             "who": "ember",
-            "text": "Varga's letters said you were coming."
+            "text": "Tam wrote ahead. He's worried about you."
+          },
+          {
+            "who": "ash",
+            "text": "Tam says there's an old miner nobody duels."
+          },
+          {
+            "who": "ember",
+            "text": "We'd duel him."
+          },
+          {
+            "who": "ember",
+            "text": "We're working on it."
           },
           {
             "who": "ash",
@@ -3514,6 +4481,37 @@
         ],
         "during": [
           {
+            "trigger": "start",
+            "lines": [
+              {
+                "who": "ash",
+                "text": "Ready?"
+              },
+              {
+                "who": "ember",
+                "text": "Always."
+              }
+            ]
+          },
+          {
+            "trigger": "signature",
+            "lines": [
+              {
+                "who": "ember",
+                "text": "It's still building. It won't say what."
+              }
+            ]
+          },
+          {
+            "trigger": "signature",
+            "lines": [
+              {
+                "who": "ash",
+                "text": "Look how busy it is!"
+              }
+            ]
+          },
+          {
             "trigger": "double-team",
             "lines": [
               {
@@ -3527,20 +4525,24 @@
             ]
           },
           {
+            "trigger": "double-team",
+            "lines": [
+              {
+                "who": "ember",
+                "text": "Two again."
+              },
+              {
+                "who": "ash",
+                "text": "Two's our favourite number."
+              }
+            ]
+          },
+          {
             "trigger": "play:kindling",
             "lines": [
               {
                 "who": "ash",
                 "text": "Sleeps in a lantern. Warm for days. Sweet, isn't it?"
-              }
-            ]
-          },
-          {
-            "trigger": "lost:kindling",
-            "lines": [
-              {
-                "who": "ember",
-                "text": "…The other one just woke up. Did you feel that?"
               }
             ]
           },
@@ -3554,7 +4556,79 @@
             ]
           },
           {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "ash",
+                "text": "Ooh. Can we pet it?"
+              },
+              {
+                "who": "ember",
+                "text": "No."
+              }
+            ]
+          },
+          {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "ember",
+                "text": "Deep one. Things that deep come up busy."
+              }
+            ]
+          },
+          {
+            "trigger": "lost:kindling",
+            "lines": [
+              {
+                "who": "ember",
+                "text": "…The other one just woke up. Did you feel that?"
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "ash",
+                "text": "Aw."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "ember",
+                "text": "Don't. We'll mourn later."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "ash",
+                "text": "Sorry! Not sorry."
+              },
+              {
+                "who": "ember",
+                "text": "Ash."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "ember",
+                "text": "One down."
+              }
+            ]
+          },
+          {
             "trigger": "low-life",
+            "flag": "first-ever",
             "lines": [
               {
                 "who": "ash",
@@ -3563,6 +4637,71 @@
               {
                 "who": "ember",
                 "text": "I know."
+              }
+            ]
+          },
+          {
+            "trigger": "low-life",
+            "lines": [
+              {
+                "who": "ember",
+                "text": "Ash. Focus."
+              },
+              {
+                "who": "ash",
+                "text": "I am focused!"
+              }
+            ]
+          },
+          {
+            "trigger": "player-low-life",
+            "lines": [
+              {
+                "who": "ash",
+                "text": "Nearly!"
+              },
+              {
+                "who": "ember",
+                "text": "Don't say nearly."
+              }
+            ]
+          },
+          {
+            "trigger": "red-enters",
+            "lines": [
+              {
+                "who": "ember",
+                "text": "Red. Both Kindlings just turned to look."
+              },
+              {
+                "who": "ash",
+                "text": "Rude of them."
+              }
+            ]
+          },
+          {
+            "trigger": "finishing-blow",
+            "lines": [
+              {
+                "who": "ash",
+                "text": "Ta-da!"
+              },
+              {
+                "who": "ember",
+                "text": "We don't say ta-da."
+              }
+            ]
+          },
+          {
+            "trigger": "idle",
+            "lines": [
+              {
+                "who": "ember",
+                "text": "Take your time."
+              },
+              {
+                "who": "ash",
+                "text": "Don't take your time!"
               }
             ]
           }
@@ -3578,11 +4717,19 @@
           },
           {
             "who": "ash",
-            "text": "We've got two Kindlings, from the same block. Same knot. They sleep in the same lantern."
+            "text": "We've got two Kindlings, from the same block. Same knot."
+          },
+          {
+            "who": "ash",
+            "text": "They sleep in the same lantern."
           },
           {
             "who": "ember",
-            "text": "And they wake at the same instant. Every time. Different rooms, different floors. We tested it across the whole building."
+            "text": "And they wake at the same instant. Every time."
+          },
+          {
+            "who": "ember",
+            "text": "Different rooms, different floors. We tested it across the whole building."
           },
           {
             "who": "ash",
@@ -3594,7 +4741,11 @@
           },
           {
             "who": "ash",
-            "text": "Okoro's next. She freed the gold one. She'll tell you about it whether you win or not."
+            "text": "Okoro's next. She freed the gold one."
+          },
+          {
+            "who": "ash",
+            "text": "She'll tell you about it whether you win or not."
           }
         ],
         "loss": [
@@ -3604,17 +4755,51 @@
           },
           {
             "who": "ember",
-            "text": "You did. Come back."
+            "text": "You did."
+          },
+          {
+            "who": "ash",
+            "text": "Whatever you do, don't bring anything with Guard."
+          },
+          {
+            "who": "ember",
+            "text": "Ash."
+          },
+          {
+            "who": "you",
+            "text": "One more."
           }
         ],
         "rematch": [
           {
             "who": "ash",
-            "text": "Again!"
+            "text": "Again!",
+            "state": "lost-1"
           },
           {
             "who": "ember",
-            "text": "Together."
+            "text": "Together.",
+            "state": "lost-1"
+          },
+          {
+            "who": "ember",
+            "text": "We're rooting for you.",
+            "state": "lost-3"
+          },
+          {
+            "who": "ash",
+            "text": "Quietly.",
+            "state": "lost-3"
+          },
+          {
+            "who": "ash",
+            "text": "Is Okoro still loud?",
+            "state": "beaten"
+          },
+          {
+            "who": "ember",
+            "text": "Louder.",
+            "state": "beaten"
           }
         ]
       }
@@ -4031,11 +5216,19 @@
         "intro": [
           {
             "who": "seraphine-okoro",
-            "text": "May the fifth. Two thousand twenty-five. One block a second to ten. You weren't there."
+            "text": "May the fifth. Two thousand twenty-five."
+          },
+          {
+            "who": "seraphine-okoro",
+            "text": "One block a second to ten. You weren't there."
           },
           {
             "who": "seraphine-okoro",
             "text": "I was. Everything I own came up that afternoon, and it all came up angry."
+          },
+          {
+            "who": "seraphine-okoro",
+            "text": "People ask who the best miner alive is. Wrong question. Ask who quit."
           },
           {
             "who": "seraphine-okoro",
@@ -4048,11 +5241,29 @@
         ],
         "during": [
           {
+            "trigger": "start",
+            "lines": [
+              {
+                "who": "seraphine-okoro",
+                "text": "Lights up. Let's give them a show."
+              }
+            ]
+          },
+          {
             "trigger": "signature",
             "lines": [
               {
                 "who": "seraphine-okoro",
                 "text": "Every gauge past the line. That's how I like them."
+              }
+            ]
+          },
+          {
+            "trigger": "signature",
+            "lines": [
+              {
+                "who": "seraphine-okoro",
+                "text": "Gilded, pinned, and furious. My favourite."
               }
             ]
           },
@@ -4084,11 +5295,102 @@
             ]
           },
           {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "seraphine-okoro",
+                "text": "Ooh. Now that's an entrance."
+              }
+            ]
+          },
+          {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "seraphine-okoro",
+                "text": "Big! Good. I hate hitting small things."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "seraphine-okoro",
+                "text": "Glorious. Next!"
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "seraphine-okoro",
+                "text": "Worth it."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "seraphine-okoro",
+                "text": "Encore?"
+              }
+            ]
+          },
+          {
             "trigger": "low-life",
+            "flag": "first-ever",
             "lines": [
               {
                 "who": "seraphine-okoro",
                 "text": "Oh, you're good. Fine. Fine!"
+              }
+            ]
+          },
+          {
+            "trigger": "low-life",
+            "lines": [
+              {
+                "who": "seraphine-okoro",
+                "text": "Now it's a show."
+              }
+            ]
+          },
+          {
+            "trigger": "player-low-life",
+            "lines": [
+              {
+                "who": "seraphine-okoro",
+                "text": "Hold still. This is the good part."
+              }
+            ]
+          },
+          {
+            "trigger": "red-enters",
+            "lines": [
+              {
+                "who": "seraphine-okoro",
+                "text": "A red! Look at that. The whole room just leaned."
+              }
+            ]
+          },
+          {
+            "trigger": "finishing-blow",
+            "lines": [
+              {
+                "who": "seraphine-okoro",
+                "text": "Curtain."
+              }
+            ]
+          },
+          {
+            "trigger": "idle",
+            "lines": [
+              {
+                "who": "seraphine-okoro",
+                "text": "Take your time. I'll hold the pose."
               }
             ]
           }
@@ -4096,7 +5398,7 @@
         "win": [
           {
             "who": "seraphine-okoro",
-            "text": "Ha! Nobody does that. Nobody. Sit down, you've earned it."
+            "text": "Ha! Nobody does that. Nobody. Sit down. You did that."
           },
           {
             "who": "seraphine-okoro",
@@ -4104,11 +5406,19 @@
           },
           {
             "who": "seraphine-okoro",
-            "text": "Here's what I checked twice and then stopped checking. It leans before the run."
+            "text": "Here's what I checked twice and then stopped checking."
           },
           {
             "who": "seraphine-okoro",
-            "text": "Before the blocks exist. I matched it to the logs. It turns toward blocks that haven't been mined yet."
+            "text": "It leans before the run."
+          },
+          {
+            "who": "seraphine-okoro",
+            "text": "Before the blocks exist. I matched it to the logs."
+          },
+          {
+            "who": "seraphine-okoro",
+            "text": "It turns toward blocks that haven't been mined yet."
           },
           {
             "who": "seraphine-okoro",
@@ -4122,13 +5432,36 @@
         "loss": [
           {
             "who": "seraphine-okoro",
-            "text": "Glass cannons. You knew. Come back when you can take a hit."
+            "text": "Glass cannons. You knew."
+          },
+          {
+            "who": "seraphine-okoro",
+            "text": "Everything I own hits like a truck and folds like paper. Block, and hit back."
+          },
+          {
+            "who": "seraphine-okoro",
+            "text": "Come back when you can take a hit."
+          },
+          {
+            "who": "you",
+            "text": "Again."
           }
         ],
         "rematch": [
           {
             "who": "seraphine-okoro",
-            "text": "Again? Good. I hate winning quietly."
+            "text": "Again? Good. I hate winning quietly.",
+            "state": "lost-1"
+          },
+          {
+            "who": "seraphine-okoro",
+            "text": "Keep coming. I want to be there the day you do it.",
+            "state": "lost-3"
+          },
+          {
+            "who": "seraphine-okoro",
+            "text": "Duane still hiding in the archive? Go and knock.",
+            "state": "beaten"
           }
         ]
       }
@@ -4568,6 +5901,10 @@
           },
           {
             "who": "kestrel-duane",
+            "text": "There's a tape in the archive of a man sitting. All night. I keep it."
+          },
+          {
+            "who": "kestrel-duane",
             "text": "Go on."
           },
           {
@@ -4576,6 +5913,33 @@
           }
         ],
         "during": [
+          {
+            "trigger": "start",
+            "lines": [
+              {
+                "who": "kestrel-duane",
+                "text": "Mm."
+              }
+            ]
+          },
+          {
+            "trigger": "signature",
+            "lines": [
+              {
+                "who": "kestrel-duane",
+                "text": "It's never opened. That's how everyone knows what's inside."
+              }
+            ]
+          },
+          {
+            "trigger": "signature",
+            "lines": [
+              {
+                "who": "kestrel-duane",
+                "text": "Listen. That's it laughing."
+              }
+            ]
+          },
           {
             "trigger": "reveal",
             "lines": [
@@ -4599,16 +5963,71 @@
             "lines": [
               {
                 "who": "kestrel-duane",
-                "text": "It was in the logs before any of this. I've watched the tapes. It was already here."
+                "text": "It was in the logs before any of this. I've watched the tapes."
               }
             ]
           },
           {
-            "trigger": "play:clatter",
+            "trigger": "player-wide",
             "lines": [
               {
                 "who": "kestrel-duane",
-                "text": "It's never opened. That's how everyone knows what's inside."
+                "text": "Face-up. Brave."
+              }
+            ]
+          },
+          {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "kestrel-duane",
+                "text": "You showed me that one. Thank you."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "kestrel-duane",
+                "text": "Filed."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "kestrel-duane",
+                "text": "That one was waiting."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "kestrel-duane",
+                "text": "Cold, isn't it."
+              }
+            ]
+          },
+          {
+            "trigger": "low-life",
+            "flag": "first-ever",
+            "lines": [
+              {
+                "who": "kestrel-duane",
+                "text": "…That hasn't happened in a while."
+              }
+            ]
+          },
+          {
+            "trigger": "low-life",
+            "lines": [
+              {
+                "who": "kestrel-duane",
+                "text": "Hm."
               }
             ]
           },
@@ -4622,11 +6041,29 @@
             ]
           },
           {
-            "trigger": "low-life",
+            "trigger": "red-enters",
             "lines": [
               {
                 "who": "kestrel-duane",
-                "text": "Hm."
+                "text": "Red. The tapes hiss when one's in the room. Listen."
+              }
+            ]
+          },
+          {
+            "trigger": "finishing-blow",
+            "lines": [
+              {
+                "who": "kestrel-duane",
+                "text": "Down. Like the rest."
+              }
+            ]
+          },
+          {
+            "trigger": "idle",
+            "lines": [
+              {
+                "who": "kestrel-duane",
+                "text": "Take your time. The tapes do."
               }
             ]
           }
@@ -4638,11 +6075,19 @@
           },
           {
             "who": "kestrel-duane",
-            "text": "The page says Staticling was in the logs months before the First. I wrote that line. It's true. It isn't the whole of it."
+            "text": "The page says Staticling was in the logs months before the First."
           },
           {
             "who": "kestrel-duane",
-            "text": "I have interference in the genesis logs. November 2021. Day one. Width one. There was nothing to catch anything."
+            "text": "I wrote that line. It's true. It isn't the whole of it."
+          },
+          {
+            "who": "kestrel-duane",
+            "text": "I have interference in the genesis logs. November 2021."
+          },
+          {
+            "who": "kestrel-duane",
+            "text": "Day one. Width one. There was nothing to catch anything."
           },
           {
             "who": "kestrel-duane",
@@ -4650,19 +6095,46 @@
           },
           {
             "who": "kestrel-duane",
-            "text": "The one who freed the First doesn't come here. Doesn't talk. I'll tell you where. That's the last thing I'll tell you."
+            "text": "The one who freed the First doesn't come here. Doesn't talk."
+          },
+          {
+            "who": "kestrel-duane",
+            "text": "I'll tell you where. That's the last thing I'll tell you."
           }
         ],
         "loss": [
           {
             "who": "kestrel-duane",
+            "text": "Quiet, wasn't it. It usually is."
+          },
+          {
+            "who": "kestrel-duane",
+            "text": "The face-down ones aren't traps. They're doors. Wait for them to open."
+          },
+          {
+            "who": "kestrel-duane",
             "text": "You attacked what you couldn't see. Come back when you've learned not to."
+          },
+          {
+            "who": "you",
+            "text": "Again."
           }
         ],
         "rematch": [
           {
             "who": "kestrel-duane",
-            "text": "Again. The cards are down. They've been down."
+            "text": "Again. The cards are down. They've been down.",
+            "state": "lost-1"
+          },
+          {
+            "who": "kestrel-duane",
+            "text": "You're learning. I can tell by what you don't touch.",
+            "state": "lost-3"
+          },
+          {
+            "who": "kestrel-duane",
+            "text": "You went to see him. I can tell.",
+            "state": "beaten"
           }
         ]
       }
@@ -5084,7 +6556,11 @@
           },
           {
             "who": "wren-achterberg",
-            "text": "I don't do this often. Duane sends one every few seasons and most of them don't get past the door."
+            "text": "I don't do this often."
+          },
+          {
+            "who": "wren-achterberg",
+            "text": "Duane sends one every few seasons and most of them don't get past the door."
           },
           {
             "who": "wren-achterberg",
@@ -5096,10 +6572,47 @@
           },
           {
             "who": "you",
-            "text": "Tell me anyway."
+            "text": "I've met all nine."
           }
         ],
         "during": [
+          {
+            "trigger": "start",
+            "flag": "first-ever",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "…You came all this way. All right."
+              }
+            ]
+          },
+          {
+            "trigger": "start",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "Go on. You first. I'm used to waiting."
+              }
+            ]
+          },
+          {
+            "trigger": "signature",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "Nearly finished. That's what I wrote. Still true."
+              }
+            ]
+          },
+          {
+            "trigger": "signature",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "The hammer. It doesn't look up. It never has."
+              }
+            ]
+          },
           {
             "trigger": "play:carapip",
             "lines": [
@@ -5123,16 +6636,107 @@
             "lines": [
               {
                 "who": "wren-achterberg",
-                "text": "Never once stepped back. I've watched thirty years."
+                "text": "Never once stepped back. Not one of them. I've watched."
               }
             ]
           },
           {
-            "trigger": "signature",
+            "trigger": "freeze",
             "lines": [
               {
                 "who": "wren-achterberg",
-                "text": "Nearly finished. That's what I wrote. Still true."
+                "text": "Stay."
+              }
+            ]
+          },
+          {
+            "trigger": "reveal",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "It was there the whole time. They usually are."
+              }
+            ]
+          },
+          {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "That's a deep one. Be kind to it."
+              }
+            ]
+          },
+          {
+            "trigger": "player-wide",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "You carry that like it's light. It isn't."
+              }
+            ]
+          },
+          {
+            "trigger": "lost:carapip",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "Easy. It's done waiting before."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "Rest."
+              }
+            ]
+          },
+          {
+            "trigger": "lost",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "They don't mind. I've asked."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "Sorry. Walls don't move."
+              }
+            ]
+          },
+          {
+            "trigger": "kill",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "You pushed. It didn't."
+              }
+            ]
+          },
+          {
+            "trigger": "low-life",
+            "flag": "first-ever",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "…Well. There it is."
+              }
+            ]
+          },
+          {
+            "trigger": "low-life",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "Close. Closer than most."
               }
             ]
           },
@@ -5146,11 +6750,29 @@
             ]
           },
           {
-            "trigger": "low-life",
+            "trigger": "red-enters",
             "lines": [
               {
                 "who": "wren-achterberg",
-                "text": "…Well. There it is."
+                "text": "A red. Don't hold it too close. It isn't sure yet."
+              }
+            ]
+          },
+          {
+            "trigger": "finishing-blow",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "There. Now you've waited too."
+              }
+            ]
+          },
+          {
+            "trigger": "idle",
+            "lines": [
+              {
+                "who": "wren-achterberg",
+                "text": "Take all the time you like. I have."
               }
             ]
           }
@@ -5162,7 +6784,11 @@
           },
           {
             "who": "wren-achterberg",
-            "text": "It turns. A dozen times in all these years. I plotted every one, long before Daglabs thought to."
+            "text": "It turns. A dozen times in all these years."
+          },
+          {
+            "who": "wren-achterberg",
+            "text": "I plotted every one, long before Daglabs thought to."
           },
           {
             "who": "wren-achterberg",
@@ -5170,11 +6796,19 @@
           },
           {
             "who": "wren-achterberg",
-            "text": "It's been watching that thing get built since before the thing existed. Every turn, a little closer to facing it square."
+            "text": "It's been watching that thing get built since before the thing existed."
           },
           {
             "who": "wren-achterberg",
-            "text": "And it's patient about it. That's the part that keeps me up. It's not afraid of what's being built."
+            "text": "Every turn, a little closer to facing it square."
+          },
+          {
+            "who": "wren-achterberg",
+            "text": "And it's patient about it. That's the part that keeps me up."
+          },
+          {
+            "who": "wren-achterberg",
+            "text": "It's not afraid of what's being built."
           },
           {
             "who": "wren-achterberg",
@@ -5182,19 +6816,42 @@
           },
           {
             "who": "wren-achterberg",
-            "text": "That's the end of it. I told you you wouldn't like it. Go on. Go home. Check on yours."
+            "text": "That's the end of it. I told you you wouldn't like it."
+          },
+          {
+            "who": "wren-achterberg",
+            "text": "Go on. Go home. Check on yours."
           }
         ],
         "loss": [
           {
             "who": "wren-achterberg",
             "text": "Not yet. Come back when you can wait."
+          },
+          {
+            "who": "wren-achterberg",
+            "text": "You won't break a shell. Make it open instead. And mind the hammer."
+          },
+          {
+            "who": "you",
+            "text": "One more."
           }
         ],
         "rematch": [
           {
             "who": "wren-achterberg",
-            "text": "Sit. Same as before."
+            "text": "Sit. Same as before.",
+            "state": "lost-1"
+          },
+          {
+            "who": "wren-achterberg",
+            "text": "You keep coming back. Good. I'd started to hope you would.",
+            "state": "lost-3"
+          },
+          {
+            "who": "wren-achterberg",
+            "text": "Back again. Did you check on yours?",
+            "state": "beaten"
           }
         ]
       }

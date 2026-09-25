@@ -23,7 +23,7 @@
  * Where they overlap they are cross-checked rather than merged, and the CAST doc
  * wins — it is the one that says it is the register. They disagree in exactly
  * one place today and the script prints it rather than picking silently: the
- * cast doc gives Wren `discovery` as her last unlock, the dialogue doc gives her
+ * cast doc gives Wren `discovery` as his last unlock, the dialogue doc gives him
  * `opening`, and `opening` is not a lore block, it is the id of the opening
  * cutscene. See UNLOCK_OVERRIDES.
  *
@@ -42,7 +42,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { rollFor, makeRng, rollSplit, isGoldRoll, validateRoll } from "../js/roll.js";
-import { TRIGGERS } from "../js/campaign-triggers.js";
+import { TRIGGERS, FLAGS, REMATCH_STATES } from "../js/campaign-triggers.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CAST = path.join(ROOT, "docs/DAGLINGS_CAMPAIGN_CAST.md");
@@ -127,9 +127,9 @@ const THEME_TYPES = {
   "colt-twins": ["Heat"],
   "seraphine-okoro": ["Surge"],
   "kestrel-duane": ["Coolant", "Surge"],
-  /* Coolant only, even though her signature Forgekin is Heat. Her theme is
+  /* Coolant only, even though his signature Forgekin is Heat. His theme is
      "walls that never move, one hammer" — ONE. Letting Heat into the filler
-     pool gave her twenty Heat cards and turned the last duel on the ladder into
+     pool gave him twenty Heat cards and turned the last duel on the ladder into
      a generic aggro deck; the Forgekin stays because the theme names it, and
      naming it is what keeps it in the pool. */
   "wren-achterberg": ["Coolant"],
@@ -156,6 +156,9 @@ const SIGNATURES = {
   "kestrel-duane": { species: "clatter" },
   "wren-achterberg": { species: "forgekin" },
 };
+
+/** What the button at the end of a loss scene may say (the dialogue doc's rule). */
+const LOSS_BUTTONS = ["Again.", "One more."];
 
 /**
  * Where the two docs disagree, and the decision.
@@ -215,6 +218,50 @@ function speechOn(line) {
 function captionOn(line) {
   const m = line.match(/^\s*(?:\d+\.|-)\s*(?:\[(.+?)\]\s*)?Caption:\s*\*(.+?)\*\s*$/);
   return m ? { stage: m[1] ?? null, caption: m[2] } : null;
+}
+
+/* ======================================================================
+   The box rule
+
+   DAGLINGS_CAMPAIGN_DIALOGUE.md defines a box and how it is measured, and
+   this is that definition, word for word, and nothing looser: a lint that
+   rounded up would let through exactly the boxes that wrap to a third line on
+   a phone. If the doc's definition changes, this changes with it.
+   ====================================================================== */
+
+export const BOX_WIDTH = 38;
+export const BOX_LINES = 2;
+export const BUTTON_WORDS = 6;
+
+/**
+ * Greedy word-wrap, in code points, splitting on spaces only.
+ * @returns {string[]|null} the wrapped lines, or null if a word cannot fit
+ */
+export function wrapBox(text) {
+  const len = (s) => [...s].length;
+  const out = [];
+  let cur = "";
+  for (const w of text.trim().split(/ +/)) {
+    if (len(w) > BOX_WIDTH) return null;
+    const next = cur ? `${cur} ${w}` : w;
+    if (len(next) <= BOX_WIDTH) cur = next;
+    else {
+      out.push(cur);
+      cur = w;
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/** Why a box breaks the rule, or null if it does not. */
+export function boxProblem(text, { button = false } = {}) {
+  const lines = wrapBox(text);
+  if (!lines) return `has a word longer than ${BOX_WIDTH} characters`;
+  if (lines.length > BOX_LINES) return `wraps to ${lines.length} lines (max ${BOX_LINES}): ${lines.join(" | ")}`;
+  if (text.trim().endsWith(",")) return "ends on a comma";
+  if (button && text.trim().split(/ +/).length > BUTTON_WORDS) return `is a button of more than ${BUTTON_WORDS} words`;
+  return null;
 }
 
 /** Parse the dialogue doc into cutscenes and duelists. */
@@ -282,11 +329,24 @@ function parseDialogue(md) {
     if (!scene || !/^\s*-\s/.test(line)) continue;
 
     if (scene === "during") {
+      /* `- <trigger> [flag] → who: "text" [/ who: "text"]`. The flag is the
+         only thing allowed between the trigger and the arrow; anything else
+         there stays part of the trigger, so the unknown-trigger check names
+         the typo rather than dropping it. */
       const [left, right] = line.replace(/^\s*-\s*/, "").split("→");
       if (!right) continue;
-      const trigger = left.trim();
+      const m = left.trim().match(/^(\S+)(?:\s+\[([a-z-]+)\])?$/);
+      const trigger = m ? m[1] : left.trim();
+      const flag = m?.[2] ?? null;
       const said = speechOn(right);
-      if (said.length) cur.scenes.during.push({ trigger, lines: said });
+      if (said.length) cur.scenes.during.push({ trigger, ...(flag ? { flag } : {}), lines: said });
+    } else if (scene === "rematch") {
+      /* `- <state> → who: "text"`. A pool of three, one per state. The state
+         rides on each line so the scene stays a plain list of lines, which is
+         what everything that plays a scene already takes. */
+      const [left, right] = line.replace(/^\s*-\s*/, "").split("→");
+      const state = right ? left.trim() : null;
+      for (const l of speechOn(right ?? line)) cur.scenes.rematch.push({ ...l, state });
     } else {
       const said = speechOn(line);
       if (said.length) cur.scenes[scene].push(...said);
@@ -723,7 +783,43 @@ function build() {
       if (sp && !roster.some((r) => r.id === sp[1])) {
         problems.push(`${d.id}: trigger "${t.trigger}" names a species that is not on the roster`);
       }
+      if (t.flag && !FLAGS.includes(t.flag)) problems.push(`${d.id}: unknown flag [${t.flag}] on "${t.trigger}"`);
     }
+
+    /* The rematch pool: every state named, each exactly once, nothing else. */
+    const states = d.scenes.rematch.map((l) => l.state);
+    for (const s of states) {
+      if (!REMATCH_STATES.includes(s)) problems.push(`${d.id}: rematch line with unknown state "${s}"`);
+    }
+    for (const s of REMATCH_STATES) {
+      if (!states.includes(s)) problems.push(`${d.id}: no rematch line for "${s}"`);
+    }
+
+    /* A loss scene ends in the button that starts the duel again. */
+    const last = d.scenes.loss[d.scenes.loss.length - 1];
+    if (!last || last.who !== "you" || !LOSS_BUTTONS.includes(last.text)) {
+      problems.push(`${d.id}: the loss scene must end in the button ${LOSS_BUTTONS.map((b) => `"${b}"`).join(" or ")}`);
+    }
+  }
+
+  /* THE BOX RULE, on every box that reaches a screen: speech, buttons and
+     captions. Named by duelist, scene and position so the fix is findable. */
+  const lint = (where, text, opts) => {
+    const why = boxProblem(text, opts);
+    if (why) problems.push(`box too long — ${where}: "${text}" ${why}`);
+  };
+  for (const d of duelists) {
+    for (const scene of ["intro", "win", "loss", "rematch"]) {
+      d.scenes[scene].forEach((l, i) =>
+        lint(`${d.id} / ${scene} / box ${i + 1}`, l.text, { button: l.who === "you" })
+      );
+    }
+    d.scenes.during.forEach((t, i) =>
+      t.lines.forEach((l) => lint(`${d.id} / during / ${t.trigger} (bark ${i + 1})`, l.text))
+    );
+  }
+  for (const c of cutscenes) {
+    c.lines.forEach((l, i) => lint(`${c.id} / caption ${i + 1}`, l.caption));
   }
 
   return {
