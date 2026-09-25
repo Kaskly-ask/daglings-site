@@ -436,7 +436,6 @@ Two voices, one pool. **Ash** grins: short, bright, delighted by everything, thi
 - ember: "Tam wrote ahead. He's worried about you."
 - ash: "Tam says there's an old miner nobody duels."
 - ember: "We'd duel him."
-- ember: "We're working on it."
 - ash: "We don't take turns."
 - ember: "We take yours."
 - you: "Both of you, then."

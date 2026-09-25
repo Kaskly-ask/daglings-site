@@ -113,13 +113,13 @@ For duelists tied to red blocks, append: > Red variant background: dark red void
 ### 9. Kestrel Duane — the Archivist
 `id: kestrel-duane` · tier: Ultra · deck: Coolant/Surge lockdown (Staticling ×3, Carapip line, Clatter, Barrelice; Freeze and Reveal)
 
-**Who.** Keeps the old mining logs. Found Staticling in recordings months before the First. Quiet, unsettling, plays face-down and lets you walk into it.
+**Who.** A woman who keeps the old mining logs (she/her). She found Staticling in recordings months before the First. Quiet, unsettling, plays face-down and lets you walk into it.
 **Holds.** Staticling wasn't just in the logs before the First. It was in the genesis-era logs. November 2021. Before there was a chain wide enough to catch anything at all.
 **Voice.** Quiet, few words, unsettling calm; lets silences do the work ("Mm." "Hm."). Keeps a tape of a man sitting all night. Loss hint: leave the face-down cards; they freeze what hits them.
 **Before:** "You'll want to attack the ones you can't see. Everyone does. Go on."
 **During:** on reveal: "There it is." · on Freeze: "Hold still."
 **After (win):** "Months before the First, that's what the page says. I wrote that line. It's true and it's not the whole of it. I've got interference in the genesis logs. Day one. Width one. Nothing to catch anything. It was already here, waiting for us to build the window." **Unlocks:** named-first (partial), field-notes (block 7), catalogue 001, 002, 003, 024, open-questions (block 2).
-**Portrait prompt:** > A pale, quiet archivist called Kestrel Duane, long straight black hair with a white streak, heavy dark circles under calm eyes, a high-necked black coat with cyan thread at the seams, one hand resting on a stack of old data cartridges, a faint flicker of static interference crossing one edge of the portrait. Palette: black coat, cyan accents, very pale skin. Focal detail in the face.
+**Portrait prompt:** > A pale, quiet woman archivist called Kestrel Duane, long straight black hair with a white streak, heavy dark circles under calm eyes, a high-necked black coat with cyan thread at the seams, one hand resting on a stack of old data cartridges, a faint flicker of static interference crossing one edge of the portrait. Palette: black coat, cyan accents, very pale skin. Focal detail in the face.
 
 ### 10. Wren Achterberg — the One Who Freed the First
 `id: wren-achterberg` · tier: Ultra · deck: the First's line at full depth (Carapip, Carapace, Carapex ×2, Forgekin, Clatter, Brontle; walls that never move, one hammer)
