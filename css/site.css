@@ -704,6 +704,230 @@ a { color: inherit; }
 .step p { margin: 0; color: var(--muted); font-size: 15px; }
 
 /* ==========================================================================
+   NICKNAMES AND FIELD NOTES
+   ==========================================================================
+   Research rec 15. js/notes.js has the reasoning; the short version is §4's —
+   on-chain ownership retains collectors when it attaches to identity and destroys
+   retention when it attaches to yield, and a nickname is identity that costs
+   nothing and is worth nothing.
+
+   THE NICKNAME LEADS AND THE SERIAL STAYS. A card called Pip is yours in a way
+   S1-000117 is not, but the serial is what the ledger, the trade page and the
+   decklists actually use — hiding it would make a card hard to identify at the
+   moment somebody most needs to. */
+.deck-cell__nick {
+  display: block;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+.deck-cell__id {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--faint);
+}
+/* The same pair on a trade row. One rule for both surfaces would need a shared
+   class on two components that are otherwise unrelated; two small rules that
+   agree is the cheaper honesty here. */
+.mini__nick {
+  display: block;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--ink);
+}
+.mini__id { display: block; font-size: 10px; color: var(--faint); }
+@media (max-width: 768px) {
+  .mini__nick { font-size: 13px; }
+  .mini__id { font-size: 11px; }
+}
+
+.deck-cell__note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+/* A quiet control. Naming a card is an offer, not a task. */
+.deck-cell__name {
+  margin-top: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: 600 11px/1 "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+  cursor: pointer;
+}
+.deck-cell__name:hover { color: var(--teal); }
+
+.noteedit {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(4, 7, 12, 0.88);
+  backdrop-filter: blur(3px);
+}
+.noteedit__box { width: min(460px, 100%); }
+.noteedit__kicker {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 20px;
+  letter-spacing: 0.01em;
+}
+.noteedit__serial {
+  margin: 2px 0 0;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  color: var(--faint);
+}
+.noteedit__form { margin-top: 18px; }
+.noteedit__form .care__label { margin-top: 14px; }
+.noteedit__form .care__label:first-child { margin-top: 0; }
+.noteedit__input,
+.noteedit__area {
+  display: block;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font: 400 15px/1.5 "IBM Plex Sans", system-ui, sans-serif;
+  resize: vertical;
+}
+.noteedit__rule {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  color: var(--faint);
+}
+.noteedit__said {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--t-surge);
+  background: rgba(255, 210, 63, 0.07);
+  font-size: 13px;
+  color: #ffe9a8;
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .deck-cell__name { min-height: 44px; display: inline-flex; align-items: center; }
+  .noteedit__input { min-height: 44px; }
+}
+@media (max-width: 768px) {
+  .deck-cell__note,
+  .deck-cell__name,
+  .noteedit__rule,
+  .noteedit__said { font-size: max(14px, 1em); }
+  .deck-cell__id { font-size: 12px; }
+}
+
+/* ==========================================================================
+   COMMUNITY DECKS
+   ==========================================================================
+   Curated lists with a "you own X/50" overlay. js/decklists.js has the reasoning;
+   the short version is that the builder is good and starts empty, and an empty
+   builder is the barrier.
+
+   THE METER IS NEUTRAL, not a progress bar toward a purchase. Teal for what you
+   hold, a flat track for the rest — no red, no "missing", nothing that reads as a
+   deficit to be corrected. Nothing here links to the shop. */
+.lists__head { margin: 0 0 22px; }
+.lists__title {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+}
+.lists__lead { margin: 8px 0 0; max-width: 58ch; font-size: 14px; color: var(--muted); }
+
+.lists {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+.lists__deck { margin: 0; }
+.lists__name {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 19px;
+  letter-spacing: 0.01em;
+}
+.lists__by {
+  margin: 4px 0 0;
+  font: 600 12px/1 "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.lists__blurb { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+
+.lists__count {
+  margin: 18px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.lists__count strong {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.lists__meter {
+  height: 6px;
+  margin: 8px 0 0;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+.lists__meter-fill { display: block; height: 100%; background: var(--teal); }
+
+/* The species in the list. A card you are short of is dimmed — a thing to look
+   out for, not a thing to go and buy. */
+.lists__strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lists__chip { position: relative; line-height: 0; }
+.lists__art { width: 34px; height: 34px; object-fit: cover; display: block; }
+.lists__chip.is-short { opacity: 0.35; }
+.lists__x {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  padding: 0 3px;
+  background: rgba(10, 14, 22, 0.8);
+  font: 600 9px/1.5 "IBM Plex Sans", system-ui, sans-serif;
+  color: var(--ink);
+}
+.lists__deck .btn { margin-top: 20px; }
+.lists__hint { margin: 10px 0 0; font-size: 12.5px; color: var(--faint); }
+.lists__none { margin: 0; color: var(--muted); }
+.lists__note {
+  margin: 24px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  max-width: 62ch;
+  font-size: 12.5px;
+  color: var(--faint);
+}
+
+@media (max-width: 768px) {
+  .lists__lead,
+  .lists__blurb,
+  .lists__count,
+  .lists__hint,
+  .lists__note { font-size: max(14px, 1em); }
+}
+
+/* ==========================================================================
    THE FIELD JOURNAL
    ==========================================================================
    A daily streak that is hard to lose. js/journal.js has the rules and the

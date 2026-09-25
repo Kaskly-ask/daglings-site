@@ -30,7 +30,7 @@
 /* Bump on any deploy that changes a shell file. css/js are cache-first and
    carry no content hash (only art does), so an installed reader keeps serving
    the old chrome.js until the cache name changes underneath them. */
-const VERSION = "v28";
+const VERSION = "v29";
 const SHELL = `daglings-shell-${VERSION}`;
 const RUNTIME = `daglings-runtime-${VERSION}`;
 
@@ -92,7 +92,9 @@ const SHELL_FILES = [
   "./js/data.js",
   "./js/deck-build.js",
   "./js/deck.js",
+  "./js/deck-lists-pane.js",
   "./js/deck-stack.js",
+  "./js/decklists.js",
   "./js/decks.js",
   /* Dev only and dead in production — every caller gates it on
      /__assets.json, which only tools/serve.py answers. Listed because
@@ -108,6 +110,7 @@ const SHELL_FILES = [
   "./js/loaner.js",
   "./js/lore.js",
   "./js/match-log.js",
+  "./js/notes.js",
   "./js/odds.js",
   "./js/open.js",
   "./js/pack.js",
@@ -151,6 +154,10 @@ const SHELL_FILES = [
      Precached for the same reason as lore.json — the story view is entirely
      data-driven and without this it is an empty page offline. */
   "./data/campaign.json",
+  /* The published decklists. Precached because the Community decks tab is a
+     lowered barrier to the builder, and a lowered barrier that needs the network
+     is not lowered for somebody on a train. */
+  "./data/decklists.json",
   "./assets/brand/icon-192.png",
   "./assets/brand/icon-512.png",
   "./assets/brand/icon-maskable-512.png",

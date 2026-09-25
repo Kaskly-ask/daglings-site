@@ -17,6 +17,7 @@ import * as T from "./trade.js";
 import { PER_PAGE, buildPager, pageFromUrl, setPageInUrl, slicePage } from "./paginate.js";
 import { gate } from "./agegate.js";
 import * as care from "./responsible.js";
+import * as notes from "./notes.js";
 
 const kicker = document.getElementById("trade-kicker");
 const title = document.getElementById("trade-title");
@@ -92,7 +93,27 @@ function mini(serial, { pick = null, selected = false } = {}) {
       showcase: !pick,
     })
   );
-  wrap.append(el("p", "mini__serial", inst.serial));
+  /* THE OWNER'S NICKNAME, where the card is one of theirs.
+     Research rec 15 asks for the note to show "on their binder and trade
+     listings" — a card somebody has named is a card they have said something
+     about, and that is exactly the thing a trade should show.
+
+     `me()` is the address the UI is acting as, so the OTHER side's cards carry no
+     nickname: notes are keyed per owner (js/notes.js), a name belongs to the
+     person rather than to the card, and there is nothing of theirs to read. The
+     serial stays either way — it is what the ledger uses. */
+  const written = notes.get(me(), inst.serial);
+  if (written.nickname) {
+    const label = el("p", "mini__serial");
+    label.append(
+      el("span", "mini__nick", written.nickname),
+      el("span", "mini__id", inst.serial)
+    );
+    if (written.note) label.title = written.note;
+    wrap.append(label);
+  } else {
+    wrap.append(el("p", "mini__serial", inst.serial));
+  }
 
   if (pick) {
     wrap.tabIndex = 0;

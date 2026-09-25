@@ -95,11 +95,29 @@ export async function run(page) {
     "the note says completion changes nothing in a duel"
   );
 
-  /* --- no claim, no payout ------------------------------------------------- */
+  /* --- no claim, no payout -------------------------------------------------
+     NOT "no controls at all", which is what this said first and which was wrong
+     as soon as the binder share landed. Sharing a picture of a collection is a
+     control that hands over nothing; what must not exist is a control that
+     COLLECTS something, because that is the shape the kompu gacha prohibition is
+     about (Japan's CAA, 2012) and a "Claim" button is how it would arrive.
+
+     So the check is on what a control would DO, by name. It is a weaker
+     invariant than "none" and it is the one that was actually meant — the earlier
+     version would have been satisfied by a panel with a Claim button on it if the
+     button had been the only one and somebody had loosened the count. */
+  const CLAIMS = /claim|collect|redeem|unlock|reward|get (your|my)|mint/i;
+  const claiming = panel.controls.filter((t) => CLAIMS.test(t));
   r.eq(
-    panel.controls.length,
+    claiming.length,
     0,
-    `the panel offers no controls at all — nothing to claim. Found: ${panel.controls.join(", ")}`
+    `the panel offers nothing to claim. Found: ${claiming.join(", ")}`
+  );
+  /* Every control on it is one that gives nothing out. */
+  r.expect(
+    panel.controls.every((t) => /show off|share/i.test(t)),
+    "and every control on it only shares",
+    `controls: ${panel.controls.join(", ")}`
   );
 
   r.note(`count: ${panel.count}`);
