@@ -22,9 +22,14 @@ from __future__ import annotations
 import contextlib
 import http.server
 import json
+import math
 import pathlib
+import re
+import shutil
 import socketserver
+import subprocess
 import sys
+import threading
 
 DEFAULT_PORT = 8731
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -151,6 +156,179 @@ def stale_derivatives() -> list[str]:
     return stale
 
 
+# --------------------------------------------------------------------------
+# DEV ONLY: the placement tool's Save (dev/composites.html).
+#
+# Production is static Cloudflare Pages, so this endpoint cannot exist there,
+# and it must never be copied anywhere that is not this file. It writes ONE
+# species's placement corrections into data/daglings.json and re-composites
+# that species, so a value tuned by eye in the preview becomes the real card.
+#
+# Strict on purpose: the id must be a species in the file, only the correction
+# keys are touched, every number is finite and inside the same bounds as
+# LIMITS in scripts/lib/placement.mjs, and the file is edited as TEXT, inside
+# that species's own object, so its hand-kept formatting and key order
+# survive. The edit is then re-parsed and compared with the original: any
+# difference outside those keys of that species aborts the write.
+# --------------------------------------------------------------------------
+
+DATA = ROOT / "data" / "daglings.json"
+SCALE_KEYS = ("art_scale", "window_scale", "red_scale")
+OFFSET_KEYS = ("art_offset", "window_offset", "red_offset")
+PLACEMENT_KEYS = ("art_scale", "art_offset", "window_scale", "window_offset", "red_scale", "red_offset")
+SCALE_LIMITS = (0.3, 3.0)  # = LIMITS.scale in scripts/lib/placement.mjs
+OFFSET_LIMITS = (-1.0, 1.0)  # = LIMITS.offset
+SAVE_LOCK = threading.Lock()
+
+
+class PlacementError(ValueError):
+    pass
+
+
+def _number(v, lo, hi, what):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        raise PlacementError(f"{what} must be a finite number")
+    if not lo <= v <= hi:
+        raise PlacementError(f"{what} must be between {lo} and {hi}")
+    v = round(float(v), 3)
+    return 0.0 if v == 0 else v  # never "-0"
+
+
+def _fmt(v) -> str:
+    if isinstance(v, list):
+        return "[" + ", ".join(_fmt(n) for n in v) + "]"
+    text = f"{v:.3f}".rstrip("0").rstrip(".")
+    return "0" if text in ("", "-0") else text
+
+
+def normalise_placement(body) -> tuple[str, dict]:
+    """Validate a Save request; return (id, the keys to STORE)."""
+    if not isinstance(body, dict):
+        raise PlacementError("body must be a JSON object")
+    extra = set(body) - {"id", *PLACEMENT_KEYS}
+    if extra:
+        raise PlacementError(f"unknown keys: {', '.join(sorted(extra))}")
+    sid = body.get("id")
+    if not isinstance(sid, str) or not re.fullmatch(r"[a-z0-9-]{1,40}", sid):
+        raise PlacementError("id must be a species id")
+
+    vals = {}
+    for k in SCALE_KEYS:
+        if body.get(k) is not None:
+            vals[k] = _number(body[k], *SCALE_LIMITS, k)
+    for k in OFFSET_KEYS:
+        v = body.get(k)
+        if v is None:
+            continue
+        if not isinstance(v, list) or len(v) != 2:
+            raise PlacementError(f"{k} must be [x, y]")
+        vals[k] = [_number(n, *OFFSET_LIMITS, k) for n in v]
+
+    # Only what differs from the default is stored. art_* default to 1 and
+    # [0, 0]; window_* and red_* default to whatever art_* are.
+    art_scale = vals.get("art_scale", 1.0)
+    art_offset = vals.get("art_offset", [0.0, 0.0])
+    store = {}
+    if art_scale != 1.0:
+        store["art_scale"] = art_scale
+    if art_offset != [0.0, 0.0]:
+        store["art_offset"] = art_offset
+    for prefix in ("window", "red"):
+        if vals.get(f"{prefix}_scale", art_scale) != art_scale:
+            store[f"{prefix}_scale"] = vals[f"{prefix}_scale"]
+        if vals.get(f"{prefix}_offset", art_offset) != art_offset:
+            store[f"{prefix}_offset"] = vals[f"{prefix}_offset"]
+    return sid, store
+
+
+def _object_end(text: str, start: int) -> int:
+    """Index just past the JSON object that opens at text[start] == '{'."""
+    depth = 0
+    i = start
+    in_str = False
+    while i < len(text):
+        c = text[i]
+        if in_str:
+            if c == "\\":
+                i += 1
+            elif c == '"':
+                in_str = False
+        elif c == '"':
+            in_str = True
+        elif c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    raise PlacementError("unterminated species object")
+
+
+_VALUE = r"(?:-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|\[[^\]\[]*\])"
+_KEYS = "|".join(PLACEMENT_KEYS)
+
+
+def write_placement(sid: str, store: dict) -> None:
+    raw = DATA.read_bytes().decode("utf-8")
+    original = json.loads(raw)
+    if [s.get("id") for s in original].count(sid) != 1:
+        raise PlacementError(f"no species {sid!r} in data/daglings.json")
+
+    opens = [m.start() for m in re.finditer(r'\{\s*"id":\s*"' + re.escape(sid) + r'"', raw)]
+    if len(opens) != 1:
+        raise PlacementError(f"cannot find {sid!r}'s object uniquely in the file")
+    start = opens[0]
+    end = _object_end(raw, start)
+    obj = raw[start:end]
+
+    # Remove every existing correction key, wherever it sits in the object.
+    obj = re.sub(r'"(?:' + _KEYS + r')":\s*' + _VALUE + r",\s*", "", obj)
+    obj = re.sub(r',\s*"(?:' + _KEYS + r')":\s*' + _VALUE + r"(?=\s*\})", "", obj)
+    # Insert the new ones straight after the id, where the file keeps them.
+    id_m = re.match(r'\{\s*"id":\s*"' + re.escape(sid) + r'",', obj)
+    if not id_m:
+        raise PlacementError(f"{sid!r}'s object does not start with its id")
+    inserted = "".join(f' "{k}": {_fmt(store[k])},' for k in PLACEMENT_KEYS if k in store)
+    obj = obj[: id_m.end()] + inserted + obj[id_m.end():]
+    out = raw[:start] + obj + raw[end:]
+
+    # Prove the edit touched nothing else before writing a byte.
+    expected = json.loads(raw)
+    for s in expected:
+        if s.get("id") == sid:
+            for k in PLACEMENT_KEYS:
+                s.pop(k, None)
+            s.update(store)
+    if json.loads(out) != expected:
+        raise PlacementError("refusing to write: the edit would change more than this species's placement")
+    DATA.write_bytes(out.encode("utf-8"))
+
+
+def recomposite(sid: str) -> tuple[bool, str]:
+    """The targeted composite, then the incremental derivative steps (they skip
+    fresh files, so only this species's crops, thumbs and hashes move -- and the
+    share cards, which key off the data file's mtime)."""
+    node = shutil.which("node")
+    if not node:
+        return False, "node is not on PATH"
+    log = []
+    for args in (
+        ["scripts/composite-cards.mjs", "--only", sid],
+        ["scripts/make-square.mjs"],
+        ["scripts/make-thumbs.mjs"],
+        # The share cards read data/daglings.json's mtime, so any write to it
+        # restales every one of them; leaving them for later fails assets:check.
+        ["scripts/make-og.mjs"],
+    ):
+        r = subprocess.run([node, *args], cwd=ROOT, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=600)
+        log.append(f"$ node {' '.join(args)}\n{r.stdout}{r.stderr}")
+        if r.returncode != 0:
+            return False, "\n".join(log)
+    return True, "\n".join(log)
+
+
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
     """Serves the site with caching switched off."""
 
@@ -184,6 +362,45 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         if self.path.split("?")[0] == "/__assets.json":
             return self.send_asset_status()
         return super().do_GET()
+
+    def do_POST(self):  # noqa: N802 - http.server's naming
+        if self.path.split("?")[0] != "/__placement":
+            return self.send_json(404, {"ok": False, "error": "not found"})
+        # Any page in the browser can POST to localhost. It cannot send
+        # application/json cross-origin without a CORS preflight this server
+        # never answers, and a browser always sends Origin on a POST — so
+        # require both, and require the Origin to be this server.
+        origin = self.headers.get("Origin", "")
+        if origin != f"http://{self.headers.get('Host', '')}":
+            return self.send_json(403, {"ok": False, "error": "cross-origin request refused"})
+        if not self.headers.get("Content-Type", "").startswith("application/json"):
+            return self.send_json(415, {"ok": False, "error": "application/json only"})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = -1
+        if not 0 < length <= 4096:
+            return self.send_json(413, {"ok": False, "error": "bad length"})
+        try:
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            sid, store = normalise_placement(body)
+        except (ValueError, UnicodeDecodeError) as e:
+            return self.send_json(400, {"ok": False, "error": str(e)})
+        with SAVE_LOCK:
+            try:
+                write_placement(sid, store)
+            except PlacementError as e:
+                return self.send_json(400, {"ok": False, "error": str(e)})
+            ok, log = recomposite(sid)
+        return self.send_json(200 if ok else 500, {"ok": ok, "id": sid, "stored": store, "log": log})
+
+    def send_json(self, status, obj):
+        body = json.dumps(obj).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def send_asset_status(self):
         """Dev-only: lets a page warn that it is showing stale art.

@@ -8,7 +8,10 @@
 <meta name="color-scheme" content="dark">
 <!--
   DEV ONLY. Every species' composited card art beside what the card showed
-  before its first composite, for tuning art_scale / art_offset by eye.
+  before its first composite, with a live placement tool: drag / nudge /
+  scale each layout on a canvas drawn by the compositor's own placement
+  module (scripts/lib/placement.mjs), and Save through the dev server, which
+  writes data/daglings.json and re-composites that species.
 
   Deliberately outside the site: not in js/chrome.js's nav, not in sw.js's
   precache (scripts/check-sw.mjs watches the root and js/, and this lives in
@@ -16,6 +19,7 @@
   in production it renders a one-line notice and fetches no art.
 
   Reads assets/daglings/composites.json, written by scripts/composite-cards.mjs.
+  Saves through POST /__placement, which exists only in tools/serve.py.
 -->
 <style>
   :root {
@@ -70,14 +74,38 @@
     padding: 1px 5px; background: rgba(0, 0, 0, 0.7); color: var(--muted);
   }
 
-  /* The guides: where the 5:7 card covers the 3:4 art (~2.4% off each side),
-     the name bar at the top, and the bottom 30% the stack of chips owns. */
-  .guide { position: absolute; pointer-events: none; display: none; }
-  body.guides .guide { display: block; }
-  .guide--card { top: 0; bottom: 0; left: 2.38%; right: 2.38%; outline: 1px dashed rgba(95, 242, 208, 0.8); }
-  .guide--overlay { left: 2.38%; right: 2.38%; bottom: 0; height: 30%; background: rgba(10, 14, 22, 0.55); border-top: 1px solid rgba(255, 209, 102, 0.8); }
-  .guide--name { left: 2.38%; right: 2.38%; top: 0; height: 11%; background: rgba(10, 14, 22, 0.45); border-bottom: 1px solid rgba(255, 209, 102, 0.5); }
   .gate { max-width: 60ch; margin: 80px auto; padding: 0 16px; color: var(--muted); }
+
+  /* The placement tool. */
+  .search { background: var(--panel); color: var(--text); border: 1px solid var(--line); padding: 4px 8px; min-width: 14em; }
+  .btn {
+    background: var(--panel); color: var(--text); border: 1px solid var(--line); padding: 5px 10px;
+    font: inherit; cursor: pointer;
+  }
+  .btn:hover { border-color: var(--teal); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn--save { border-color: var(--teal); color: var(--teal); }
+  .btn--small { padding: 2px 7px; font-size: 12px; }
+  .note { font-size: 12px; }
+  .row:focus { outline: 1px solid var(--teal); outline-offset: 4px; }
+  .row--dirty h2::after { content: " · unsaved"; color: var(--warn); font-size: 12px; font-family: "IBM Plex Sans", system-ui, sans-serif; }
+  .live { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; align-items: flex-start; }
+  .liveblock { display: grid; gap: 6px; }
+  .livetitle { font-size: 12px; color: var(--muted); letter-spacing: 0.04em; }
+  .livecanvas { display: block; background: #000; cursor: grab; touch-action: none; }
+  .livecanvas:active { cursor: grabbing; }
+  .livectl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: 300px; font-size: 12px; }
+  .livectl input[type="range"] { width: 100%; accent-color: var(--teal); }
+  .readout { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .nudges { display: inline-flex; gap: 2px; }
+  .nudge {
+    width: 28px; height: 26px; background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    cursor: pointer; font-size: 11px;
+  }
+  .nudge:hover { border-color: var(--teal); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 4px 0 12px; }
+  .status { color: var(--warn); font-size: 12px; }
+  .values { font-size: 12px; }
 </style>
 </head>
 <body>

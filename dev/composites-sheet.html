@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Composite sheet</title>
+<meta name="color-scheme" content="dark">
+<!--
+  DEV ONLY. Every species's full-art blue composite on one screen, in
+  collection order, cropped the way the 5:7 card crops the 3:4 art — for
+  scanning the placement of the whole roster at a glance. Tune a species at
+  /dev/composites.html.
+
+  Same rules as that page: not in js/chrome.js's nav, not in sw.js's precache
+  (it lives in dev/, which scripts/check-sw.mjs does not watch), and gated on
+  /__assets.json, so in production it renders a one-line notice and fetches
+  no art. Every image is cache-busted per load, so it always shows the latest
+  composites.
+-->
+<style>
+  :root { --bg: #0a0e16; --line: #1f2a3a; --text: #d8e2ee; --muted: #8595aa; --teal: #5ff2d0; --warn: #ffd166; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 "IBM Plex Sans", system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; padding: 10px 16px 6px; }
+  h1 { font: 600 17px/1.2 "Chakra Petch", system-ui, sans-serif; margin: 0; }
+  header p { margin: 0; color: var(--muted); }
+  header a { color: var(--teal); }
+  header label { color: var(--muted); display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+  .sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding: 6px 16px 16px; }
+  .cell { margin: 0; }
+  .cell a { display: block; text-decoration: none; color: inherit; }
+  /* The card's 5:7 face over the 3:4 art: cover-cropped, exactly as the card does it. */
+  .card { position: relative; aspect-ratio: 5 / 7; overflow: hidden; background: #000; border: 1px solid var(--line); }
+  .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .zone { position: absolute; left: 0; right: 0; pointer-events: none; display: none; }
+  body.guides .zone { display: block; }
+  .zone--name { top: 0; height: 11%; background: rgba(10, 14, 22, 0.5); border-bottom: 1px solid rgba(255, 209, 102, 0.45); }
+  .zone--chips { bottom: 0; height: 30%; background: rgba(10, 14, 22, 0.55); border-top: 1px solid rgba(255, 209, 102, 0.7); }
+  .centre { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed rgba(255, 255, 255, 0.25); display: none; }
+  body.guides .centre { display: block; }
+  figcaption { font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  figcaption b { color: var(--text); font-weight: 600; }
+  .old figcaption::after { content: " · old art"; color: var(--warn); }
+  .gate { max-width: 60ch; margin: 80px auto; padding: 0 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="composites-sheet.js"></script>
+</body>
+</html>
