@@ -1478,6 +1478,170 @@ a { color: inherit; }
 
 /* --- cards in the panes -------------------------------------------------- */
 
+/* ==========================================================================
+   Save, and My decks
+   ========================================================================== */
+
+/* SAVE. Three states, and the difference between them has to be readable at a
+   glance or the button is decoration: nothing to save (quiet, disabled), an
+   edit outstanding (teal, with a dot), just saved (filled, for a second). */
+.dksave { position: relative; }
+.dksave.is-dirty { color: var(--ink); border-color: var(--teal); }
+.dksave.is-saved { background: rgba(73, 224, 192, 0.18); color: var(--ink); }
+
+/* The dot is the part that is visible out of the corner of an eye. */
+.dksave__dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+.builder__dev {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px dashed rgba(242, 201, 76, 0.5);
+  background: rgba(242, 201, 76, 0.06);
+}
+
+.builder__dev-tag {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: #f2c94c;
+}
+
+/* --- the decks panel ------------------------------------------------------
+   ONE COMPONENT, TWO LAYOUTS. Docked as a third column on a wide screen; a
+   drawer over the page below 1100px. Written as the docked case, with the
+   drawer as the override, because docked is the simpler box. */
+
+.dkdecks {
+  display: none;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  align-self: start;
+}
+
+.builder__panes.is-decks-open .dkdecks { display: block; }
+
+.dkdecks__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.dkdecks__head h3 { margin: 0; font-size: 16px; }
+.dkdecks__n {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--faint);
+}
+/* The drawer needs a way out that is not the scrim; docked, there is nothing
+   to close, so the control is not there to be confusing. */
+.dkdecks__close { display: none; margin-inline-start: auto; }
+
+.dkdecks__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.dkdecks__row {
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+}
+.dkdecks__row.is-open { border-color: var(--teal); background: rgba(73, 224, 192, 0.06); }
+
+/* The NAME is the control that opens the deck — the row cannot be one, because
+   it carries three buttons of its own and a button cannot contain buttons. */
+.dkdecks__name {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.dkdecks__name:hover { color: var(--teal); }
+
+.dkdecks__meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+  font-size: 11.5px;
+  color: var(--faint);
+}
+.dkdecks__count { font-family: "Chakra Petch", system-ui, sans-serif; font-weight: 700; }
+.dkdecks__count.is-ok { color: var(--teal); }
+.dkdecks__count.is-bad { color: #f2c94c; }
+.dkdecks__active {
+  padding: 1px 6px;
+  border: 1px solid rgba(73, 224, 192, 0.5);
+  color: var(--teal);
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dkdecks__acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.dkdecks__new { margin-top: 12px; width: 100%; }
+.dkdecks__scrim { display: none; }
+
+@media (max-width: 1099px) {
+  /* A DRAWER. Fixed, so it is not inside the panes grid's flow, and the scrim
+     appears with it — tapping outside to close is the gesture everyone tries
+     before they look for a button. */
+  .builder__panes.is-decks-open .dkdecks {
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(340px, 86vw);
+    overflow-y: auto;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+    border-right: 1px solid var(--teal);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+  }
+  .dkdecks__close { display: inline-flex; }
+  .dkdecks__scrim {
+    display: block;
+    position: fixed;
+    z-index: 39;
+    inset: 0;
+    background: rgba(4, 7, 12, 0.6);
+  }
+}
+
+@media (min-width: 1100px) {
+  /* Docked: the panes grid grows a first column for it. */
+  .builder__panes.is-decks-open {
+    grid-template-columns: 260px minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
 .dkgrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(clamp(104px, 13vw, 150px), 1fr));

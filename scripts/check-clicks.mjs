@@ -39,6 +39,7 @@ const FLOWS = [
   "wallet.mjs",
   "pack-purchase.mjs",
   "deck-builder.mjs",
+  "deck-decks.mjs",
   "trade-picker.mjs",
   "battle-difficulty.mjs",
   "battle-play-modes.mjs",

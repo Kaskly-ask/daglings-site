@@ -23,7 +23,15 @@ const heading = () =>
 export async function run(page) {
   const r = report(name);
   await resetState(page);
+  /* Generous, and it has to be. This runs after flows that leave sixty
+     holdings and a couple of decks in the stub ledger, and the battle page
+     waits for a wallet answer before it deals — so the board's first render is
+     slower here than it is when this flow runs alone, which is how it has
+     twice failed in sequence and passed on its own. */
   await open(page, "battle.html", { settle: 2800 });
+  await until(page, () => !!document.querySelector('#dg-piles-0 [data-act="grave"]'), {
+    timeout: 20000,
+  });
 
   // --- the graveyard opens, even empty -------------------------------------
   const opened = await page.evaluate(() => {
