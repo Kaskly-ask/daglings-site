@@ -1,8 +1,8 @@
 {
   "about": "Written by scripts/composite-cards.mjs. Which species' card art is composited from a cutout, which reds are auto-red, and the input key each composite was built from. Read by dev/composites.html. Do not edit by hand.",
-  "recipe": 5,
+  "recipe": 6,
   "defaults": {
-    "fit": {
+    "area": {
       "full": {
         "left": 0.03,
         "right": 0.97,
@@ -12,9 +12,21 @@
       "window": {
         "left": 0.03,
         "right": 0.97,
-        "top": 0.04,
-        "bottom": 0.95
+        "top": 0.045,
+        "bottom": 0.955
       }
+    },
+    "bleed": 0.012,
+    "cutExclude": 0.1,
+    "frame": {
+      "full": [
+        1086,
+        1448
+      ],
+      "window": [
+        1254,
+        1254
+      ]
     },
     "art_scale": 1,
     "art_offset": [
@@ -270,6 +282,52 @@
         "red": "assets/Daglings_NoBackground/carapip_red.png"
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1232,
+            1277
+          ],
+          "box": {
+            "left": 4,
+            "top": 6,
+            "width": 1228,
+            "height": 1267
+          },
+          "cut": [],
+          "centroid": {
+            "x": 660.2,
+            "y": 643.2
+          },
+          "centre": {
+            "x": 660.2,
+            "y": 643.2
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 4,
+            "width": 1087,
+            "height": 1435
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 585.8,
+            "y": 727
+          },
+          "centre": {
+            "x": 549.7,
+            "y": 725.6
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -284,6 +342,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 0.8,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -292,9 +357,9 @@
         "red": "assets/daglings/carapip_red.png"
       },
       "keys": {
-        "full": "37bffd5cb2968a0c",
-        "window": "d660fe57167116bb",
-        "red": "a5f7e8845e72de92"
+        "full": "7dbb285817d2333b",
+        "window": "c786c3f13dcbe82f",
+        "red": "3fa00701b536419c"
       },
       "before": {
         "full": "assets/daglings/precomposite/carapip_blue.webp",
@@ -315,6 +380,54 @@
       "cutSides": [
         "right"
       ],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 2,
+            "width": 1087,
+            "height": 1445
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 550.9,
+            "y": 748
+          },
+          "centre": {
+            "x": 509.8,
+            "y": 733.8
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 2,
+            "width": 1087,
+            "height": 1445
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 550.9,
+            "y": 748
+          },
+          "centre": {
+            "x": 509.8,
+            "y": 733.8
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -324,10 +437,17 @@
           ]
         },
         "window": {
-          "scale": 1.1,
+          "scale": 1.15,
           "offset": [
             0,
-            0.03
+            0
+          ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
           ]
         }
       },
@@ -337,9 +457,9 @@
         "red": "assets/daglings/carapace_red.png"
       },
       "keys": {
-        "full": "47cc8fd2b58818ca",
-        "window": "374a651a1d1cf7b2",
-        "red": "decef3c666af766c"
+        "full": "361daeb470b84f70",
+        "window": "bbc4814c8debe84d",
+        "red": "9c312fa1f7e6a58c"
       },
       "before": {
         "full": "assets/daglings/precomposite/carapace_blue.webp",
@@ -360,6 +480,54 @@
       "cutSides": [
         "right"
       ],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1087,
+            "height": 1401
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 533.2,
+            "y": 714
+          },
+          "centre": {
+            "x": 505.8,
+            "y": 708.2
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1087,
+            "height": 1401
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 533.2,
+            "y": 714
+          },
+          "centre": {
+            "x": 505.8,
+            "y": 708.2
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -369,10 +537,17 @@
           ]
         },
         "window": {
-          "scale": 1.1,
+          "scale": 1.08,
           "offset": [
             0,
-            0.03
+            0
+          ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
           ]
         }
       },
@@ -382,9 +557,9 @@
         "red": "assets/daglings/carapex_red.png"
       },
       "keys": {
-        "full": "32db625dd5af4a91",
-        "window": "19ac3417311cd1fb",
-        "red": "c15010bc337d70c4"
+        "full": "034cadf5028bc142",
+        "window": "3b6d51177fe73516",
+        "red": "8aeabaa48c081fa5"
       },
       "before": {
         "full": "assets/daglings/precomposite/carapex_blue.webp",
@@ -403,6 +578,50 @@
         "red": null
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 1,
+            "top": 0,
+            "width": 1086,
+            "height": 1446
+          },
+          "cut": [],
+          "centroid": {
+            "x": 574.6,
+            "y": 700.7
+          },
+          "centre": {
+            "x": 574.6,
+            "y": 700.7
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 1,
+            "top": 0,
+            "width": 1086,
+            "height": 1446
+          },
+          "cut": [],
+          "centroid": {
+            "x": 574.6,
+            "y": 700.7
+          },
+          "centre": {
+            "x": 574.6,
+            "y": 700.7
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -417,6 +636,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -425,9 +651,9 @@
         "red": "assets/daglings/scalder_red.png"
       },
       "keys": {
-        "full": "781068cb2ee2b069",
-        "window": "058b1d0f534ccf16",
-        "red": "e021d587fb735c2c"
+        "full": "5a9abfe092346dc9",
+        "window": "4401c6175e29d2f2",
+        "red": "6a769724c4fa5eab"
       },
       "before": {
         "full": "assets/daglings/precomposite/scalder_blue.webp",
@@ -446,6 +672,50 @@
         "red": null
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1083,
+            "height": 1446
+          },
+          "cut": [],
+          "centroid": {
+            "x": 529.7,
+            "y": 712.7
+          },
+          "centre": {
+            "x": 529.7,
+            "y": 712.7
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1083,
+            "height": 1446
+          },
+          "cut": [],
+          "centroid": {
+            "x": 529.7,
+            "y": 712.7
+          },
+          "centre": {
+            "x": 529.7,
+            "y": 712.7
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -460,6 +730,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -468,9 +745,9 @@
         "red": "assets/daglings/scaldra_red.png"
       },
       "keys": {
-        "full": "24c1fe9de7cf12c1",
-        "window": "abdc04a6e1040e71",
-        "red": "6f0a85e7e636af14"
+        "full": "abcd43c742b2d46f",
+        "window": "4cdbca63cc38f14c",
+        "red": "d9c1abdeb5fc536e"
       },
       "before": {
         "full": "assets/daglings/precomposite/scaldra_blue.webp",
@@ -491,6 +768,54 @@
       "cutSides": [
         "top"
       ],
+      "source": {
+        "blue": {
+          "size": [
+            1086,
+            1448
+          ],
+          "box": {
+            "left": 4,
+            "top": 0,
+            "width": 1079,
+            "height": 1447
+          },
+          "cut": [
+            "top"
+          ],
+          "centroid": {
+            "x": 560.8,
+            "y": 759.9
+          },
+          "centre": {
+            "x": 558.3,
+            "y": 792.3
+          }
+        },
+        "red": {
+          "size": [
+            1086,
+            1448
+          ],
+          "box": {
+            "left": 4,
+            "top": 0,
+            "width": 1079,
+            "height": 1447
+          },
+          "cut": [
+            "top"
+          ],
+          "centroid": {
+            "x": 560.8,
+            "y": 759.9
+          },
+          "centre": {
+            "x": 558.3,
+            "y": 792.3
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -505,6 +830,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -513,9 +845,9 @@
         "red": "assets/daglings/eruptide_red.png"
       },
       "keys": {
-        "full": "a86e45d6bf676f08",
-        "window": "0a2c7f5c27ef22ed",
-        "red": "9bdd56e3d3498b44"
+        "full": "e10898ade1ac7b1f",
+        "window": "5fcc889c77fcc571",
+        "red": "57c3c48d64a05bc4"
       },
       "before": {
         "full": "assets/daglings/precomposite/eruptide_blue.webp",
@@ -534,6 +866,50 @@
         "red": null
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1075,
+            "height": 1384
+          },
+          "cut": [],
+          "centroid": {
+            "x": 508.2,
+            "y": 699.2
+          },
+          "centre": {
+            "x": 508.2,
+            "y": 699.2
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1075,
+            "height": 1384
+          },
+          "cut": [],
+          "centroid": {
+            "x": 508.2,
+            "y": 699.2
+          },
+          "centre": {
+            "x": 508.2,
+            "y": 699.2
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -548,6 +924,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -556,9 +939,9 @@
         "red": "assets/daglings/megabyte_red.png"
       },
       "keys": {
-        "full": "255f5c3ba70368c8",
-        "window": "c5fe97a6dde82632",
-        "red": "86e18f7858d1d6b9"
+        "full": "6fbe82b1f35c17ef",
+        "window": "dcd57d3339cb6687",
+        "red": "a2faa30757fba03a"
       },
       "before": {
         "full": "assets/daglings/precomposite/megabyte_blue.webp",
@@ -577,12 +960,56 @@
         "red": null
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1201,
+            1309
+          ],
+          "box": {
+            "left": 8,
+            "top": 15,
+            "width": 1188,
+            "height": 1243
+          },
+          "cut": [],
+          "centroid": {
+            "x": 571.4,
+            "y": 669.9
+          },
+          "centre": {
+            "x": 571.4,
+            "y": 669.9
+          }
+        },
+        "red": {
+          "size": [
+            1201,
+            1309
+          ],
+          "box": {
+            "left": 8,
+            "top": 15,
+            "width": 1188,
+            "height": 1243
+          },
+          "cut": [],
+          "centroid": {
+            "x": 571.4,
+            "y": 669.9
+          },
+          "centre": {
+            "x": 571.4,
+            "y": 669.9
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
           "offset": [
             0,
-            0
+            -0.05
           ]
         },
         "window": {
@@ -590,6 +1017,13 @@
           "offset": [
             0,
             0
+          ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            -0.05
           ]
         }
       },
@@ -599,9 +1033,9 @@
         "red": "assets/daglings/gigabyte_red.png"
       },
       "keys": {
-        "full": "eab96207d1204686",
-        "window": "987bb95d3ea881c6",
-        "red": "2c39f705cc3d3636"
+        "full": "7d5cf933bdbe0934",
+        "window": "59c1beeadf05918f",
+        "red": "fec8602705afc6c3"
       },
       "before": {
         "full": "assets/daglings/precomposite/gigabyte_blue.webp",
@@ -622,6 +1056,54 @@
       "cutSides": [
         "left"
       ],
+      "source": {
+        "blue": {
+          "size": [
+            1088,
+            1445
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1088,
+            "height": 1435
+          },
+          "cut": [
+            "left"
+          ],
+          "centroid": {
+            "x": 601.6,
+            "y": 696.3
+          },
+          "centre": {
+            "x": 630.6,
+            "y": 691.9
+          }
+        },
+        "red": {
+          "size": [
+            1088,
+            1445
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1088,
+            "height": 1435
+          },
+          "cut": [
+            "left"
+          ],
+          "centroid": {
+            "x": 601.6,
+            "y": 696.3
+          },
+          "centre": {
+            "x": 630.6,
+            "y": 691.9
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -636,6 +1118,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -644,9 +1133,9 @@
         "red": "assets/daglings/terrorbyte_red.png"
       },
       "keys": {
-        "full": "76ac78211bd9be4b",
-        "window": "a29d9fe7ac4951b5",
-        "red": "591f4a66abeecf92"
+        "full": "62d10a95c77081fb",
+        "window": "8df54540e04076c9",
+        "red": "78cdfcf39ce89ca1"
       },
       "before": {
         "full": "assets/daglings/precomposite/terrorbyte_blue.webp",
@@ -665,6 +1154,50 @@
         "red": null
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 1,
+            "top": 0,
+            "width": 1086,
+            "height": 1426
+          },
+          "cut": [],
+          "centroid": {
+            "x": 541.9,
+            "y": 701
+          },
+          "centre": {
+            "x": 541.9,
+            "y": 701
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 1,
+            "top": 0,
+            "width": 1086,
+            "height": 1426
+          },
+          "cut": [],
+          "centroid": {
+            "x": 541.9,
+            "y": 701
+          },
+          "centre": {
+            "x": 541.9,
+            "y": 701
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -679,6 +1212,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -687,9 +1227,9 @@
         "red": "assets/daglings/gloamaw_red.png"
       },
       "keys": {
-        "full": "c71d21f313d85c54",
-        "window": "726d4f1b67fe35e8",
-        "red": "dcdc8ecaee36605f"
+        "full": "b264165699726642",
+        "window": "f11fdc0ecf8e26d7",
+        "red": "4fdcb10a731ba7e9"
       },
       "before": {
         "full": "assets/daglings/precomposite/gloamaw_blue.webp",
@@ -708,6 +1248,50 @@
         "red": null
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1088,
+            1445
+          ],
+          "box": {
+            "left": 2,
+            "top": 0,
+            "width": 1086,
+            "height": 1445
+          },
+          "cut": [],
+          "centroid": {
+            "x": 531.9,
+            "y": 722.4
+          },
+          "centre": {
+            "x": 531.9,
+            "y": 722.4
+          }
+        },
+        "red": {
+          "size": [
+            1088,
+            1445
+          ],
+          "box": {
+            "left": 2,
+            "top": 0,
+            "width": 1086,
+            "height": 1445
+          },
+          "cut": [],
+          "centroid": {
+            "x": 531.9,
+            "y": 722.4
+          },
+          "centre": {
+            "x": 531.9,
+            "y": 722.4
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -722,6 +1306,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -730,9 +1321,9 @@
         "red": "assets/daglings/thumper_red.png"
       },
       "keys": {
-        "full": "9eb6c950e340033e",
-        "window": "f3f285695d0cfa92",
-        "red": "254505d285989a55"
+        "full": "0291d018b5f3f209",
+        "window": "e665b58124b0e8b2",
+        "red": "2ed1f5ed291d095b"
       },
       "before": {
         "full": "assets/daglings/precomposite/thumper_blue.webp",
@@ -753,6 +1344,54 @@
       "cutSides": [
         "right"
       ],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 0,
+            "top": 40,
+            "width": 1087,
+            "height": 1394
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 560.4,
+            "y": 699.1
+          },
+          "centre": {
+            "x": 528.7,
+            "y": 691.2
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 0,
+            "top": 40,
+            "width": 1087,
+            "height": 1394
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 560.4,
+            "y": 699.1
+          },
+          "centre": {
+            "x": 528.7,
+            "y": 691.2
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -762,10 +1401,17 @@
           ]
         },
         "window": {
-          "scale": 1.1,
+          "scale": 1.12,
           "offset": [
             0,
-            0.03
+            0
+          ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
           ]
         }
       },
@@ -775,9 +1421,9 @@
         "red": "assets/daglings/pinchill_red.png"
       },
       "keys": {
-        "full": "d2318302394bd8f1",
-        "window": "08c39ca1452a178b",
-        "red": "a0756b6fcf9d389f"
+        "full": "b2aba68f794a40da",
+        "window": "c1abf8b009bca9a8",
+        "red": "7e99b756b2f5df1a"
       },
       "before": {
         "full": "assets/daglings/precomposite/pinchill_blue.webp",
@@ -798,6 +1444,54 @@
       "cutSides": [
         "right"
       ],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 11,
+            "top": 0,
+            "width": 1076,
+            "height": 1447
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 535.7,
+            "y": 734.9
+          },
+          "centre": {
+            "x": 509.9,
+            "y": 730.4
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 11,
+            "top": 0,
+            "width": 1076,
+            "height": 1447
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 535.7,
+            "y": 734.9
+          },
+          "centre": {
+            "x": 509.9,
+            "y": 730.4
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -810,7 +1504,14 @@
           "scale": 1.1,
           "offset": [
             0,
-            0.03
+            0
+          ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
           ]
         }
       },
@@ -820,9 +1521,9 @@
         "red": "assets/daglings/barrelice_red.png"
       },
       "keys": {
-        "full": "bc1be9725ebb0523",
-        "window": "94a848a7f9c2da6a",
-        "red": "b685a67bd7645c33"
+        "full": "338f19b86190f84d",
+        "window": "4290a85449710369",
+        "red": "654173af11c5edd8"
       },
       "before": {
         "full": "assets/daglings/precomposite/barrelice_blue.webp",
@@ -845,6 +1546,58 @@
         "left",
         "right"
       ],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1087,
+            "height": 1447
+          },
+          "cut": [
+            "top",
+            "left",
+            "right"
+          ],
+          "centroid": {
+            "x": 576,
+            "y": 668.5
+          },
+          "centre": {
+            "x": 562.2,
+            "y": 652.9
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1087,
+            "height": 1447
+          },
+          "cut": [
+            "top",
+            "left",
+            "right"
+          ],
+          "centroid": {
+            "x": 576,
+            "y": 668.5
+          },
+          "centre": {
+            "x": 562.2,
+            "y": 652.9
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -859,6 +1612,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -867,9 +1627,9 @@
         "red": "assets/daglings/huskrit_red.png"
       },
       "keys": {
-        "full": "772c2b27b384d300",
-        "window": "f11dd07ff84a43c0",
-        "red": "c66adfbb2ff7381d"
+        "full": "81ad094037cfe460",
+        "window": "78e6f13d81e0ffe6",
+        "red": "8b193ac97c925435"
       },
       "before": {
         "full": "assets/daglings/precomposite/huskrit_blue.webp",
@@ -888,6 +1648,50 @@
         "red": null
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 15,
+            "top": 9,
+            "width": 1071,
+            "height": 1431
+          },
+          "cut": [],
+          "centroid": {
+            "x": 569.6,
+            "y": 722.2
+          },
+          "centre": {
+            "x": 569.6,
+            "y": 722.2
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 15,
+            "top": 9,
+            "width": 1071,
+            "height": 1431
+          },
+          "cut": [],
+          "centroid": {
+            "x": 569.6,
+            "y": 722.2
+          },
+          "centre": {
+            "x": 569.6,
+            "y": 722.2
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -902,6 +1706,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -910,9 +1721,9 @@
         "red": "assets/daglings/bramblet_red.png"
       },
       "keys": {
-        "full": "694081e6c62a102e",
-        "window": "93e25eabf314579c",
-        "red": "afe98ab30ad72b03"
+        "full": "bbde96435956c541",
+        "window": "bfa46b2e767a4170",
+        "red": "9c1ad3369446d307"
       },
       "before": {
         "full": "assets/daglings/precomposite/bramblet_blue.webp",
@@ -935,6 +1746,58 @@
         "left",
         "right"
       ],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 47,
+            "width": 1087,
+            "height": 1400
+          },
+          "cut": [
+            "bottom",
+            "left",
+            "right"
+          ],
+          "centroid": {
+            "x": 555.9,
+            "y": 747.6
+          },
+          "centre": {
+            "x": 548.8,
+            "y": 698.3
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 47,
+            "width": 1087,
+            "height": 1400
+          },
+          "cut": [
+            "bottom",
+            "left",
+            "right"
+          ],
+          "centroid": {
+            "x": 555.9,
+            "y": 747.6
+          },
+          "centre": {
+            "x": 548.8,
+            "y": 698.3
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -949,6 +1812,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -957,9 +1827,9 @@
         "red": "assets/daglings/prismek_red.png"
       },
       "keys": {
-        "full": "c1f61c61dfd7a003",
-        "window": "ed5036464b0ea20b",
-        "red": "9e2d1be38686042c"
+        "full": "78b9f9980ca5eebd",
+        "window": "a4c83865560fd010",
+        "red": "4a0c85fd1b4e369c"
       },
       "before": {
         "full": "assets/daglings/precomposite/prismek_blue.webp",
@@ -982,6 +1852,58 @@
         "bottom",
         "right"
       ],
+      "source": {
+        "blue": {
+          "size": [
+            1086,
+            1448
+          ],
+          "box": {
+            "left": 3,
+            "top": 0,
+            "width": 1083,
+            "height": 1448
+          },
+          "cut": [
+            "top",
+            "bottom",
+            "right"
+          ],
+          "centroid": {
+            "x": 597.1,
+            "y": 685.7
+          },
+          "centre": {
+            "x": 509.2,
+            "y": 675.8
+          }
+        },
+        "red": {
+          "size": [
+            1086,
+            1448
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1086,
+            "height": 1448
+          },
+          "cut": [
+            "top",
+            "bottom",
+            "right"
+          ],
+          "centroid": {
+            "x": 596.4,
+            "y": 674.5
+          },
+          "centre": {
+            "x": 509.8,
+            "y": 669.3
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -996,6 +1918,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1004,9 +1933,9 @@
         "red": "assets/daglings/weldpeck_red.png"
       },
       "keys": {
-        "full": "d290f2aec5de46e0",
-        "window": "db894987113a9185",
-        "red": "e9eeb5cffc5a60df"
+        "full": "1eda7f70ba89f515",
+        "window": "ba70d29027904df0",
+        "red": "37b8adacc7378edc"
       },
       "before": {
         "full": "assets/daglings/precomposite/weldpeck_blue.webp",
@@ -1027,6 +1956,54 @@
       "cutSides": [
         "left"
       ],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 0,
+            "top": 2,
+            "width": 1086,
+            "height": 1426
+          },
+          "cut": [
+            "left"
+          ],
+          "centroid": {
+            "x": 512.9,
+            "y": 725.2
+          },
+          "centre": {
+            "x": 553.3,
+            "y": 740.8
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 0,
+            "top": 2,
+            "width": 1086,
+            "height": 1426
+          },
+          "cut": [
+            "left"
+          ],
+          "centroid": {
+            "x": 512.9,
+            "y": 725.2
+          },
+          "centre": {
+            "x": 553.3,
+            "y": 740.8
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1041,6 +2018,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1049,9 +2033,9 @@
         "red": "assets/daglings/ruckus_red.png"
       },
       "keys": {
-        "full": "059276eaf3567d77",
-        "window": "0e53aff2b5e0b651",
-        "red": "4d48c6976507c6fe"
+        "full": "25e169c11324a5e4",
+        "window": "9c49964d4fa28e7d",
+        "red": "ed83e7e1dc1c87d4"
       },
       "before": {
         "full": "assets/daglings/precomposite/ruckus_blue.webp",
@@ -1070,6 +2054,50 @@
         "red": null
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 3,
+            "top": 0,
+            "width": 1084,
+            "height": 1429
+          },
+          "cut": [],
+          "centroid": {
+            "x": 552.7,
+            "y": 673.8
+          },
+          "centre": {
+            "x": 552.7,
+            "y": 673.8
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 3,
+            "top": 0,
+            "width": 1084,
+            "height": 1429
+          },
+          "cut": [],
+          "centroid": {
+            "x": 552.7,
+            "y": 673.8
+          },
+          "centre": {
+            "x": 552.7,
+            "y": 673.8
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1084,6 +2112,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1092,9 +2127,9 @@
         "red": "assets/daglings/kiwatt_red.png"
       },
       "keys": {
-        "full": "ea3b01bcbc0bf6b6",
-        "window": "bc7bb72fdde2aee6",
-        "red": "9245eb2cf2007455"
+        "full": "69ada6c8537a629d",
+        "window": "44de56f8f70093fa",
+        "red": "3895579e5000cca7"
       },
       "before": {
         "full": "assets/daglings/precomposite/kiwatt_blue.webp",
@@ -1124,16 +2159,67 @@
         "red": "assets/Daglings_NoBackground/coaxolotl_red.png"
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1132,
+            1390
+          ],
+          "box": {
+            "left": 22,
+            "top": 0,
+            "width": 1096,
+            "height": 1385
+          },
+          "cut": [],
+          "centroid": {
+            "x": 614,
+            "y": 673.5
+          },
+          "centre": {
+            "x": 614,
+            "y": 673.5
+          }
+        },
+        "red": {
+          "size": [
+            1132,
+            1390
+          ],
+          "box": {
+            "left": 13,
+            "top": 4,
+            "width": 1115,
+            "height": 1383
+          },
+          "cut": [],
+          "centroid": {
+            "x": 619,
+            "y": 683.1
+          },
+          "centre": {
+            "x": 619,
+            "y": 683.1
+          }
+        }
+      },
       "placement": {
         "full": {
-          "scale": 0.9,
+          "scale": 1,
           "offset": [
             0,
             0
           ]
         },
         "window": {
-          "scale": 0.9,
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
+        },
+        "red": {
+          "scale": 1,
           "offset": [
             0,
             0
@@ -1146,9 +2232,9 @@
         "red": "assets/daglings/coaxolotl_red.png"
       },
       "keys": {
-        "full": "c1789511c67a26d8",
-        "window": "5c20ec98a08b37bf",
-        "red": "843434922410b1f1"
+        "full": "9aa7b185f9bb8daf",
+        "window": "08b47627f78c543f",
+        "red": "085111b44e806679"
       },
       "before": {
         "full": "assets/daglings/precomposite/coaxolotl_blue.webp",
@@ -1167,6 +2253,50 @@
         "red": "assets/Daglings_NoBackground/sapsik_red.png"
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 5,
+            "top": 0,
+            "width": 1063,
+            "height": 1393
+          },
+          "cut": [],
+          "centroid": {
+            "x": 581,
+            "y": 618.3
+          },
+          "centre": {
+            "x": 581,
+            "y": 618.3
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 2,
+            "top": 2,
+            "width": 1085,
+            "height": 1426
+          },
+          "cut": [],
+          "centroid": {
+            "x": 594.8,
+            "y": 657.4
+          },
+          "centre": {
+            "x": 594.8,
+            "y": 657.4
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1181,6 +2311,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1189,9 +2326,9 @@
         "red": "assets/daglings/sapsik_red.png"
       },
       "keys": {
-        "full": "4d204a5543814744",
-        "window": "b8f2f939b286f521",
-        "red": "b7ef2458220a14f1"
+        "full": "49dc1b27893319ff",
+        "window": "da4b251515ed4d0c",
+        "red": "fd33113c48ce9281"
       },
       "before": {
         "full": "assets/daglings/precomposite/sapsik_blue.webp",
@@ -1210,6 +2347,52 @@
         "red": "assets/Daglings_NoBackground/brontle_red.png"
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 18,
+            "top": 0,
+            "width": 1068,
+            "height": 1438
+          },
+          "cut": [],
+          "centroid": {
+            "x": 537.5,
+            "y": 718.2
+          },
+          "centre": {
+            "x": 537.5,
+            "y": 718.2
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 19,
+            "top": 0,
+            "width": 1068,
+            "height": 1447
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 542.7,
+            "y": 728.6
+          },
+          "centre": {
+            "x": 523.5,
+            "y": 743.3
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1224,6 +2407,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 0.82,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1232,9 +2422,9 @@
         "red": "assets/daglings/brontle_red.png"
       },
       "keys": {
-        "full": "aee28b6a30ad8717",
-        "window": "550ae7d123061090",
-        "red": "276016960d1a45eb"
+        "full": "ce05cbb8c02ec668",
+        "window": "2bff7554d337ecea",
+        "red": "348fa6cf075513c4"
       },
       "before": {
         "full": "assets/daglings/precomposite/brontle_blue.webp",
@@ -1253,6 +2443,50 @@
         "red": "assets/Daglings_NoBackground/clatter_red.png"
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 0,
+            "top": 79,
+            "width": 1087,
+            "height": 1269
+          },
+          "cut": [],
+          "centroid": {
+            "x": 562,
+            "y": 709.4
+          },
+          "centre": {
+            "x": 562,
+            "y": 709.4
+          }
+        },
+        "red": {
+          "size": [
+            1088,
+            1445
+          ],
+          "box": {
+            "left": 0,
+            "top": 98,
+            "width": 1083,
+            "height": 1205
+          },
+          "cut": [],
+          "centroid": {
+            "x": 556.4,
+            "y": 707.4
+          },
+          "centre": {
+            "x": 556.4,
+            "y": 707.4
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1267,6 +2501,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1275,9 +2516,9 @@
         "red": "assets/daglings/clatter_red.png"
       },
       "keys": {
-        "full": "705d8771352c1028",
-        "window": "b2841218ec280352",
-        "red": "ce2b2a922470bbf8"
+        "full": "8bf9bf5bc9aaedac",
+        "window": "a4f9c63c9a64a095",
+        "red": "ec3b13845313391b"
       },
       "before": {
         "full": "assets/daglings/precomposite/clatter_blue.webp",
@@ -1298,9 +2539,57 @@
       "cutSides": [
         "right"
       ],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1087,
+            "height": 1447
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 548.2,
+            "y": 723.2
+          },
+          "centre": {
+            "x": 524.8,
+            "y": 711.8
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1087,
+            "height": 1447
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 548.2,
+            "y": 723.2
+          },
+          "centre": {
+            "x": 524.8,
+            "y": 711.8
+          }
+        }
+      },
       "placement": {
         "full": {
-          "scale": 1,
+          "scale": 0.88,
           "offset": [
             0,
             0
@@ -1310,7 +2599,14 @@
           "scale": 1.1,
           "offset": [
             0,
-            0.03
+            0
+          ]
+        },
+        "red": {
+          "scale": 0.88,
+          "offset": [
+            0,
+            0
           ]
         }
       },
@@ -1320,9 +2616,9 @@
         "red": "assets/daglings/kindling_red.png"
       },
       "keys": {
-        "full": "6548461e68f8ad6b",
-        "window": "54b59fef1ed6c32e",
-        "red": "9d8638822a3dcfc7"
+        "full": "1a1c962c49961ace",
+        "window": "9f255f534ea3f6ce",
+        "red": "8216d1736f4c55af"
       },
       "before": {
         "full": "assets/daglings/precomposite/kindling_blue.webp",
@@ -1341,6 +2637,50 @@
         "red": null
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1087,
+            "height": 1422
+          },
+          "cut": [],
+          "centroid": {
+            "x": 538.1,
+            "y": 763.8
+          },
+          "centre": {
+            "x": 538.1,
+            "y": 763.8
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1087,
+            "height": 1422
+          },
+          "cut": [],
+          "centroid": {
+            "x": 538.1,
+            "y": 763.8
+          },
+          "centre": {
+            "x": 538.1,
+            "y": 763.8
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1355,6 +2695,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1363,9 +2710,9 @@
         "red": "assets/daglings/forgeling_red.png"
       },
       "keys": {
-        "full": "1fc425c7d8071805",
-        "window": "2d36fba58bb44c00",
-        "red": "78dfe76b7a700c5d"
+        "full": "3d50749c63d124f9",
+        "window": "ad9c5ed5a720ded9",
+        "red": "a0dc5e59c444c7f6"
       },
       "before": {
         "full": "assets/daglings/precomposite/forgeling_blue.webp",
@@ -1384,6 +2731,50 @@
         "red": null
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1087,
+            "height": 1420
+          },
+          "cut": [],
+          "centroid": {
+            "x": 554.3,
+            "y": 739.2
+          },
+          "centre": {
+            "x": 554.3,
+            "y": 739.2
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1087,
+            "height": 1420
+          },
+          "cut": [],
+          "centroid": {
+            "x": 554.3,
+            "y": 739.2
+          },
+          "centre": {
+            "x": 554.3,
+            "y": 739.2
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1398,6 +2789,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1406,9 +2804,9 @@
         "red": "assets/daglings/forgekin_red.png"
       },
       "keys": {
-        "full": "6a647b235e2a94f4",
-        "window": "28ebd4ea1ce5b153",
-        "red": "203254a965890f8f"
+        "full": "a81ae55354011db1",
+        "window": "fa61f479477cb33c",
+        "red": "c08c2c7a88fe2138"
       },
       "before": {
         "full": "assets/daglings/precomposite/forgekin_blue.webp",
@@ -1427,6 +2825,50 @@
         "red": "assets/Daglings_NoBackground/staticling_red.png"
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 4,
+            "top": 2,
+            "width": 1081,
+            "height": 1443
+          },
+          "cut": [],
+          "centroid": {
+            "x": 577.9,
+            "y": 644.1
+          },
+          "centre": {
+            "x": 577.9,
+            "y": 644.1
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 0,
+            "top": 2,
+            "width": 1086,
+            "height": 1441
+          },
+          "cut": [],
+          "centroid": {
+            "x": 578.6,
+            "y": 658.3
+          },
+          "centre": {
+            "x": 578.6,
+            "y": 658.3
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1441,6 +2883,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1449,9 +2898,9 @@
         "red": "assets/daglings/staticling_red.png"
       },
       "keys": {
-        "full": "0f23f7b0eba2d4d5",
-        "window": "3aac7ff6eec45f14",
-        "red": "486010e3cd03cd01"
+        "full": "23ac6487a4ed29b5",
+        "window": "6bca91bcd62fe311",
+        "red": "c9219913151a2c94"
       },
       "before": {
         "full": "assets/daglings/precomposite/staticling_blue.webp",
@@ -1470,6 +2919,52 @@
         "red": "assets/Daglings_NoBackground/wattson_red.png"
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1087,
+            "height": 1374
+          },
+          "cut": [],
+          "centroid": {
+            "x": 583,
+            "y": 684.8
+          },
+          "centre": {
+            "x": 583,
+            "y": 684.8
+          }
+        },
+        "red": {
+          "size": [
+            1086,
+            1448
+          ],
+          "box": {
+            "left": 11,
+            "top": 5,
+            "width": 1075,
+            "height": 1371
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 590.8,
+            "y": 685.6
+          },
+          "centre": {
+            "x": 566.2,
+            "y": 666.4
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1484,6 +2979,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 0.8,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1492,9 +2994,9 @@
         "red": "assets/daglings/wattson_red.png"
       },
       "keys": {
-        "full": "d4b1d1afb9675ad8",
-        "window": "1e3b7d196f8a923f",
-        "red": "6ffc7256661b7441"
+        "full": "422321ac648de67a",
+        "window": "39eb9a6d62389d03",
+        "red": "df0ea1d9be916ff8"
       },
       "before": {
         "full": "assets/daglings/precomposite/wattson_blue.webp",
@@ -1513,6 +3015,50 @@
         "red": "assets/Daglings_NoBackground/galvin_red.png"
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 2,
+            "top": 31,
+            "width": 1085,
+            "height": 1267
+          },
+          "cut": [],
+          "centroid": {
+            "x": 557.3,
+            "y": 679.4
+          },
+          "centre": {
+            "x": 557.3,
+            "y": 679.4
+          }
+        },
+        "red": {
+          "size": [
+            1086,
+            1448
+          ],
+          "box": {
+            "left": 0,
+            "top": 50,
+            "width": 1086,
+            "height": 1257
+          },
+          "cut": [],
+          "centroid": {
+            "x": 557.6,
+            "y": 695.1
+          },
+          "centre": {
+            "x": 557.6,
+            "y": 695.1
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1527,6 +3073,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1535,9 +3088,9 @@
         "red": "assets/daglings/galvin_red.png"
       },
       "keys": {
-        "full": "dab50fd013b78590",
-        "window": "dd0e8a44bc245c2d",
-        "red": "3b8b0b8a2e069bc8"
+        "full": "20b9bb1bfca264fa",
+        "window": "e22175a16610b53c",
+        "red": "06598ad0abcf29a9"
       },
       "before": {
         "full": "assets/daglings/precomposite/galvin_blue.webp",
@@ -1561,6 +3114,60 @@
         "left",
         "right"
       ],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1087,
+            "height": 1447
+          },
+          "cut": [
+            "top",
+            "bottom",
+            "left",
+            "right"
+          ],
+          "centroid": {
+            "x": 537.2,
+            "y": 726.6
+          },
+          "centre": {
+            "x": 543.4,
+            "y": 705.4
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 0,
+            "top": 0,
+            "width": 1087,
+            "height": 1446
+          },
+          "cut": [
+            "top",
+            "bottom",
+            "left",
+            "right"
+          ],
+          "centroid": {
+            "x": 541.4,
+            "y": 731.4
+          },
+          "centre": {
+            "x": 545.6,
+            "y": 709.6
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1575,6 +3182,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1583,9 +3197,9 @@
         "red": "assets/daglings/overvolt_red.png"
       },
       "keys": {
-        "full": "7903df3e12827fd8",
-        "window": "30fde9dbad89b23f",
-        "red": "1c7a8f9589d79a1b"
+        "full": "7515b3cf2e3eb3c1",
+        "window": "a7784a13ca23a64c",
+        "red": "f6950a28cdbe869b"
       },
       "before": {
         "full": "assets/daglings/precomposite/overvolt_blue.webp",
@@ -1604,6 +3218,50 @@
         "red": "assets/Daglings_NoBackground/pitchling_red.png"
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1089,
+            1445
+          ],
+          "box": {
+            "left": 8,
+            "top": 2,
+            "width": 1078,
+            "height": 1400
+          },
+          "cut": [],
+          "centroid": {
+            "x": 543,
+            "y": 740.4
+          },
+          "centre": {
+            "x": 543,
+            "y": 740.4
+          }
+        },
+        "red": {
+          "size": [
+            1088,
+            1445
+          ],
+          "box": {
+            "left": 4,
+            "top": 4,
+            "width": 1080,
+            "height": 1435
+          },
+          "cut": [],
+          "centroid": {
+            "x": 532.6,
+            "y": 749.8
+          },
+          "centre": {
+            "x": 532.6,
+            "y": 749.8
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1618,6 +3276,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1626,9 +3291,9 @@
         "red": "assets/daglings/pitchling_red.png"
       },
       "keys": {
-        "full": "949fa2587beb2e7e",
-        "window": "57014539b8fdc9a5",
-        "red": "128addb56e3f492e"
+        "full": "13c827be24773a37",
+        "window": "4c6af00bb397ec79",
+        "red": "cf9d3f7f9b5151b7"
       },
       "before": {
         "full": "assets/daglings/precomposite/pitchling_blue.webp",
@@ -1649,6 +3314,54 @@
       "cutSides": [
         "right"
       ],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 4,
+            "width": 1087,
+            "height": 1441
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 571.9,
+            "y": 698.4
+          },
+          "centre": {
+            "x": 541,
+            "y": 691.3
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 4,
+            "width": 1087,
+            "height": 1441
+          },
+          "cut": [
+            "right"
+          ],
+          "centroid": {
+            "x": 571.9,
+            "y": 698.4
+          },
+          "centre": {
+            "x": 541,
+            "y": 691.3
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1661,7 +3374,14 @@
           "scale": 1.1,
           "offset": [
             0,
-            0.03
+            0
+          ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
           ]
         }
       },
@@ -1671,9 +3391,9 @@
         "red": "assets/daglings/rublet_red.png"
       },
       "keys": {
-        "full": "6108d38748161b92",
-        "window": "d29ee35c04cc5c57",
-        "red": "943c612fe6b1bdba"
+        "full": "8e6b5fa30b8ed6de",
+        "window": "e092e97ecbf1e428",
+        "red": "8ff9c58d0647dd2a"
       },
       "before": {
         "full": "assets/daglings/precomposite/rublet_blue.webp",
@@ -1692,6 +3412,50 @@
         "red": null
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 2,
+            "width": 1086,
+            "height": 1441
+          },
+          "cut": [],
+          "centroid": {
+            "x": 562.7,
+            "y": 701.1
+          },
+          "centre": {
+            "x": 562.7,
+            "y": 701.1
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1447
+          ],
+          "box": {
+            "left": 0,
+            "top": 2,
+            "width": 1086,
+            "height": 1441
+          },
+          "cut": [],
+          "centroid": {
+            "x": 562.7,
+            "y": 701.1
+          },
+          "centre": {
+            "x": 562.7,
+            "y": 701.1
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1706,6 +3470,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1714,9 +3485,9 @@
         "red": "assets/daglings/dredgill_red.png"
       },
       "keys": {
-        "full": "bca53b1cc1e508ad",
-        "window": "dbc5b7ff9a098e12",
-        "red": "4b6355f1afb058c7"
+        "full": "2d0ba03b97b4ad08",
+        "window": "25c285376d6be957",
+        "red": "1ddee99f207eec54"
       },
       "before": {
         "full": "assets/daglings/precomposite/dredgill_blue.webp",
@@ -1735,6 +3506,50 @@
         "red": null
       },
       "cutSides": [],
+      "source": {
+        "blue": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 6,
+            "top": 2,
+            "width": 1077,
+            "height": 1437
+          },
+          "cut": [],
+          "centroid": {
+            "x": 575.5,
+            "y": 724.6
+          },
+          "centre": {
+            "x": 575.5,
+            "y": 724.6
+          }
+        },
+        "red": {
+          "size": [
+            1087,
+            1446
+          ],
+          "box": {
+            "left": 6,
+            "top": 2,
+            "width": 1077,
+            "height": 1437
+          },
+          "cut": [],
+          "centroid": {
+            "x": 575.5,
+            "y": 724.6
+          },
+          "centre": {
+            "x": 575.5,
+            "y": 724.6
+          }
+        }
+      },
       "placement": {
         "full": {
           "scale": 1,
@@ -1749,6 +3564,13 @@
             0,
             0
           ]
+        },
+        "red": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
         }
       },
       "art": {
@@ -1757,9 +3579,9 @@
         "red": "assets/daglings/dredgmaw_red.png"
       },
       "keys": {
-        "full": "d84e8b6fc9215f6a",
-        "window": "161e037963410b91",
-        "red": "9ef7eb18088e22c3"
+        "full": "f694d547fdf77dc9",
+        "window": "f46b8f18d1342cfc",
+        "red": "edbdaaa877b23718"
       },
       "before": {
         "full": "assets/daglings/precomposite/dredgmaw_blue.webp",

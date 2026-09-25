@@ -788,12 +788,21 @@ red (red is always full-art); gold and purple stay CSS grades over the red.
   not a crash; a species with no cutout keeps its art untouched.
 - **Alpha is checked, not assumed.** A cutout with too few transparent pixels
   or an opaque border is reported loudly and not composited.
-- **Placement** fits the figure's alpha bounding box into a box on the frame,
-  standing on its floor. Per species, only where the default is wrong:
-  `"art_scale"` (default `1`), `"art_offset"` (`[x, y]` fractions of the
-  frame, default `[0, 0]`), and `"window_scale"` / `"window_offset"` for the
-  square only (default: the art_ values). `crop_y` is unrelated and still only
-  frames the `sq/` fallback crop.
+- **Placement is a default, then an eye.** `scripts/lib/placement.mjs` — pure,
+  imported by the compositor AND the dev tool, so the preview cannot drift
+  from the written art. Default: size from the trimmed alpha box fitted to the
+  art area; position puts the **alpha-weighted centre of mass** (not the box's
+  centre — a tail or a claw stretches the box without moving the body) on the
+  art area's centre, leaving out the 10% of the box next to any side the render
+  cut off. A cut side never shows: the figure grows about its centre until the
+  cut is off-card, and is slid flush only if growing would crop an uncut side.
+  **The default is a starting point; every species is then judged by eye on
+  the rendered card** and corrected per species, only where needed:
+  `"art_scale"` (default `1`) / `"art_offset"` (`[x, y]` fractions of the
+  frame, default `[0, 0]`), `"window_scale"` / `"window_offset"` for the square
+  and `"red_scale"` / `"red_offset"` for the red (a `_red` cutout can be framed
+  differently from the blue) — both fall back to `art_*`. `crop_y` is unrelated
+  and still only frames the `sq/` fallback crop.
 - **Auto-red.** A species with no `_red` cutout gets a red derived from its
   blue one by a hue *mirror* (blue ↔ red), lightness kept — never a photo
   negative — flagged `auto-red`. A red portrait somebody made by hand is
@@ -801,14 +810,22 @@ red (red is always full-art); gold and purple stay CSS grades over the red.
 - **Freshness** is mtime **plus an input key** (cutout bytes, master bytes,
   placement, recipe) recorded in `assets/daglings/composites.json`, so editing
   one species's `art_scale` marks exactly that species stale.
-- **Tune by eye** at `/dev/composites.html` on the dev server: every species's
-  three composites beside the art it had before, with the card's crop and
-  overlay zones drawn on. Dev-only (gated on `/__assets.json`), not in the nav,
+- **Tune by eye** at `/dev/composites.html` on the dev server: live canvases
+  (full-art, red, windowed) drawn with the compositor's own placement module,
+  a crosshair on the centre of mass and a faint one on the art-area centre;
+  drag / nudge / scale / centre horizontally / reset per layout, and **Save**,
+  which POSTs to `/__placement` — an endpoint that exists **only in
+  `tools/serve.py`** — to write that species's keys into `data/daglings.json`
+  (as text, in place, nothing else touched) and run
+  `composite-cards.mjs --only <id>` plus the incremental derivative steps.
+  `/dev/composites-sheet.html` shows every full-art blue on one screen as the
+  card crops it. Both are dev-only (gated on `/__assets.json`), not in the nav,
   not precached. The "before" art is a one-time archive of 540px WebPs in
   `assets/daglings/precomposite/`; delete it whenever the comparison stops
   being useful.
 
-HANDOFF §34 has the defaults, the overrides and why.
+HANDOFF §34 has the rule, every value set by eye and why, and the cutouts
+that need regenerating rather than nudging.
 
 ### Two renders arrive with a checkerboard baked in
 
@@ -923,8 +940,8 @@ So: **cutout + JSON entry + `npm run assets`.** Skipping step 3 means the card h
 composite to show and the grid falls back to whatever art was there.
 
 Optional: `"ability"` (printed instead of flavor), `"evolves_from"` / `"evolves_to"` (species
-ids), `"art_scale"` / `"art_offset"` / `"window_scale"` / `"window_offset"` (composite
-placement), `"crop_y"` (sq/ fallback-crop framing). The footer's collection number comes from the entry's
+ids), `"art_scale"` / `"art_offset"` / `"window_scale"` / `"window_offset"` /
+`"red_scale"` / `"red_offset"` (composite placement corrections, set by eye), `"crop_y"` (sq/ fallback-crop framing). The footer's collection number comes from the entry's
 position in the file.
 
 Flavor follows the LOCKED template in `DAGLINGS_LORE.md` §5: discovery/lore line + width-band
