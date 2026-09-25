@@ -866,6 +866,32 @@ a { color: inherit; }
   color: var(--ink);
 }
 .titles__why { font-size: 12.5px; color: var(--faint); }
+
+/* The binder share. A plain control rather than a primary button: sharing is a
+   thing to offer, not a thing to push. */
+.titles__share {
+  margin: 22px 0 0;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  font: 600 12px/1 "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.titles__share:hover { background: rgba(255, 255, 255, 0.1); }
+.titles__share:disabled { opacity: 0.6; cursor: default; }
+@media (max-width: 768px), (pointer: coarse) {
+  .titles__share {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+@media (max-width: 768px) { .titles__share { font-size: 13px; } }
 .titles__none { margin: 16px 0 0; font-size: 13.5px; color: var(--muted); }
 
 /* The "this is worth nothing" sentence. Quiet but at body size — it is a

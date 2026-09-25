@@ -75,7 +75,7 @@
  */
 
 import { createPack, TEAR_Y } from "./pack.js";
-import { createCard, enableShowcase } from "./card.js";
+import { createCard, enableShowcase, squareThumbUrl } from "./card.js";
 import { openPack, PACK_SIZE } from "./roll.js";
 import * as sound from "./sound.js";
 
@@ -1201,26 +1201,31 @@ export class PackOpening {
     const toDeck = el("a", "opening__opt", "Add to deck");
     toDeck.href = "deck.html?tab=build";
 
-    /* SHOW OFF, and it copies TEXT, not a price.
+    /* SHOW OFF — an image of the pull, and it cannot carry a price.
        Pocket's 490M+ shared showcase galleries by October 2025 are the strongest
        single data point in the research for display driving engagement, and rec
-       13 asks for one-tap share images. This is not that yet — an image per pull
-       with an OG card is its own piece of work — so this is the honest small
-       version: the species and finishes that came out, as text, on the
-       clipboard.
+       13 asks for exactly this.
 
-       WHAT IT MUST NEVER CARRY is a price, a KAS figure or the word "worth".
-       Rec 13's caution is explicit ("Share images must not show prices or
-       'worth'") and the first not-to-do on the list is keeping the token price
-       out of the game loop. So this builds its line from species names and
-       finishes and has no access to a price to leak. */
+       The image is DRAWN by js/share.js from species, rolls and finishes — the
+       things a card prints. That module imports nothing that knows what anything
+       costs, so there is no dollar figure, no KAS figure and no valuation in
+       scope for it to leak. Rec 13's caution is explicit ("Share images must not
+       show prices or 'worth'") and the first not-to-do is keeping the token price
+       out of the game loop entirely.
+
+       Loaded on demand rather than at the top of this file: the share renderer is
+       only ever wanted on this one screen, at the end, and importing it eagerly
+       would put a canvas module in front of every pack opening. */
     const show = el("button", "opening__opt", "Show off");
     show.type = "button";
     show.addEventListener("click", async (e) => {
       e.stopPropagation();
-      const ok = await this.copyPull();
-      show.textContent = ok ? "Copied" : "Couldn't copy";
-      setTimeout(() => (show.textContent = "Show off"), 1800);
+      show.disabled = true;
+      show.textContent = "Drawing…";
+      const said = await this.sharePull();
+      show.textContent = said;
+      show.disabled = false;
+      setTimeout(() => (show.textContent = "Show off"), 2400);
     });
 
     const toLabs = el("a", "opening__opt", "View in Daglabs");
@@ -1240,31 +1245,62 @@ export class PackOpening {
   }
 
   /**
-   * The pull, as shareable text. No price anywhere in it, by construction.
+   * The pull, as a shareable image. No price anywhere in it, by construction.
    *
-   * @returns {Promise<boolean>} whether it reached the clipboard
+   * The cards are handed over as the things a card PRINTS — name, finish, roll,
+   * art URL — and nothing else. js/share.js has no access to a price and this
+   * method gives it none, which is what makes rec 13's caution structural rather
+   * than remembered.
+   *
+   * @returns {Promise<string>} what to say on the button
    */
-  async copyPull() {
-    const name = (id) => this.o.species.find((s) => s.id === id)?.name ?? id;
-    const rare = this.cards
-      .filter((c) => RARE.has(c.finish))
-      .map((c) => `${name(c.speciesId)} (${c.finish}, level ${c.roll.level})`);
-
-    const lines = [
-      `Opened a Daglings booster — ${PACK_SIZE} cards, mined out of the tangle.`,
-      rare.length ? `Pulled: ${rare.join(", ")}.` : "Nothing rare in this one.",
-      "daglings.com",
-    ];
-    const text = lines.join("\n");
-
+  async sharePull() {
     try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      /* No clipboard permission, or an insecure context. Nothing to fall back
-         to that is not worse than saying so — a hidden textarea and
-         execCommand("copy") is deprecated and silently fails on its own. */
-      return false;
+      const { drawPull, handOver, HANDOVER_SAID } = await import("./share.js");
+      const cards = this.cards.map((c) => {
+        const sp = this.o.species.find((s) => s.id === c.speciesId);
+        return {
+          name: sp?.name ?? c.speciesId,
+          finish: c.finish,
+          level: c.roll.level,
+          atk: c.roll.atk,
+          def: c.roll.def,
+          /* THE COMPONENT'S OWN SQUARE THUMB, not a fresh URL built here.
+             `squareThumbUrl` is the choice a windowed card makes internally —
+             generated `square/` where it exists, the `sq/` crop where it does not,
+             decided from the manifest rather than by trying a URL — and it carries
+             the `?v=` content hash, so the bytes come out of the cache this page
+             has already filled rather than off the network.
+
+             The 400px thumb rather than the full portrait on purpose: a card is
+             drawn about 440px wide here, the full PNGs are megabytes each, and
+             three of them fetched on a phone to make one picture is not a trade
+             worth making for a 1.1x upscale nobody can see. */
+          art: sp ? squareThumbUrl(sp) : null,
+        };
+      });
+
+      const canvas = await drawPull({
+        cards,
+        /* Seeded off the pull itself, so the same pack draws the same background
+           twice — two screenshots of one pull should not disagree. */
+        seed: cards.reduce((a, c) => a + c.level * 31 + c.name.length, 7),
+      });
+
+      const rare = cards.filter((c) => c.finish !== "plain").length;
+      const result = await handOver(canvas, {
+        filename: "daglings-pull.png",
+        title: "Daglings",
+        /* THE CAPTION IS PRICE-FREE TOO. It is a count of cards and foils, which
+           are facts about the pack, not about money. */
+        text: rare
+          ? `${cards.length} cards out of the tangle, ${rare} of them foil.`
+          : `${cards.length} cards out of the tangle.`,
+      });
+      return HANDOVER_SAID[result] ?? "Done";
+    } catch (e) {
+      console.warn(`[open] could not draw the pull image: ${e.message}`);
+      return "Couldn't make the image";
     }
   }
 

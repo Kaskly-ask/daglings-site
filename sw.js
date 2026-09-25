@@ -114,6 +114,7 @@ const SHELL_FILES = [
   "./js/pwa.js",
   "./js/responsible.js",
   "./js/roll.js",
+  "./js/share.js",
   "./js/rules-diagrams.js",
   "./js/rules.js",
   "./js/shop-page.js",

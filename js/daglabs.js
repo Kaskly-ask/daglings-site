@@ -27,6 +27,7 @@ import {
   FINISHES,
   resolveFinish,
   setArtManifest,
+  squareThumbUrl,
   watchFoils,
 } from "./card.js";
 import { tilted } from "./tilt.js";
@@ -478,12 +479,84 @@ function renderTitles() {
     );
   }
 
+  /* SHOW IT OFF — a binder image, rec 13's other half.
+     The numbers on it are species held and species that exist. There is no count
+     of money, no count of packs and no "worth": js/share.js imports nothing that
+     knows what anything costs, and this call hands it nothing that does. That
+     matters most here, because a collection image is the artefact a valuation
+     would attach itself to most naturally. */
+  const share = el("button", "titles__share", "Show off your binder");
+  share.type = "button";
+  share.addEventListener("click", async () => {
+    share.disabled = true;
+    share.textContent = "Drawing…";
+    share.textContent = await shareBinder(t);
+    share.disabled = false;
+    setTimeout(() => (share.textContent = "Show off your binder"), 2400);
+  });
+  inner.append(share);
+
   /* The sentence lives in js/titles.js, beside the rule it states, so the page
      cannot soften it without editing the module that explains why it is there. */
   inner.append(el("p", "titles__note", COMPLETION_NOTE));
 
   host.replaceChildren(inner);
   host.hidden = false;
+}
+
+/**
+ * Draw and hand over the binder image.
+ *
+ * The cards shown are the most recently discovered species, which is the closest
+ * thing this page has to "what you are pleased about" — a fixed six would make
+ * every binder image identical, and the most *rare* six would make it a showcase
+ * of finishes rather than of a collection.
+ *
+ * @param {object} standing  from titlesFor()
+ * @returns {Promise<string>} what to say on the button
+ */
+async function shareBinder(standing) {
+  try {
+    const { drawBinder, handOver, HANDOVER_SAID } = await import("./share.js");
+
+    /* The roll is SEEDED from the species id here, the way every page but My Deck
+       does it (CLAUDE.md) — this is a picture of a catalogue, not of individuals,
+       and Daglabs does not know which one of a species a holder has. */
+    const discovered = roster.filter((s) => standings.get(s.id)?.discovered);
+    const cards = discovered.slice(-6).map((sp) => {
+      const roll = rollFor(sp);
+      const held = standings.get(sp.id)?.finishes ?? new Set();
+      /* The best finish this wallet has actually held of it, so the image is true
+         about the collection rather than flattering about it. */
+      const finish =
+        ["purple", "gold", "red", "holo", "plain"].find((f) => held.has(f)) ?? "plain";
+      return {
+        name: sp.name,
+        finish,
+        level: roll.level,
+        atk: roll.atk,
+        def: roll.def,
+        art: squareThumbUrl(sp),
+      };
+    });
+
+    const canvas = await drawBinder({
+      held: standing.discovered,
+      total: standing.total,
+      cards,
+      titles: standing.titles.map((x) => x.title),
+    });
+
+    const result = await handOver(canvas, {
+      filename: "daglings-binder.png",
+      title: "Daglings",
+      text: `${standing.discovered} of ${standing.total} Daglings mined.`,
+    });
+    return HANDOVER_SAID[result] ?? "Done";
+  } catch (e) {
+    console.warn(`[daglabs] could not draw the binder image: ${e.message}`);
+    return "Couldn't make the image";
+  }
 }
 
 /* ------------------------------------------------------------- discovery */
