@@ -761,6 +761,55 @@ The **site** has no build step — it is static files and vanilla ES modules. Th
 have an offline pipeline, which is the only reason `package.json` and `node_modules` exist.
 Nothing the browser loads is generated at runtime.
 
+### Card art is COMPOSITED from cutouts — the cutouts are the source of truth
+
+`assets/Daglings_NoBackground/<id>_blue.png` (and `<id>_red.png` where a red
+render exists) are creature figures with **real transparency**.
+`scripts/composite-cards.mjs` — the first step of `npm run assets` — stands each
+one on a master void from `assets/masterbackgroundimage/` and writes the three
+files a card reads:
+
+| composite | from | written to |
+| --- | --- | --- |
+| full-art blue | `_blue` cutout on `cardbackground_3x4_blue.png` | `assets/daglings/<id>_blue.png` |
+| windowed blue | `_blue` cutout on `card_background_4x4_blue.png` | `assets/daglings/square/<id>_blue.png` |
+| full-art red | `_red` cutout (else **auto-red**) on `cardbackground_3x4_red.png` | `assets/daglings/<id>_red.png` |
+
+Those are the paths the card already reads, so `js/card.js` did not change and
+`sq/`, `thumbs/` and `manifest.json` are made from the composites. No windowed
+red (red is always full-art); gold and purple stay CSS grades over the red.
+
+> **Adding a species's art is: drop the cutout in, run `npm run assets`.**
+> Never hand-edit `assets/daglings/<id>_blue.png`, `_red.png` or `square/` for a
+> species that has a cutout — the next run overwrites it.
+
+- **Nothing knows the roster.** Cutouts are globbed and matched to species by
+  id through `data/daglings.json`. A cutout with no species entry is a warning,
+  not a crash; a species with no cutout keeps its art untouched.
+- **Alpha is checked, not assumed.** A cutout with too few transparent pixels
+  or an opaque border is reported loudly and not composited.
+- **Placement** fits the figure's alpha bounding box into a box on the frame,
+  standing on its floor. Per species, only where the default is wrong:
+  `"art_scale"` (default `1`), `"art_offset"` (`[x, y]` fractions of the
+  frame, default `[0, 0]`), and `"window_scale"` / `"window_offset"` for the
+  square only (default: the art_ values). `crop_y` is unrelated and still only
+  frames the `sq/` fallback crop.
+- **Auto-red.** A species with no `_red` cutout gets a red derived from its
+  blue one by a hue *mirror* (blue ↔ red), lightness kept — never a photo
+  negative — flagged `auto-red`. A red portrait somebody made by hand is
+  **kept**, not overwritten by a guess. A `_red` cutout replaces either.
+- **Freshness** is mtime **plus an input key** (cutout bytes, master bytes,
+  placement, recipe) recorded in `assets/daglings/composites.json`, so editing
+  one species's `art_scale` marks exactly that species stale.
+- **Tune by eye** at `/dev/composites.html` on the dev server: every species's
+  three composites beside the art it had before, with the card's crop and
+  overlay zones drawn on. Dev-only (gated on `/__assets.json`), not in the nav,
+  not precached. The "before" art is a one-time archive of 540px WebPs in
+  `assets/daglings/precomposite/`; delete it whenever the comparison stops
+  being useful.
+
+HANDOFF §6 in `docs/SESSION_HANDOFF.md` has the defaults, the overrides and why.
+
 ### Two renders arrive with a checkerboard baked in
 
 `assets/pack/pack-body-source.png` and `assets/brand/deck-stack-source.png` are
@@ -828,7 +877,7 @@ Every creature ends up with **two** pieces of art, not one:
 | file | shape | used by |
 | --- | --- | --- |
 | `assets/daglings/<id>_blue.png` | 3:4 portrait | full-art finishes (holo, red, gold) |
-| `assets/daglings/square/<id>_blue.png` | **1:1, natively generated** | the windowed finish (plain blue) |
+| `assets/daglings/square/<id>_blue.png` | **1:1, composited** (or natively generated, for a species with no cutout) | the windowed finish (plain blue) |
 
 `assets/daglings/sq/` holds **crops** of the portrait — a stopgap so windowed cards render
 before the generated square exists. The card prefers `square/` and falls back to `sq/`,
@@ -849,8 +898,10 @@ fallback, so don't bother tuning it for a creature whose square already exists.
 
 ### Adding a creature
 
-1. Drop the art in `assets/daglings/` as `<id>_blue.png` (and `<id>_red.png` when the red
-   variant exists — red/gold fall back to the blue art until it does).
+1. Drop the **cutout** in `assets/Daglings_NoBackground/` as `<id>_blue.png` (and
+   `<id>_red.png` when a red render exists — until it does, the red card is auto-red).
+   The compositor writes the card art; see "Card art is COMPOSITED" above. Only a
+   species with no cutout still takes finished art directly in `assets/daglings/`.
 2. Add a species entry to `data/daglings.json` (a bare array of species):
 
 ```json
@@ -866,13 +917,14 @@ form (`"art": { "blue": "...", "red": "..." }`) names each variant outright.
 a capitalised file that works locally 404s in production. Case-only renames also need a
 two-step through a temp name, or Git and the filesystem disagree about what changed.
 
-3. Run both generators (`make-square`, then `make-thumbs`) and commit what they write.
+3. Run `npm run assets` and commit what it writes (the cutout included).
 
-So: **PNG + JSON entry + run both scripts.** Skipping step 3 means the windowed layout has no
-square crop to show and the grid falls back to full-size PNGs.
+So: **cutout + JSON entry + `npm run assets`.** Skipping step 3 means the card has no
+composite to show and the grid falls back to whatever art was there.
 
 Optional: `"ability"` (printed instead of flavor), `"evolves_from"` / `"evolves_to"` (species
-ids), `"crop_y"` (square-crop framing). The footer's collection number comes from the entry's
+ids), `"art_scale"` / `"art_offset"` / `"window_scale"` / `"window_offset"` (composite
+placement), `"crop_y"` (sq/ fallback-crop framing). The footer's collection number comes from the entry's
 position in the file.
 
 Flavor follows the LOCKED template in `DAGLINGS_LORE.md` §5: discovery/lore line + width-band
