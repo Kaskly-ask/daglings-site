@@ -5024,120 +5024,113 @@ At the time of writing: **34 of 35 composited, 23 of them auto-red, 1 still
 on old art (Gravern, no cutout yet).** The run prints this at the end and
 writes it to `assets/daglings/composites.json`.
 
-#### Placement — a default to start from, then every species by eye
+#### Placement — one target size for the whole roster, then an eye
 
-The math is `scripts/lib/placement.mjs`, a pure module imported by **both**
-the compositor and the dev tool, so the live preview cannot drift from the
-written art. Its header is the full rule. In short:
+The math is `scripts/lib/placement.mjs`, a pure module that **both** the
+compositor and the dev tool import, so the live preview cannot drift from the
+art that gets written. Its header has the full rule.
 
-**The default is a starting point, not the answer.** Per-species values in
-`data/daglings.json` are set **by eye**, on the rendered card.
+**The rule: the roster reads as ONE size.** Every creature is sized to the
+same target, and no creature touches the name bar or the chip zone. A margin
+of void stays on every side.
 
-- **Size** — the figure's trimmed alpha bounding box, fitted (aspect intact)
-  into the layout's art area:
+- **Visible mass, not the bounding box.** The size is set by the creature's
+  *mass box*: the box that holds the central 96% of its alpha
+  (`MASS_TRIM` 2% trimmed off each end of each axis). A spray of sparks, a
+  single spike or a sliced-off pipe makes the bounding box huge, and
+  bounding-box fitting then made those creatures tiny. The reverse also
+  happened: a full-bleed render filled the card.
+- **Size.** The mass box's width is scaled to `TARGET_FILL` (75%) of the
+  card's visible width. It is capped so the mass box stays inside the layout's
+  **safe area**:
 
-  | layout | art area (fractions of frame) | why |
+  | layout | safe area (fractions of frame) | what it keeps clear of |
   | --- | --- | --- |
-  | full art | x 0.03–0.97, y 0.06–0.84 | The 5:7 card covers the 3:4 art, trimming ~2.4% a side, so 3% clears the trim. The chips (bottom 30%) are translucent, so the area reaches a little into them rather than stopping at 0.70. Its centre is at 0.45 of the height. |
-  | window | x 0.03–0.97, y 0.045–0.955 | Nothing overlaps the window; centred on the frame. |
+  | full art (blue and red) | x 0.08–0.92, y 0.135–0.675 | The 5:7 card shows x 0.024–0.976. The name bar covers the top ~11% and the chips start at 0.70. The area keeps a margin inside all of those. |
+  | window | x 0.10–0.90, y 0.10–0.90 | Nothing overlaps the square, so this is a void margin only. |
 
-- **Position** — the figure's **alpha-weighted centre of mass** goes on the
-  art area's centre, both axes. Not the box's centre: a tail spike, a claw or
-  a spray of sparks stretches the box without moving the creature, and the
-  first pass of this (box centring) put Carapip's red and Carapace's body
-  visibly right of centre for exactly that reason. No floor-standing.
+  The full-art safe band is short, so most creatures are capped by **height**.
+  That is what makes them all read as the same size.
+- **Position.** The alpha-weighted **centre of mass** goes on the safe area's
+  centre, on both axes. The figure is then clamped so the mass box stays inside
+  the safe area and the whole figure stays on the card. It is the centre of
+  mass rather than the box's centre because a tail or a claw stretches the box
+  without moving the body.
+- **Cut edges** (a side of the source canvas with a solid run of opaque
+  pixels ≥1.5% long) are sized to the **same** target and are never grown to
+  bleed. A creature spilling off the card is worse than a small shift.
+  1. `CUT_EXCLUDE` (10%) of the box next to each cut side is left out of the
+     centre of mass.
+  2. The figure may shift **toward** its cut side, by at most `CUT_SHIFT_MAX`
+     (6% of the frame), so the cut edge can touch the frame edge. It never goes
+     past the frame edge and is never shoved further across.
+  3. If the cut edge is still inside the frame after that, it is
+     **feathered**: alpha fades to nothing over `CUT_FEATHER` (10%) of the
+     figure next to that side. The slice then reads as the creature fading
+     into the void, not as a straight line. The compositor logs this as
+     `feathered: right`.
 
-- **Cut edges.** Some renders run off their own canvas. Each side's longest
-  run of opaque border pixels is measured; at ≥1.5% of the side it counts as
-  cut (below that it is a speck of spark or spray). Then:
-  1. `CUT_EXCLUDE` (10%) of the box next to each cut side is **left out of the
-     centre of mass** — those pixels are the stump of something that carries on
-     off-canvas, and weighting them drags the "middle" toward the cut.
-  2. **Centring wins unless it would show the cut.** A cut side must never land
-     inside the frame. First the figure **grows about its centre of mass**
-     until the cut is just off-card (the render's own full-bleed framing coming
-     back); growth stops where an uncut side would leave the frame. Only if it
-     is still short is the figure **slid flush** to the cut edge — the one case
-     where the creature ends up off-centre, and the compositor logs it
-     (`slid flush: right`). Typical case: a 3:4 figure cut on its right in the
-     *square* window, which could only be centred with its cut hidden by being
-     taller than the window.
-  3. Two opposite cut sides: at least as big as the frame between them, then
-     as above. Adjacent: each axis on its own. All four: it covers.
-  4. **An uncut side stays inside the frame while the figure fits it** —
-     clamped (slid back), never shrunk. A figure bigger than the frame on an
-     axis (Huskrit in the square, forced by its two side cuts) keeps its centre
-     of mass centred instead, because holding one uncut end in would crop the
-     other end by the whole overhang.
+  Opposite cuts are feathered at both ends. A render cut on all four sides
+  (Overvolt) comes out vignetted.
 
-- **Corrections**, per species, only where needed; scale multiplies the
-  default size, offset (fractions of the frame, +x right, +y down) moves the
-  result:
+This replaced two earlier defaults on 25 Sep:
+- **Floor-standing:** the bounding box was stood on the art area's floor.
+- **"Grow to bleed / slid flush":** cut figures were grown until the cut was
+  off-card.
 
-  | keys | layout | falls back to |
-  | --- | --- | --- |
-  | `art_scale`, `art_offset` | full-art blue (and red, and window, unless set) | `1`, `[0, 0]` |
-  | `window_scale`, `window_offset` | windowed square | `art_*` |
-  | `red_scale`, `red_offset` | full-art red | `art_*` |
+The second made the roster visibly inconsistent: Huskrit, Rublet, Overvolt,
+Carapace, Pinchill and Barrelice read as giants next to the rest.
 
-  `red_*` exists because a species's `_red` **cutout** can be a different
-  render framed differently on its canvas (Carapip's, Brontle's and Wattson's
-  reds fill their canvases where the blues do not), so one value cannot
-  serve both.
+**Corrections** are per species and only where needed. The scale multiplies
+the default size. The offset (fractions of the frame, +x right, +y down)
+moves the finished placement.
 
-**Values set by eye** (each judged on the card's visible 5:7 crop with the
-name bar and chip zone drawn, for full-art blue, full-art red and windowed):
+| keys | layout | falls back to |
+| --- | --- | --- |
+| `art_scale`, `art_offset` | full-art blue (and red, and window, unless set) | `1`, `[0, 0]` |
+| `window_scale`, `window_offset` | windowed square | `art_*` |
+| `red_scale`, `red_offset` | full-art red, for a `_red` cutout framed differently from the blue | `art_*` |
+
+**Values set by eye**, judged on the contact sheet as one screen for full-art
+blue, red and windowed:
 
 | species | set | why |
 | --- | --- | --- |
-| carapip | `red_scale 0.8` | Its red cutout fills its canvas; at default the red creature was ~25% bigger than the blue with its eyes under the chips. |
-| brontle | `red_scale 0.82` | Same: the red render fills its canvas, so antlers under the name bar and legs deep in the chips. |
-| wattson | `red_scale 0.8` | Same: the red bulb ran under the name bar. |
-| carapace | `window_scale 1.15` | Cut on the right, so in the square it is slid flush right; larger closes most of the void on the left. |
-| carapex | `window_scale 1.08` | Same, smaller gap. |
-| pinchill | `window_scale 1.12` | Same. |
-| barrelice | `window_scale 1.1` | Same. |
-| rublet | `window_scale 1.1` | Same. |
-| kindling | `art_scale 0.88`, `window_scale 1.1` | Full art grew to full-bleed with its horns under the name bar; the window is the right-cut case again. |
-| gigabyte | `art_offset [0, -0.05]`, `window_offset [0, 0]` | Its head is at the low right of its box, so centred it sat on the chip line; the window was fine and keeps the default. |
+| pinchill | `art_scale 0.85` | A tiny creature. At the shared target it read as the same size as the final forms. |
+| kindling | `art_offset [-0.03, 0]` | Its hammer carries mass on the left, so at default the head and body sat right of centre. |
 
-Everyone else is **default**. The old overrides were all retired: Coaxolotl's
-`art_scale 0.9` (the splash now fits the art area at default) and the six
-`window_scale 1.1 / window_offset [0, 0.03]` (tuned for the floor-standing
-default; the offset only existed to put feet on the floor).
+Everything else is **at default**. The mass-box target made every earlier
+value unnecessary, and all were removed: the `red_scale`s (Carapip, Brontle,
+Wattson), the `window_scale`s for the right-cut species, Kindling's
+`art_scale` and Gigabyte's lift.
 
-**Tried and reverted:** shrinking the full-art right-cut species (Carapace
-0.9, Pinchill/Barrelice/Rublet 0.88) to match the others' size. Because the
-cut side stays flush, a smaller figure slides right — exactly the "pushed
-right of the old art" the centring change was for. At default they grow to
-full bleed and read centred, which is also how their original renders were
-framed; they are simply bigger than their neighbours on the sheet.
+**Would still be better with a fresh cutout** (the whole figure, with air on
+every side). These are no longer broken, just compromised:
 
-**Not fixable by nudging — want a fresh cutout** (the whole figure, with air
-on every side):
-
-| species | cut | what is wrong |
+| species | cut | what the default does |
 | --- | --- | --- |
-| barrelice | right | The cut is through the glass dome, i.e. the face. Centred, the face still sits at the right edge. |
-| rublet | right | The cut is through the jaw/face; same as Barrelice. |
-| huskrit | top, left, right | Legs cut both sides force a span, so in the square it is ~1.4× the window's height: the acorn is cropped top and bottom whatever the values. |
-| overvolt | all four | A full-bleed render, not a cutout; the square shows a cropped middle. |
-| prismek | bottom, left, right | The pipe is meant to run off both sides, but the square crops the tail spiral; acceptable, better with more headroom. |
+| overvolt | all four | A full-bleed render, not a cutout. It is vignetted on all sides. |
+| huskrit | top, left, right | Its legs fade out at both sides and the acorn's stalk at the top. |
+| prismek | bottom, left, right | The pipe fades at both ends and at the bottom. |
+| barrelice, rublet | right | The fade crosses the face (the dome and the jaw respectively). |
+| weldpeck | top, bottom, right | The post fades top and bottom. |
 
-Changing any value marks exactly that species stale: each composite records an
-**input key** — cutout bytes, master bytes, effective correction, a hash of
-`placement.mjs` (line endings normalised) and `RECIPE` — in
-`composites.json`, and a key mismatch is stale alongside the usual mtime rule.
-`RECIPE` in the script is bumped when the compositing code in the script
-changes; editing `placement.mjs` restales everything by itself.
+Changing any value marks exactly that species stale. Each composite records
+an **input key** in `composites.json`: the cutout bytes, the master bytes, the
+effective correction, a hash of `placement.mjs` (line endings normalised) and
+`RECIPE`. A key mismatch counts as stale alongside the usual mtime rule. Bump
+`RECIPE` when the compositing code in the script changes. Editing
+`placement.mjs` restales everything by itself.
 
 #### The placement tool — `/dev/composites.html`
 
 Every composited species gets three **live canvases** — full-art blue, red,
 windowed — drawn in the browser with `placement.mjs` from each cutout's
-recorded `source` (size, trimmed box, cut sides, centre of mass, all written to
-`composites.json` by the compositor). A **red cross** marks where the centre of
-mass landed, a **faint cross** the art area's centre. An auto-red is drawn from
+recorded `source` (size, trimmed box, mass box, cut sides, centre of mass, all
+written to `composites.json` by the compositor), including the cut-edge fade.
+A **red cross** marks where the centre of mass landed, a **faint cross** the
+safe area's centre; a dashed box is the safe area and a dotted box the mass
+box. An auto-red is drawn from
 the blue cutout (placement exact, colours not); the real composite is beside it.
 
 - **Per canvas:** drag to move, ◀▲▼▶ nudges (0.005 of the frame; Shift ×4), a
@@ -5174,8 +5167,9 @@ originals.
 
 #### The contact sheet — `/dev/composites-sheet.html`
 
-Every full-art blue on one screen in collection order, cover-cropped to the
-card's 5:7 face, with the name bar, chip zone and centre line drawn
+Every species on one screen in collection order — full-art blue, full-art red
+(both cover-cropped to the card's 5:7 face) or windowed, switched by tabs and
+`?view=full|red|window` — with the name bar, chip zone and centre line drawn
 (toggleable), each linking to its row in the tool. Cache-busted per load, so it
 always shows the composites on disk. Same dev-only rules as the tool.
 

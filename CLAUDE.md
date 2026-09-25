@@ -788,21 +788,22 @@ red (red is always full-art); gold and purple stay CSS grades over the red.
   not a crash; a species with no cutout keeps its art untouched.
 - **Alpha is checked, not assumed.** A cutout with too few transparent pixels
   or an opaque border is reported loudly and not composited.
-- **Placement is a default, then an eye.** `scripts/lib/placement.mjs` — pure,
-  imported by the compositor AND the dev tool, so the preview cannot drift
-  from the written art. Default: size from the trimmed alpha box fitted to the
-  art area; position puts the **alpha-weighted centre of mass** (not the box's
-  centre — a tail or a claw stretches the box without moving the body) on the
-  art area's centre, leaving out the 10% of the box next to any side the render
-  cut off. A cut side never shows: the figure grows about its centre until the
-  cut is off-card, and is slid flush only if growing would crop an uncut side.
-  **The default is a starting point; every species is then judged by eye on
-  the rendered card** and corrected per species, only where needed:
-  `"art_scale"` (default `1`) / `"art_offset"` (`[x, y]` fractions of the
-  frame, default `[0, 0]`), `"window_scale"` / `"window_offset"` for the square
-  and `"red_scale"` / `"red_offset"` for the red (a `_red` cutout can be framed
-  differently from the blue) — both fall back to `art_*`. `crop_y` is unrelated
-  and still only frames the `sq/` fallback crop.
+- **Placement: one target size, then an eye.** `scripts/lib/placement.mjs` —
+  pure, imported by the compositor AND the dev tool, so the preview cannot
+  drift from the written art. The roster must read as **one size**: each
+  creature's visible *mass box* (central 96% of its alpha — sparks and spikes
+  don't count) is scaled to 75% of the card's visible width, capped to a
+  **safe area** clear of the name bar and the chip zone with void on every
+  side; its alpha-weighted **centre of mass** goes on that area's centre. A
+  figure the render cut off at a canvas edge is sized the **same** — never
+  grown to bleed — may shift up to 6% of the frame toward its cut so the cut
+  touches the frame edge (never past it), and a cut still inside the frame is
+  **feathered** out rather than left as a straight line. Per species, only
+  where the eye says so: `"art_scale"` (default `1`) / `"art_offset"` (`[x, y]`
+  fractions of the frame, default `[0, 0]`), `"window_scale"` /
+  `"window_offset"` for the square and `"red_scale"` / `"red_offset"` for the
+  red — both fall back to `art_*`. `crop_y` is unrelated and still only frames
+  the `sq/` fallback crop.
 - **Auto-red.** A species with no `_red` cutout gets a red derived from its
   blue one by a hue *mirror* (blue ↔ red), lightness kept — never a photo
   negative — flagged `auto-red`. A red portrait somebody made by hand is
@@ -812,14 +813,16 @@ red (red is always full-art); gold and purple stay CSS grades over the red.
   one species's `art_scale` marks exactly that species stale.
 - **Tune by eye** at `/dev/composites.html` on the dev server: live canvases
   (full-art, red, windowed) drawn with the compositor's own placement module,
-  a crosshair on the centre of mass and a faint one on the art-area centre;
+  a crosshair on the centre of mass, a faint one on the safe-area centre, the
+  safe area and the mass box drawn;
   drag / nudge / scale / centre horizontally / reset per layout, and **Save**,
   which POSTs to `/__placement` — an endpoint that exists **only in
   `tools/serve.py`** — to write that species's keys into `data/daglings.json`
   (as text, in place, nothing else touched) and run
   `composite-cards.mjs --only <id>` plus the incremental derivative steps.
-  `/dev/composites-sheet.html` shows every full-art blue on one screen as the
-  card crops it. Both are dev-only (gated on `/__assets.json`), not in the nav,
+  `/dev/composites-sheet.html` shows the whole roster on one screen as the
+  card shows it — full-art blue, red or windowed (`?view=`). **Judge sizes
+  there, as one screen.** Both are dev-only (gated on `/__assets.json`), not in the nav,
   not precached. The "before" art is a one-time archive of 540px WebPs in
   `assets/daglings/precomposite/`; delete it whenever the comparison stops
   being useful.
