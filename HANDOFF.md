@@ -1226,9 +1226,11 @@ CLAUDE.md).
 > **Current state. Detail is in §33 (cutscenes), §34 (card compositing) and the
 > Story Mode docs.**
 >
-> **One branch, `main`, live on daglings.com.** `sw.js` is at **`v36`**. Two
+> **One branch, `main`, live on daglings.com.** `sw.js` is at **`v38`**. Two
 > branches were merged into it, in this order, and then **deleted locally and on
-> origin**, so their `*.daglings.pages.dev` previews now 404:
+> origin**. Their `*.daglings.pages.dev` previews **still answered 200** after the
+> deletion (checked twice, hours apart) — unlike earlier branches, Cloudflare kept
+> the aliases, so remove them in the Pages dashboard if they should go:
 >
 > | branch | what it carried |
 > | --- | --- |
@@ -1245,6 +1247,23 @@ CLAUDE.md).
 >
 > `npm test` is **twenty-two gating click flows** (new: `story-loss`,
 > `story-staging`) plus `scene-cues.test`. Kestrel Duane is a woman (cast doc).
+>
+> **Then the composites were re-placed, after the merge, on `main`** (§34 has the
+> rule): every creature is sized by its visible mass to one target — 75% of the
+> card's width, inside a safe area clear of the name bar and the chip zone, void
+> on every side — and centred on its alpha-weighted centre of mass. Cutouts cut
+> at a canvas edge shrink like everyone else and **fade out at the cut** instead
+> of bleeding. Only Pinchill (`art_scale 0.85`, it is small) and Kindling
+> (`art_offset [-0.03, 0]`) carry corrections. Tuned by eye on
+> **`/dev/composites-sheet.html`** (full-art blue / red / windowed tabs) and
+> **`/dev/composites.html`** (nudge, scale, Save — Save is `POST /__placement`,
+> which exists only in `tools/serve.py`). Both pages are dev-only, but note they
+> are deployed: in production they render one line and fetch nothing.
+>
+> **Still waiting on art:** fresh cutouts with air on every side for Overvolt
+> (cut all four sides), Huskrit, Barrelice and Rublet (the fade crosses the
+> face), Prismek and Weldpeck; and any cutout at all for Gravern, the one
+> full-bleed card left. The cutscene art list is in `docs/AUDIT_CUTSCENES.md` §6.
 >
 > **Superseded — this was the state before the two merges above.**
 >
