@@ -214,8 +214,8 @@ cutout it writes three files to the paths `js/card.js` already reads — full-ar
 blue (1086×1448), windowed blue (`square/`, 1254×1254 — each master's native
 size) and full-art red. Species with no cutout are not touched.
 
-At the time of writing: **34 of 35 composited, 23 of them auto-red, 1
-hand-made red kept (Weldpeck), 1 still on old art (Gravern, no cutout yet).** The run prints this at the end and
+At the time of writing: **34 of 35 composited, 23 of them auto-red, 1 still
+on old art (Gravern, no cutout yet).** The run prints this at the end and
 writes it to `assets/daglings/composites.json`.
 
 ### Placement — defaults and why
@@ -274,8 +274,8 @@ replaced by a `_red` cutout**, and the preview filters to them.
 
 **A hand-made red is never overwritten by auto-red.** A species with a real
 `<id>_red.png` render and only a blue cutout keeps the render on its red card
-(flagged `kept`) — Weldpeck is in exactly that state today, and Sapsik was
-until its red cutout arrived. Detection: a red portrait that exists with no recorded
+(flagged `kept`) — Sapsik and then Weldpeck were each in that state for part
+of this branch, until their red cutouts arrived. Detection: a red portrait that exists with no recorded
 composite key. So **do not delete `composites.json`** — without it every
 auto-red would look hand-made on the next run and be frozen.
 
@@ -283,7 +283,7 @@ auto-red would look hand-made on the next run and be frozen.
 
 Every cutout is read raw (never through `ensureAlpha`, which fabricates an
 opaque channel) and must have ≥5% transparent pixels and ≥50% of its border
-transparent. A failure is loud, and that file is skipped. All 44 cutouts pass.
+transparent. A failure is loud, and that file is skipped. All 45 cutouts pass.
 
 ### The preview, and the "before" art
 

@@ -249,6 +249,11 @@
       "ok": true,
       "clear": 0.334,
       "borderClear": 0.64
+    },
+    "weldpeck_red.png": {
+      "ok": true,
+      "clear": 0.316,
+      "borderClear": 0.635
     }
   },
   "alphaFailures": [],
@@ -967,10 +972,10 @@
       "number": 17,
       "name": "Weldpeck",
       "status": "composited",
-      "red": "kept",
+      "red": "cutout",
       "cutouts": {
         "blue": "assets/Daglings_NoBackground/weldpeck_blue.png",
-        "red": null
+        "red": "assets/Daglings_NoBackground/weldpeck_red.png"
       },
       "cutSides": [
         "top",
@@ -994,17 +999,19 @@
         }
       },
       "art": {
-        "red": "assets/daglings/weldpeck_red.png",
         "full": "assets/daglings/weldpeck_blue.png",
-        "window": "assets/daglings/square/weldpeck_blue.png"
+        "window": "assets/daglings/square/weldpeck_blue.png",
+        "red": "assets/daglings/weldpeck_red.png"
       },
       "keys": {
         "full": "d290f2aec5de46e0",
-        "window": "db894987113a9185"
+        "window": "db894987113a9185",
+        "red": "e9eeb5cffc5a60df"
       },
       "before": {
         "full": "assets/daglings/precomposite/weldpeck_blue.webp",
-        "window": "assets/daglings/precomposite/square/weldpeck_blue.webp"
+        "window": "assets/daglings/precomposite/square/weldpeck_blue.webp",
+        "red": "assets/daglings/precomposite/weldpeck_red.webp"
       }
     },
     {
