@@ -61,8 +61,12 @@ async function newerThan(a, b) {
 const crops = await cropSettings();
 await mkdir(OUT, { recursive: true });
 
+/* BLUE ONLY. The square is the windowed layout's art, and the windowed layout is
+   only ever blue — red, gold and purple are always full-art (see FINISHES in
+   js/card.js). Cropping the red art too wrote ~34 squares and thumbs no card
+   could ever request. */
 const files = (await readdir(ART))
-  .filter((f) => /_(blue|red)\.png$/i.test(f))
+  .filter((f) => /_blue\.png$/i.test(f))
   .sort();
 
 let made = 0;

@@ -14,7 +14,9 @@
  * tolerates a 404 — but a sign the list is rotting).
  *
  * Deliberately NOT checked: art. assets/daglings is ~86MB and is cached on
- * first view by design, not precached.
+ * first view by design, not precached. And dev/, which holds dev-only tools
+ * (the composite preview) that must stay OUT of the installed app — they gate
+ * on /__assets.json and would be dead weight in a precache.
  */
 
 import { readFile, readdir } from "node:fs/promises";
