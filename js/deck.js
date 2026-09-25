@@ -311,6 +311,38 @@ try {
   }
 }
 
+/**
+ * DEV ONLY — the `?demo=60&demodeck=50` pair, as one call.
+ *
+ * Gated on the same /__assets.json check as everything else dev here, so it
+ * cannot reach production: only tools/serve.py answers that path. It exists
+ * because testing the battle tab or the campaign needs a legal 50-card deck of
+ * owned cards, and a test you have to type a URL for is a test that stops being
+ * run. DELETE THIS with the rest of the stub.
+ */
+const devMode = await isDevServer();
+
+async function seedDevDeck() {
+  const { seedDemoHoldings, PLAYER_ADDRESS, holdingsOf } = await import("./stub-ledger.js");
+  const decks = await import("./decks.js");
+  const n = seedDemoHoldings(60, [...speciesById.values()]);
+
+  /* A FRESH DECK EVERY TIME, rather than filling whichever one is open. The
+     button is for getting to a known state fast, and quietly adding fifty
+     cards to a deck somebody was building would be the opposite of that. */
+  const { deck } = decks.createDeck(PLAYER_ADDRESS, "Dev deck");
+  for (const h of holdingsOf(PLAYER_ADDRESS).slice(0, 50)) {
+    const sp = speciesById.get(h.speciesId);
+    decks.addCard(PLAYER_ADDRESS, deck.id, h.serial, `${sp?.name ?? h.speciesId} · Lv ${h.roll.level}`);
+  }
+  decks.setActiveDeck(PLAYER_ADDRESS, deck.id);
+  console.warn(`[deck] DEV: seeded ${n} holdings and built "${deck.name}" (50 cards, active)`);
+
+  // Connect if this is a cold browser, then re-read what the wallet now holds.
+  if (!current?.connected) await connect().catch(() => {});
+  await loadHoldings(PLAYER_ADDRESS);
+}
+
 tab = readTab();
 buildTabs();
 builder = createBuilder({
@@ -318,6 +350,8 @@ builder = createBuilder({
   speciesById,
   order,
   season,
+  dev: devMode,
+  seedDev: seedDevDeck,
 });
 
 // Re-renders on connect, disconnect and the restored-session bootstrap.

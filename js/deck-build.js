@@ -91,14 +91,19 @@ function button(label, className, onClick, { disabled = false, title = "" } = {}
   b.type = "button";
   b.disabled = disabled;
   if (title) b.title = title;
-  if (!disabled) b.addEventListener("click", onClick);
+  /* ALWAYS ATTACHED, even when it starts disabled. A disabled button fires no
+     click, so the guard was doing nothing the platform was not already doing —
+     and it broke the moment a button could be enabled later without being
+     rebuilt. Save starts disabled (nothing to save yet) and is enabled in
+     place by syncSave(); with the old guard it became pressable and inert. */
+  b.addEventListener("click", onClick);
   return b;
 }
 
 /**
  * @param {{host: HTMLElement, speciesById: Map, order: string[], season: number}} ctx
  */
-export function createBuilder({ host, speciesById, order, season }) {
+export function createBuilder({ host, speciesById, order, season, dev = false, seedDev = null }) {
   let address = null;
   let connected = false;
   let holdings = [];
@@ -110,6 +115,34 @@ export function createBuilder({ host, speciesById, order, season }) {
   let collSort = DEFAULT_SORT;
   let deckSort = DEFAULT_SORT;
   let grouped = false;
+
+  /* ---- Save, and what "unsaved" honestly means here ----------------------
+   * js/decks.js WRITES ON EVERY MUTATION, and that has not changed: nothing
+   * you do in this builder can be lost by closing the tab. So "Unsaved" here
+   * cannot mean "at risk", and the copy must not imply that it does.
+   *
+   * What it means is CHANGED SINCE YOU OPENED THIS DECK. `baseline` is the
+   * deck as it was when it was loaded into the builder; the indicator compares
+   * against that, Save re-baselines and confirms, and the prompt before
+   * switching decks asks about abandoning an edit rather than about losing one.
+   *
+   * That makes the button honest and useful — it answers "did that tap
+   * register, and what have I changed?" — without pretending the store is
+   * something it is not. If Save should become authoritative (edits held in
+   * memory until pressed), this is the seam: `baseline` becomes the working
+   * copy and `pick` writes to it instead of to js/decks.js.
+   */
+  let baseline = null;
+  let savedFlashUntil = 0;
+  let savedTimer = 0;
+
+  /** A deck reduced to what an edit can change. Order matters; the deck is a list. */
+  const snapshot = (d) => (d ? JSON.stringify({ name: d.name, cards: d.cards }) : null);
+  const isDirty = () => baseline != null && snapshot(current()) !== baseline;
+  const rebase = () => { baseline = snapshot(current()); };
+
+  /** Is the My decks panel showing? Docked on a wide screen, a drawer below. */
+  let decksOpen = false;
 
   /* The built card nodes, per pane, keyed by serial. A card can be in both
      panes at once — the collection shows it badged rather than hiding it — so
@@ -133,7 +166,36 @@ export function createBuilder({ host, speciesById, order, season }) {
     state = loadDecks(address);
     if (!state.decks.some((d) => d.id === currentId)) {
       currentId = state.activeId ?? state.decks[0]?.id ?? null;
+      // A different deck is a different edit, so it brings its own baseline.
+      baseline = snapshot(current());
     }
+    if (baseline == null) baseline = snapshot(current());
+  }
+
+  /**
+   * Open a deck in the builder, asking first if the current one has been edited.
+   *
+   * The prompt says what is actually true — the deck is kept either way — so it
+   * is a "are you sure you meant to stop working on that" rather than a
+   * data-loss warning, which would be a lie given the store autosaves.
+   */
+  function openDeck(id, { ask = true } = {}) {
+    if (id === currentId) return true;
+    if (ask && isDirty()) {
+      const d = current();
+      const ok = confirm(
+        `You have unsaved changes to "${d?.name ?? "this deck"}".\n\n` +
+          `They are kept either way — the builder saves as you go — but the ` +
+          `Save button will stop showing them as unsaved.\n\nOpen the other deck anyway?`
+      );
+      if (!ok) return false;
+    }
+    currentId = id;
+    baseline = snapshot(current());
+    // A different deck is a different collection view; page 1 of it.
+    setPageInUrl(1, { param: PAGE_PARAM, replace: true });
+    render();
+    return true;
   }
 
   /** What a card was, remembered so a deck can name one it has since lost. */
@@ -321,9 +383,56 @@ export function createBuilder({ host, speciesById, order, season }) {
       const b = sticky.querySelector("b");
       if (b) b.textContent = `${check.size}/${DECK_SIZE}`;
     }
-    // Rebuilt rather than patched: it is a few dozen bars and no cards.
-    deckPane.querySelector(".dksummary")?.replaceWith(renderSummary(sorted));
+    /* THE SUMMARY IS REBUILT OFF THE TAP'S CRITICAL PATH.
+       It is a few dozen bars and no cards, so it is cheap to build — but it
+       sits below the grid, and replacing it in the click handler puts its
+       layout in the same frame as the card the player is actually waiting to
+       see. Deferred by a frame, the card lands immediately and the stats catch
+       up; and COALESCED, so someone adding ten cards quickly rebuilds it once
+       rather than ten times. Nobody is reading a bar chart mid-tap. */
+    queueSummary();
+    /* The Save button lives in the bar, which the fast path deliberately does
+       not rebuild — so it has to be told, exactly as the two counts are. Miss
+       this and the indicator only ever updates when something else forces a
+       full render, which is the same class of bug as a stale count. */
+    syncSave();
     return true;
+  }
+
+  /** Bring the Save button in line with whether there is anything to save. */
+  function syncSave() {
+    const b = host.querySelector(".dksave");
+    if (!b) return;
+    const dirty = isDirty();
+    const flashing = Date.now() < savedFlashUntil;
+    b.classList.toggle("is-dirty", dirty);
+    b.classList.toggle("is-saved", flashing);
+    b.disabled = !dirty && !flashing;
+    b.title = dirty
+      ? "Mark this deck as saved. The builder already writes every change as you make it."
+      : "No changes since you opened this deck.";
+    const dot = b.querySelector(".dksave__dot");
+    if (dirty && !dot) {
+      b.textContent = "Save deck";
+      b.append(el("span", "dksave__dot", ""));
+    } else if (!dirty) {
+      b.textContent = flashing ? "Saved" : "Save deck";
+    }
+  }
+
+  let summaryRaf = 0;
+  function queueSummary() {
+    if (summaryRaf) return;
+    summaryRaf = requestAnimationFrame(() => {
+      summaryRaf = 0;
+      const deck = current();
+      const pane = host.querySelector(".pane--deck");
+      const box = pane?.querySelector(".dksummary");
+      if (!deck || !box) return;
+      const owned = bySerial();
+      const held = deck.cards.map((s) => owned.get(s)).filter(Boolean);
+      box.replaceWith(renderSummary(sortCards(held, deckSort, speciesById)));
+    });
   }
 
   /* ------------------------------------------------------------- the bar */
@@ -361,10 +470,8 @@ export function createBuilder({ host, speciesById, order, season }) {
       pick.append(o);
     }
     pick.addEventListener("change", () => {
-      currentId = pick.value;
-      // A different deck is a different collection view; page 1 of it.
-      setPageInUrl(1, { param: PAGE_PARAM, replace: true });
-      render();
+      // Refused? Put the select back, or it shows a deck that is not open.
+      if (!openDeck(pick.value)) pick.value = currentId;
     });
 
     const actions = el("div", "builder__actions");
@@ -423,8 +530,46 @@ export function createBuilder({ host, speciesById, order, season }) {
       el("span", null, check.valid ? "Ready to play" : check.reason)
     );
 
+    /* SAVE, AND WHETHER THERE IS ANYTHING TO SAVE.
+       The button is the answer to "did that register?" — a question the
+       builder could not answer before, because everything happened silently.
+       Three states: nothing changed, changed, and just saved. */
+    const dirty = isDirty();
+    const flashing = Date.now() < savedFlashUntil;
+    const save = button(
+      flashing ? "Saved" : "Save deck",
+      `btn btn--small cut dksave${dirty ? " is-dirty" : ""}${flashing ? " is-saved" : ""}`,
+      () => {
+        rebase();
+        clearTimeout(savedTimer);
+        savedFlashUntil = Date.now() + 1500;
+        render();
+        savedTimer = setTimeout(() => {
+          savedFlashUntil = 0;
+          render();
+        }, 1500);
+      },
+      {
+        disabled: !dirty && !flashing,
+        title: dirty
+          ? "Mark this deck as saved. The builder already writes every change as you make it."
+          : "No changes since you opened this deck.",
+      }
+    );
+    if (dirty) save.append(el("span", "dksave__dot", ""));
+
+    const decksBtn = button(
+      "My decks",
+      `btn btn--small cut dkdecks__toggle${decksOpen ? " is-on" : ""}`,
+      () => {
+        decksOpen = !decksOpen;
+        render();
+      },
+      { title: "Every deck in this wallet" }
+    );
+
     const chooseRow = el("div", "builder__row");
-    chooseRow.append(pick, actions);
+    chooseRow.append(decksBtn, pick, actions, save);
 
     // The active-deck control reads as part of the status — "this many cards,
     // ready or not, and this is the one the battle tab will play" — so the
@@ -435,6 +580,106 @@ export function createBuilder({ host, speciesById, order, season }) {
     inner.append(chooseRow, statusRow);
     bar.append(inner);
     return bar;
+  }
+
+  /* ----------------------------------------------------- my decks panel */
+
+  /**
+   * Every deck in this wallet, with what you can do to each.
+   *
+   * DOCKED ON A WIDE SCREEN, A DRAWER BELOW — one component, and CSS decides
+   * which. A separate mobile implementation would be a second list to keep in
+   * step with this one.
+   *
+   * The whole row is not a button: it carries four controls of its own, and a
+   * row that is itself a button cannot hold them without nesting buttons. The
+   * NAME is the control that opens it.
+   */
+  function renderDecksPanel() {
+    const panel = el("aside", `dkdecks${decksOpen ? " is-open" : ""}`);
+    panel.setAttribute("aria-label", "My decks");
+
+    const head = el("div", "dkdecks__head");
+    head.append(el("h3", null, "My decks"), el("span", "dkdecks__n", String(state.decks.length)));
+    const close = button("Close", "btn btn--small cut dkdecks__close", () => {
+      decksOpen = false;
+      render();
+    });
+    head.append(close);
+    panel.append(head);
+
+    if (!state.decks.length) {
+      panel.append(el("p", "empty", "No decks yet."));
+      return panel;
+    }
+
+    const owned = new Set(bySerial().keys());
+    const list = el("ul", "dkdecks__list");
+
+    for (const d of state.decks) {
+      const check = validateDeck(d, owned);
+      const isActive = state.activeId === d.id;
+      const isOpen = d.id === currentId;
+
+      const row = el("li", `dkdecks__row${isOpen ? " is-open" : ""}${isActive ? " is-active" : ""}`);
+
+      const open = button(d.name, "dkdecks__name", () => openDeck(d.id));
+      open.setAttribute("aria-current", String(isOpen));
+      open.title = isOpen ? "Open in the builder" : `Open "${d.name}" in the builder`;
+
+      const meta = el("p", "dkdecks__meta");
+      meta.append(
+        el("span", `dkdecks__count${check.valid ? " is-ok" : " is-bad"}`, `${check.size}/${DECK_SIZE}`),
+        el("span", "dkdecks__why", check.valid ? "Ready to play" : check.reason)
+      );
+      if (isActive) meta.append(el("span", "dkdecks__active", "Active"));
+
+      const acts = el("div", "dkdecks__acts");
+      acts.append(
+        button(
+          isActive ? "Active" : "Set active",
+          `btn btn--small cut${isActive ? " is-on" : ""}`,
+          () => {
+            setActiveDeck(address, d.id);
+            reload();
+            render();
+          },
+          {
+            disabled: isActive,
+            title: isActive ? "The battle tab plays this deck." : "The battle tab will play this deck.",
+          }
+        ),
+        button("Duplicate", "btn btn--small cut", () => {
+          const { deck: copy } = duplicateDeck(address, d.id);
+          reload();
+          if (copy) openDeck(copy.id, { ask: false });
+          else render();
+        }),
+        button("Delete", "btn btn--small cut", () => {
+          if (!confirm(`Delete "${d.name}"? The cards stay in your wallet.`)) return;
+          deleteDeck(address, d.id);
+          if (d.id === currentId) {
+            currentId = null;
+            baseline = null;
+          }
+          reload();
+          render();
+        })
+      );
+
+      row.append(open, meta, acts);
+      list.append(row);
+    }
+
+    panel.append(list);
+    panel.append(
+      button("New deck", "btn btn--small cut dkdecks__new", () => {
+        const { deck: made } = createDeck(address);
+        reload();
+        openDeck(made.id, { ask: false });
+      })
+    );
+    return panel;
   }
 
   /* ------------------------------------------------- collection (left) */
@@ -680,6 +925,38 @@ export function createBuilder({ host, speciesById, order, season }) {
        document's. See the note at the top of this file. */
     host.replaceChildren();
 
+    /* DEV ONLY, and gated at the call site on /__assets.json — only
+       tools/serve.py answers it, so this cannot reach production. It is the
+       `?demo=60&demodeck=50` pair as a button, because testing the battle tab
+       or the campaign needs a legal deck and typing a URL for it every time is
+       how a check stops being run. DELETE with the rest of the stub.
+
+       ABOVE THE CONNECTED CHECK, deliberately: a cold browser with no wallet is
+       exactly the state you want the button from, and behind that check it
+       would only appear once you no longer needed it. `seedDev` connects. */
+    if (dev && seedDev) {
+      const devRow = el("div", "builder__dev");
+      const go = button(
+        "Dev deck",
+        "btn btn--small cut",
+        async () => {
+          go.disabled = true;
+          go.textContent = "Seeding…";
+          try {
+            await seedDev();
+          } finally {
+            reload();
+            currentId = state.activeId ?? state.decks[0]?.id ?? null;
+            baseline = snapshot(current());
+            render();
+          }
+        },
+        { title: "60 demo cards and a legal 50-card active deck, in one tap" }
+      );
+      devRow.append(el("span", "builder__dev-tag", "DEV"), go);
+      host.append(devRow);
+    }
+
     if (!connected) {
       host.append(
         el("p", "empty", "Connect your wallet to build a deck from what you hold.")
@@ -705,9 +982,24 @@ export function createBuilder({ host, speciesById, order, season }) {
       host.append(sticky);
     }
 
-    const panes = el("div", "builder__panes");
-    panes.append(renderCollection(deck), renderDeckPane(deck));
+    /* The decks panel is a SIBLING of the two card panes, in one grid, so the
+       wide layout can dock it as a third column and the narrow one can lift it
+       out as a drawer — without this file knowing which is happening. */
+    const panes = el("div", `builder__panes${decksOpen ? " is-decks-open" : ""}`);
+    panes.append(renderDecksPanel(), renderCollection(deck), renderDeckPane(deck));
     host.append(panes);
+
+    /* The drawer's scrim. Only while it is a drawer — the CSS hides it where
+       the panel is docked — and tapping it closes, which is the gesture
+       everyone tries first. */
+    if (decksOpen) {
+      const scrim = el("div", "dkdecks__scrim");
+      scrim.addEventListener("click", () => {
+        decksOpen = false;
+        render();
+      });
+      host.append(scrim);
+    }
   }
 
   /* ---------------------------------------------------------------- api */

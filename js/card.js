@@ -581,25 +581,36 @@ function buildArt(species, finish, card, opts) {
 
   // Gold and red want the red variant; fall back to blue so a species with no
   // red art yet still renders (gold keeps its grade either way).
+  /* THE "ART NOT MINED YET" PANEL IS BUILT WHEN THE ART FAILS, not before.
+     Four nodes on every card on the site, to say something that is true for
+     almost none of them — and the deck builder holds a hundred at once, which
+     is where four each stops being nothing. It is appended into the same place
+     it was, so the CSS is unchanged; it simply is not there until the `error`
+     that `.dc-card--noart` already marks. */
   let triedFallback = false;
+  const showMissing = () => {
+    card.classList.add("dc-card--noart");
+    if (card.querySelector(".dc-card__missing")) return;
+    const missing = el("div", "dc-card__missing");
+    missing.append(
+      el("div", "dc-card__missing-mark"),
+      el("p", "dc-card__missing-title", "Art not mined yet"),
+      el("p", "dc-card__missing-file", primary.full.split("?")[0])
+    );
+    img.after(missing);
+  };
+
   img.addEventListener("error", () => {
     if (!triedFallback && primary.full !== fallback.full) {
       triedFallback = true;
       apply(fallback);
     } else {
-      card.classList.add("dc-card--noart");
+      showMissing();
     }
   });
   apply(primary);
 
-  const missing = el("div", "dc-card__missing");
-  missing.append(
-    el("div", "dc-card__missing-mark"),
-    el("p", "dc-card__missing-title", "Art not mined yet"),
-    el("p", "dc-card__missing-file", primary.full.split("?")[0])
-  );
-
-  const parts = [img, missing];
+  const parts = [img];
 
   if (announce) {
     const flag = el("div", "dc-redflag");
@@ -1273,15 +1284,17 @@ export function createCard(species, roll, opts = {}) {
   const card = el("article", "dc-card");
   card.classList.add(`dc-card--${finishKey}`, `dc-card--${layout}`);
   if (finish.foil) card.classList.add(`dc-card--foil-${finish.foil}`);
-  /* STILL: the foil is printed and does not travel.
-     For grids, where the card is 170px wide and the reader is scanning rather
-     than admiring, and where there are fifty of them — fifty running foils is
-     fifty compositor layers animating continuously behind a page whose job is
-     to answer taps. The flag lives here rather than in the page's stylesheet
-     because what a card looks like is the card component's to decide; a page
-     reaching in to stop `.dc-foil__glare` would be the exact rule this file
-     exists to hold (CLAUDE.md). */
-  if (opts.animate === false) card.classList.add("dc-card--still");
+  /* STILL: a card that cannot move, for a grid that holds fifty of them.
+     It DROPS what it cannot show rather than pausing it — the travelling foil,
+     the back face, and the sixteen planes of the stock's edge. See the three
+     places below that read it, and the long note at the flip holder.
+
+     The flag lives here rather than in the page's stylesheet because what a
+     card is made of is the card component's to decide; a page reaching in to
+     stop `.dc-foil__glare` would be the exact rule this file exists to hold
+     (CLAUDE.md). */
+  const still = opts.animate === false;
+  if (still) card.classList.add("dc-card--still");
   const typeColor = TYPE_COLOR[shownType] ?? "#fff";
   card.style.setProperty("--frame", finish.frame);
   card.style.setProperty("--type-color", typeColor);
@@ -1307,18 +1320,40 @@ export function createCard(species, roll, opts = {}) {
   // the spin shows the top and bottom too — and the corners between them.
   const flip = el("div", "dc-card__flip");
   const front = el("div", "dc-card__front");
-  flip.append(
-    front,
-    buildBack(opts.backVariant),
-    el("div", "dc-card__side dc-card__side--l"),
-    el("div", "dc-card__side dc-card__side--r"),
-    el("div", "dc-card__side dc-card__side--t"),
-    el("div", "dc-card__side dc-card__side--b"),
-    // The straight planes stop at the radius, so each corner arc needs its
-    // own wall or the edge is open there. These keep .dc-card__side too, so
-    // the cut-stock gradient has exactly one definition.
-    ...buildCornerWalls()
-  );
+  flip.append(front);
+
+  /* A STILL CARD IS NOT BUILT WITH A BACK OR A SLAB.
+     ================================================
+     This used to append both unconditionally, and both are invisible on a card
+     that cannot turn: the BACK only shows once something flips it, and the
+     sixteen edge planes are the stock's thickness, which reads only when the
+     card is tilted or spun. A grid card does neither — no tilt, no showcase,
+     and the deck builder's View button builds its own card for the viewer.
+
+     Measured on one deck-builder card: 113 nodes inside `.dc-card`, of which
+     the back was 45 (34 of them the block field's `<i>`s) and the slab another
+     16. Sixty-one nodes per card, drawing nothing, on the one screen that holds
+     fifty of them — and each corner wall carries an inline `filter:
+     brightness()`, which is a compositing layer of its own.
+
+     THIS IS NOT THE "same card at every size" RULE BEING BROKEN. That rule is
+     about the card's FACE: nothing on it hides or rearranges, at any width, in
+     either layout, and none of that changes here. What is dropped is a second
+     face nobody can turn to and the geometry of an edge nobody can see. A
+     still card's front is identical, printed identically, at every size. */
+  if (!still) {
+    flip.append(
+      buildBack(opts.backVariant),
+      el("div", "dc-card__side dc-card__side--l"),
+      el("div", "dc-card__side dc-card__side--r"),
+      el("div", "dc-card__side dc-card__side--t"),
+      el("div", "dc-card__side dc-card__side--b"),
+      // The straight planes stop at the radius, so each corner arc needs its
+      // own wall or the edge is open there. These keep .dc-card__side too, so
+      // the cut-stock gradient has exactly one definition.
+      ...buildCornerWalls()
+    );
+  }
   card.append(flip);
 
   // The printed border and the card face.
@@ -1402,8 +1437,14 @@ export function createCard(species, roll, opts = {}) {
   const grade = el("div", "dc-grade");
   grade.append(el("div", "dc-grade__color"), el("div", "dc-grade__soft"));
 
-  const foil = el("div", "dc-foil");
-  foil.append(el("div", "dc-foil__bands"), el("div", "dc-foil__glare"));
+  /* The travelling foil: three elements, two of them blended. A still card
+     gets none of them rather than a paused animation — `animation-play-state:
+     paused` stops the motion and keeps the compositing, which on a phone is
+     the half that costs. The finish still reads: the grade below it, the
+     frame, the trim and the footer all stay, so a holo is still visibly a
+     holo, it simply does not sweep. */
+  const foil = still ? null : el("div", "dc-foil");
+  foil?.append(el("div", "dc-foil__bands"), el("div", "dc-foil__glare"));
 
   const ui = el("div", "dc-ui");
   const top = el("header", "dc-top");
@@ -1418,7 +1459,7 @@ export function createCard(species, roll, opts = {}) {
   );
 
   ui.append(top, bottom);
-  frame.append(grade, foil, ui, el("div", "dc-grain"));
+  frame.append(grade, ...(foil ? [foil] : []), ui, el("div", "dc-grain"));
 
   return card;
 }
