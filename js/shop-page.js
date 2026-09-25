@@ -68,6 +68,7 @@ import {
   burnFor,
 } from "./pricing.js";
 import { mountBurnCounter } from "./burn.js";
+import { oddsRows, packOdds, summaryLine } from "./odds.js";
 
 const el = (tag, className, text) => {
   const n = document.createElement(tag);
@@ -96,6 +97,17 @@ const art = `assets/daglings/${flagship.art}${
   manifest[flagship.art] ? `?v=${manifest[flagship.art]}` : ""
 }`;
 const FRONT = { art, name: flagship.name };
+
+/**
+ * The published pack odds, derived from js/roll.js and the roster's bands.
+ *
+ * Computed once, here, because it depends on the roster — P(purple) is zero
+ * until a species band reaches the top level — and because the panel must never
+ * render a placeholder while it waits for a number. If the roster failed to
+ * load, `species` is empty, `odds` is null, and renderOdds() says so instead of
+ * printing something that looks like a disclosure.
+ */
+const odds = species.length ? packOdds(species) : null;
 
 /* Dev affordances ride on the same check as the stale-art banner: only the
    no-cache dev server answers /__assets.json, so this cannot reach production. */
@@ -406,7 +418,100 @@ function productShot(product) {
   return figure;
 }
 
-/** One product: shot, name, blurb, live price line, and its own Buy. */
+/* ----------------------------------------------------------------- odds ----
+   THE ODDS PANEL, AND IT IS ABOVE THE BUY BUTTON AND NEVER BEHIND A TAP.
+
+   Apple's guideline 3.1.1 requires the odds of a randomised purchase to be
+   disclosed "prior to purchase"; Google Play requires it "in advance of, and in
+   close and timely proximity to, that purchase". Both are satisfied by a panel
+   that is simply on the page, and only questionably by a link or a disclosure
+   behind an accordion — Xiao, Henderson & Newall (PLOS ONE, 2023) found exactly
+   ONE of 75 top-grossing UK games with loot boxes showed its odds automatically
+   on the purchase page. This is that one thing.
+
+   EVERY NUMBER IN IT COMES FROM js/odds.js, which derives it from js/roll.js.
+   Nothing here is typed, and scripts/odds.test.mjs fails if a rate is. The full
+   table is on rules.html#odds and the panel links to it rather than repeating
+   it, because the summary and the full disclosure disagreeing is the specific
+   thing the Korea Fair Trade Commission fined Nexon for.
+
+   Which products get one is `random` in data/pricing.json — a property of the
+   product, not of its id. A fixed list gets the opposite statement, which is
+   itself worth printing: a known-contents product is the non-random purchase
+   path research rec 5 asks for, and saying so is how a buyer can tell. */
+function renderOdds(product) {
+  const panel = el("section", "odds");
+  panel.setAttribute("aria-label", `What is in a ${product.name}`);
+
+  if (product.random === false) {
+    panel.classList.add("odds--fixed");
+    panel.append(
+      el("h3", "odds__title", "Nothing in this is random"),
+      el("p", "odds__lead",
+        `Every ${product.name} holds the same ${product.cards} cards. ` +
+          "The list is published, so there is nothing to roll and no odds to state.")
+    );
+    return panel;
+  }
+
+  panel.append(el("h3", "odds__title", `What is in a ${product.name}`));
+
+  if (!odds) {
+    /* NO GUESS, AND NO PANEL-SHAPED HOLE EITHER. The roster is what P(purple)
+       is computed from, so with no roster there are no odds — and a purchase
+       screen that cannot state its odds should say so rather than print a
+       placeholder that looks like a disclosure. */
+    panel.append(
+      el("p", "odds__lead shop__price-bad",
+        "The odds for this pack could not be read. Nothing should be bought until they can be.")
+    );
+    return panel;
+  }
+
+  panel.append(el("p", "odds__lead", summaryLine(odds)));
+
+  /* Per card, every finish, including the ones that are almost never seen and
+     the one nothing can currently produce. A table that stopped at red would be
+     a table that hid its chase cards' real rates. */
+  const list = el("ul", "odds__list");
+  for (const row of oddsRows(odds)) {
+    const li = el("li", "odds__row");
+    li.append(
+      el("span", `odds__swatch odds__swatch--${row.finish}`),
+      el("span", "odds__name", row.label),
+      el("span", "odds__pct", row.percent)
+    );
+    li.append(
+      el("span", "odds__phrase",
+        row.impossible
+          ? "no band reaches it yet"
+          : row.common
+            ? "of every card"
+            : `${row.phrase} cards`)
+    );
+    list.append(li);
+  }
+  panel.append(list);
+
+  /* THE FOILLESS PACK IS STATED AS A PACK FIGURE, not left to be inferred from
+     the per-card column. It is the single most likely outcome of a purchase and
+     the reason there is no guarantee to claim, so it is said in words. */
+  const foil = Math.round(odds.perPack.noFoil * 100);
+  panel.append(
+    el("p", "odds__pack",
+      `Each of the ${odds.packSize} cards is rolled on its own. There is no ` +
+        `guarantee of a foil: ${foil}% of packs contain none, and that is a ` +
+        `normal pack rather than a bad one.`)
+  );
+
+  const more = el("a", "odds__more", "The full table, and how gold and purple are decided");
+  more.href = "rules.html#odds";
+  panel.append(more);
+
+  return panel;
+}
+
+/** One product: shot, name, blurb, the odds, live price line, and its own Buy. */
 function renderProduct(product, lines) {
   const zone = el("div", "shop__product");
   const body = el("div", "shop__buy");
@@ -418,7 +523,12 @@ function renderProduct(product, lines) {
     // packs have no foil in them at all — saying otherwise would be a lie the
     // roll engine does not tell.
     el("p", "shop__blurb", product.blurb ?? `${product.cards} cards.`),
-    price
+    price,
+    /* DIRECTLY ABOVE THE BUY BUTTON, which is appended below. So the reading
+       order is name, what it is, what it costs, what is in it, buy — and the
+       odds are the last thing between a reader and the button rather than
+       something they would have to scroll back up for. */
+    renderOdds(product)
   );
 
   const state = stateOf(product.id);

@@ -211,6 +211,135 @@
 .shop__cta:hover { filter: brightness(1.08); }
 .shop__cta:disabled { opacity: 0.6; cursor: default; }
 
+/* ==========================================================================
+   THE ODDS PANEL
+   ==========================================================================
+   Sits between the price and the Buy button, always on the page, never behind a
+   tap. Apple 3.1.1 wants the odds "prior to purchase" and Google Play wants them
+   "in close and timely proximity to" it; a panel a reader cannot miss satisfies
+   both, and an accordion arguably satisfies neither.
+
+   SO IT IS DELIBERATELY NOT QUIET. Every other secondary block on this page is
+   --faint at 12.5px, and this one is not: it is bordered, it has a heading, and
+   its numbers are at reading size. Legal small print that looks like legal small
+   print is how 74 of the 75 games Xiao et al. sampled managed to technically
+   disclose and practically hide. The panel is furniture, not a footnote.
+
+   It is also NOT teal-highlighted or accented like a promotion. It states what
+   is in the pack, including the 54% of packs with no foil in them, and a
+   disclosure that is styled to sell is not one. Neutral panel, plain rows. */
+.odds {
+  margin: 18px 0 0;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  /* The interface is chamfered, cards are rounded (CLAUDE.md). This is
+     interface. */
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.odds__title {
+  margin: 0;
+  font: 600 11px/1 "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.odds__lead {
+  margin: 8px 0 0;
+  max-width: 52ch;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.odds__list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.odds__row {
+  display: grid;
+  /* swatch · name · percentage · plain-language phrase. The percentage column
+     is fixed and right-aligned so five rows of wildly different magnitudes line
+     up on their decimal points rather than wandering. */
+  grid-template-columns: 10px minmax(0, 1fr) 5.5em minmax(0, 1.3fr);
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--panel);
+}
+.odds__swatch {
+  width: 10px;
+  height: 10px;
+  /* The card's own finish colours, so a row and the card it describes are the
+     same colour. Taken from the finish badge rules in css/card.css — this is a
+     page class and reaches into no card internals. */
+  background: var(--sw, var(--kaspa-teal, #49e0c0));
+}
+.odds__swatch--plain  { --sw: #49e0c0; }
+.odds__swatch--red    { --sw: var(--chain-red, #ff5a5a); }
+.odds__swatch--gold   { --sw: #f2c94c; }
+.odds__swatch--purple { --sw: #b06cf0; }
+/* Holo is the only one that is not a colour — it is a foil, so it gets the foil.
+   Set on `background` rather than through --sw because a gradient in a custom
+   property is a valid value but an easy thing to mistake for a colour later. */
+.odds__swatch--holo {
+  background: linear-gradient(135deg, #49e0c0, #9ffbe6, #b06cf0);
+}
+
+.odds__name {
+  font: 600 13.5px/1.3 "Chakra Petch", system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+/* Tabular so the columns really do line up, and monospace-ish because these are
+   figures to be checked rather than read. */
+.odds__pct {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12.5px;
+  text-align: right;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.odds__phrase { font-size: 12.5px; color: var(--muted); }
+
+/* The foilless pack. Its own paragraph at body size, because it is the most
+   likely outcome of a purchase and the reason no guarantee is claimed. */
+.odds__pack {
+  margin: 12px 0 0;
+  max-width: 56ch;
+  font-size: 13px;
+  color: var(--muted);
+}
+.odds__more {
+  display: inline-block;
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--kaspa-teal, #49e0c0);
+}
+
+/* A product whose contents are published. The panel still appears — "nothing
+   here is random" is worth stating outright, and it is what tells a buyer this
+   is the non-random path. */
+.odds--fixed .odds__lead { color: var(--muted); }
+
+@media (max-width: 560px) {
+  /* The phrase column wraps under the name rather than squeezing the figure. */
+  .odds__row { grid-template-columns: 10px minmax(0, 1fr) 5.5em; }
+  .odds__phrase { grid-column: 2 / -1; }
+}
+@media (max-width: 768px) {
+  /* The type floors in css/site.css lose to this file on load order, so they
+     are restated here — same as .shop__note below. */
+  .odds__phrase,
+  .odds__pct,
+  .odds__more { font-size: 14px; }
+  .odds__pack { font-size: 14px; }
+}
+
 .shop__note {
   margin: 12px 0 0;
   font-size: 12.5px;

@@ -82,6 +82,7 @@
               <li><a href="#battle">Battle</a></li>
               <li><a href="#abilities">Abilities</a></li>
               <li><a href="#finishes">Finishes and rarity</a></li>
+              <li><a href="#odds">The pack odds</a></li>
               <li><a href="#winning">Winning</a></li>
             </ol>
           </nav>
@@ -410,9 +411,43 @@
             <p>Neither has a rate of its own. They move only when one of the
               three rolls above moves, which is what makes them worth having.</p>
 
-            <p class="note">Only two species have a width band that reaches 16,
-              so a purple can only ever come out of one of those two. Every other
-              Dagling in the game tops out at gold.</p>
+            <!-- The "only two species" claim used to be typed here and was a
+                 hostage to the next art drop — it was already wrong once, on
+                 daglabs.html, where the purple note went on saying "no species
+                 band reaches 16 yet" for months after Forgekin and Overvolt
+                 shipped at 10-16. js/rules.js writes this sentence from
+                 js/odds.js's `gates.purpleSpecies` now, so a new Titan-band
+                 species changes it with no edit here. -->
+            <p class="note" id="purple-reach"></p>
+          </section>
+
+          <!-- ============================================================ -->
+          <!-- THE FULL ODDS TABLE. This is what shop.html's panel links to, and
+               it is the reason that link can exist: Apple 3.1.1 and Google Play
+               both want the odds at the point of purchase, and the summary there
+               is only defensible if the full disclosure it points at agrees with
+               it exactly. Both are built by js/rules.js / js/shop-page.js from
+               THE SAME js/odds.js call, so they cannot disagree.
+
+               NOTHING IN THIS SECTION IS TYPED. Every figure, and the prose
+               around the gates, is generated — see mountOdds() in js/rules.js.
+               scripts/odds.test.mjs fails if a rate is written into this file. -->
+          <section class="rule" id="odds">
+            <h3 class="rule__h">The pack odds</h3>
+            <p class="rule__lead">Published in full, and computed from the roll
+              engine itself rather than written down beside it. These are the
+              rates a booster actually rolls at.</p>
+
+            <div id="odds-table"></div>
+
+            <p>Every card in a pack is rolled on its own. There is no pity
+              counter, no duplicate protection and no guarantee of a foil — so a
+              pack with nothing rare in it is a normal pack, and the table above
+              says how often that happens.</p>
+
+            <p class="note">If any of that ever changes, these numbers change
+              with it: the page reads them from the same code that mints the
+              cards, so it cannot go on quoting an old rate.</p>
           </section>
 
           <!-- ============================================================ -->

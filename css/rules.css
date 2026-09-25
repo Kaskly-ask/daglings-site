@@ -427,6 +427,134 @@
 }
 .finrow__copy p { margin: 0; font-size: 14px; color: var(--muted); }
 
+/* ==========================================================================
+   THE PACK ODDS TABLE
+   ==========================================================================
+   The full disclosure shop.html's panel links to. Both are built from the same
+   js/odds.js call, so they cannot disagree — see mountOdds() in js/rules.js.
+
+   A REAL TABLE, and it is one: five rows of comparable figures with headers.
+   The figures are tabular-nums and right-aligned so 94.0% and 0.000018% line up
+   rather than wandering, because the whole reason to print five orders of
+   magnitude in a column is to let someone compare them at a glance.
+
+   THE SWATCH CLASS IS SHARED WITH css/shop.css on purpose — one row describing
+   the gold finish should be the same colour on both pages — so it is defined
+   here too rather than either file importing the other. Both sets of values come
+   from the finish badge rules in css/card.css, and this reaches into no card
+   internals: `.odds__swatch` is a page class that happens to quote a card
+   colour. */
+.odds__swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  vertical-align: 0.05em;
+  background: var(--sw, var(--kaspa-teal, #49e0c0));
+}
+.odds__swatch--plain  { --sw: #49e0c0; }
+.odds__swatch--red    { --sw: var(--chain-red, #ff5a5a); }
+.odds__swatch--gold   { --sw: #f2c94c; }
+.odds__swatch--purple { --sw: #b06cf0; }
+.odds__swatch--holo {
+  background: linear-gradient(135deg, #49e0c0, #9ffbe6, #b06cf0);
+}
+
+.odds-table {
+  width: 100%;
+  margin: 24px 0 8px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.odds-table th,
+.odds-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: baseline;
+}
+.odds-table thead th {
+  font: 600 11px/1 "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.odds-table__finish {
+  white-space: nowrap;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+.odds-table__num {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+/* thead's cell for that column has to follow it or the header floats left of
+   its own figures. */
+.odds-table thead .odds-table__num { text-align: right; }
+.odds-table__gate { color: var(--muted); font-size: 13px; max-width: 42ch; }
+
+/* An unproducible finish KEEPS ITS ROW and is not dimmed — the same rule
+   Daglabs follows for an unmined species. The gap is the information: "nothing
+   can roll it yet" is a fact a reader is entitled to, and greying it out would
+   make a legal finish look like a broken one. */
+.odds-table tbody tr:last-child td,
+.odds-table tbody tr:last-child th { border-bottom: none; }
+
+.odds-pack__h {
+  margin: 26px 0 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+.odds-pack {
+  margin: 10px 0 0;
+  padding: 0 0 0 1px;
+  list-style: none;
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.odds-pack strong {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.odds-caption { margin: 14px 0 0; font-size: 13px; color: var(--faint); }
+
+@media (max-width: 700px) {
+  /* The gate column is prose and is what makes this table too wide for a phone.
+     It moves under its own row rather than the table scrolling sideways: a
+     four-column table at 390px is unreadable however it is scrolled. */
+  .odds-table,
+  .odds-table thead,
+  .odds-table tbody,
+  .odds-table tr { display: block; }
+  .odds-table thead { display: none; }
+  .odds-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .odds-table th,
+  .odds-table td { padding: 0; border: none; }
+  .odds-table__gate { grid-column: 1 / -1; margin-top: 4px; max-width: none; }
+  /* Restated for the type floor, which css/site.css sets and this file outranks
+     by load order. */
+  .odds-table__gate,
+  .odds-table__num,
+  .odds-caption { font-size: 14px; }
+}
+
 .rules__end { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 
 /* --------------------------------------------------------------------------

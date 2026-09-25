@@ -37,6 +37,7 @@ import { EDGE, BASE, ensureServer, newPage, report } from "./clicks/harness.mjs"
 
 const FLOWS = [
   "wallet.mjs",
+  "shop-odds.mjs",
   "pack-purchase.mjs",
   "deck-builder.mjs",
   "deck-decks.mjs",

@@ -104,6 +104,7 @@ const SHELL_FILES = [
   "./js/kaspa-mark.js",
   "./js/lore.js",
   "./js/match-log.js",
+  "./js/odds.js",
   "./js/open.js",
   "./js/pack.js",
   "./js/paginate.js",

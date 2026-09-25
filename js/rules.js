@@ -33,6 +33,7 @@ import { loadRoster } from "./data.js";
 import { createCard, watchFoils } from "./card.js";
 import { tilted } from "./tilt.js";
 import { validateRoll } from "./roll.js";
+import { oddsRows, oneInPhrase, packOdds } from "./odds.js";
 import { modAtk, CONFIG } from "./battle-engine.js";
 import { typeWheel, turnOrderStrip, WHEEL } from "./rules-diagrams.js";
 import { mountToc } from "./toc.js";
@@ -572,9 +573,154 @@ function mountFinishes() {
 
 /* ---- go ---------------------------------------------------------------- */
 mountAnatomy();
+/* ==========================================================================
+   8. The pack odds — the full disclosure the shop panel links to
+   ==========================================================================
+
+   NOT ONE FIGURE HERE IS TYPED. `packOdds()` derives every rate from
+   js/roll.js's constants and the roster's bands, and the shop's panel calls the
+   same function — so the summary above a Buy button and the full table it points
+   at are the same arithmetic, not two prose accounts of it.
+
+   That equality is the point, not a nicety. The Korea Fair Trade Commission's
+   ₩11.6B fine against Nexon in January 2024 was for disclosing *incorrect*
+   probabilities, and the commonest way to do that honestly is to keep a summary
+   and a full table in two places and let one of them go stale.
+
+   THE GATES ARE EXPLAINED AS WELL AS PRICED. Gold and purple have no rates of
+   their own — they are what a red is called when the individual underneath it
+   clears a level and split gate — so a bare percentage beside them would be a
+   number with no mechanism. Each rare row gets its working shown. */
+function mountOdds() {
+  const host = document.getElementById("odds-table");
+  const odds = packOdds(species);
+  const rows = oddsRows(odds);
+  const g = odds.gates;
+
+  /* The per-card table. A real <table>, because it is one: five rows of
+     comparable figures with headers, and a screen reader should be able to say
+     "Gold, 0.00086%, about 1 in 110,000". */
+  if (host) {
+    const table = el("table", "odds-table");
+    const head = el("thead");
+    const hr = el("tr");
+    for (const [label, cls] of [
+      ["Finish", "odds-table__finish"],
+      ["Per card", "odds-table__num"],
+      ["In plain terms", ""],
+      ["How it is decided", ""],
+    ]) {
+      const th = el("th", cls, label);
+      th.scope = "col";
+      hr.append(th);
+    }
+    head.append(hr);
+
+    /* The gate column. Written from the constants, so "10 to 15" is
+       `gates.goldLevels` and moves if PURPLE_LEVEL does. */
+    const [goldLo, goldHi] = g.goldLevels;
+    const extreme = oneInPhrase(g.extremeRate);
+    const GATE = {
+      plain:
+        "The default. Every card is blue unless the finish roll takes it, and only blue prints the windowed frame.",
+      holo: "Its own flat rate, at any level. Full art and a rainbow foil.",
+      red: `Its own flat rate, at any level. Every red is holo, and prints the type its species normally beats.`,
+      gold:
+        `Not a roll. A red whose individual came out at level ${goldLo} to ${goldHi} ` +
+        `with every point on one side — a true extreme split, which is ${extreme} cards.`,
+      purple:
+        `The same thing at level ${g.purpleLevel} exactly. Instead of gold, not above it, ` +
+        `which is where gold's ceiling comes from.`,
+    };
+
+    const body = el("tbody");
+    for (const row of rows) {
+      const tr = el("tr", `odds-table__row odds-table__row--${row.finish}`);
+      const name = el("th", "odds-table__finish");
+      name.scope = "row";
+      name.append(el("span", `odds__swatch odds__swatch--${row.finish}`), document.createTextNode(row.label));
+      tr.append(
+        name,
+        el("td", "odds-table__num", row.percent),
+        el(
+          "td",
+          null,
+          row.impossible
+            ? "Nothing can roll it yet"
+            : row.common
+              ? "Most cards"
+              : `${cap(row.phrase)} cards`
+        ),
+        el("td", "odds-table__gate", GATE[row.finish] ?? "")
+      );
+      body.append(tr);
+    }
+
+    table.append(head, body);
+
+    /* Per pack, separately, because "1 in 110,000 cards" and "1 in 11,000
+       packs" are the two questions a buyer actually has and only one of them is
+       answered by the per-card column. */
+    const pack = el("ul", "odds-pack");
+    const packRow = (label, text) => {
+      const li = el("li");
+      li.append(el("strong", null, label), document.createTextNode(` ${text}`));
+      return li;
+    };
+    pack.append(
+      packRow(
+        `${Math.round(odds.perPack.noFoil * 100)}%`,
+        `of packs contain no foil at all. That is the commonest outcome of a purchase.`
+      ),
+      packRow(
+        `${Math.round(odds.perPack.holo * 100)}%`,
+        "of packs contain at least one holo."
+      ),
+      packRow(
+        `${Math.round(odds.perPack.redOrBetter * 1000) / 10}%`,
+        "of packs contain at least one red or better."
+      ),
+      packRow(
+        cap(oneInPhrase(odds.perPack.gold) ?? ""),
+        "packs contains a gold."
+      )
+    );
+    if (odds.perPack.purple > 0) {
+      pack.append(
+        packRow(cap(oneInPhrase(odds.perPack.purple) ?? ""), "packs contains a purple.")
+      );
+    }
+
+    const caption = el(
+      "p",
+      "odds-caption",
+      `A pack is ${odds.packSize} cards and each one is rolled independently, so ` +
+        `these pack figures are simply the per-card rates over ${odds.packSize} tries.`
+    );
+
+    host.replaceChildren(table, el("h4", "odds-pack__h", "Per pack"), pack, caption);
+  }
+
+  /* And the sentence in the Finishes section about how many species can reach
+     purple at all — generated for the same reason, having already been wrong
+     once on daglabs.html. */
+  const reach = document.getElementById("purple-reach");
+  if (reach) {
+    const n = g.purpleSpecies;
+    reach.textContent = n === 0
+      ? `No species has a width band that reaches ${g.purpleLevel}, so a purple cannot currently be pulled at all. The finish exists, renders and is legal; it is waiting for a band.`
+      : n === 1
+        ? `Exactly one species has a width band that reaches ${g.purpleLevel}, so a purple can only ever come out of that one. Every other Dagling in the game tops out at gold.`
+        : `${n} of the ${g.speciesCount} species have a width band that reaches ${g.purpleLevel}, so a purple can only ever come out of those ${n}. Every other Dagling in the game tops out at gold.`;
+  }
+}
+
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
 mountWheel();
 mountStrip();
 mountExamples();
 mountAbilities();
 mountFinishes();
+mountOdds();
 mountToc({ sections: ".rule[id]" });

@@ -31,6 +31,7 @@ import {
 } from "./card.js";
 import { tilted } from "./tilt.js";
 import { rollFor } from "./roll.js";
+import { oddsRows, packOdds } from "./odds.js";
 import { loadRoster } from "./data.js";
 import { mountChrome } from "./chrome.js";
 import { connect, getHoldings, subscribe as onWallet } from "./wallet.js";
@@ -69,14 +70,30 @@ const TYPE_COLOR = {
 };
 
 const FINISH_ORDER = ["plain", "holo", "red", "gold", "purple"];
+
+/**
+ * What each finish IS. Deliberately no rates — see below.
+ *
+ * THE RATE USED TO BE TYPED HERE and it was the only rate anywhere on the site:
+ * holo read "Roughly one in twenty", which was true, and which nothing
+ * whatsoever kept true. `PULL_RATES.holo` could have moved and this sentence
+ * would have gone on claiming the old figure on a page every reader browses.
+ * The purple note was worse — it said "No species band reaches 16 yet, so
+ * purple is unpullable", which stopped being true the day Forgekin and Overvolt
+ * shipped at band 10-16, and stayed on the page.
+ *
+ * So these describe the GATE and `noteFor()` appends the rate, derived from
+ * js/odds.js, which derives it from js/roll.js. A prose rate in a page is
+ * unauditable by construction; scripts/odds.test.mjs now fails on one.
+ */
 const FINISH_NOTE = {
   plain:
     "Consensus, and the only windowed layout — full art is exclusive to holo finishes.",
-  holo: "The same canonical block, surfaced with a foil on it. Roughly one in twenty.",
+  holo: "The same canonical block, surfaced with a foil on it.",
   red: "The chain ran red the block it was mined. Every red is holo, and prints the type its species normally beats.",
-  gold: "The rarest state of a red: level 10 to 15 with a true extreme roll. No unique art — a red under a gold grade.",
+  gold: "The rarest state of a red: a true extreme roll inside gold's level window. No unique art — a red under a gold grade.",
   purple:
-    "The apex: a red at level 16 exactly with a true extreme roll — purple instead of gold. No species band reaches 16 yet, so purple is unpullable until the first Titan-band species ships.",
+    "The apex: a red at the maximum level exactly with a true extreme roll — purple instead of gold, not above it.",
 };
 
 /** The finishes a card can be held in — purple is not yet reachable. */
@@ -100,6 +117,8 @@ const tabRow = document.getElementById("finish-tabs");
 const noteEl = document.getElementById("finish-note");
 
 let roster = [];
+/** The published pull rates, once the roster is in. See noteFor(). */
+let odds = null;
 let season = 1;
 let finish = "plain";
 let typeFilter = null;
@@ -134,13 +153,40 @@ function buildTabs() {
   }
 }
 
+/**
+ * A finish's note, with its pull rate appended — derived, never typed.
+ *
+ * `odds` is null until the roster has loaded, and then the rate is whatever
+ * js/odds.js computes from js/roll.js and the bands in data/daglings.json. So a
+ * new band-16 species changes what this page says about purple, with no edit
+ * here: the note goes from "no Dagling in the catalogue can produce one yet" to
+ * a real rate on its own.
+ */
+function noteFor(key) {
+  const base = FINISH_NOTE[key] ?? "";
+  if (!odds) return base;
+  const row = oddsRows(odds).find((r) => r.finish === key);
+  if (!row) return base;
+  if (row.impossible) {
+    return `${base} No Dagling in the catalogue has a band that reaches it yet, so it cannot be pulled.`;
+  }
+  /* Blue is 93% of cards, so it gets its share; everything else gets the
+     reciprocal, which is the form people read (Newall et al., 2020). */
+  const rate = row.common
+    ? `${row.percent} of cards.`
+    : `${cap(row.phrase)} cards (${row.percent}).`;
+  return `${base} ${rate}`;
+}
+
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
 function syncTabs() {
   for (const b of tabRow.querySelectorAll(".tab")) {
     const on = b.dataset.finish === finish;
     b.setAttribute("aria-selected", String(on));
     b.classList.toggle("is-current", on);
   }
-  noteEl.textContent = FINISH_NOTE[finish] ?? "";
+  noteEl.textContent = noteFor(finish);
 }
 
 function setFinish(key) {
@@ -393,6 +439,11 @@ try {
 }
 
 if (roster.length) {
+  /* The rates the finish notes print. Computed from the roster that just
+     loaded, because P(purple) depends on how many species have a band that
+     reaches the top — so this has to come after the load, not at import. */
+  odds = packOdds(roster);
+
   const wanted = new URLSearchParams(location.search).get("finish");
   finish = wanted == null ? "plain" : resolveFinish(wanted);
 
