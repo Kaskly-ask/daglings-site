@@ -275,19 +275,56 @@ export async function run(page) {
   r.eq(cs.text, "49/50", "removing from the collection pane updates it too");
   r.expect(cs.bad, "and flips it back to invalid");
 
-  // Back to two, so the persistence check below reads as it always has.
+  // Back to two, and SAVED, so the persistence check below has something to find.
   await page.evaluate(async () => {
     const { PLAYER_ADDRESS } = await import("./js/stub-ledger.js");
     const d = await import("./js/decks.js");
     const state = d.loadDecks(PLAYER_ADDRESS);
     const deck = state.decks.find((x) => x.id === state.activeId) ?? state.decks[0];
-    for (const s of [...deck.cards].slice(2)) d.removeCard(PLAYER_ADDRESS, deck.id, s);
+    d.commitDeck(PLAYER_ADDRESS, deck.id, { name: deck.name, cards: deck.cards.slice(0, 2) });
   });
   await open(page, "deck.html?tab=build", { settle: 3200 });
   await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, { timeout: 12000 });
 
   d = await page.evaluate(deckPaneState);
   r.eq(d.inDeck, 2, "and back down to two");
+
+  /* --- SAVE IS AUTHORITATIVE ----------------------------------------------
+     The builder edits a working copy and the stored deck does not move until
+     Save is pressed. So the thing to assert is BOTH halves: an edit is not in
+     the store, and pressing Save puts it there. A check that only looked at
+     the screen would pass on a builder that never wrote anything. */
+  const stored = () =>
+    page.evaluate(async () => {
+      const { PLAYER_ADDRESS } = await import("./js/stub-ledger.js");
+      const d = await import("./js/decks.js");
+      const s = d.loadDecks(PLAYER_ADDRESS);
+      const deck = s.decks.find((x) => x.id === s.activeId) ?? s.decks[0];
+      return { cards: deck?.cards.length ?? -1, name: deck?.name ?? null };
+    });
+
+  r.eq((await stored()).cards, 2, "the stored deck holds two");
+
+  await page.evaluate(() =>
+    document.querySelector(".pane--collection .dkcard:not(.is-in) .dc-card[role='button']")?.click()
+  );
+  await wait(800);
+  d = await page.evaluate(deckPaneState);
+  r.eq(d.inDeck, 3, "adding shows three on screen");
+  r.eq((await stored()).cards, 2, "but the STORED deck is untouched until Save");
+
+  await page.evaluate(() => document.querySelector(".dksave")?.click());
+  await wait(700);
+  r.eq((await stored()).cards, 3, "pressing Save writes it");
+
+  // Put it back to two, saved, so the reload check below reads as it always has.
+  await page.evaluate(() =>
+    document.querySelector(".pane--deck .dkcard .dc-card[role='button']")?.click()
+  );
+  await wait(700);
+  await page.evaluate(() => document.querySelector(".dksave")?.click());
+  await wait(700);
+  r.eq((await stored()).cards, 2, "and removing, saved, writes that too");
 
   // --- PERSIST: the real test of "save" ------------------------------------
   /* No ?demo= this time. The holdings and the decklist both have to come back

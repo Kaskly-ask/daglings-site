@@ -63,13 +63,14 @@ import {
 } from "./card-sort.js";
 import {
   DECK_SIZE,
-  addCard,
+  clearDraft,
+  commitDeck,
   createDeck,
   deleteDeck,
   duplicateDeck,
   loadDecks,
-  removeCard,
-  renameDeck,
+  readDraft,
+  saveDraft,
   setActiveDeck,
   validateDeck,
 } from "./decks.js";
@@ -116,30 +117,75 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
   let deckSort = DEFAULT_SORT;
   let grouped = false;
 
-  /* ---- Save, and what "unsaved" honestly means here ----------------------
-   * js/decks.js WRITES ON EVERY MUTATION, and that has not changed: nothing
-   * you do in this builder can be lost by closing the tab. So "Unsaved" here
-   * cannot mean "at risk", and the copy must not imply that it does.
+  /* ================================================================
+   * SAVE IS AUTHORITATIVE. The builder edits a WORKING COPY.
+   * ================================================================
+   * Tapping a card changes `working` and nothing else. The stored deck —
+   * js/decks.js, and therefore the battle tab, the campaign and every other
+   * reader — does not move until Save is pressed. So "Unsaved" means what it
+   * says: this edit exists only here, and closing the tab would lose it.
    *
-   * What it means is CHANGED SINCE YOU OPENED THIS DECK. `baseline` is the
-   * deck as it was when it was loaded into the builder; the indicator compares
-   * against that, Save re-baselines and confirms, and the prompt before
-   * switching decks asks about abandoning an edit rather than about losing one.
+   * THREE CONSEQUENCES, and each is a place this can go wrong:
    *
-   * That makes the button honest and useful — it answers "did that tap
-   * register, and what have I changed?" — without pretending the store is
-   * something it is not. If Save should become authoritative (edits held in
-   * memory until pressed), this is the seam: `baseline` becomes the working
-   * copy and `pick` writes to it instead of to js/decks.js.
+   *  1. EVERY READ OF "the deck being edited" MUST BE `working`, not
+   *     `current()`. `current()` is the stored deck and is now a different
+   *     thing — it is what Save would overwrite and what My decks lists. Mixing
+   *     them is how a builder shows you one deck and plays another.
+   *  2. THE DRAFT IS NOT THE DECK. `working` is mirrored to localStorage on
+   *     every change purely so a crash cannot eat the edit, and it is offered
+   *     back on reopen rather than applied. See js/decks.js.
+   *  3. LEAVING HAS TO ASK. Switching decks, switching tabs, closing the
+   *     page — each is a way to lose an in-memory edit, so each prompts.
    */
-  let baseline = null;
+  let working = null;      // { id, name, cards[], labels{} } or null
   let savedFlashUntil = 0;
   let savedTimer = 0;
 
-  /** A deck reduced to what an edit can change. Order matters; the deck is a list. */
-  const snapshot = (d) => (d ? JSON.stringify({ name: d.name, cards: d.cards }) : null);
-  const isDirty = () => baseline != null && snapshot(current()) !== baseline;
-  const rebase = () => { baseline = snapshot(current()); };
+  /** The stored deck as a working copy. */
+  const toWorking = (d) =>
+    d ? { id: d.id, name: d.name, cards: [...d.cards], labels: { ...(d.labels ?? {}) } } : null;
+
+  /** What an edit can change, compared by value. Order matters; a deck is a list. */
+  const shape = (d) => (d ? JSON.stringify({ name: d.name, cards: d.cards }) : null);
+
+  /** Is there an edit that only exists in memory? */
+  const isDirty = () => !!working && shape(working) !== shape(current());
+
+  /** The deck the panes render: the working copy, falling back to the store. */
+  const editing = () => working ?? current();
+
+  /** Mirror the working copy, so a crash cannot eat it. Never the stored deck. */
+  function mirror() {
+    if (working && address) saveDraft(address, working.id, working);
+  }
+
+  /**
+   * Load a stored deck into the builder, offering any draft back first.
+   *
+   * THE DRAFT IS OFFERED, NEVER APPLIED. Silently restoring would mean a deck
+   * that looks different from the one the reader saved, with nothing to say
+   * why — and they may well have abandoned that edit on purpose.
+   */
+  function loadWorking(id, { offerDraft = true } = {}) {
+    const stored = state.decks.find((d) => d.id === id) ?? null;
+    working = toWorking(stored);
+    if (!stored || !offerDraft) return;
+
+    const draft = readDraft(address, id);
+    if (!draft || shape(draft) === shape(stored)) {
+      // Nothing to offer, or the draft says exactly what the store already does.
+      if (draft) clearDraft(address, id);
+      return;
+    }
+    const when = new Date(draft.at ?? Date.now()).toLocaleString();
+    const ok = confirm(
+      `"${stored.name}" has unsaved changes from ${when}.\n\n` +
+        `Stored: ${stored.cards.length} cards. Unsaved: ${draft.cards.length} cards.\n\n` +
+        `Restore the unsaved changes?`
+    );
+    if (ok) working = { id, name: draft.name, cards: [...draft.cards], labels: { ...(stored.labels ?? {}) } };
+    else clearDraft(address, id);
+  }
 
   /** Is the My decks panel showing? Docked on a wide screen, a drawer below. */
   let decksOpen = false;
@@ -166,32 +212,64 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
     state = loadDecks(address);
     if (!state.decks.some((d) => d.id === currentId)) {
       currentId = state.activeId ?? state.decks[0]?.id ?? null;
-      // A different deck is a different edit, so it brings its own baseline.
-      baseline = snapshot(current());
+      loadWorking(currentId);
+    } else if (!working || working.id !== currentId) {
+      loadWorking(currentId);
     }
-    if (baseline == null) baseline = snapshot(current());
+  }
+
+  /** Write the working copy to the store. What Save does, and only Save. */
+  function saveNow() {
+    if (!working) return;
+    state = commitDeck(address, working.id, working);
+    working = toWorking(state.decks.find((d) => d.id === working.id));
+    clearTimeout(savedTimer);
+    savedFlashUntil = Date.now() + 1500;
+    render();
+    savedTimer = setTimeout(() => {
+      savedFlashUntil = 0;
+      render();
+    }, 1500);
   }
 
   /**
-   * Open a deck in the builder, asking first if the current one has been edited.
+   * Anything that would leave this edit behind has to come through here.
    *
-   * The prompt says what is actually true — the deck is kept either way — so it
-   * is a "are you sure you meant to stop working on that" rather than a
-   * data-loss warning, which would be a lie given the store autosaves.
+   * SAVE, DISCARD OR STAY — three answers, so it is two prompts rather than a
+   * confirm(). `confirm` has two buttons and this question has three, and
+   * collapsing "discard" into "cancel" is how somebody loses an edit by
+   * pressing the thing that looked like "no".
+   *
+   * @returns {boolean} true if it is safe to go on
    */
+  function leaveGuard(what = "leave this deck") {
+    if (!isDirty()) return true;
+    const d = current();
+    const save = confirm(
+      `"${working.name}" has unsaved changes — ${working.cards.length} cards ` +
+        `against ${d?.cards.length ?? 0} stored.\n\n` +
+        `OK to SAVE them, or Cancel to decide what else to do.`
+    );
+    if (save) {
+      saveNow();
+      return true;
+    }
+    const discard = confirm(
+      `Discard the unsaved changes to "${working.name}" and ${what}?\n\n` +
+        `OK to DISCARD, Cancel to keep editing.`
+    );
+    if (!discard) return false;
+    clearDraft(address, working.id);
+    working = toWorking(current());
+    return true;
+  }
+
+  /** Open a deck in the builder, asking first if the current one has an edit. */
   function openDeck(id, { ask = true } = {}) {
     if (id === currentId) return true;
-    if (ask && isDirty()) {
-      const d = current();
-      const ok = confirm(
-        `You have unsaved changes to "${d?.name ?? "this deck"}".\n\n` +
-          `They are kept either way — the builder saves as you go — but the ` +
-          `Save button will stop showing them as unsaved.\n\nOpen the other deck anyway?`
-      );
-      if (!ok) return false;
-    }
+    if (ask && !leaveGuard("open the other deck")) return false;
     currentId = id;
-    baseline = snapshot(current());
+    loadWorking(id);
     // A different deck is a different collection view; page 1 of it.
     setPageInUrl(1, { param: PAGE_PARAM, replace: true });
     render();
@@ -307,18 +385,21 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
    * what a tap means — and so the listener above can be attached once.
    */
   function pick(pane, serial) {
-    const deck = current();
-    if (!deck) return;
-    const inDeck = deck.cards.includes(serial);
+    if (!working) return;
+    const inDeck = working.cards.includes(serial);
     /* The collection toggles; the deck pane only ever removes. Tapping a card
        in the deck to add it again would be a no-op the reader could not see. */
     const removing = pane === "deck" || inDeck;
-    if (removing) removeCard(address, deck.id, serial);
+    /* IN MEMORY. Nothing here touches js/decks.js — Save does that, and only
+       Save. The mirror below is crash protection and is never read back
+       without being offered first. */
+    if (removing) working.cards = working.cards.filter((s) => s !== serial);
     else {
+      working.cards = [...working.cards, serial];
       const h = bySerial().get(serial);
-      addCard(address, deck.id, serial, h ? labelFor(h) : null);
+      if (h) working.labels[serial] = labelFor(h);
     }
-    reload();
+    mirror();
     // A tap moves ONE card. Redraw that, or fall back to the whole builder.
     if (!patch(serial, !removing)) render();
   }
@@ -339,7 +420,8 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
    * and the two would drift.
    */
   function patch(serial, added) {
-    const deck = current();
+    // THE WORKING COPY, not the store. See the note at the top of this file.
+    const deck = editing();
     if (!deck || grouped) return false;
 
     const deckPane = host.querySelector(".pane--deck");
@@ -409,8 +491,23 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
     b.classList.toggle("is-saved", flashing);
     b.disabled = !dirty && !flashing;
     b.title = dirty
-      ? "Mark this deck as saved. The builder already writes every change as you make it."
-      : "No changes since you opened this deck.";
+      ? "Write these changes to the deck. Until you do, they are only in this tab."
+      : "Nothing to save.";
+    /* The two other places the unsaved state is printed. Same reason as the
+       counts: the fast path does not rebuild them. */
+    const sticky = host.querySelector(".builder__sticky");
+    if (sticky) {
+      sticky.classList.toggle("is-dirty", dirty);
+      let tag = sticky.querySelector(".builder__sticky-unsaved");
+      if (dirty && !tag) sticky.append(el("span", "builder__sticky-unsaved", "Unsaved"));
+      else if (!dirty && tag) tag.remove();
+    }
+    const status = host.querySelector(".builder__status");
+    if (status) {
+      let note = status.querySelector(".builder__unsaved");
+      if (dirty && !note) status.append(el("span", "builder__unsaved", "Unsaved — not yet the stored deck"));
+      else if (!dirty && note) note.remove();
+    }
     const dot = b.querySelector(".dksave__dot");
     if (dirty && !dot) {
       b.textContent = "Save deck";
@@ -425,7 +522,7 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
     if (summaryRaf) return;
     summaryRaf = requestAnimationFrame(() => {
       summaryRaf = 0;
-      const deck = current();
+      const deck = editing();
       const pane = host.querySelector(".pane--deck");
       const box = pane?.querySelector(".dksummary");
       if (!deck || !box) return;
@@ -459,11 +556,16 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
       return bar;
     }
 
-    const deck = current();
+    // The deck being EDITED. The select below lists the stored ones.
+    const deck = editing();
 
     const pick = el("select", "builder__select cut");
     pick.setAttribute("aria-label", "Which deck to edit");
     for (const d of state.decks) {
+      /* STORED counts, even for the deck that is open — this is a list of what
+         is saved, and the open deck's live count is on the pane and the sticky
+         bar. A working count here would make the list disagree with itself the
+         moment an edit was outstanding. */
       const o = el("option", null, `${d.name} · ${d.cards.length}/${DECK_SIZE}${d.id === state.activeId ? " · active" : ""}`);
       o.value = d.id;
       o.selected = d.id === currentId;
@@ -477,28 +579,32 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
     const actions = el("div", "builder__actions");
     actions.append(
       button("New", "btn btn--small cut", () => {
+        if (!leaveGuard("start a new deck")) return;
         const { deck: made } = createDeck(address);
-        currentId = made.id;
         reload();
-        render();
+        openDeck(made.id, { ask: false });
       }),
       button("Rename", "btn btn--small cut", () => {
         const next = prompt("Name this deck", deck.name);
         if (next == null) return;
-        renameDeck(address, deck.id, next);
-        reload();
+        // An edit like any other: it lands on Save, not on OK.
+        working.name = String(next).trim().slice(0, 40) || working.name;
+        mirror();
         render();
       }),
       button("Duplicate", "btn btn--small cut", () => {
-        const { deck: copy } = duplicateDeck(address, deck.id);
-        if (copy) currentId = copy.id;
+        if (!leaveGuard("duplicate it")) return;
+        const { deck: copy } = duplicateDeck(address, currentId);
         reload();
-        render();
+        if (copy) openDeck(copy.id, { ask: false });
+        else render();
       }),
       button("Delete", "btn btn--small cut", () => {
         if (!confirm(`Delete "${deck.name}"? The cards stay in your wallet.`)) return;
-        deleteDeck(address, deck.id);
+        clearDraft(address, currentId);
+        deleteDeck(address, currentId);
         currentId = null;
+        working = null;
         reload();
         render();
       })
@@ -529,31 +635,25 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
       el("b", "builder__count", `${check.size}/${DECK_SIZE}`),
       el("span", null, check.valid ? "Ready to play" : check.reason)
     );
+    /* An unsaved deck is not the deck the battle tab will play, and "Ready to
+       play" beside 50/50 would say the opposite. */
+    if (isDirty()) status.append(el("span", "builder__unsaved", "Unsaved — not yet the stored deck"));
 
     /* SAVE, AND WHETHER THERE IS ANYTHING TO SAVE.
-       The button is the answer to "did that register?" — a question the
-       builder could not answer before, because everything happened silently.
-       Three states: nothing changed, changed, and just saved. */
+       It is the only thing that writes a card change to the store, so its
+       three states are the whole state of the edit: nothing outstanding,
+       something outstanding and only in memory, and just written. */
     const dirty = isDirty();
     const flashing = Date.now() < savedFlashUntil;
     const save = button(
       flashing ? "Saved" : "Save deck",
       `btn btn--small cut dksave${dirty ? " is-dirty" : ""}${flashing ? " is-saved" : ""}`,
-      () => {
-        rebase();
-        clearTimeout(savedTimer);
-        savedFlashUntil = Date.now() + 1500;
-        render();
-        savedTimer = setTimeout(() => {
-          savedFlashUntil = 0;
-          render();
-        }, 1500);
-      },
+      saveNow,
       {
         disabled: !dirty && !flashing,
         title: dirty
-          ? "Mark this deck as saved. The builder already writes every change as you make it."
-          : "No changes since you opened this deck.",
+          ? "Write these changes to the deck. Until you do, they are only in this tab."
+          : "Nothing to save.",
       }
     );
     if (dirty) save.append(el("span", "dksave__dot", ""));
@@ -650,6 +750,9 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
           }
         ),
         button("Duplicate", "btn btn--small cut", () => {
+          /* Duplicating the deck being edited would copy the STORED one, not
+             what is on screen, so the edit has to be settled first. */
+          if (d.id === currentId && !leaveGuard("duplicate it")) return;
           const { deck: copy } = duplicateDeck(address, d.id);
           reload();
           if (copy) openDeck(copy.id, { ask: false });
@@ -657,10 +760,11 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
         }),
         button("Delete", "btn btn--small cut", () => {
           if (!confirm(`Delete "${d.name}"? The cards stay in your wallet.`)) return;
+          clearDraft(address, d.id);
           deleteDeck(address, d.id);
           if (d.id === currentId) {
             currentId = null;
-            baseline = null;
+            working = null;
           }
           reload();
           render();
@@ -674,6 +778,7 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
     panel.append(list);
     panel.append(
       button("New deck", "btn btn--small cut dkdecks__new", () => {
+        if (!leaveGuard("start a new deck")) return;
         const { deck: made } = createDeck(address);
         reload();
         openDeck(made.id, { ask: false });
@@ -799,8 +904,9 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
           el("span", "dkgone__name", deck.labels[serial] ?? "Unknown card"),
           el("span", "dkgone__serial", serial),
           button("Remove", "btn btn--small cut", () => {
-            removeCard(address, deck.id, serial);
-            reload();
+            // An edit like any other: in memory, saved on Save.
+            working.cards = working.cards.filter((s) => s !== serial);
+            mirror();
             render();
           })
         );
@@ -947,7 +1053,7 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
           } finally {
             reload();
             currentId = state.activeId ?? state.decks[0]?.id ?? null;
-            baseline = snapshot(current());
+            loadWorking(currentId, { offerDraft: false });
             render();
           }
         },
@@ -964,7 +1070,8 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
       return;
     }
 
-    const deck = current();
+    // THE WORKING COPY is what the panes show and what the counts count.
+    const deck = editing();
     const owned = new Set(bySerial().keys());
 
     host.append(renderBar());
@@ -974,11 +1081,16 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
       // collection. Sticky rather than fixed: it belongs to the builder, not
       // to the viewport, and must not sit over the page footer.
       const check = validateDeck(deck, owned);
-      const sticky = el("div", `builder__sticky${check.valid ? " is-ok" : " is-bad"}`);
+      const dirty = isDirty();
+      const sticky = el(
+        "div",
+        `builder__sticky${check.valid ? " is-ok" : " is-bad"}${dirty ? " is-dirty" : ""}`
+      );
       sticky.append(
         el("b", null, `${check.size}/${DECK_SIZE}`),
         el("span", null, deck.name)
       );
+      if (dirty) sticky.append(el("span", "builder__sticky-unsaved", "Unsaved"));
       host.append(sticky);
     }
 
@@ -1002,6 +1114,16 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
     }
   }
 
+  /* NO `beforeunload` HANDLER, deliberately.
+     It is the obvious thing to add here and it would be the wrong one. The
+     draft is already written on every change, so closing the tab loses
+     nothing — the edit is offered back the next time that deck is opened. A
+     browser-level "leave site?" dialog on top of that would warn about a risk
+     that no longer exists, and it blocks every navigation away from the page
+     including the ones nobody wants interrupted. The prompts that DO exist are
+     the ones where an edit would really be abandoned: switching deck,
+     switching tab, duplicating, starting a new deck. */
+
   /* ---------------------------------------------------------------- api */
   return {
     setWallet(next) {
@@ -1011,12 +1133,18 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
         holdings = [];
         state = { decks: [], activeId: null };
         currentId = null;
+        working = null;
         cache.coll.clear();
         cache.deck.clear();
       } else {
         reload();
       }
     },
+    /** Is there an edit that exists only in this tab? The page asks before
+     *  it switches tabs, which is another way to walk away from one. */
+    isDirty,
+    /** Settle an outstanding edit. @returns {boolean} safe to proceed */
+    confirmLeave: (what) => leaveGuard(what),
     setHoldings(next, locked = new Set()) {
       holdings = next;
       lockedSerials = locked;

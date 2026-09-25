@@ -75,6 +75,12 @@ function readTab() {
 }
 
 function setTab(id, { push = true } = {}) {
+  /* Leaving the builder is one of the ways to walk away from an in-memory
+     edit, so it asks — the same guard as switching decks. Only on the way OUT
+     of the builder; arriving at it can never lose anything. */
+  if (tab === "build" && id !== "build" && builder?.isDirty?.()) {
+    if (!builder.confirmLeave("switch tabs")) return;
+  }
   tab = id;
   const url = new URL(location.href);
   if (id === "cards") url.searchParams.delete("tab");
@@ -322,25 +328,11 @@ try {
  */
 const devMode = await isDevServer();
 
-async function seedDevDeck() {
-  const { seedDemoHoldings, PLAYER_ADDRESS, holdingsOf } = await import("./stub-ledger.js");
-  const decks = await import("./decks.js");
-  const n = seedDemoHoldings(60, [...speciesById.values()]);
-
-  /* A FRESH DECK EVERY TIME, rather than filling whichever one is open. The
-     button is for getting to a known state fast, and quietly adding fifty
-     cards to a deck somebody was building would be the opposite of that. */
-  const { deck } = decks.createDeck(PLAYER_ADDRESS, "Dev deck");
-  for (const h of holdingsOf(PLAYER_ADDRESS).slice(0, 50)) {
-    const sp = speciesById.get(h.speciesId);
-    decks.addCard(PLAYER_ADDRESS, deck.id, h.serial, `${sp?.name ?? h.speciesId} · Lv ${h.roll.level}`);
-  }
-  decks.setActiveDeck(PLAYER_ADDRESS, deck.id);
-  console.warn(`[deck] DEV: seeded ${n} holdings and built "${deck.name}" (50 cards, active)`);
-
-  // Connect if this is a cold browser, then re-read what the wallet now holds.
-  if (!current?.connected) await connect().catch(() => {});
-  await loadHoldings(PLAYER_ADDRESS);
+async function seedDevDeckHere() {
+  const { seedDevDeck } = await import("./dev-deck.js");
+  const { address } = await seedDevDeck(speciesById.values());
+  // Re-read what the wallet now holds, so the panes have something to draw.
+  await loadHoldings(address);
 }
 
 tab = readTab();
@@ -351,7 +343,7 @@ builder = createBuilder({
   order,
   season,
   dev: devMode,
-  seedDev: seedDevDeck,
+  seedDev: seedDevDeckHere,
 });
 
 // Re-renders on connect, disconnect and the restored-session bootstrap.

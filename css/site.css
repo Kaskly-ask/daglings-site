@@ -1489,6 +1489,24 @@ a { color: inherit; }
 .dksave.is-dirty { color: var(--ink); border-color: var(--teal); }
 .dksave.is-saved { background: rgba(73, 224, 192, 0.18); color: var(--ink); }
 
+/* UNSAVED MEANS AT RISK, so it is said in words as well as by the dot. A
+   50/50 deck with an outstanding edit is not the deck the battle tab will
+   play, and "Ready to play" on its own beside it would say the opposite. */
+.builder__unsaved,
+.builder__sticky-unsaved {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f2c94c;
+}
+.builder__sticky-unsaved {
+  margin-inline-start: auto;
+  padding: 2px 8px;
+  border: 1px solid rgba(242, 201, 76, 0.5);
+}
+.builder__sticky.is-dirty { border-color: rgba(242, 201, 76, 0.5); }
+
 /* The dot is the part that is visible out of the corner of an eye. */
 .dksave__dot {
   position: absolute;

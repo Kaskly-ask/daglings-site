@@ -53,6 +53,61 @@ export async function run(page) {
   const r = report(name);
   await resetState(page);
 
+  /* --- NO DECK, WHICH IS WHERE EVERY NEW PLAYER STARTS --------------------
+     The campaign will not deal without a legal 50-card deck of owned cards, so
+     the first thing the ladder has to do well is say so and offer a way out.
+     Checked before seeding anything, because after seeding this state is
+     unreachable. */
+  await open(page, "battle.html?mode=story", { settle: 3200 });
+  await until(page, () => document.querySelectorAll("#dg-modes .pill").length > 0, { timeout: 12000 });
+  const noDeck = await until(
+    page,
+    () => {
+      const box = document.querySelector(".dg-story__notice");
+      if (!box || box.hidden) return null;
+      return {
+        text: box.textContent.replace(/\s+/g, " ").trim(),
+        links: [...box.querySelectorAll("a,button")].map((a) => a.textContent.trim()),
+        hrefs: [...box.querySelectorAll("a")].map((a) => a.getAttribute("href")),
+      };
+    },
+    { timeout: 15000 }
+  );
+  r.expect(!!noDeck, "a wallet with no deck is told so on the ladder");
+  if (noDeck) {
+    r.expect(
+      /need a deck|connect a wallet/i.test(noDeck.text),
+      "in words",
+      `read ${JSON.stringify(noDeck.text.slice(0, 90))}`
+    );
+    r.note(`no-deck notice: ${JSON.stringify(noDeck.text.slice(0, 90))}`);
+    r.note(`offers: ${noDeck.links.join(" | ")}`);
+    r.expect(
+      noDeck.links.some((l) => /dev deck/i.test(l)),
+      "and offered a dev deck on the dev server",
+      `offers: ${noDeck.links.join(" | ")}`
+    );
+  }
+
+  /* AND IT WORKS: one tap goes from nothing to a playable ladder. This is the
+     assertion worth having — a link that seeds a wallet but leaves the ladder
+     still saying "you need a deck" would look right and be useless. */
+  await page.evaluate(() =>
+    [...document.querySelectorAll(".dg-story__notice button")]
+      .find((b) => /dev deck/i.test(b.textContent))
+      ?.click()
+  );
+  const playable = await until(
+    page,
+    () => {
+      const box = document.querySelector(".dg-story__notice");
+      const tiles = document.querySelectorAll('.dg-duelist[data-duelist]').length;
+      return (!box || box.hidden) && tiles > 0 ? tiles : null;
+    },
+    { timeout: 25000 }
+  );
+  r.expect(!!playable, "the dev deck link clears the way to play");
+
   // A wallet with a legal 50-card active deck, which the campaign requires.
   await open(page, "deck.html?demo=60&demodeck=50", { settle: 3600 });
   await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 10000 });
@@ -129,6 +184,59 @@ export async function run(page) {
     `name read ${JSON.stringify(last.name)}`
   );
   r.expect(!s.notice, "nothing is in the way of playing", `notice read ${JSON.stringify(s.notice)}`);
+
+  /* --- REPLAY INTRO -------------------------------------------------------
+     Not dev-only and not hidden once the opening has been seen: it is a piece
+     of the story and people will want to watch it again. It must play the
+     scene WITHOUT touching progress — un-seeing the opening would make it
+     ambush them on the next visit. */
+  const replayed = await page.evaluate(() => {
+    const b = [...document.querySelectorAll("#dg-story button")].find((x) =>
+      /replay intro/i.test(x.textContent)
+    );
+    if (!b) return false;
+    b.click();
+    return true;
+  });
+  r.expect(replayed, "the ladder offers Replay intro");
+  const again = await cutBeat(page);
+  r.expect(!!again, "and it plays the opening again");
+  r.expect(
+    /november|2021|block/i.test(again?.text ?? ""),
+    "from the top",
+    `text read ${JSON.stringify(again?.text)}`
+  );
+  await page.evaluate(() => document.querySelector(".dg-cut__skip")?.click());
+  await wait(700);
+  const seenAfter = await page.evaluate(async () => {
+    const C = await import("./js/campaign.js");
+    return C.hasSeen("opening");
+  });
+  r.expect(seenAfter, "and replaying leaves the seen flag alone");
+
+  /* --- THE SEEN FLAG IS PER WALLET ----------------------------------------
+     Two wallets on one browser are two players on one browser. A global flag
+     would mean the second one never gets the opening — and progress is keyed
+     by address for the same reason, so this is the cheap check that the key is
+     actually being used. */
+  const perWallet = await page.evaluate(async () => {
+    const C = await import("./js/campaign.js");
+    const { getAddress } = await import("./js/wallet.js");
+    const mine = getAddress();
+    const other = "kaspa:qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqother";
+    return {
+      mine: C.hasSeen("opening", mine),
+      other: C.hasSeen("opening", other),
+      beatenMine: C.hasBeaten("pell", mine),
+      beatenOther: C.hasBeaten("pell", other),
+    };
+  });
+  r.expect(perWallet.mine, "this wallet has seen the opening");
+  r.expect(!perWallet.other, "a different wallet on the same browser has not");
+  r.expect(
+    perWallet.beatenMine === perWallet.beatenOther || !perWallet.beatenOther,
+    "and progress does not leak between wallets either"
+  );
 
   // --- the intro scene -----------------------------------------------------
   await page.evaluate(() => document.querySelector('[data-duelist="pell"]')?.click());

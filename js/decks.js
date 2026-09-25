@@ -29,6 +29,26 @@
 const STORAGE_PREFIX = "daglings.decks.v1:";
 
 /**
+ * Drafts — the builder's crash protection, and NOT the deck.
+ *
+ * The builder holds an edit in memory until Save is pressed, which means a
+ * crash, a closed tab or a flat battery between the first tap and Save would
+ * take the work with it. So the working copy is mirrored here on every change:
+ * one draft per deck per wallet, overwritten in place.
+ *
+ * > **A DRAFT IS NEVER THE ANSWER TO "what is in this deck".** Nothing reads it
+ * > except the builder, and only to OFFER it back — "restore unsaved changes?"
+ * > — when that deck is next opened. It is never merged into the stored deck
+ * > without somebody pressing Save, and `commitDeck` clears it. The battle tab,
+ * > the campaign and every other reader see the stored deck and nothing else.
+ *
+ * Separate key from the decks themselves, so a draft cannot corrupt the store
+ * it is protecting: the worst a broken draft can do is fail to parse and be
+ * ignored.
+ */
+const DRAFT_PREFIX = "daglings.decks.draft.v1:";
+
+/**
  * A play deck is exactly 50 cards (DAGLINGS_RULES.md §7).
  *
  * DUPLICATED, on purpose, from DECK_SIZE in js/battle-pool.js. That module is
@@ -280,8 +300,89 @@ export function activeDeckSpecs(address, holdings) {
   return { ok: true, specs, deck };
 }
 
+/* ========================================================================
+   Drafts — see the note at the top of this file
+   ======================================================================== */
+
+const draftKey = (address) => DRAFT_PREFIX + address;
+
+function readDrafts(address) {
+  if (!address) return {};
+  try {
+    return JSON.parse(localStorage.getItem(draftKey(address)) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function writeDrafts(address, all) {
+  if (!address) return;
+  try {
+    localStorage.setItem(draftKey(address), JSON.stringify(all));
+  } catch {
+    /* No crash protection this visit. The edit still works; it is just not
+       mirrored, which is exactly the situation before drafts existed. */
+  }
+}
+
+/**
+ * Mirror the working copy for one deck.
+ * @param {{name: string, cards: string[]}} working
+ */
+export function saveDraft(address, deckId, working) {
+  if (!address || !deckId) return;
+  const all = readDrafts(address);
+  all[deckId] = { name: working.name, cards: [...working.cards], at: now() };
+  writeDrafts(address, all);
+}
+
+/** @returns {{name: string, cards: string[], at: number}|null} */
+export function readDraft(address, deckId) {
+  const d = readDrafts(address)[deckId];
+  return d && Array.isArray(d.cards) ? d : null;
+}
+
+export function clearDraft(address, deckId) {
+  if (!address || !deckId) return;
+  const all = readDrafts(address);
+  if (!(deckId in all)) return;
+  delete all[deckId];
+  writeDrafts(address, all);
+}
+
+/**
+ * Write a working copy over the stored deck. THIS IS WHAT SAVE DOES.
+ *
+ * One call rather than a rename plus fifty adds, because a save is one event:
+ * a half-applied save is a deck nobody asked for. The draft is cleared here —
+ * once the edit is stored there is nothing left to protect it from.
+ */
+export function commitDeck(address, deckId, working) {
+  const state = read(address);
+  const deck = state.decks.find((d) => d.id === deckId);
+  if (!deck) return state;
+  const wanted = clean(working.name);
+  deck.name = wanted === deck.name ? wanted : uniqueName(state, wanted);
+  deck.cards = [...working.cards];
+  /* Labels are the display memory for a card that has since left the wallet,
+     so they are kept for every serial the deck now lists and dropped for the
+     rest — a label for a card that is no longer in the deck is dead weight. */
+  const keep = {};
+  for (const s of deck.cards) if (deck.labels?.[s]) keep[s] = deck.labels[s];
+  deck.labels = { ...keep, ...(working.labels ?? {}) };
+  deck.updatedAt = now();
+  write(address, state);
+  clearDraft(address, deckId);
+  return state;
+}
+
 /** Forget a wallet's decks. Not wired to any UI; an answer to "reset mine". */
 export function forgetDecks(address) {
+  try {
+    localStorage.removeItem(draftKey(address));
+  } catch {
+    /* nothing to do */
+  }
   try {
     localStorage.removeItem(keyFor(address));
   } catch {

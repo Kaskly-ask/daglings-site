@@ -155,6 +155,91 @@ export async function run(page) {
     "tapping a deck's name opens it in the builder"
   );
 
+  /* --- THE DRAFT: crash protection that is never the deck -----------------
+     An edit lives in memory, so a crash between the first tap and Save would
+     take it. The working copy is mirrored to localStorage on every change and
+     OFFERED BACK on reopen — offered, not applied, because silently restoring
+     would show a deck that differs from the one the reader saved with nothing
+     to say why, and they may have abandoned it on purpose.
+
+     Both halves are asserted, and the second is the one that matters: the
+     draft must never reach the stored deck on its own. */
+  await page.evaluate(() => {
+    window.confirm = () => true;
+  });
+
+  // An edit, left unsaved, then a reload.
+  await page.evaluate(() =>
+    document.querySelector(".pane--collection .dkcard:not(.is-in) .dc-card[role='button']")?.click()
+  );
+  await wait(800);
+  const draftState = await page.evaluate(async () => {
+    const { PLAYER_ADDRESS } = await import("./js/stub-ledger.js");
+    const d = await import("./js/decks.js");
+    const s = d.loadDecks(PLAYER_ADDRESS);
+    const deck = s.decks.find((x) => x.id === s.activeId) ?? s.decks[0];
+    return {
+      onScreen: document.querySelectorAll(".pane--deck .dkcard").length,
+      storedCards: deck.cards.length,
+      draftCards: d.readDraft(PLAYER_ADDRESS, deck.id)?.cards.length ?? null,
+      id: deck.id,
+    };
+  });
+  r.expect(draftState.draftCards != null, "an unsaved edit is mirrored to a draft");
+  r.eq(draftState.draftCards, draftState.onScreen, "the draft matches what is on screen");
+  r.expect(
+    draftState.storedCards !== draftState.draftCards,
+    "and the stored deck is NOT the draft",
+    `stored ${draftState.storedCards}, draft ${draftState.draftCards}`
+  );
+
+  /* Reload and say yes. `window.confirm` is replaced before the module runs,
+     so the builder's own prompt is what is being answered. */
+  await page.evaluateOnNewDocument(() => {
+    window.confirm = () => true;
+  });
+  await open(page, "deck.html?tab=build", { settle: 3400 });
+  await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, { timeout: 12000 });
+  const restored = await page.evaluate(() => document.querySelectorAll(".pane--deck .dkcard").length);
+  r.eq(restored, draftState.draftCards, "saying yes restores the unsaved edit");
+
+  const stillStored = await page.evaluate(async () => {
+    const { PLAYER_ADDRESS } = await import("./js/stub-ledger.js");
+    const d = await import("./js/decks.js");
+    const s = d.loadDecks(PLAYER_ADDRESS);
+    return (s.decks.find((x) => x.id === s.activeId) ?? s.decks[0]).cards.length;
+  });
+  r.eq(stillStored, draftState.storedCards, "and restoring still does not write to the stored deck");
+
+  // Saying no throws the draft away and leaves the stored deck showing.
+  await page.evaluateOnNewDocument(() => {
+    window.confirm = () => false;
+  });
+  await page.evaluate(() =>
+    document.querySelector(".pane--collection .dkcard:not(.is-in) .dc-card[role='button']")?.click()
+  );
+  await wait(700);
+  await open(page, "deck.html?tab=build", { settle: 3400 });
+  await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, { timeout: 12000 });
+  const declined = await page.evaluate(async () => {
+    const { PLAYER_ADDRESS } = await import("./js/stub-ledger.js");
+    const d = await import("./js/decks.js");
+    const s = d.loadDecks(PLAYER_ADDRESS);
+    const deck = s.decks.find((x) => x.id === s.activeId) ?? s.decks[0];
+    return {
+      onScreen: document.querySelectorAll(".pane--deck .dkcard").length,
+      stored: deck.cards.length,
+      draft: d.readDraft(PLAYER_ADDRESS, deck.id),
+    };
+  });
+  r.eq(declined.onScreen, declined.stored, "saying no leaves the stored deck showing");
+  r.expect(declined.draft == null, "and throws the draft away");
+
+  // Back to yes for the rest of the flow.
+  await page.evaluateOnNewDocument(() => {
+    window.confirm = () => true;
+  });
+
   // --- delete --------------------------------------------------------------
   await page.evaluate(() => {
     window.confirm = () => true;

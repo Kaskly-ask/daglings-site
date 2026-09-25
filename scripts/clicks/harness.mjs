@@ -95,6 +95,26 @@ export async function newPage(browser, { width = 1440, height = 1300 } = {}) {
   await page.setViewport({ width, height, deviceScaleFactor: 1 });
   page.__errors = [];
 
+  /* NATIVE DIALOGS ARE DISMISSED, and the flows that want a yes say so in the
+     page with `window.confirm = () => true`.
+
+     The deck builder asks two real questions — "restore unsaved changes?" and
+     "save, discard or keep editing?" — and an unanswered `confirm()` does not
+     fail a check, it HANGS it: the page stops, `page.evaluate` waits, and the
+     run dies on a protocol timeout that says nothing about what asked. Dismiss
+     is the right default because it is the conservative answer to both: no,
+     do not restore; no, do not leave. `page.__dialogs` records what was asked,
+     so a flow can assert that the question was put. */
+  page.__dialogs = [];
+  page.on("dialog", async (d) => {
+    page.__dialogs.push({ type: d.type(), message: d.message() });
+    try {
+      await d.dismiss();
+    } catch {
+      /* Already handled, or the page went away underneath it. */
+    }
+  });
+
   // A thrown exception is always ours.
   page.on("pageerror", (e) => page.__errors.push(`pageerror: ${e.message}`));
 

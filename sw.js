@@ -93,6 +93,11 @@ const SHELL_FILES = [
   "./js/deck.js",
   "./js/deck-stack.js",
   "./js/decks.js",
+  /* Dev only and dead in production — every caller gates it on
+     /__assets.json, which only tools/serve.py answers. Listed because
+     scripts/check-sw.mjs requires every module to be, and precaching a few
+     hundred bytes that are never imported costs nothing. */
+  "./js/dev-deck.js",
   "./js/discovery.js",
   "./js/gallery.js",
   "./js/home.js",

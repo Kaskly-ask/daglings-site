@@ -52,6 +52,8 @@ let deckState = { ok: false, reason: "Connect a wallet to play the campaign." };
 let host = null;        // the element the ladder renders into
 let challenge = null;   // battle-page's "start a campaign duel" callback
 let ready = false;
+let devMode = false;    // /__assets.json answered, so this is tools/serve.py
+let seedDeck = null;    // DEV: seed a legal deck and come back
 
 /** Shared with the cutscene player so a named species can slide its card in. */
 const sceneCommon = () => ({
@@ -68,9 +70,11 @@ const sceneCommon = () => ({
  * @param {HTMLElement} o.mount       where the ladder goes
  * @param {(id: string) => void} o.onChallenge  start a campaign duel
  */
-export async function mountStory({ mount, onChallenge }) {
+export async function mountStory({ mount, onChallenge, dev = false, onSeedDeck = null }) {
   host = mount;
   challenge = onChallenge;
+  devMode = dev;
+  seedDeck = onSeedDeck;
   host.textContent = "";
   host.append(el("div", "dg-story__notice", "Loading the ladder…"));
 
@@ -91,8 +95,32 @@ export async function mountStory({ mount, onChallenge }) {
     return;
   }
 
+  /* The ladder's header. `Replay intro` is NOT dev-only and is not hidden once
+     the opening has been seen: it is a piece of the story, people will want to
+     watch it again, and a cutscene you can only ever see once is a cutscene
+     most people see while they are still working out what the tab is. It plays
+     the scene and touches no progress — `markSeen` is not called, because it
+     has already been seen and un-seeing it would make it ambush them later. */
+  const head = el("div", "dg-story__head");
+  head.append(el("h3", "dg-story__title", "The ladder"));
+  const replay = el("button", "pill dg-story__replay", "Replay intro");
+  replay.type = "button";
+  replay.title = "Watch the opening again";
+  replay.addEventListener("click", async () => {
+    const sc = C.cutscene("opening");
+    if (!sc) return;
+    await playScene({
+      beats: beatsFromCaptions(sc.lines),
+      background: "dag",
+      label: "Opening",
+      ...sceneCommon(),
+    });
+  });
+  head.append(replay);
+
   host.textContent = "";
   host.append(
+    head,
     el("div", "dg-story__notice"),
     el("div", "dg-ladder"),
     el("p", "dg-story__done", "Season One. Every duelist on the ladder is beaten.")
@@ -142,6 +170,39 @@ export async function playOpeningOnce() {
    The ladder
    ====================================================================== */
 
+/**
+ * DEV ONLY: seed a legal deck and come straight back to the ladder.
+ *
+ * Gated on /__assets.json like every other dev affordance — only
+ * tools/serve.py answers it, so this cannot reach production. It exists
+ * because the campaign refuses to deal without a legal 50-card deck of owned
+ * cards, which makes "I just want to look at the ladder" a five-minute errand
+ * on a fresh browser.
+ *
+ * Offered on BOTH blocked states, the no-wallet one included: that is the cold
+ * browser, which is exactly when it is wanted, and seeding connects a wallet as
+ * part of its job.
+ *
+ * @returns {HTMLElement|null}
+ */
+function devDeckLink() {
+  if (!devMode || !seedDeck) return null;
+  const b = el("button", "pill dg-story__dev", "Use a dev deck");
+  b.type = "button";
+  b.title = "DEV: 60 cards and a legal 50-card active deck, then back to the ladder";
+  b.addEventListener("click", async () => {
+    b.disabled = true;
+    b.textContent = "Seeding…";
+    try {
+      await seedDeck();
+    } finally {
+      // Re-ask the wallet, which is what decides whether the ladder plays.
+      await setWallet(getState());
+    }
+  });
+  return b;
+}
+
 function render() {
   if (!ready || !host) return;
   const list = host.querySelector(".dg-ladder");
@@ -159,18 +220,24 @@ function render() {
       box.textContent = "";
       box.append(
         el("strong", null, "Connect a wallet to play."),
-        el("span", null, " The campaign duels with the deck you own.")
+        el("span", null, " The campaign duels with the deck you own. ")
       );
+      // The dev escape hatch belongs here too — a cold browser with no wallet
+      // is the state it exists for, and seeding connects one.
+      const d = devDeckLink();
+      if (d) box.append(d);
     } else if (!deckState.ok) {
       box.hidden = false;
       box.className = "dg-story__notice dg-story__notice--warn";
       box.textContent = "";
       box.append(el("strong", null, "You need a deck. "), el("span", null, deckState.reason + " "));
       const build = el("a", "pill", "Build one");
-      build.href = "deck.html";
+      build.href = "deck.html?tab=build";
       const shop = el("a", "pill", "Get cards");
       shop.href = "shop.html";
       box.append(build, document.createTextNode(" "), shop);
+      const d = devDeckLink();
+      if (d) box.append(document.createTextNode(" "), d);
     } else {
       box.hidden = true;
     }

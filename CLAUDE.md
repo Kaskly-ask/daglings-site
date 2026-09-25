@@ -125,6 +125,33 @@ older in RULES/LORE. **Width bands are a live design decision, not a doc lookup*
 set in `data/daglings.json` and the docs lag them (Carapip is band **1–5**; the BASE_ROSTER
 header still says every base species is 1–4). Take the data file as current.
 
+## The deck builder's Save is authoritative
+
+The builder edits a **working copy in memory**. Tapping a card changes that and
+nothing else; `js/decks.js` — and therefore the battle tab, the campaign and
+every other reader — does not move until **Save deck** is pressed. So "Unsaved"
+means what it says: the edit exists only in that tab.
+
+> **Every read of "the deck being edited" must be the working copy**, never
+> `current()`. `current()` is the *stored* deck: what Save would overwrite and
+> what the My decks panel lists. Mixing them is how a builder shows you one deck
+> and plays another.
+
+- **A draft is not the deck.** The working copy is mirrored to
+  `daglings.decks.draft.v1:` on every change so a crash cannot eat it, and is
+  **offered back** on reopen — never applied. Silently restoring would show a
+  deck that differs from the saved one with nothing to say why, and the reader
+  may have abandoned it deliberately. `commitDeck` clears it.
+- **Leaving prompts, and it is three answers, not two.** Save / discard / stay.
+  `confirm()` has two buttons, so it is two prompts — collapsing "discard" into
+  "cancel" is how somebody loses work by pressing the thing that looked like no.
+  The guards are on: switching deck, switching tab, duplicating, new deck.
+- **No `beforeunload`.** The draft already covers a closed tab, so a "leave
+  site?" dialog would warn about a risk that no longer exists — and it blocks
+  every navigation, including automated ones.
+- **The panel lists stored decks only**, with stored counts. The live count of
+  the open deck is on the pane and the sticky bar.
+
 ## A grid of cards must not accumulate
 
 The deck builder got slower with every click, and the cause was not the cards —

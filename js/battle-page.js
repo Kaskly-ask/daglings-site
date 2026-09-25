@@ -28,7 +28,7 @@ import { buildDeckStack } from "./deck-stack.js";
 import { tilted } from "./tilt.js";
 import { viewCard } from "./card-viewer.js";
 import { loadRoster } from "./data.js";
-import { mountChrome } from "./chrome.js";
+import { mountChrome, isDevServer } from "./chrome.js";
 import { registerRoster } from "./battle-pool.js";
 import { getHoldings, subscribe as onWallet } from "./wallet.js";
 import { activeDeckSpecs } from "./decks.js";
@@ -897,9 +897,26 @@ async function openStory() {
   if (!(await ensureStory())) return;
   if (!storyMounted) {
     storyMounted = true;
-    // mountStory reads the wallet itself — see the note there on why it is not
-    // handed one.
-    await Story.mountStory({ mount: $("dg-story"), onChallenge: startCampaign });
+    /* mountStory reads the wallet itself — see the note there on why it is not
+       handed one. The dev hook is gated on /__assets.json, which only
+       tools/serve.py answers, so the "Use a dev deck" link cannot reach
+       production; the campaign refuses to start without a legal 50-card deck
+       and that makes a fresh browser a five-minute errand otherwise. */
+    const dev = await isDevServer().catch(() => false);
+    await Story.mountStory({
+      mount: $("dg-story"),
+      onChallenge: startCampaign,
+      dev,
+      onSeedDeck: dev
+        ? async () => {
+            const { seedDevDeck } = await import("./dev-deck.js");
+            const data = await loadRoster();
+            await seedDevDeck(data.species);
+            // The battle page's own copy of the wallet has to catch up too.
+            holdings = await getHoldings();
+          }
+        : null,
+    });
   }
   await Story.playOpeningOnce();
 }

@@ -52,6 +52,34 @@
 
 /* --- the ladder ----------------------------------------------------------- */
 
+#dg-battle .dg-story__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+
+#dg-battle .dg-story__title {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* Replay is a quiet control, not a call to action — it sits to the right and
+   stays out of the way of the ladder it is above. */
+#dg-battle .dg-story__replay { margin-inline-start: auto; }
+
+/* DEV. Marked in the one colour the site reserves for "this is not shipping",
+   so it can never be mistaken for a real affordance. */
+#dg-battle .dg-story__dev {
+  border: 1px dashed rgba(242, 201, 76, 0.6);
+  color: #f2c94c;
+}
+
 #dg-battle .dg-story__notice {
   margin: 0 0 16px;
   padding: 12px 14px;

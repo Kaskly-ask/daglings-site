@@ -4220,6 +4220,49 @@ the page getting slower. It showed as a 37→67ms "regression" that was entirely
 that line. The headline is now timed inside the page, click to painted frame,
 with the driver's round trips excluded.
 
+### 30g. Save became authoritative, and a dev deck in one tap
+
+**Save now writes the deck; nothing else does.** The builder holds a working
+copy in memory, and `js/decks.js` does not move until the button is pressed —
+so "Unsaved" means the edit exists only in that tab, which is what the word is
+for. The rules are in CLAUDE.md; the parts worth knowing here:
+
+- **A draft is crash protection and is never the deck.** The working copy is
+  mirrored to `daglings.decks.draft.v1:` on every change and **offered back** on
+  reopen rather than applied — silently restoring would show a deck that differs
+  from the saved one with nothing to say why, and the reader may have abandoned
+  it on purpose. `commitDeck` clears it.
+- **Leaving is three answers, so it is two prompts.** Save / discard / stay.
+  `confirm()` has two buttons and collapsing "discard" into "cancel" is how
+  somebody loses work by pressing the thing that looked like no.
+- **No `beforeunload`.** The draft already covers a closed tab, so the dialog
+  would warn about a risk that no longer exists — and it blocks every
+  navigation, which is how it was found: it hung the click checks on a protocol
+  timeout that said nothing about what had asked.
+- **`commitDeck` is one call, not a rename plus fifty adds.** A save is one
+  event, and a half-applied one is a deck nobody asked for.
+
+**Two bugs the checks found on the way.** `button()` only attached its click
+listener when the button did not start disabled — which was doing nothing the
+platform was not already doing, and broke the moment Save started disabled and
+was enabled in place: pressable and inert. And the Save indicator lives in the
+bar, which the patched tap path deliberately does not rebuild, so it only
+updated when something else forced a full render — the same class of bug as a
+stale count. `syncSave()` is told, exactly as the counts are.
+
+**`js/dev-deck.js`** is sixty holdings and a saved, active fifty-card deck in
+one call, gated at every call site on `isDevServer()` (`/__assets.json`, which
+only `tools/serve.py` answers). It is offered as a **Dev deck** button in the
+builder — placed ABOVE the connected check, because a cold browser is the state
+you want it from — and as **Use a dev deck** on the Story ladder's blocked
+notice, on both the no-wallet and no-deck states. The campaign refuses to deal
+without a legal deck, and that made looking at the ladder a five-minute errand.
+
+**The click checks now answer dialogs.** `newPage` dismisses any native dialog
+and records it on `page.__dialogs`; flows that want a yes set `window.confirm`
+in the page. An unanswered `confirm()` does not fail a check — it HANGS it, and
+the run dies on a protocol timeout that names nothing.
+
 ### 30f. What was NOT done, and why
 
 - **The bar, the pagers and the sort controls are still rebuilt** on a full
@@ -4452,6 +4495,22 @@ selector that sets `display`. The duel board sat *under* the ladder fully
 interactive, an empty choice button sat under every line of speech, and "Take
 it" showed before anything was picked. `css/story.css` now states it explicitly
 at the top, scoped to the panes that switch.
+
+### 31h. Replay intro, and the seen flag is per wallet
+
+**Replay intro** sits in the ladder's header and is **not dev-only and not
+hidden once the opening has been seen** — it is a piece of the story, people
+will want it again, and a cutscene you can only ever see once is one most people
+watch while they are still working out what the tab is. It plays the scene and
+**touches no progress**: `markSeen` is not called, because un-seeing it would
+make the opening ambush them on the next visit.
+
+**The seen flag is per wallet**, and now asserted rather than assumed.
+`hasSeen(id, address)` reads `readProgress(address).seen`, keyed by address like
+everything else in `js/campaign.js` — so a second wallet on the same browser
+gets the opening, and does not inherit the first one's ladder. The check in
+`scripts/clicks/story-ladder.mjs` asks both a connected address and a fabricated
+one and requires them to disagree.
 
 ### 31g. Known limits
 
