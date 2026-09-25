@@ -1178,9 +1178,32 @@ CLAUDE.md).
 
 ### Branches
 
-> **Superseded again — this is the current state. Detail is in §25–§28.**
+> **Current state. Detail is in §29 and §30.**
 >
-> **One branch, `main`, live on daglings.com.** `sw.js` is at **`v22`**.
+> **Two branches.** `main` is live on daglings.com at `sw.js` **`v24`**, and
+> carries §29 (the four AI difficulties) and §30 (the deck builder performance
+> pass). **`story-mode`** carries Story Mode, is merged up to date with `main`,
+> and is at `sw.js` **`v25`**; pushing it is the preview (§15):
+> `https://story-mode.daglings.pages.dev`.
+>
+> **The two are deliberately a version apart.** If `story-mode` merged down
+> while both said `v24`, the Story Mode deploy would carry no cache change at
+> all, and every installed reader would keep the pre-campaign shell.
+>
+> **§30 added no file**, so the precache list did not change — but `tilt.js`,
+> `card.js`, `deck-build.js` and `card.css` are all cache-first and carry no
+> content hash (only art does), so without the bump an installed reader would
+> have kept the leaking `tilt.js` indefinitely. That is the whole reason the
+> rule at the top of `sw.js` is "bump on any deploy that changes a shell file",
+> not "bump when the file list changes".
+>
+> `ai-difficulty` was fast-forward merged and **deleted, locally and on
+> origin**, so `https://ai-difficulty.daglings.pages.dev` now 404s — the same
+> fate as every branch before it, and the links in §29 are dead with it.
+>
+> **Superseded — this was the state before §29. Detail is in §25–§28.**
+>
+> **One branch, `main`, live on daglings.com.** `sw.js` was at **`v22`**.
 > Recent work went straight to main rather than through a branch, because the
 > last four pieces were live breaks or the checks that catch them:
 >
