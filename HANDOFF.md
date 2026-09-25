@@ -1223,9 +1223,32 @@ CLAUDE.md).
 
 ### Branches
 
-> **Current state. Detail is in `docs/AUDIT_2026-09.md`.**
+> **Current state. Detail is in §33 (cutscenes), §34 (card compositing) and the
+> Story Mode docs.**
 >
-> **One branch, `main`, live on daglings.com.** `sw.js` is at **`v29`**. It
+> **One branch, `main`, live on daglings.com.** `sw.js` is at **`v36`**. Two
+> branches were merged into it, in this order, and then **deleted locally and on
+> origin**, so their `*.daglings.pages.dev` previews now 404:
+>
+> | branch | what it carried |
+> | --- | --- |
+> | `campaign-cutscenes` | The campaign rewritten against `docs/RESEARCH_CAMPAIGN_WRITING.md`: the ladder reordered (Varga 4 at medium, Tam 6 at hard), a 38×2 box lint and a no-trailing-comma rule that fail `npm run campaign`, 12–24 barks per duelist on new state triggers (`start`, `player-wide`, `lost`, `kill`, `red-enters`, `finishing-blow`, `idle`, low life at 12/50), loss scenes whose button restarts the duel, rematch pools, Wren seeded in eight intros — and **a fix for a leak**: `play:<species>` and `signature` barks used to fire on a face-down play and name the card. Then §33: creatures on stage as cutouts, portraits that move and react, the opening rebuilt, scene sounds, and art slots that drop in by filename. |
+> | `card-compositing` | §34: every card with a cutout in `assets/Daglings_NoBackground/` is composited onto the master voids by `scripts/composite-cards.mjs`, with auto-red where there is no red cutout, an alpha check, and `/dev/composites.html`. **The cutouts are the source of truth: a new species's art is a cutout and `npm run assets`.** No square crops of red art any more (red is always full-art). |
+>
+> Also on `main` directly: **the 18+ gate is a centred modal** (it was a panel
+> pinned to the left edge with its chamfer cut off), audited by `check-mobile`
+> at 390/768/1440 and by its click flow; the click harness takes
+> `DAGLINGS_PORT` so a worktree can test its own server; and **`tools/serve.py`
+> listens with a backlog of 128** — the default of 5 refused connections under
+> a burst of module imports, which showed up as a *different* click flow
+> failing each run with "Failed to fetch dynamically imported module".
+>
+> `npm test` is **twenty-two gating click flows** (new: `story-loss`,
+> `story-staging`) plus `scene-cues.test`. Kestrel Duane is a woman (cast doc).
+>
+> **Superseded — this was the state before the two merges above.**
+>
+> **One branch, `main`, live on daglings.com.** `sw.js` was at **`v29`**. It
 > carries everything below plus §32 — **the retention and compliance pass**.
 >
 > `research-loop` was fast-forward merged into `main` and **deleted, locally and
@@ -4975,3 +4998,116 @@ excludes `/assets/sfx/` for exactly that reason.
 - The art asks in `docs/AUDIT_CUTSCENES.md` §6, ranked. Every slot is wired.
 - The twins cross the stage on every change of voice; if it tires, `side` cues pin it.
 - No sample files yet for the four scene sounds.
+
+---
+
+## 34. Card art is composited from cutouts
+
+_Moved here from `docs/SESSION_HANDOFF.md` §6, where the `card-compositing` branch first wrote it; the numbered sections live in this file._
+
+**The cutouts are the source of truth now.** Adding a species's art is: drop
+`<id>_blue.png` (and `<id>_red.png` if there is a red render) into
+`assets/Daglings_NoBackground/`, run `npm run assets`, commit. Nothing else.
+The full rule set is in CLAUDE.md under "Card art is COMPOSITED"; this is the
+working behind it.
+
+#### What the run does
+
+`scripts/composite-cards.mjs` is the first step of `npm run assets` (and of
+`assets:check` / `assets:force`), so `make-square` and `make-thumbs` build the
+`sq/` crops, thumbs and manifest hashes from the composites. Per species with a
+cutout it writes three files to the paths `js/card.js` already reads — full-art
+blue (1086×1448), windowed blue (`square/`, 1254×1254 — each master's native
+size) and full-art red. Species with no cutout are not touched.
+
+At the time of writing: **34 of 35 composited, 23 of them auto-red, 1 still
+on old art (Gravern, no cutout yet).** The run prints this at the end and
+writes it to `assets/daglings/composites.json`.
+
+#### Placement — defaults and why
+
+The figure is trimmed to its alpha bounding box and fitted, aspect intact, into
+a box, standing on the box's floor and centred across it:
+
+| layout | box (fractions of frame) | why |
+| --- | --- | --- |
+| full art | x 0.03–0.97, y 0.06–0.84 | The 5:7 card covers the 3:4 art, trimming ~2.4% a side, so 3% clears the trim. The floor at 0.84 is a little inside the bottom-30% chip zone on purpose: the chips are translucent, and feet under the text box stand on the grid, where a creature ending at 0.70 hovers. |
+| window | x 0.03–0.97, y 0.04–0.95 | Nothing overlaps the window, so the creature can nearly fill it. |
+
+A first pass at 0.07–0.93 / 0.10–0.80 read as a small creature in a big void
+next to the old art; this is the second.
+
+**Figures cut off by their own render.** Several cutouts run off their canvas
+(Prismek's pipe, Weldpeck's post, Huskrit's legs, a claw here and there). Placed with air round
+them, that edge would be a straight line through mid-card. So each side's
+longest run of opaque border pixels is measured; at ≥1.5% of the side it counts
+as cut and the figure is pushed so that side bleeds past the frame edge (both
+opposite sides cut: it spans them; all four: it covers). Below 1.5% it is a
+speck of spray or spark and nobody can see it is cut. The preview tags these.
+
+**Per-species overrides** (all in `data/daglings.json`, only where needed):
+
+| species | override | why |
+| --- | --- | --- |
+| coaxolotl | `art_scale 0.9` | Its splash is part of its bounding box and reached the card's side trim. |
+| carapace, carapex, pinchill, barrelice, kindling, rublet | `window_scale 1.1`, `window_offset [0, 0.03]` | Cut on the right, so pushed to the right edge; in the square that left a quarter of the window empty. Larger and a touch lower reads as framed rather than shoved. Full art was fine as-is. |
+
+Changing any of these marks exactly that species stale: each composite records
+an **input key** — cutout bytes, master bytes, effective placement, `RECIPE` —
+in `composites.json`, and a key mismatch is stale alongside the usual mtime
+rule. `RECIPE` in the script is bumped when the compositing code changes.
+
+#### Auto-red, and what was chosen
+
+A species with no `_red` cutout gets a red derived from its blue one. Not a
+photo negative — inverting lightness turns every ink outline white. Lightness
+is kept and hue is **mirrored**, `h' = 200° − h`: blue/cyan land on crimson, any
+true red already on the creature goes blue (which is what the hand-made reds
+do — Coaxolotl's fins). Oranges, browns, golds and tans (12–70°) are protected,
+because the hand-made reds keep them and mirroring them turns lava and fur
+teal. The ramp out of that band is 6°, and inside it the mirrored colour is
+**blended in RGB**, never reached by turning the hue part-way: a partial hue
+move travels round the wheel, and it bit twice — the first pass (band 25–70°,
+12° ramp) gave Kindling green lava, and the second gave Scalder's fins a
+magenta-to-violet rainbow fringe.
+
+What that looks like: cool creatures (the Carapace line, Pinchill, Barrelice,
+Kiwatt's lightning) come out convincingly red. Warm and earthy ones (Bramblet,
+Dredgill, Dredgmaw, Rublet, Huskrit, Ruckus) barely change — their red card is
+carried by the red void — and the lava species (Forgeling, Forgekin, Gloamaw)
+turn their red-orange cracks blue. **Every auto-red is a first pass to be
+replaced by a `_red` cutout**, and the preview filters to them.
+
+**A hand-made red is never overwritten by auto-red.** A species with a real
+`<id>_red.png` render and only a blue cutout keeps the render on its red card
+(flagged `kept`) — Sapsik and then Weldpeck were each in that state for part
+of this branch, until their red cutouts arrived. Detection: a red portrait that exists with no recorded
+composite key. So **do not delete `composites.json`** — without it every
+auto-red would look hand-made on the next run and be frozen.
+
+#### The alpha check
+
+Every cutout is read raw (never through `ensureAlpha`, which fabricates an
+opaque channel) and must have ≥5% transparent pixels and ≥50% of its border
+transparent. A failure is loud, and that file is skipped. All 45 cutouts pass.
+
+#### The preview, and the "before" art
+
+`/dev/composites.html` on the dev server. It lives in `dev/` so
+`scripts/check-sw.mjs` (root pages and `js/` only) does not demand it be
+precached; it is not in the nav; and it gates on `/__assets.json`, so in
+production it prints one line and fetches nothing. It shows the 400px thumbs
+(each links to the full PNG), card guides (5:7 crop, name bar, bottom 30%), and
+filters for auto-red / kept / old art / cut at source.
+
+The art each card showed before its first composite is archived once as 540px
+WebPs in `assets/daglings/precomposite/` (~4.8MB), never overwritten, never
+precached. Delete the folder whenever the comparison stops being useful; the
+originals are in git history regardless.
+
+#### The dev server knows too
+
+`tools/serve.py`'s stale list (and so the in-page banner) now includes a
+cutout or master newer than its composite, and a cutout that has never been
+composited. The placement key it leaves to `npm run assets:check`, which has
+the hash.

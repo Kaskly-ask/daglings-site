@@ -112,7 +112,7 @@ Game-client note: reproduce as shader (bands + glare, additive over art); tilt/p
 
 ## 4. Assets & pipeline
 
-- **Card art is composited.** For any species with a transparent cutout in `assets/Daglings_NoBackground/`, the full-art blue, the windowed square and the red are written by `scripts/composite-cards.mjs` onto the master voids in `assets/masterbackgroundimage/` (SESSION_HANDOFF §6). The bullets below describe the generated-with-void art that species without a cutout still use.
+- **Card art is composited.** For any species with a transparent cutout in `assets/Daglings_NoBackground/`, the full-art blue, the windowed square and the red are written by `scripts/composite-cards.mjs` onto the master voids in `assets/masterbackgroundimage/` (HANDOFF §34). The bullets below describe the generated-with-void art that species without a cutout still use.
 - Art is generated per the locked style header (DAGLINGS_ART_PROMPT.md), void included — the card needs no separate background asset.
 - Red variant art: generated via the red modifier prompt (inverted palette, red void).
 - Blue holo: blue art + rainbow foil. Red: red art + rainbow foil. Gold: red art + gold grade + gold foil.

@@ -34,6 +34,18 @@
     "creatures/prismek_blue.png",
     "creatures/rublet_blue.png",
     "creatures/ruckus_blue.png",
+    "creatures/sapsik_blue.png",
+    "creatures/sapsik_red.png",
+    "creatures/scalder_blue.png",
+    "creatures/scaldra_blue.png",
+    "creatures/staticling_blue.png",
+    "creatures/staticling_red.png",
+    "creatures/terrorbyte_blue.png",
+    "creatures/thumper_blue.png",
+    "creatures/wattson_blue.png",
+    "creatures/wattson_red.png",
+    "creatures/weldpeck_blue.png",
+    "creatures/weldpeck_red.png",
     "voids/card_background_4x4_blue.png",
     "voids/cardbackground_3x4_blue.png",
     "voids/cardbackground_3x4_red.png"
@@ -41,7 +53,7 @@
   "creatures": {
     "barrelice": {
       "blue": {
-        "aspect": 0.7512,
+        "aspect": 0.75,
         "w400": "assets/scene/creatures/barrelice_blue-400.webp?v=12d5c18f7f",
         "w800": "assets/scene/creatures/barrelice_blue-800.webp?v=2954b1feaf",
         "by": "height"
@@ -49,7 +61,7 @@
     },
     "bramblet": {
       "blue": {
-        "aspect": 0.7505,
+        "aspect": 0.75,
         "w400": "assets/scene/creatures/bramblet_blue-400.webp?v=909f11434c",
         "w800": "assets/scene/creatures/bramblet_blue-800.webp?v=3bc261f4a7",
         "by": "height"
@@ -57,13 +69,13 @@
     },
     "brontle": {
       "blue": {
-        "aspect": 0.749,
+        "aspect": 0.75,
         "w400": "assets/scene/creatures/brontle_blue-400.webp?v=5314f38cf8",
         "w800": "assets/scene/creatures/brontle_blue-800.webp?v=dbd517a723",
         "by": "height"
       },
       "red": {
-        "aspect": 0.7478,
+        "aspect": 0.7475,
         "w400": "assets/scene/creatures/brontle_red-400.webp?v=9c3923a548",
         "w800": "assets/scene/creatures/brontle_red-800.webp?v=548d91348e",
         "by": "height"
@@ -71,7 +83,7 @@
     },
     "carapace": {
       "blue": {
-        "aspect": 0.7512,
+        "aspect": 0.75,
         "w400": "assets/scene/creatures/carapace_blue-400.webp?v=2b57a93823",
         "w800": "assets/scene/creatures/carapace_blue-800.webp?v=b3773ce587",
         "by": "height"
@@ -79,7 +91,7 @@
     },
     "carapex": {
       "blue": {
-        "aspect": 0.7682,
+        "aspect": 0.7675,
         "w400": "assets/scene/creatures/carapex_blue-400.webp?v=2014391bea",
         "w800": "assets/scene/creatures/carapex_blue-800.webp?v=77cf49d3a5",
         "by": "height"
@@ -87,13 +99,13 @@
     },
     "carapip": {
       "blue": {
-        "aspect": 0.9648,
+        "aspect": 0.965,
         "w400": "assets/scene/creatures/carapip_blue-400.webp?v=abda070838",
         "w800": "assets/scene/creatures/carapip_blue-800.webp?v=39ea531551",
         "by": "height"
       },
       "red": {
-        "aspect": 0.7512,
+        "aspect": 0.75,
         "w400": "assets/scene/creatures/carapip_red-400.webp?v=a48f7af0b1",
         "w800": "assets/scene/creatures/carapip_red-800.webp?v=eb21f35d01",
         "by": "height"
@@ -101,13 +113,13 @@
     },
     "clatter": {
       "blue": {
-        "aspect": 0.8381,
+        "aspect": 0.8375,
         "w400": "assets/scene/creatures/clatter_blue-400.webp?v=dffb3bf460",
         "w800": "assets/scene/creatures/clatter_blue-800.webp?v=46a16317b6",
         "by": "height"
       },
       "red": {
-        "aspect": 0.8824,
+        "aspect": 0.8825,
         "w400": "assets/scene/creatures/clatter_red-400.webp?v=9c09bea2ed",
         "w800": "assets/scene/creatures/clatter_red-800.webp?v=a0de5b018b",
         "by": "height"
@@ -115,13 +127,13 @@
     },
     "coaxolotl": {
       "blue": {
-        "aspect": 0.8086,
+        "aspect": 0.8075,
         "w400": "assets/scene/creatures/coaxolotl_blue-400.webp?v=c38ba444ab",
         "w800": "assets/scene/creatures/coaxolotl_blue-800.webp?v=f7bae8f956",
         "by": "height"
       },
       "red": {
-        "aspect": 0.8144,
+        "aspect": 0.815,
         "w400": "assets/scene/creatures/coaxolotl_red-400.webp?v=a988f09f5b",
         "w800": "assets/scene/creatures/coaxolotl_red-800.webp?v=f9d224521b",
         "by": "height"
@@ -129,7 +141,7 @@
     },
     "dredgill": {
       "blue": {
-        "aspect": 0.7512,
+        "aspect": 0.75,
         "w400": "assets/scene/creatures/dredgill_blue-400.webp?v=1c9b990a28",
         "w800": "assets/scene/creatures/dredgill_blue-800.webp?v=df0afeee34",
         "by": "height"
@@ -137,7 +149,7 @@
     },
     "dredgmaw": {
       "blue": {
-        "aspect": 0.7517,
+        "aspect": 0.7525,
         "w400": "assets/scene/creatures/dredgmaw_blue-400.webp?v=b7ef41da77",
         "w800": "assets/scene/creatures/dredgmaw_blue-800.webp?v=7192105c58",
         "by": "height"
@@ -153,7 +165,7 @@
     },
     "forgekin": {
       "blue": {
-        "aspect": 0.758,
+        "aspect": 0.7575,
         "w400": "assets/scene/creatures/forgekin_blue-400.webp?v=a01eb68808",
         "w800": "assets/scene/creatures/forgekin_blue-800.webp?v=09d04c4475",
         "by": "height"
@@ -161,7 +173,7 @@
     },
     "forgeling": {
       "blue": {
-        "aspect": 0.757,
+        "aspect": 0.7575,
         "w400": "assets/scene/creatures/forgeling_blue-400.webp?v=45db9ea3d5",
         "w800": "assets/scene/creatures/forgeling_blue-800.webp?v=79efe974e2",
         "by": "height"
@@ -169,13 +181,13 @@
     },
     "galvin": {
       "blue": {
-        "aspect": 0.8394,
+        "aspect": 0.84,
         "w400": "assets/scene/creatures/galvin_blue-400.webp?v=b45e397733",
         "w800": "assets/scene/creatures/galvin_blue-800.webp?v=3a0fb11bb7",
         "by": "height"
       },
       "red": {
-        "aspect": 0.8458,
+        "aspect": 0.845,
         "w400": "assets/scene/creatures/galvin_red-400.webp?v=0b1780e370",
         "w800": "assets/scene/creatures/galvin_red-800.webp?v=607cac4df7",
         "by": "height"
@@ -183,7 +195,7 @@
     },
     "gigabyte": {
       "blue": {
-        "aspect": 0.9464,
+        "aspect": 0.9475,
         "w400": "assets/scene/creatures/gigabyte_blue-400.webp?v=2574b73508",
         "w800": "assets/scene/creatures/gigabyte_blue-800.webp?v=bcc8725ece",
         "by": "height"
@@ -191,7 +203,7 @@
     },
     "gloamaw": {
       "blue": {
-        "aspect": 0.7549,
+        "aspect": 0.755,
         "w400": "assets/scene/creatures/gloamaw_blue-400.webp?v=c62316af8e",
         "w800": "assets/scene/creatures/gloamaw_blue-800.webp?v=00d17c3bd3",
         "by": "height"
@@ -199,7 +211,7 @@
     },
     "huskrit": {
       "blue": {
-        "aspect": 0.7512,
+        "aspect": 0.75,
         "w400": "assets/scene/creatures/huskrit_blue-400.webp?v=2ea8fc5e2e",
         "w800": "assets/scene/creatures/huskrit_blue-800.webp?v=cbe26e0875",
         "by": "height"
@@ -207,7 +219,7 @@
     },
     "kindling": {
       "blue": {
-        "aspect": 0.7512,
+        "aspect": 0.75,
         "w400": "assets/scene/creatures/kindling_blue-400.webp?v=b6a7e1635e",
         "w800": "assets/scene/creatures/kindling_blue-800.webp?v=b89cc06112",
         "by": "height"
@@ -215,7 +227,7 @@
     },
     "kiwatt": {
       "blue": {
-        "aspect": 0.7533,
+        "aspect": 0.7525,
         "w400": "assets/scene/creatures/kiwatt_blue-400.webp?v=92aa0a00f0",
         "w800": "assets/scene/creatures/kiwatt_blue-800.webp?v=2a4272f46d",
         "by": "height"
@@ -231,13 +243,13 @@
     },
     "overvolt": {
       "blue": {
-        "aspect": 0.7512,
+        "aspect": 0.75,
         "w400": "assets/scene/creatures/overvolt_blue-400.webp?v=c87ef29d29",
         "w800": "assets/scene/creatures/overvolt_blue-800.webp?v=508473535f",
         "by": "height"
       },
       "red": {
-        "aspect": 0.7517,
+        "aspect": 0.7525,
         "w400": "assets/scene/creatures/overvolt_red-400.webp?v=51fa00a512",
         "w800": "assets/scene/creatures/overvolt_red-800.webp?v=fb8898c4d0",
         "by": "height"
@@ -245,7 +257,7 @@
     },
     "pinchill": {
       "blue": {
-        "aspect": 0.7655,
+        "aspect": 0.765,
         "w400": "assets/scene/creatures/pinchill_blue-400.webp?v=ed20f549a7",
         "w800": "assets/scene/creatures/pinchill_blue-800.webp?v=e58421938e",
         "by": "height"
@@ -253,13 +265,13 @@
     },
     "pitchling": {
       "blue": {
-        "aspect": 0.7691,
+        "aspect": 0.77,
         "w400": "assets/scene/creatures/pitchling_blue-400.webp?v=878bbe24c6",
         "w800": "assets/scene/creatures/pitchling_blue-800.webp?v=228b76015b",
         "by": "height"
       },
       "red": {
-        "aspect": 0.7529,
+        "aspect": 0.7525,
         "w400": "assets/scene/creatures/pitchling_red-400.webp?v=72a875b46c",
         "w800": "assets/scene/creatures/pitchling_red-800.webp?v=42fd180f00",
         "by": "height"
@@ -267,7 +279,7 @@
     },
     "prismek": {
       "blue": {
-        "aspect": 0.7687,
+        "aspect": 0.7675,
         "w400": "assets/scene/creatures/prismek_blue-400.webp?v=ffacb7135f",
         "w800": "assets/scene/creatures/prismek_blue-800.webp?v=1796466107",
         "by": "height"
@@ -275,7 +287,7 @@
     },
     "rublet": {
       "blue": {
-        "aspect": 0.7512,
+        "aspect": 0.75,
         "w400": "assets/scene/creatures/rublet_blue-400.webp?v=2e02e3e789",
         "w800": "assets/scene/creatures/rublet_blue-800.webp?v=258aa16d4a",
         "by": "height"
@@ -283,9 +295,97 @@
     },
     "ruckus": {
       "blue": {
-        "aspect": 0.7538,
+        "aspect": 0.755,
         "w400": "assets/scene/creatures/ruckus_blue-400.webp?v=b48668e9d0",
         "w800": "assets/scene/creatures/ruckus_blue-800.webp?v=c1159081d8",
+        "by": "height"
+      }
+    },
+    "sapsik": {
+      "blue": {
+        "aspect": 0.7683,
+        "w400": "assets/scene/creatures/sapsik_blue-400.webp?v=7fdc582976",
+        "w800": "assets/scene/creatures/sapsik_blue-800.webp?v=9cf9de93f9",
+        "by": "height"
+      },
+      "red": {
+        "aspect": 0.7538,
+        "w400": "assets/scene/creatures/sapsik_red-400.webp?v=85cf58cd13",
+        "w800": "assets/scene/creatures/sapsik_red-800.webp?v=13b68bd31a",
+        "by": "height"
+      }
+    },
+    "scalder": {
+      "blue": {
+        "aspect": 0.7517,
+        "w400": "assets/scene/creatures/scalder_blue-400.webp?v=1fb889f78e",
+        "w800": "assets/scene/creatures/scalder_blue-800.webp?v=ef8b7cf16c",
+        "by": "height"
+      }
+    },
+    "scaldra": {
+      "blue": {
+        "aspect": 0.7517,
+        "w400": "assets/scene/creatures/scaldra_blue-400.webp?v=8ce1ccc125",
+        "w800": "assets/scene/creatures/scaldra_blue-800.webp?v=e5ef8d12ee",
+        "by": "height"
+      }
+    },
+    "staticling": {
+      "blue": {
+        "aspect": 0.7512,
+        "w400": "assets/scene/creatures/staticling_blue-400.webp?v=ed81086f83",
+        "w800": "assets/scene/creatures/staticling_blue-800.webp?v=1f7b4652e4",
+        "by": "height"
+      },
+      "red": {
+        "aspect": 0.7517,
+        "w400": "assets/scene/creatures/staticling_red-400.webp?v=e2f48ac655",
+        "w800": "assets/scene/creatures/staticling_red-800.webp?v=d3ee3745e2",
+        "by": "height"
+      }
+    },
+    "terrorbyte": {
+      "blue": {
+        "aspect": 0.7529,
+        "w400": "assets/scene/creatures/terrorbyte_blue-400.webp?v=85a42254ed",
+        "w800": "assets/scene/creatures/terrorbyte_blue-800.webp?v=775a826963",
+        "by": "height"
+      }
+    },
+    "thumper": {
+      "blue": {
+        "aspect": 0.7529,
+        "w400": "assets/scene/creatures/thumper_blue-400.webp?v=2d6e2a7b35",
+        "w800": "assets/scene/creatures/thumper_blue-800.webp?v=897f5e6e1d",
+        "by": "height"
+      }
+    },
+    "wattson": {
+      "blue": {
+        "aspect": 0.7831,
+        "w400": "assets/scene/creatures/wattson_blue-400.webp?v=525446a723",
+        "w800": "assets/scene/creatures/wattson_blue-800.webp?v=1bce9cce80",
+        "by": "height"
+      },
+      "red": {
+        "aspect": 0.7813,
+        "w400": "assets/scene/creatures/wattson_red-400.webp?v=b2141edaaa",
+        "w800": "assets/scene/creatures/wattson_red-800.webp?v=4523e80f1d",
+        "by": "height"
+      }
+    },
+    "weldpeck": {
+      "blue": {
+        "aspect": 0.75,
+        "w400": "assets/scene/creatures/weldpeck_blue-400.webp?v=6ea0b4b777",
+        "w800": "assets/scene/creatures/weldpeck_blue-800.webp?v=0ec04a9e94",
+        "by": "height"
+      },
+      "red": {
+        "aspect": 0.75,
+        "w400": "assets/scene/creatures/weldpeck_red-400.webp?v=bff681fc2c",
+        "w800": "assets/scene/creatures/weldpeck_red-800.webp?v=969ac7dc3f",
         "by": "height"
       }
     }

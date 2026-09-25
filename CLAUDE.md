@@ -808,7 +808,7 @@ red (red is always full-art); gold and purple stay CSS grades over the red.
   `assets/daglings/precomposite/`; delete it whenever the comparison stops
   being useful.
 
-HANDOFF §6 in `docs/SESSION_HANDOFF.md` has the defaults, the overrides and why.
+HANDOFF §34 has the defaults, the overrides and why.
 
 ### Two renders arrive with a checkerboard baked in
 
