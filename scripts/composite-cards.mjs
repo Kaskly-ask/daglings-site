@@ -676,8 +676,15 @@ console.log(`composites  ${cutoutFiles.length} cutout(s) -> assets/daglings/ (fu
 
 if (checkOnly) {
   for (const j of jobs) console.log(`  STALE  ${rel(j.dst)}`);
-  const current = await readFile(MANIFEST, "utf8").catch(() => "");
-  const drift = current === manifestText ? 0 : 1;
+  /* Compared as data, not text: with core.autocrlf a Windows checkout hands
+     back CRLF, and a byte comparison would call a current manifest stale. */
+  const current = await readFile(MANIFEST, "utf8").catch(() => "null");
+  let drift = 1;
+  try {
+    drift = JSON.stringify(JSON.parse(current)) === JSON.stringify(manifest) ? 0 : 1;
+  } catch {
+    /* unreadable counts as stale */
+  }
   if (drift) console.log(`  STALE  ${rel(MANIFEST)}`);
   const stale = jobs.length + drift;
   summary();
