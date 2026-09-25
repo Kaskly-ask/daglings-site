@@ -75,34 +75,72 @@ longer untracked; it went into the first commit.
 ```
 python tools/serve.py          # dev server, http://localhost:8731/
 npm run serve                  # same thing
+npm install                    # once; installs sharp and puppeteer-core
+
+# THE GATE. Run this before any commit.
+npm test                       # battle rules, the hidden-information and replay
+                               # tests, the sw precache check, the lore and
+                               # campaign drift checks, the campaign deck and
+                               # dialogue-trigger checks, and TEN click flows
+                               # driven in a real browser
+
+# Generated data — edit the doc, run the script, commit both. npm test fails on drift.
+npm run lore                   # docs/DAGLINGS_LORE_PAGE.md    -> data/lore.json
+npm run campaign               # the two CAMPAIGN docs         -> data/campaign.json
+
+# Art. Every derivative is mtime-stale-checked against its source.
 npm run assets                 # regenerate ALL stale derivatives + manifest
 npm run assets:check           # list stale, exit non-zero (CI)
 npm run assets:force           # rebuild everything, ignore freshness
+npm run portraits              # just the ten campaign duelists
 npm run crops                  # crop review contact sheet
-npm test                       # battle rules + the service-worker precache check
-npm run sim                    # 1000 AI-vs-AI games; expect errs:{} and deterministic true
 npm run icons                  # regenerate the PWA icon set from the site emblem
-npm run check:pwa              # installability, in a real browser. 24 checks
-npm install                    # once; installs sharp
 
-# check:pwa and check-mobile need puppeteer-core, which arrives with lighthouse
-# and is deliberately NOT a dependency (~100MB, nothing ships from it):
-#   npm install --no-save lighthouse
+# Simulation and profiling
+npm run sim                    # 1000 AI-vs-AI games; expect errs:{} and deterministic true
+npm run arena                  # each AI tier vs Medium, win rates (§29)
+npm run perf:deck -- --phone   # deck builder, 390x844 at 4x CPU throttle (§30d)
+npm run perf:mobile            # page-level mobile performance
+
+# Browser checks, not in the gate
+npm run check:clicks           # every click flow, including the one that is not gating
+npm run check:clicks -- battle # just the flows whose names match
+npm run check:battle           # the battle ones
+npm run check:pwa              # installability, in a real browser. 24 checks
+npm run check:sw               # the precache list against the repo
+npm run check:safearea         # notch and home-indicator insets
 node scripts/check-mobile.mjs  # 390 + 768, real viewport, touch on. Expect 0 issues
 ```
 
-**The dev server is NOT running.** It was killed by the harness while idle
-because the machine was low on memory. Start it with the command above when
-needed.
+**Do not assume the dev server is running, and do not assume it is not.** The
+click checks start `tools/serve.py` if nothing is answering on 8731 and stop it
+again **only if they were the one that started it** — so they will not kill a
+server you are using, and they will not leave one behind that you did not ask
+for. Start it yourself with the command above when you want to browse the site.
 
 **There is no build step for the site** — static files and vanilla ES modules.
-`package.json` and `node_modules` exist only for the offline art pipeline.
+`package.json` and `node_modules` exist only for the offline art pipeline and
+the checks.
 
-**Tests cover the battle rules only.** `npm test` and `npm run sim` run
-`scripts/battle-rules.test.mjs` and `scripts/battle-sim.mjs` against the engine
-— no runner, just node and `node:assert`. **Nothing else on the site has
-tests.** For the rest, the verification method is: node scripts against
-`roll.js` / `data/daglings.json`, and headless Edge for rendering (see §3).
+**`npm test` NEEDS A BROWSER, and `puppeteer-core` is a real devDependency** —
+5.8MB, and it downloads no browser of its own, it drives the Edge already on
+this machine. A plain `npm install` is enough. (This paragraph used to say
+puppeteer was deliberately *not* a dependency and arrived with lighthouse; that
+stopped being true at §27, when every click-driven flow got a check.)
+
+**What `npm test` actually covers**, because it is no longer "the battle rules
+only":
+
+| | |
+| --- | --- |
+| engine | the rules, the hidden-information rule (§29), and **replay** — a logged match re-asked of the AI move by move (§31a) |
+| data | the lore and campaign docs against their generated JSON, the campaign's placeholder decks played out, and every written dialogue line checked reachable (§31e) |
+| shell | the service-worker precache list against the repo |
+| clicks | **ten flows in a real browser** — wallet, pack purchase, deck builder ×2, trade picker, battle ×3, story ×2 |
+
+No runner; just node, `node:assert` and puppeteer-core. One click flow
+(`battle-turn`) declares itself `flaky` and is excluded from the gate while
+still run by `npm run check:clicks` — see §27 before softening it.
 
 **`git` is not on PATH.** Use `C:\Program Files\Git\cmd\git.exe`.
 
@@ -135,16 +173,23 @@ Nav tabs come from `PAGES` in `js/chrome.js:19`:
 
 ```js
 const PAGES = [
-  { id: "home",   label: "Home",       href: "index.html" },
-  { id: "daglabs", label: "Daglabs",   href: "daglabs.html" },
-  { id: "shop",   label: "Shop Packs", href: "shop.html" },
-  { id: "trade",  label: "Trading",    href: "trade.html" },
-  { id: "deck",   label: "My Deck",    href: "deck.html" },
-  { id: "battle", label: "Battle",     href: "battle.html" },
+  { id: "home",    label: "Home",       href: "index.html" },
+  { id: "daglabs", label: "Daglabs",    href: "daglabs.html" },
+  { id: "lore",    label: "Lore",       href: "lore.html" },
+  { id: "shop",    label: "Shop Packs", href: "shop.html" },
+  { id: "trade",   label: "Trading",    href: "trade.html" },
+  { id: "deck",    label: "My Deck",    href: "deck.html" },
+  { id: "battle",  label: "Battle",     href: "battle.html" },
+  { id: "rules",   label: "Rules",      href: "rules.html" },
 ];
 ```
 
-Adding a tab means adding an entry here — not editing six HTML files.
+**EIGHT TABS, AND STORY MODE IS NOT ONE OF THEM.** The campaign lives under
+Battle — `battle.html` carries a Quick Duel / Story switch (§31b) — and
+`story.html` is a redirect to `battle.html?mode=story`, not a page. A ninth nav
+entry for it was built and then deliberately taken back out.
+
+Adding a tab means adding an entry here — not editing eight HTML files.
 Battle deliberately has **no `VOID_DENSITY` entry**: every other page is read,
 that one is played, and a field of blinking blocks behind the board competes
 with the card the player is trying to track.
@@ -1208,7 +1253,7 @@ CLAUDE.md).
 > | --- | --- |
 > | §31a | the AI's search is capped in **evaluated states, not milliseconds** — a clock made the opponent's move a function of the machine, so a match played on a phone would not have replayed on the server that validates it |
 > | §30 | a grid of cards must not accumulate; anything attaching to a page-lifetime object on behalf of an element must be able to let go |
-> | §30g | the deck builder's **Save is authoritative** — the builder edits a working copy and the store does not move until it is pressed |
+> | §30e | the deck builder's **Save is authoritative** — the builder edits a working copy and the store does not move until it is pressed |
 >
 > **`v26` is the bump the campaign needs.** `story-mode` was deliberately kept a
 > version ahead of `main` for exactly this merge: had both said `v25`, the Story
@@ -3719,7 +3764,17 @@ npm test                  the gating flows
 npm run check:clicks      all of them, including the one that does not gate
 npm run check:clicks -- battle wallet     just the flows whose names match
 npm run check:battle      the battle ones
+npm run check:clicks -- story             the campaign ones
+npm run check:clicks -- deck              the builder ones
 ```
+
+**A NATIVE `confirm()` DOES NOT FAIL A CHECK — IT HANGS ONE.** The page stops,
+`page.evaluate` waits, and the run dies on a protocol timeout that names
+nothing. `newPage` therefore dismisses every dialog and records it on
+`page.__dialogs`; a flow that needs a yes sets `window.confirm` **in the page**
+(`page.evaluateOnNewDocument` when the answer is needed during boot). The deck
+builder asks two real questions — "restore unsaved changes?" and
+"save / discard / stay" — so this is not hypothetical.
 
 ### The rule these are written to
 
@@ -3740,6 +3795,10 @@ no exception, no console, every suite green.
 | battle play modes | one card in each of the four modes, slot orientation and facing checked |
 | battle sheets | graveyard opens (and says "empty" when it is), closes, rival's opens; then **plays turns until the hand goes over `maxHand`** and asserts the discard moves a card from hand to graveyard |
 | battle turn | draw → play → attack a Dagling → attack the face → end turn *(does not gate — see below)* |
+| battle difficulty | four tiers in order, Medium default, the pick sticks across a reload, **a game in progress keeps the opponent it was dealt against**, and the Ultra opponent actually takes its turn (§29) |
+| deck builder ▸ save & decks | the dev deck button gives a legal 50 in one tap; Save is disabled, then dirty with a dot, then confirms; **an edit is NOT in the store until Save is pressed**; the My decks panel's per-row count, active marker and open/duplicate/delete; and the draft is mirrored, offered back on reopen, and **never written to the stored deck on its own** (§30e) |
+| story ladder | the Quick Duel / Story switch, the opening playing **once**, ten rungs with only the first open and the tenth a nameless silhouette, Replay intro, the seen flag **per wallet**, the no-deck notice and its dev escape hatch, and an intro that deals a duel **against that duelist** — their deck, their tier, no difficulty picker (§31f) |
+| story reward | the win scene, the ladder updating before it is read out, "Take one." with five face-down cards, the flip, **the card really arriving in the wallet** tagged `source: "campaign:<id>"`, a rematch paying nothing, and the lore page's unlocks opening for that duelist only (§31f) |
 
 ### Three things that made the difference between a check and a decoration
 
@@ -4139,7 +4198,7 @@ screen, at ~124 nodes each. It is the *retained* growth that is gone — heap
 `scripts/clicks/deck-builder.mjs` now covers both paths: the patched add and
 remove, a re-sort, and adding *while grouped by type*, which is the fallback.
 
-### 30e. The phone was still slow, and the desktop numbers had hidden it
+### 30d. The phone was still slow, and the desktop numbers had hidden it
 
 §30a–c were measured on a desktop, where a tap came down to 15ms. On a real
 phone it still degraded as the deck filled. `npm run perf:deck -- --phone` is
@@ -4231,7 +4290,7 @@ the page getting slower. It showed as a 37→67ms "regression" that was entirely
 that line. The headline is now timed inside the page, click to painted frame,
 with the driver's round trips excluded.
 
-### 30g. Save became authoritative, and a dev deck in one tap
+### 30e. Save became authoritative, and a dev deck in one tap
 
 **Save now writes the deck; nothing else does.** The builder holds a working
 copy in memory, and `js/decks.js` does not move until the button is pressed —
@@ -4285,6 +4344,30 @@ the run dies on a protocol timeout that names nothing.
   and the battle board, which still call `tilted()` per card — the self-sweeping
   Set already keeps those bounded, and `destroyTilt` is the deterministic option
   if one of them ever needs it.
+
+### 30g. ONE REPORTED BUG THAT WAS NEVER REPRODUCED
+
+**Reported:** the deck count stuck at `51/50` after removing a card, correcting
+itself only when something else forced a re-render (renaming the deck did it).
+
+**It could not be reproduced**, and the paths were driven deliberately rather
+than assumed: remove from the deck pane, remove from the collection pane, add
+past fifty and come back, and remove while grouped by type — which takes the
+fallback path. All four update the count, the sticky count and the
+`is-ok`/`is-bad` flip immediately. `scripts/clicks/deck-builder.mjs` now carries
+that as a permanent check **at 51 cards**, the size it was seen at.
+
+**The leading explanation is the service worker, not the code.** It claims but
+deliberately does not `skipWaiting`, so a new version takes over only once every
+tab of the site is closed — a tab left open from before a deploy runs the old
+JS, which is indistinguishable from a fix that did not work. The report arrived
+during a run of deploys where `deck-build.js` changed three times.
+
+> **If it comes back: get the `sw.js` VERSION the page is actually running
+> (`caches.keys()` in the console) before touching anything.** If it is behind
+> the repo, that is the whole answer. If it is current, the check above is the
+> place to add the sequence that did it, and the count is patched in `patch()`
+> in `js/deck-build.js` — the same place the sticky count and the summary are.
 
 ---
 
@@ -4509,7 +4592,7 @@ interactive, an empty choice button sat under every line of speech, and "Take
 it" showed before anything was picked. `css/story.css` now states it explicitly
 at the top, scoped to the panes that switch.
 
-### 31h. Replay intro, and the seen flag is per wallet
+### 31g. Replay intro, and the seen flag is per wallet
 
 **Replay intro** sits in the ladder's header and is **not dev-only and not
 hidden once the opening has been seen** — it is a piece of the story, people
@@ -4525,7 +4608,7 @@ gets the opening, and does not inherit the first one's ladder. The check in
 `scripts/clicks/story-ladder.mjs` asks both a connected address and a fabricated
 one and requires them to disagree.
 
-### 31g. Known limits
+### 31h. Known limits
 
 - **Progress is in `localStorage` and is editable.** See the campaign server
   contract above. This is the biggest open item in the feature.
