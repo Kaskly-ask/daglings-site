@@ -1223,9 +1223,76 @@ CLAUDE.md).
 
 ### Branches
 
-> **Current state. Detail is in §29, §30 and §31.**
+> **Current state. Detail is in `docs/AUDIT_2026-09.md`.**
 >
-> **One branch, `main`, live on daglings.com.** `sw.js` is at **`v26`**. It
+> **One branch, `main`, live on daglings.com.** `sw.js` is at **`v29`**. It
+> carries everything below plus §32 — **the retention and compliance pass**.
+>
+> `research-loop` was fast-forward merged into `main` and **deleted, locally and
+> on origin**, so `https://research-loop.daglings.pages.dev` now 404s — the same
+> fate as every branch before it. Nothing was lost; the work is in `main`'s
+> history, and unlike previous branches the reasoning is not only in this file:
+> **`docs/AUDIT_2026-09.md` is the record**, with a before/after score for all 22
+> recommendations, the deferred list and a regulatory checklist.
+>
+> ```
+> d2a668b  Nicknames and field notes, and the price that cannot go in one
+> fc61ffd  Community decks with a "you own X/50" overlay
+> 03a2b07  The Field Journal: a daily streak that is hard to lose
+> 9864cb7  Shareable images of a pull and a binder, and a social preview
+> 06e85c4  A spend cap, a purchase statement, self-exclusion, and a cool-down
+> 9e2a245  An 18+ gate on the shop and trading, and on nothing else
+> d68450b  The Field Guide: the first two duelists play with no wallet
+> 2e72a4e  Completing the catalogue grants a name, never a card
+> 1749503  The burn is cost and provenance, not supply
+> ec87457  The pack reveal stops telling you what you have before it shows you
+> 79f51ab  The pack odds are published above the Buy button
+> 90a1814  The confirm panel leads with the dollar price, not the KAS amount
+> 38cb498  HANDOFF audited against the repo, not against memory        <- was main
+> ```
+>
+> **THE THREE THINGS THE SITE WAS DOING THAT IT SHOULD NOT HAVE BEEN**, all found
+> by scoring the site against `docs/RESEARCH_TCG_RETENTION.md` rather than by
+> looking for bugs:
+>
+> | | |
+> | --- | --- |
+> | the pack reveal **telegraphed rarity before the flip** — and there was no flip: `seatNext()` built the card face-up, the glow flashed `is-${best}` before any card was seen, and only rare cards got an anticipation pause, so the PAUSE said what was coming | fixed in `js/open.js` |
+> | the burn was described as **supply** on the home page ("gone from the supply for good") | fixed in `index.html` |
+> | **Story Mode gated the first match behind a wallet** | fixed by `js/loaner.js` |
+>
+> **NINE NEW MODULES, AND SIX RULES THAT NOW FAIL THE BUILD.** The pattern
+> throughout is that a rule which was true and had nothing keeping it true gets a
+> scanner or a derivation, not a comment:
+>
+> | rule | enforced by |
+> | --- | --- |
+> | the published odds describe the engine | `scripts/odds.test.mjs` — analytic vs 40,000 rolled packs |
+> | no page writes a pull rate in prose | `odds.test.mjs` check 6 — **this caught a live bug**, `js/daglabs.js`'s "Roughly one in twenty" |
+> | the burn is never framed as supply or value | `odds.test.mjs` check 6b |
+> | catalogue completion mints nothing | `scripts/titles.test.mjs` — kompu gacha |
+> | a share image cannot carry a price | `scripts/share.test.mjs` — imports, strings, call sites, captions |
+> | a streak cannot be bought | `scripts/journal.test.mjs` |
+>
+> **`npm test` IS TWENTY GATING CLICK FLOWS NOW**, up from ten, plus eight unit
+> suites. `node scripts/check-mobile.mjs` is 0 issues and `npm run check:pwa` is
+> 24/0. There is a new asset step, `npm run og`, in the `assets` chain.
+>
+> **`check-mobile.mjs` now answers the 18+ gate before it audits.** Without that
+> it measured the gate instead of the shop and reported both paid pages clean —
+> a silent loss of coverage on the two pages with the most controls on them.
+>
+> **PAID PACKS ARE STILL NOT LIVE** and that is what makes this deploy safe: the
+> payment is a stub, the starter deck is `available: false`, and the shop says
+> plainly that nothing is charged. `docs/AUDIT_2026-09.md` ends with the
+> **"regulatory must-do before paid packs go live"** checklist — age verification
+> that is not self-declared, geo-restriction, server-side enforcement of the
+> spend cap and self-exclusion, per-market counsel, and a rating decision. **Read
+> it before wiring a real payment.**
+>
+> **Superseded — this was the state before §32. Detail is in §29, §30 and §31.**
+>
+> **One branch, `main`, live on daglings.com.** `sw.js` was at **`v26`**. It
 > carries §29 (the four AI difficulties), §30 (the deck builder — the leak, the
 > phone pass, and Save / My decks / dev deck) and §31 (**Story Mode**).
 >
@@ -1601,8 +1668,13 @@ Ordered by how likely they are to matter.
 4. **At 1366x768 the pack deals 147px cards**, three pixels under the flavor
    threshold, so a common laptop sees no flavor text. Nudging the height term
    in `--g-w` fixes it but tightens the three-row fit on a 950px screen.
-5. `FINISH_NOTE.purple` in `js/daglabs.js` still reads "No species band reaches
-   16 yet" and is stale against the data.
+5. ~~`FINISH_NOTE.purple` in `js/daglabs.js` still reads "No species band reaches
+   16 yet" and is stale against the data.~~ **Done — §32.** It was worse than
+   stale: the holo note also carried a hand-typed "Roughly one in twenty", which
+   was the only pull rate written in prose anywhere on the site and which nothing
+   kept true. Both now derive from `js/odds.js`, and `scripts/odds.test.mjs`
+   check 6 fails the build on a written-out rate. The same hostage on
+   `rules.html` ("only two species reach 16") is generated too.
 6. Mobile Lighthouse **Performance is 64**. Never investigated.
 7. `carapip` is registered twice in the battle engine — once as the placeholder
    pool's on-reveal Freeze that the tests depend on, once by the real roster,
@@ -1618,6 +1690,12 @@ Ordered by how likely they are to matter.
    `.opening`'s `z-index: 200`, so it sits on top of a modal. The prompt was
    moved out from under it, but the banner is still over the overlay and
    would cover the summary bar too. Not investigated.
+
+   **§32 made this slightly worse and slightly more findable.** The summary bar
+   now carries three options rather than two, and there is a "Reveal all" control
+   at the stage's top-left. The cool-down and the note editor are new fixed
+   overlays at `z-index: 210`, so they clear `.opening` — but nothing clears
+   `.installbar`, which is the actual bug.
 11. **`addTilt` is still duplicated in `js/open.js` and `js/pack.js`.**
    `js/tilt.js` is the shared one and `home.js` uses it; the pack's copy is
    fairly argued (a pack is a different shape with a different pivot), the
@@ -4627,3 +4705,172 @@ one and requires them to disagree.
   `SeraphineOkoro.png` → `CrescendoMiner_SeraphineOkoro.png`, and a UUID-named
   file → `Archivist_KestrelDuane.png`.
 
+
+---
+
+## 32. The retention and compliance pass
+
+`docs/AUDIT_2026-09.md` is the record and this section does not repeat it. What is
+here is the part a person maintaining the code needs: what changed, what is now
+load-bearing, and what will break if it is undone.
+
+The work was a scored audit of the site against
+`docs/RESEARCH_TCG_RETENTION.md` — 22 recommendations and a "things not to do"
+list — run three times with a build in between. Fourteen recommendations moved;
+every one that was in scope reached 3 of 3; eight are deferred with reasons.
+
+### The three things the site was doing that it should not have been
+
+None of these was a bug. All three were reasonable decisions that the research
+names as harmful, which is why scoring against a document found them and reading
+the code had not.
+
+**1. The pack reveal telegraphed rarity three ways, and had no flip at all.**
+
+`seatNext()` built the card **face-up**, so the finish was on screen from the
+moment it came off the deck — the "reveal" was an already-revealed card moving
+sideways. On top of that the glow beat added `is-${best}` to the bloom and played
+`sound.bloom(best)` *before any card was seen*, and the anticipation hold fired
+only for rare cards: 0ms for a blue, 520ms for a holo, 900ms for a red or better.
+So the **pause** said what was coming, and a player who has opened a dozen packs
+reads that instantly.
+
+The old comment defended the coloured bloom as honesty — it "told the truth" about
+what was inside so a player could learn to trust it. That reasoning is exactly
+backwards: a pre-reveal signal players learn to trust is a pre-reveal signal that
+*works*. It is the colour-coded rarity tell Larche et al. (2021) used to measure
+higher arousal and urge to continue.
+
+Now: cards are seated `dc-card--flipped`, there is one identical 420ms wind-up
+with no reference to `card.finish` anywhere between the click and the flip landing,
+and sound, haptics and the settle hold all escalate **after** the card is face-up.
+`this.best` was deleted from the class rather than merely unused — the cheapest way
+to keep a pre-reveal beat honest is to give it nothing to be dishonest with.
+
+**2. The burn was framed as supply.** "Gone from the supply for good" and "a burn
+is the only subtraction Kaspa knows" — both true, both one step from deflation and
+two from a reason to expect a price to rise.
+
+**3. Story Mode gated the first match behind a wallet**, which is the last line of
+the research's not-to-do list. Quick Duel had always dealt a generated deck to a
+wallet-less player; it just called it "a generated deck", which sounds like a
+placeholder.
+
+### Nine new modules
+
+| file | what it owns |
+| --- | --- |
+| `js/odds.js` | the published pack odds, derived from `js/roll.js` and the roster's bands. **Types no rate.** |
+| `js/titles.js` | catalogue completion. Titles are *derived*, so there is no code path from completion to `mint()` |
+| `js/loaner.js` | the Field Guide — the loaner deck's name, labels, and how far it reaches |
+| `js/agegate.js` | the 18+ gate, on the shop and trading only |
+| `js/responsible.js` | spend cap, purchase statement, self-exclusion, pack cool-down |
+| `js/share.js` | pull and binder images, drawn on a canvas |
+| `js/journal.js` + `js/journal-panel.js` | the Field Journal streak, and its view |
+| `js/decklists.js` + `js/deck-lists-pane.js` | published decklists and the "you own X/50" overlay |
+| `js/notes.js` | per-owner nicknames and field notes |
+| `scripts/make-og.mjs` | 36 social preview images. New step in `npm run assets` |
+
+### Six rules that now fail the build
+
+The pattern throughout: a rule that was true and had nothing keeping it true gets a
+**derivation or a scanner**, not a comment. Each was verified by breaking it.
+
+| rule | where | what breaking it looks like |
+| --- | --- | --- |
+| the published odds describe the engine | `scripts/odds.test.mjs` 1–5 | widened the holo branch ×1.6 → "published 0.940000, engine rolled 0.909865" |
+| no page writes a pull rate in prose | `odds.test.mjs` 6 | **caught a live bug** — see below |
+| the burn is never framed as supply or value | `odds.test.mjs` 6b | put the old wording back → "index.html:329 [supply framing]" |
+| completion mints nothing | `scripts/titles.test.mjs` | asserts the module's whole exported surface |
+| a share image cannot carry a price | `scripts/share.test.mjs` | imports, strings, call-site keys and captions |
+| a streak cannot be bought | `scripts/journal.test.mjs` | asserts no export matches buy/repair/wager |
+
+**MOVING A CONSTANT DOES NOT FAIL THE ODDS TEST, AND THAT IS CORRECT.** Setting
+`PULL_RATES.holo` to 1/15 leaves every check green, because `odds.js` reads the
+same constant `rollFinish` does — the published figure moves with it and there is
+nothing to drift. A test that failed there would be testing that nobody ever
+retunes the game. What fails is a change to the *shape* of the roll: a pity rule, a
+guarantee, a reordered branch.
+
+### The live bug the rate scanner found
+
+`js/daglabs.js` carried `holo: "…Roughly one in twenty."` as prose. It was the only
+pull rate written out anywhere on the site, nothing kept it true, and its sibling
+was **already wrong**: the purple note said "No species band reaches 16 yet, so
+purple is unpullable" months after Forgekin and Overvolt shipped at band 10–16.
+`rules.html` had the same hostage ("only two species reach 16").
+
+All three derive now. §16 open item 5 is closed.
+
+### Three things that are load-bearing and look optional
+
+- **`js/share.js` and `scripts/make-og.mjs` import nothing that knows a price.**
+  Not by care — by construction, and `share.test.mjs` asserts the import lists, the
+  strings, the call-site keys and the captions separately. A share image is the one
+  artefact this site produces that *leaves* it and keeps existing.
+- **`js/titles.js` imports nothing at all.** Completion titles are a pure function
+  of what `js/discovery.js` says the wallet has held. There is no award step and no
+  claim endpoint, which is what keeps Daglabs clear of the one collection mechanic
+  with a written prohibition against it (Japan's CAA, kompu gacha, 2012). The rule
+  is in `CLAUDE.md`.
+- **`js/responsible.js` raises a spend cap only after 24 hours** and has no
+  `cancelExclusion()`. A limit you can lift the moment it binds has never bound, and
+  a self-exclusion with an undo button is a cooling-off period with the door left
+  open.
+
+### Four bugs found by driving the new code
+
+All four are the same shape — something that fails silently rather than loudly.
+
+1. **"Reveal all" pressed mid-flight did nothing**, because it bailed on `busy`.
+   Mid-flight is the *normal* case: a card takes about two seconds from click to
+   landing and that is exactly when somebody decides they have seen enough. It
+   queues now.
+2. **`navigator.share` hangs** without a settled sheet, and
+   `navigator.userActivation.isActive` is **not** a sufficient guard because
+   transient activation *expires* — a check written after the fact reads false for a
+   call that was activated when it was made. Both it and `clipboard.write` are raced
+   against timeouts. Left alone, the share button reads "Drawing…" for ever.
+3. **A pending cap *removal* never landed**, because the landing was keyed on the
+   pending amount and a removal's amount is `null`. "Remove my cap" looked like it
+   worked and did nothing.
+4. **The cap confirmation never appeared**, because the handler wrote to a node and
+   then called `paint()`, which rebuilds the panel. That is the exact trap the
+   `buyState` note at the top of `js/shop-page.js` documents. **It has now bitten
+   twice.**
+
+### And one coverage regression, caught
+
+`scripts/check-mobile.mjs` was auditing the **18+ gate** instead of the shop and
+trading, and reporting both clean — silently dropping mobile coverage from the two
+pages with the most controls on them. It answers the gate before the loop now.
+
+### What is deliberately not built
+
+`docs/AUDIT_2026-09.md` has the full deferred list with reasons. The three worth
+knowing here:
+
+- **The Daily Sighting** is designed only (`docs/DESIGN_DAILY_SIGHTING.md`), per
+  the brief. Its integrity is "one per wallet per day", which localStorage cannot
+  promise. One finding from writing it is worth carrying into any pack work: because
+  a Sighting rolls **one known species**, its level distribution is that species'
+  band — so on most days a gold is not unlikely, it is *impossible*, and the panel
+  can say so. No pack screen can ever honestly say that.
+- **A pity/duplicate rule** (rec 10) needs a decision, not an implementation, and it
+  changes what the odds panel must disclose. `odds.test.mjs` check 4 asserts the
+  foilless-pack figure, so it will go red the day a guarantee lands — which is
+  correct.
+- **Per-card `og:image` meta tags.** The 36 images exist in `assets/og/`, but an OG
+  tag is static and a per-card preview needs a per-card URL. The two honest routes —
+  35 generated `card/<id>.html` redirects, or an edge function — are written up in
+  `scripts/make-og.mjs`.
+
+### Before a real payment goes in
+
+`docs/AUDIT_2026-09.md` ends with a **"regulatory must-do before paid packs go
+live"** checklist. The short version: the 18+ gate is **self-declared and says so on
+itself**, which Brazil's ECA Digital explicitly does not accept; the spend cap and
+self-exclusion are localStorage and must move server-side; and the closest precedent
+this project has is the ESRB's **AO 18+** rating for Gods Unchained. None of it is
+client work and none of it blocks the current deploy, because the payment is a stub
+and the shop says so.
