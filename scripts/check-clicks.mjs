@@ -51,6 +51,7 @@ const FLOWS = [
   "deck-notes.mjs",
   "trade-picker.mjs",
   "battle-difficulty.mjs",
+  "story-staging.mjs",
   "story-ladder.mjs",
   "story-loaner.mjs",
   "story-reward.mjs",

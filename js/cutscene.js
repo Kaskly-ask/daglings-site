@@ -1,36 +1,52 @@
 /**
  * DAGLINGS — the cutscene player.
  *
- * A visual novel, which is to say: a portrait on one side, a box of text at the
- * bottom, and a tap to go on. No video, no timeline, no assets beyond the ones
- * the site already has. Everything it draws is a portrait WebP, a rendered card
- * and the DAG canvas that is already on the home page.
+ * A visual novel: a stage, a box of text at the bottom, and a tap to go on.
+ * No video and no timeline. Everything it draws is art the site already has —
+ * a duelist's portrait, a creature standing as itself (a cutout from
+ * data/scene.json), a card where there is no cutout yet, the master voids and
+ * the DAG canvas from the home page.
  *
  * ONE COMPONENT FOR BOTH KINDS OF SCENE, because they differ by less than they
  * look. The opening and the ladder-complete scenes are captions over a moving
- * background; a duelist's intro is speech over a portrait. Both are a list of
- * beats the reader advances through one at a time, so both are the same player
- * with a different beat type, rather than two players that will drift apart.
+ * chain; a duelist's scene is speech over a portrait. Both are a list of beats
+ * advanced one at a time, so both are this player with a different beat type.
+ *
+ * THIS FILE DRAWS; js/scene-cues.js DECIDES. What each beat does — which side
+ * the speaker stands on, their expression, whether a creature walks on, a
+ * held breath before a reveal, the block cracking in the opening — is staged
+ * there, from explicit cues in data/campaign.json when the dialogue doc writes
+ * them and from defaults derived from the data when it does not. This file
+ * never looks at the words of a line to decide anything.
  *
  * WHAT IT NEVER DOES: rewrite a line. The text comes out of data/campaign.json,
- * which comes out of the dialogue doc, which is final copy. The typewriter
- * reveals characters; it does not choose them.
+ * which comes out of the dialogue doc. The typewriter reveals characters; it
+ * does not choose them. The stage directions are read (by scene-cues.js) and
+ * never shown.
  *
- * THE STAGE DIRECTIONS ARE READ AND NEVER SHOWN. The doc writes each caption as
- * `[A column resolves; one block in it pulses, wrong] Caption: *…*`. The square
- * bracket is a note to whoever builds the scene — this file — so it is used as
- * a CUE (which background, whether a card slides in) and is not put on screen.
+ * NOTHING WAITS ON ART. Every image slot — a creature's cutout, a duelist's
+ * expression, a pose, a still — is looked up in data/scene.json, and an absent
+ * entry falls back to what exists: the card for a creature, a brightness and
+ * tilt shift for an expression, the neutral cutout for a pose, the void or the
+ * chain for a still. docs/AUDIT_CUTSCENES.md lists the slots by filename.
  *
- * ACCESSIBILITY AND THE SKIP BUTTON. Skip is always visible, not revealed on
- * hover and not hidden after the first beat: a player who has seen the opening
- * three times must be able to leave on the first frame. Escape does the same.
- * The whole scene is one `role="dialog"` with focus moved into it, and the text
- * is in an `aria-live` region so a reader hears each beat as it lands rather
- * than hearing the typewriter.
+ * INPUT STAYS AS FAST AS IT WAS. A tap during a typed line completes it; a tap
+ * during a held beat (the pause before a reveal) skips the pause and shows the
+ * line whole. The staging never makes a reader wait to advance.
+ *
+ * ACCESSIBILITY AND THE SKIP BUTTON. Skip is always visible: a player who has
+ * seen the opening three times must be able to leave on the first frame.
+ * Escape does the same. The scene is one `role="dialog"` with focus moved
+ * into it, and the text is in an `aria-live` region so a reader hears each
+ * beat as it lands rather than the typewriter. Under prefers-reduced-motion
+ * nothing moves, no beat is held and nothing flashes — and every creature,
+ * portrait and title is still on screen, because the content is not motion.
  */
 
 import { createCard } from "./card.js";
 import { mountDagFlow } from "./dag-flow.js";
+import * as sound from "./sound.js";
+import { stageCaptions, stageDuel, speciesIndex, poseFor } from "./scene-cues.js";
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -45,15 +61,57 @@ const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matc
 const CPS = 55;
 
 /* ======================================================================
-   Beats
+   The scene manifest
+   ====================================================================== */
+
+let manifestP = null;
+
+/**
+ * data/scene.json — every cutout, pose, expression, still and void that
+ * exists, written by scripts/cut-scene-cutouts.mjs. One fetch per session. A
+ * failure is an empty manifest, which means every slot takes its fallback:
+ * the scene still plays, with cards where the creatures would stand.
+ */
+export function sceneManifest() {
+  manifestP ??= fetch("data/scene.json")
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(() => ({}));
+  return manifestP;
+}
+
+/** The cutout entry for a species, preferring the blue variant. */
+const figureOf = (man, id, variant = "blue") =>
+  man.creatures?.[id]?.[variant] ?? Object.values(man.creatures?.[id] ?? {})[0] ?? null;
+
+/** A master void for a frame colour: the widest one of that colour. */
+function voidFor(man, colour) {
+  const all = Object.values(man.voids ?? {})
+    .map((v) => v[colour])
+    .filter(Boolean)
+    .sort((a, b) => b.aspect - a.aspect);
+  return all[0] ?? null;
+}
+
+/** The smallest delivered size that covers `cssPx` at this screen's density. */
+function pick(entry, cssPx) {
+  const sizes = Object.keys(entry)
+    .filter((k) => /^w\d+$/.test(k))
+    .map((k) => Number(k.slice(1)))
+    .sort((a, b) => a - b);
+  const want = cssPx * Math.min(2, window.devicePixelRatio || 1);
+  const n = sizes.find((s) => s >= want) ?? sizes[sizes.length - 1];
+  return entry[`w${n}`];
+}
+
+/* ======================================================================
+   Beats (kept for callers that stage nothing)
    ====================================================================== */
 
 /**
- * Turn a scene from campaign.json into beats.
- *
- * A `you` line is not speech — the doc's own note calls it "the player's silent
- * prompt line" — so it becomes a CHOICE beat and is rendered as the one button
- * the player presses, not as a fourth voice in the conversation.
+ * Turn a scene from campaign.json into bare beats. A `you` line is the
+ * player's own — rendered as the one button they press, not a fourth voice.
+ * playScene stages lines itself when it is given them; these remain for any
+ * caller that only has beats.
  */
 export function beatsFromScene(lines, speakers = {}) {
   return lines.map((l) =>
@@ -63,7 +121,7 @@ export function beatsFromScene(lines, speakers = {}) {
   );
 }
 
-/** Turn a caption cutscene from campaign.json into beats. */
+/** Turn a caption cutscene from campaign.json into bare beats. */
 export function beatsFromCaptions(lines) {
   return lines.map((l) => ({ kind: "caption", text: l.caption, stage: l.stage ?? "" }));
 }
@@ -76,54 +134,98 @@ export function beatsFromCaptions(lines) {
  * Play a scene. Resolves when it ends, whether it was read or skipped.
  *
  * @param {object} o
- * @param {object[]} o.beats
- * @param {object} [o.portrait]    { src, name, frame } — frame is blue|red|gold
- * @param {string} [o.background]  "dag" for the chain canvas, else the void
- * @param {Map} [o.speciesByName]  lowercase species name -> roster entry, for
- *                                 the card that slides in when one is named
- * @param {string} [o.label]       accessible name for the dialog
+ * @param {object[]} o.beats        bare beats (used when `lines` is absent)
+ * @param {object[]} [o.lines]      the scene's raw lines, to be staged
+ * @param {string}   [o.kind]       opening | complete | intro | rematch | win | loss
+ * @param {object}   [o.duelist]    the campaign duelist, for a duelist's scene
+ * @param {object}   [o.portrait]   { src, name, frame } — frame is blue|red|gold
+ * @param {object[]} [o.roster]     every species
+ * @param {Map}      [o.speciesById]
+ * @param {object[]} [o.duelists]   every duelist, for mentions
+ * @param {object}   [o.first]      the species "the First" refers to
+ * @param {string[]} [o.speciesOrder]  roster ids, for a card's collection number
+ * @param {string}   [o.label]      accessible name for the dialog
  * @returns {Promise<{skipped: boolean}>}
  */
 export function playScene(o) {
   return new Promise((resolve) => {
-    const beats = o.beats ?? [];
+    const captions =
+      o.kind === "opening" || o.kind === "complete" || (!o.lines && o.background === "dag");
+    const index = speciesIndex(o.roster ?? [...(o.speciesByName?.values() ?? [])]);
+    let beats;
+    if (o.lines && captions) {
+      beats = stageCaptions(o.lines, { index, first: o.first ?? null, scene: o.kind ?? "opening" });
+    } else if (o.lines && o.duelist) {
+      beats = stageDuel(o.lines, {
+        kind: o.kind ?? "intro",
+        duelist: o.duelist,
+        index,
+        speciesById: o.speciesById ?? new Map(),
+        duelists: o.duelists ?? [],
+      });
+    } else {
+      beats = (o.beats ?? []).map((b) => ({
+        side: b.kind === "choice" ? "right" : "left",
+        expression: "neutral",
+        motion: "breathe",
+        beat: 0,
+        bg: captions ? "dag" : "void",
+        species: null,
+        ...b,
+      }));
+    }
     if (!beats.length) return resolve({ skipped: false });
 
     const root = el("div", "dg-cut");
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-modal", "true");
     root.setAttribute("aria-label", o.label ?? "Story scene");
-    if (o.background === "dag") root.classList.add("dg-cut--dag");
+    root.dataset.kind = o.kind ?? (captions ? "caption" : "scene");
+    if (captions) root.classList.add("dg-cut--captions");
+    if (o.portrait?.frame) root.classList.add(`dg-cut--${o.portrait.frame}`);
 
-    // ---- background -------------------------------------------------------
+    /* ---- the layers, back to front -----------------------------------------
+       `stage` holds everything that can be pushed in on; the box and Skip sit
+       outside it so a slow push never moves the text being read. */
+    const stage = el("div", "dg-cut__stage");
+    stage.setAttribute("aria-hidden", "true");
+    const bg = el("div", "dg-cut__bg");
+    const still = el("div", "dg-cut__still");
+    const flicker = el("div", "dg-cut__flicker");
+    const block = el("div", "dg-cut__block");
+    for (let k = 0; k < 3; k++) block.append(el("span", `dg-cut__cube${k === 1 ? " is-odd" : ""}`));
+    const title = el("p", "dg-cut__title");
+    const mention = el("div", "dg-cut__mention");
+    const actors = el("div", "dg-cut__actors");
+    stage.append(still, bg, flicker, block, title, mention, actors);
+    root.append(stage);
+
     let dagCanvas = null;
     let dag = null;
-    if (o.background === "dag") {
+    if (captions) {
       dagCanvas = el("canvas", "dg-cut__dag");
       dagCanvas.setAttribute("aria-hidden", "true");
-      root.append(dagCanvas);
-      /* Mounted after the overlay is in the document, below — the canvas has
-         no size until it has been laid out, and mountDagFlow measures it. */
+      bg.append(dagCanvas);
     }
 
-    // ---- portrait ---------------------------------------------------------
-    let portraitEl = null;
+    /* ---- the portrait: three nested boxes, so position, pose and breath are
+       three transforms the browser composes instead of one overwriting
+       another (the trap HANDOFF §5 records for the card showcase). */
+    let portrait = null;
+    let face = null;
     if (o.portrait?.src) {
-      const stage = el("div", `dg-cut__portrait dg-cut__portrait--${o.portrait.frame ?? "blue"}`);
-      const img = el("img", "dg-cut__face");
-      img.src = o.portrait.src;
-      img.alt = ""; // the name is in the speaker chip; this is decoration
-      img.decoding = "async";
-      stage.append(img);
-      root.append(stage);
-      portraitEl = stage;
+      portrait = el("div", `dg-cut__portrait dg-cut__portrait--${o.portrait.frame ?? "blue"} is-left`);
+      const pose = el("div", "dg-cut__pose");
+      const breath = el("div", "dg-cut__breath");
+      face = el("img", "dg-cut__face");
+      face.src = o.portrait.src;
+      face.alt = ""; // the name is in the speaker chip; this is decoration
+      face.decoding = "async";
+      breath.append(face);
+      pose.append(breath);
+      portrait.append(pose);
+      actors.append(portrait);
     }
-
-    // ---- the card that slides in when a species is named ------------------
-    const cardSlot = el("div", "dg-cut__cards");
-    cardSlot.setAttribute("aria-hidden", "true");
-    root.append(cardSlot);
-    const shown = new Set();
 
     // ---- the box ----------------------------------------------------------
     const box = el("div", "dg-cut__box");
@@ -134,13 +236,16 @@ export function playScene(o) {
     choice.type = "button";
     choice.hidden = true;
     /* Hidden until the first line has finished revealing. Left visible it
-       flashes "Tap to continue" over an empty box for the frame between the
-       overlay mounting and the first beat — small, but it invites a tap that
+       flashes "Tap to continue" over an empty box — and invites a tap that
        skips the line it is inviting a tap on. */
     const more = el("span", "dg-cut__more", "Tap to continue");
     more.hidden = true;
     box.append(who, text, choice, more);
     root.append(box);
+
+    const flash = el("div", "dg-cut__flash");
+    flash.setAttribute("aria-hidden", "true");
+    root.append(flash);
 
     const skip = el("button", "dg-cut__skip", "Skip");
     skip.type = "button";
@@ -148,24 +253,22 @@ export function playScene(o) {
 
     document.body.append(root);
     document.body.classList.add("dg-cut-open");
-    if (dagCanvas) {
-      try {
-        dag = mountDagFlow(dagCanvas);
-      } catch {
-        /* No chain behind the captions. The scene still reads. */
-      }
-    }
+    sound.preload(...sound.SCENE_SAMPLE_NAMES);
 
-    // ---- running ----------------------------------------------------------
+    let man = {};
     let i = -1;
-    let typing = null;     // the interval while characters are appearing
-    let full = "";         // the whole line, so a tap can complete it
+    let typing = null;   // the interval while characters are appearing
+    let holding = null;  // the timeout of a held beat before a line
+    let full = "";       // the whole line, so a tap can complete it
     let done = false;
+    let figure = null;   // the creature (or card) on stage
+    let figureKey = "";
 
     const finish = (skipped) => {
       if (done) return;
       done = true;
       clearInterval(typing);
+      clearTimeout(holding);
       try { dag?.destroy(); } catch { /* the canvas is going away anyway */ }
       root.classList.add("is-leaving");
       const bye = () => {
@@ -177,10 +280,225 @@ export function playScene(o) {
       else setTimeout(bye, 180);
     };
 
+    /* ======================================================================
+       Staging
+       ====================================================================== */
+
+    const stageH = () =>
+      Math.max(200, stage.getBoundingClientRect().height - box.getBoundingClientRect().height);
+
+    const retire = (node) => {
+      node.classList.add("is-out");
+      setTimeout(() => node.remove(), reduced() ? 0 : 420);
+    };
+
+    /** The background for a beat: the chain, a void, black, or the page. */
+    const setBackground = (b) => {
+      root.dataset.bg = b.bg ?? (captions ? "dag" : "void");
+      const stillEntry = b.still ? man.stills?.[b.still] : null;
+      if (stillEntry) still.style.backgroundImage = `url("${pick(stillEntry, window.innerWidth)}")`;
+      still.classList.toggle("is-on", !!stillEntry);
+      root.classList.toggle("has-still", !!stillEntry);
+      if (dag && b.dag) {
+        dag.setMaxWidth(b.dag);
+        /* Narrow is slow and wide is fast: the chain running wide should feel
+           like it, and a one-block chain should feel like waiting. */
+        dag.setSpeed(b.dag <= 1 ? 0.45 : b.dag >= 10 ? 2.6 : 1);
+      }
+    };
+
+    /** The opening's block: nothing, the wrong one, or the crack. */
+    const setBlock = (b) => {
+      block.classList.toggle("is-on", !!b.block);
+      block.classList.toggle("is-wrong", b.block === "wrong");
+      if (b.block === "crack" && !block.classList.contains("is-crack")) {
+        block.classList.add("is-crack");
+        sound.blockCrack();
+      }
+      if (!b.block) block.classList.remove("is-crack");
+    };
+
+    /** A creature on stage: its cutout, or its card if it has none yet. */
+    const setFigure = (b) => {
+      const sp = b.species;
+      if (!sp) {
+        if (figure) retire(figure);
+        figure = null;
+        figureKey = "";
+        return;
+      }
+      const cut = figureOf(man, sp.id);
+      const poses = man.poses?.[sp.id] ?? {};
+      const pose = b.pose && poses[b.pose] ? b.pose : poseFor(`${b.text} ${b.stage ?? ""}`, Object.keys(poses));
+      const art = pose ? poses[pose] : cut;
+      /* Cutout when one exists; the card when it does not. A silhouette needs
+         a cutout to be the shape of — without one it is the card too. */
+      const as = !art || b.as === "card" ? "card" : b.as === "silhouette" ? "silhouette" : "cutout";
+
+      if (figure && figure.dataset.species === sp.id) {
+        const was = figure.dataset.as;
+        // Same creature, same medium: it stays, lighting up or changing pose
+        // in place rather than walking off and on again.
+        if ((was === "card") === (as === "card")) {
+          figure.dataset.as = as;
+          figure.classList.toggle("is-silhouette", as === "silhouette");
+          const img = figure.querySelector("img.dg-cut__creature");
+          if (img && art) img.src = pick(art, stageH() * 0.6);
+          figure.dataset.pose = pose ?? "";
+          if (was === "silhouette" && as === "cutout") sound.sceneReveal();
+          return;
+        }
+      }
+
+      if (figure) retire(figure);
+      const wrap = el("div", "dg-cut__actor");
+      wrap.dataset.species = sp.id;
+      wrap.dataset.as = as;
+      wrap.dataset.pose = pose ?? "";
+      /* SCALE FROM THE BAND. A creature's band is the only size the data
+         knows: a 1–5 Carapip stands small beside a 10–16 Forgekin. Set as a
+         variable, so the page's CSS decides what "small" means per layout. */
+      const reach = Math.max(1, Math.min(16, sp.band?.max ?? 8));
+      wrap.style.setProperty("--reach", String(reach / 16));
+      if (as === "card") {
+        wrap.classList.add("dg-cut__card");
+        /* A representative individual, not a specific one: the card is here
+           to show what the creature LOOKS like while it is being talked about.
+           The band's floor, split evenly, is the least made-up roll there is. */
+        const lv = sp.band?.min ?? 1;
+        wrap.append(
+          createCard(sp, { level: lv, atk: lv, def: lv }, {
+            finish: "plain",
+            number: (o.speciesOrder?.indexOf(sp.id) ?? -1) + 1,
+            sizes: "190px",
+            showcase: false,
+            animate: false,
+          })
+        );
+      } else {
+        const img = el("img", "dg-cut__creature");
+        img.alt = "";
+        img.decoding = "async";
+        img.src = pick(art, stageH() * 0.6);
+        wrap.append(img);
+        wrap.classList.toggle("is-silhouette", as === "silhouette");
+      }
+      if (captions && b.block === "crack") wrap.classList.add("is-rising");
+      actors.append(wrap);
+      figure = wrap;
+      figureKey = `${sp.id}|${as}`;
+      /* A forced reflow, not an awaited frame: the same fix js/card.js and
+         js/open.js use, because an awaited rAF never resolves in a
+         background tab and the creature would never arrive. */
+      void wrap.offsetWidth;
+      wrap.classList.add("is-in");
+      if (as !== "silhouette") sound.sceneReveal();
+    };
+
+    /** The duelist a line mentions, small and dim at the far side. */
+    const setMention = (b) => {
+      const d = b.mention ? (o.duelists ?? []).find((x) => x.id === b.mention && !x.hidden) : null;
+      if (!d) {
+        mention.classList.remove("is-on");
+        return;
+      }
+      if (mention.dataset.duelist !== d.id) {
+        mention.textContent = "";
+        mention.dataset.duelist = d.id;
+        mention.className = `dg-cut__mention dg-cut__mention--${d.frame ?? "blue"}`;
+        const img = el("img", "dg-cut__mention-face");
+        img.src = d.portrait?.w360 ?? d.portrait?.png ?? "";
+        img.alt = "";
+        img.decoding = "async";
+        mention.append(img, el("span", "dg-cut__mention-name", d.name));
+      }
+      void mention.offsetWidth;
+      mention.classList.add("is-on");
+    };
+
+    /** Flickering silhouettes in the tangle — the chain catching others. */
+    const setFlicker = (b) => {
+      if (b.flicker && !flicker.childElementCount) {
+        /* Every cutout the manifest has, minus the one on stage, taken at a
+           fixed stride — a fixed pick rather than a random one, so two
+           viewings of the opening look the same. */
+        const ids = Object.keys(man.creatures ?? {}).filter((id) => id !== b.species?.id);
+        const n = Math.min(7, ids.length);
+        for (let k = 0; k < n; k++) {
+          const id = ids[Math.floor((k * ids.length) / n)];
+          const img = el("img", "dg-cut__ghost");
+          img.src = pick(figureOf(man, id), 160);
+          img.alt = "";
+          img.style.setProperty("--k", String(k));
+          img.style.setProperty("--x", `${4 + ((k * 37) % 84)}%`);
+          img.style.setProperty("--y", `${14 + ((k * 23) % 40)}%`);
+          flicker.append(img);
+        }
+      }
+      flicker.classList.toggle("is-on", !!b.flicker);
+    };
+
+    /** The duelist's face and body for this beat. */
+    const setPortrait = (b) => {
+      if (!portrait) return;
+      const speaking = b.kind === "line";
+      if (speaking) {
+        portrait.classList.toggle("is-left", b.side !== "right");
+        portrait.classList.toggle("is-right", b.side === "right");
+        root.dataset.speaker = b.side === "right" ? "right" : "left";
+      }
+      portrait.classList.toggle("is-speaking", speaking);
+      portrait.classList.toggle("is-yielding", b.kind === "choice");
+
+      const expr = speaking ? b.expression ?? "neutral" : portrait.dataset.expression ?? "neutral";
+      const variant = man.expressions?.[o.duelist?.id]?.[expr];
+      portrait.dataset.expression = expr;
+      /* A real expression file when there is one; the brightness-and-tilt
+         fake when there is not. `has-variant` switches the fake off so the
+         two never stack. */
+      portrait.classList.toggle("has-variant", !!variant);
+      const src = variant ? pick(variant, 480) : o.portrait.src;
+      if (face.getAttribute("src") !== src) face.src = src;
+
+      portrait.dataset.motion = speaking ? b.motion ?? "breathe" : "breathe";
+      if (speaking && b.motion === "shake" && !reduced()) {
+        portrait.classList.remove("is-shaking");
+        void portrait.offsetWidth; // restart the one-shot
+        portrait.classList.add("is-shaking");
+        sound.sceneHit();
+      }
+    };
+
+    const applyStage = (b) => {
+      root.dataset.side = b.side ?? "left";
+      root.classList.toggle("is-choice", b.kind === "choice");
+      root.classList.toggle("is-caption", b.kind === "caption");
+      setBackground(b);
+      setBlock(b);
+      setFlicker(b);
+      setMention(b);
+      setFigure(b);
+      setPortrait(b);
+      title.textContent = b.title ?? "";
+      title.classList.toggle("is-on", !!b.title);
+      stage.classList.toggle("is-push", !!b.push && !reduced());
+      if (b.flash && !reduced()) {
+        flash.classList.remove("is-on");
+        void flash.offsetWidth;
+        flash.classList.add("is-on");
+      }
+    };
+
+    /* ======================================================================
+       Text
+       ====================================================================== */
+
     /** Reveal the whole of the current line at once. */
     const complete = () => {
       clearInterval(typing);
+      clearTimeout(holding);
       typing = null;
+      holding = null;
       text.textContent = full;
       more.hidden = false;
     };
@@ -199,48 +517,16 @@ export function playScene(o) {
       }, 1000 / CPS);
     };
 
-    /* A named species slides its card in. Matched on the roster's own names so
-       a renamed creature simply stops matching rather than showing the wrong
-       card, and only ONCE per scene per species — the twins say "Kindling"
-       three times and three Kindlings stacking up would be a mess. */
-    const maybeCard = (...sources) => {
-      if (!o.speciesByName?.size) return;
-      const hay = sources.filter(Boolean).join(" ").toLowerCase();
-      for (const [name, sp] of o.speciesByName) {
-        if (shown.has(name)) continue;
-        if (!new RegExp(`\\b${name}\\b`).test(hay)) continue;
-        shown.add(name);
-        /* A representative individual, not a specific one: the card is here to
-           show what the creature LOOKS like while it is being talked about, and
-           inventing a particular roll for it would be inventing a card. The
-           band's floor, split evenly, is the least made-up thing available. */
-        const lv = sp.band?.min ?? 1;
-        const card = createCard(sp, { level: lv, atk: lv, def: lv }, {
-          finish: "plain",
-          number: (o.speciesOrder?.indexOf(sp.id) ?? -1) + 1,
-          sizes: "160px",
-          showcase: false,
-        });
-        const wrap = el("div", "dg-cut__card");
-        wrap.append(card);
-        cardSlot.append(wrap);
-        // Only ever one on screen; the previous one leaves as this one lands.
-        while (cardSlot.children.length > 1) cardSlot.firstChild.remove();
-        requestAnimationFrame(() => wrap.classList.add("is-in"));
-        return;
-      }
-    };
-
     const next = () => {
-      // A line still typing completes rather than advancing. One tap, one job.
-      if (typing) return complete();
+      // A line still typing — or still held — completes rather than advancing.
+      if (typing || holding) return complete();
       i += 1;
       if (i >= beats.length) return finish(false);
       const b = beats[i];
+      if (i > 0) sound.sceneAdvance();
 
       choice.hidden = b.kind !== "choice";
-      root.classList.toggle("is-choice", b.kind === "choice");
-      root.classList.toggle("is-caption", b.kind === "caption");
+      applyStage(b);
 
       if (b.kind === "choice") {
         // The player's own line. Shown as the thing they press, and nothing
@@ -255,8 +541,21 @@ export function playScene(o) {
 
       who.textContent = b.kind === "line" ? b.name : "";
       who.hidden = b.kind !== "line";
-      if (portraitEl) portraitEl.classList.toggle("is-speaking", b.kind === "line");
-      maybeCard(b.text, b.stage);
+
+      if (b.reveal) sound.sceneReveal();
+      /* THE HELD BEAT. The box empties and the stage moves first; the line
+         arrives after. A tap cuts it short — `holding` is what `next` checks —
+         so a reader who wants to go on is never made to wait for it. */
+      if (b.beat > 0 && !reduced()) {
+        full = b.text;
+        text.textContent = "";
+        more.hidden = true;
+        holding = setTimeout(() => {
+          holding = null;
+          if (!done) type(b.text);
+        }, b.beat);
+        return;
+      }
       type(b.text);
     };
 
@@ -278,7 +577,35 @@ export function playScene(o) {
 
     root.tabIndex = -1;
     root.focus();
-    requestAnimationFrame(() => {
+
+    /* The manifest is awaited before the first beat — it is precached and
+       small — but never for long: after 600ms the scene starts without it and
+       every creature is its card. Nothing waits on art. */
+    Promise.race([sceneManifest(), new Promise((r) => setTimeout(() => r({}), 600))]).then((m) => {
+      man = m ?? {};
+      if (done) return;
+      if (!captions) {
+        const v = voidFor(man, o.portrait?.frame === "red" ? "red" : "blue");
+        if (v) bg.style.backgroundImage = `url("${pick(v, window.innerWidth)}")`;
+      }
+      if (dagCanvas) {
+        /* The chain fills the stage rather than a strip across its top: the
+           canvas's data-height is a MINIMUM (js/dag-flow.js), so the lattice
+           is drawn centred in whatever height it is given. */
+        dagCanvas.dataset.height = String(Math.round(stageH() * 0.8));
+        try {
+          dag = mountDagFlow(dagCanvas, { maxWidth: beats[0]?.dag ?? 16 });
+        } catch {
+          /* No chain behind the captions. The scene still reads. */
+        }
+      }
+      // Warm every image the scene will want, so nothing pops in mid-line.
+      for (const b of beats) {
+        const cut = b.species && figureOf(man, b.species.id);
+        if (cut) new Image().src = pick(cut, stageH() * 0.6);
+        const v = man.expressions?.[o.duelist?.id]?.[b.expression];
+        if (v) new Image().src = pick(v, 480);
+      }
       root.classList.add("is-in");
       next();
     });

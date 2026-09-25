@@ -220,10 +220,12 @@ function shade(color, k, a = 1) {
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{wakeWith?: Element[]}} [opts]
- *   Other elements whose visibility should keep the animation running. Pass
- *   anything driven by the `dagwidth` event that lives elsewhere on the page.
- * @returns {{destroy: () => void}}
+ * @param {{wakeWith?: Element[], maxWidth?: number, speedScale?: number}} [opts]
+ *   wakeWith: other elements whose visibility should keep the animation
+ *   running. Pass anything driven by the `dagwidth` event that lives elsewhere
+ *   on the page. maxWidth / speedScale: the Story Mode scene dials (see the
+ *   returned setters); omitted, the chain behaves exactly as it always has.
+ * @returns {{destroy: () => void, setMaxWidth: (n: number) => void, setSpeed: (k: number) => void}}
  */
 export function mountDagFlow(canvas, opts = {}) {
   const ctx = canvas.getContext("2d");
@@ -265,6 +267,11 @@ export function mountDagFlow(canvas, opts = {}) {
   let last = 0;
   let raf = null;
   let visible = true;
+  /* TWO OPT-IN DIALS FOR A SCENE, both inert on the home page: a ceiling on
+     the width (the opening runs one block wide, then lets it go to sixteen)
+     and a speed multiplier. Defaults are exactly the old behaviour. */
+  let cap = Math.max(1, Math.min(MAX_W, opts.maxWidth ?? MAX_W));
+  let pace = opts.speedScale ?? 1;
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let rng = 1234567;
@@ -335,7 +342,7 @@ export function mountDagFlow(canvas, opts = {}) {
         : r < 0.85
           ? 4 + Math.floor(rand() * 6) // 4–9
           : 10 + Math.floor(rand() * 7); // 10–16
-    return Math.max(1, Math.min(MAX_W, t));
+    return Math.max(1, Math.min(cap, t));
   }
 
   /**
@@ -372,7 +379,7 @@ export function mountDagFlow(canvas, opts = {}) {
       width += Math.sign(d) * step;
     }
 
-    width = Math.max(1, Math.min(MAX_W, width));
+    width = Math.max(1, Math.min(cap, width));
     return width;
   }
 
@@ -603,7 +610,7 @@ export function mountDagFlow(canvas, opts = {}) {
 
     const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
     last = now;
-    if (!reduced) offset += speed * dt;
+    if (!reduced) offset += speed * pace * dt;
     // Recycle columns that scrolled off the left; append on the right.
     while (cols.length && cols[0].x - offset < -colGap) cols.shift();
     while (cols.length && cols[cols.length - 1].x - offset < W + colGap) addColumn();
@@ -728,6 +735,15 @@ export function mountDagFlow(canvas, opts = {}) {
   raf = requestAnimationFrame(draw);
 
   return {
+    /** Scene dial: the widest column from here on (1–16). */
+    setMaxWidth(n) {
+      cap = Math.max(1, Math.min(MAX_W, Math.round(n)));
+      if (target > cap) target = cap;
+    },
+    /** Scene dial: scroll speed as a multiple of the layout's own. */
+    setSpeed(k) {
+      pace = Math.max(0, k);
+    },
     destroy() {
       io.disconnect();
       ro?.disconnect();

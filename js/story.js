@@ -42,7 +42,8 @@ import {
   LOANER_PREVIEW_NOTE,
   loanerReaches,
 } from "./loaner.js";
-import { playScene, beatsFromScene, beatsFromCaptions } from "./cutscene.js";
+import { playScene, beatsFromScene, beatsFromCaptions, sceneManifest } from "./cutscene.js";
+import { speciesIndex, speciesNamed } from "./scene-cues.js";
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -66,8 +67,29 @@ let seedDeck = null;    // DEV: seed a legal deck and come back
 /** Shared with the cutscene player so a named species can slide its card in. */
 const sceneCommon = () => ({
   speciesByName,
+  speciesById,
+  roster,
   speciesOrder: roster.map((sp) => sp.id),
+  duelists: C.duelists(),
+  first: firstSpecies(),
 });
+
+/**
+ * The species "the First" refers to: the opening's subject, the first creature
+ * it names. Derived rather than written down, so the ladder-complete scene
+ * puts back on stage whatever the opening put there, and a rewrite of the
+ * opening moves both.
+ */
+function firstSpecies() {
+  const sc = C.cutscene("opening");
+  if (!sc) return null;
+  const index = speciesIndex(roster);
+  for (const l of sc.lines) {
+    const sp = speciesNamed(`${l.stage ?? ""} ${l.caption ?? ""}`, index);
+    if (sp) return sp;
+  }
+  return null;
+}
 
 /* ======================================================================
    Mounting
@@ -115,14 +137,7 @@ export async function mountStory({ mount, onChallenge, dev = false, onSeedDeck =
   replay.type = "button";
   replay.title = "Watch the opening again";
   replay.addEventListener("click", async () => {
-    const sc = C.cutscene("opening");
-    if (!sc) return;
-    await playScene({
-      beats: beatsFromCaptions(sc.lines),
-      background: "dag",
-      label: "Opening",
-      ...sceneCommon(),
-    });
+    await playSceneFor("opening");
   });
   head.append(replay);
 
@@ -135,6 +150,17 @@ export async function mountStory({ mount, onChallenge, dev = false, onSeedDeck =
   );
   host.querySelector(".dg-story__done").hidden = true;
   ready = true;
+
+  /* The ladder's backdrop: the Daglabs interior, if that still has been made
+     (docs/AUDIT_CUTSCENES.md, slot `daglabs-interior`). Absent, the ladder
+     keeps the plain page it has always had. */
+  sceneManifest().then((m) => {
+    const s = m.stills?.["daglabs-interior"];
+    if (s && host) {
+      host.classList.add("has-backdrop");
+      host.style.setProperty("--dg-ladder-bg", `url("${s.w1600}")`);
+    }
+  });
 
   /* THE WALLET IS READ HERE, not handed in. Mounting is asynchronous — the
      roster and the campaign both have to load — and the wallet can settle at
@@ -229,11 +255,57 @@ export async function playOpeningOnce() {
      being told what any of this is. It is remembered against whichever bucket
      `who()` names, so a guest sees it once and a wallet sees it once. */
   if (!ready || C.hasSeen("opening", who())) return;
-  const sc = C.cutscene("opening");
-  if (!sc) return;
-  await playScene({ beats: beatsFromCaptions(sc.lines), background: "dag", label: "Opening", ...sceneCommon() });
+  if (!C.cutscene("opening")) return;
+  await playSceneFor("opening");
   C.markSeen("opening", who());
   render();
+}
+
+/**
+ * Play one scene by what it is: `opening` / `complete` (the caption scenes) or
+ * `intro` / `rematch` / `win` / `loss` for a duelist.
+ *
+ * THE ONE PLACE A SCENE'S OPTIONS ARE BUILT. The ladder, the end of a duel and
+ * Replay intro all come through here, so a scene cannot be staged one way when
+ * it is reached by a win and another when it is reached by a replay.
+ * Exported for the scene audit's driver (docs/AUDIT_CUTSCENES.md), which plays
+ * every scene in turn without fighting ten duels to reach them.
+ *
+ * @returns {Promise<{skipped: boolean}>}
+ */
+export function playSceneFor(kind, id, { lines: given = null } = {}) {
+  if (kind === "opening" || kind === "complete") {
+    const sc = C.cutscene(kind);
+    if (!sc) return Promise.resolve({ skipped: false });
+    return playScene({
+      beats: beatsFromCaptions(sc.lines),
+      lines: sc.lines,
+      kind,
+      background: "dag",
+      label: kind === "opening" ? "Opening" : "Season One",
+      ...sceneCommon(),
+    });
+  }
+  const d = C.duelist(id);
+  /* `lines` lets a caller choose WHICH lines (a rematch pool, say) while this
+     still decides how they are staged. */
+  const lines = given ?? d?.scenes?.[kind];
+  if (!lines?.length) return Promise.resolve({ skipped: false });
+  const label = {
+    intro: `${d.name} — before the duel`,
+    rematch: `${d.name} — before the duel`,
+    win: `${d.name} — you won`,
+    loss: `${d.name} — you lost`,
+  }[kind] ?? d.name;
+  return playScene({
+    beats: beatsFromScene(lines, d.speakers),
+    lines,
+    kind,
+    duelist: d,
+    portrait: { src: d.portrait.w720, name: d.name, frame: d.frame },
+    label,
+    ...sceneCommon(),
+  });
 }
 
 /* ======================================================================
@@ -457,13 +529,7 @@ async function start(id) {
      picked by the player's record against them (C.rematchLines): after a
      loss, after three, or after beating them. */
   const again = C.rematchLines(d, who());
-  const scene = again.length ? again : d.scenes.intro;
-  await playScene({
-    beats: beatsFromScene(scene, d.speakers),
-    portrait: { src: d.portrait.w720, name: d.name, frame: d.frame },
-    label: `${d.name} — before the duel`,
-    ...sceneCommon(),
-  });
+  await playSceneFor(again.length ? "rematch" : "intro", id, { lines: again.length ? again : d.scenes.intro });
 
   challenge?.(id);
 }
@@ -483,12 +549,7 @@ export async function finishDuel(result) {
 
   if (!result.won) {
     C.recordLoss(d.id, who());
-    const { skipped } = (await playScene({
-      beats: beatsFromScene(d.scenes.loss, d.speakers),
-      portrait: { src: d.portrait.w720, name: d.name, frame: d.frame },
-      label: `${d.name} — you lost`,
-      ...sceneCommon(),
-    })) ?? {};
+    const { skipped } = (await playSceneFor("loss", d.id)) ?? {};
     render();
     /* The loss scene ends on "Again." or "One more." — pressing it asks for
        the rematch, so it starts, rematch line first. Skip is the way back to
@@ -507,12 +568,7 @@ export async function finishDuel(result) {
   const { first } = C.recordWin(d.id, who(), { seed: result.seed ?? null, loaner });
   render();
 
-  await playScene({
-    beats: beatsFromScene(d.scenes.win, d.speakers),
-    portrait: { src: d.portrait.w720, name: d.name, frame: d.frame },
-    label: `${d.name} — you won`,
-    ...sceneCommon(),
-  });
+  await playSceneFor("win", d.id);
 
   /* ==================================================================
      A LOANER WIN MINTS NOTHING, AND SAYS SO INSTEAD OF SAYING NOTHING.
@@ -537,7 +593,7 @@ export async function finishDuel(result) {
   if (C.isComplete(who()) && !C.hasSeen("complete", who())) {
     const sc = C.cutscene("complete");
     if (sc) {
-      await playScene({ beats: beatsFromCaptions(sc.lines), background: "dag", label: "Season One", ...sceneCommon() });
+      await playSceneFor("complete");
       C.markSeen("complete", who());
     }
   }

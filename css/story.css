@@ -308,8 +308,15 @@
 /* ==========================================================================
    The cutscene player
 
-   Full-screen, because it is a scene. Everything is laid out from the bottom
-   up: the dialogue box is the fixed point and the portrait stands on it.
+   Full-screen, because it is a scene. Two planes: the STAGE (backgrounds,
+   the opening's block, creatures, the duelist), which a slow push can move,
+   and the BOX and Skip on top of it, which nothing moves — the text being
+   read stays where it is.
+
+   Staging is decided in js/scene-cues.js and arrives here as classes and
+   data attributes: `data-bg`, `data-side`, `data-speaker`, `data-expression`,
+   `data-motion`, `.is-push`. Everything that moves is switched off under
+   reduced motion at the bottom of this file; nothing that carries meaning is.
    ========================================================================== */
 
 body.dg-cut-open { overflow: hidden; }
@@ -318,80 +325,267 @@ body.dg-cut-open { overflow: hidden; }
   position: fixed;
   z-index: 90;
   inset: 0;
-  display: grid;
-  /* One column, three rows: the portrait grows, the box is its own height. */
-  grid-template-rows: 1fr auto;
-  background: radial-gradient(120% 80% at 50% 0%, #0b1622, #04070c 70%);
+  overflow: hidden;
+  background-color: #04070c;
   opacity: 0;
-  transition: opacity 0.18s;
+  transition: opacity 0.18s, background-color 0.6s;
   cursor: pointer;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  /* The stage's floor is the box's top edge; both read this. */
+  --box-h: 150px;
+  --gutter: max(12px, env(safe-area-inset-left, 0px));
 }
 
 .dg-cut.is-in { opacity: 1; }
 .dg-cut.is-leaving { opacity: 0; }
 
-.dg-cut__dag {
+/* --- the stage ------------------------------------------------------------ */
+
+.dg-cut__stage {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.5;
+  transform-origin: 50% 62%;
+  transition: transform 7s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+/* A slow push on a reveal: close enough to feel, too slow to notice starting. */
+.dg-cut__stage.is-push { transform: scale(1.07); }
+
+.dg-cut__bg,
+.dg-cut__still {
+  position: absolute;
+  inset: 0;
+  background-color: transparent;
+  background-image: radial-gradient(120% 80% at 50% 0%, #0b1622, #04070c 70%);
+  background-size: cover;
+  background-position: 50% 40%;
+  transition: opacity 0.7s;
 }
 
-/* --- the portrait --------------------------------------------------------- */
+/* The master void behind a duelist, under a scrim and a vignette so it is a
+   place rather than a picture: the figure has to stay the brightest thing. */
+.dg-cut__bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(90% 70% at 50% 55%, transparent 30%, rgba(3, 6, 10, 0.86) 100%),
+    linear-gradient(rgba(4, 7, 12, 0.4), rgba(4, 7, 12, 0.4));
+  pointer-events: none;
+}
+.dg-cut--captions .dg-cut__bg { background-image: none; }
+.dg-cut--captions .dg-cut__bg::after { background: radial-gradient(90% 70% at 50% 45%, transparent 40%, rgba(3, 6, 10, 0.9) 100%); }
+
+.dg-cut__still { opacity: 0; }
+.dg-cut__still.is-on { opacity: 1; }
+/* A still replaces the void, and sits under the chain rather than over it. */
+.dg-cut.has-still .dg-cut__bg { background-image: none; }
+.dg-cut.has-still .dg-cut__bg::after { background: linear-gradient(rgba(4, 7, 12, 0.35), rgba(4, 7, 12, 0.55)); }
+
+.dg-cut__dag {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2%;
+  width: 100%;
+  opacity: 0.62;
+  transition: opacity 0.9s;
+}
+
+/* Black: the chain and the void go; what stays is the creature, the title —
+   and a still, if one has been made for that beat (the notebook). */
+.dg-cut[data-bg="black"] .dg-cut__bg { opacity: 0; }
+
+/* Through: the overlay thins and the ladder behind it shows. */
+.dg-cut[data-bg="through"] { background-color: rgba(4, 7, 12, 0.62); }
+.dg-cut[data-bg="through"] .dg-cut__bg { opacity: 0; }
+
+/* --- the opening's block ---------------------------------------------------- */
+
+/* Three cubes in a column, drawn the way js/dag-flow.js draws a block, sitting
+   in the middle of the chain. The middle one is the one that weighs wrong. */
+.dg-cut__block {
+  position: absolute;
+  left: 50%;
+  top: calc((100% - var(--box-h)) * 0.42);
+  display: grid;
+  gap: 14px;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.5s;
+  pointer-events: none;
+}
+.dg-cut__block.is-on { opacity: 1; }
+
+.dg-cut__cube {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  background: #3fd9c0;
+  box-shadow: 0 0 10px rgba(73, 224, 192, 0.55), inset -5px -5px 0 rgba(0, 0, 0, 0.18);
+}
+.dg-cut__block.is-wrong .dg-cut__cube.is-odd {
+  animation: dg-cut-wrong 1.1s ease-in-out infinite;
+}
+@keyframes dg-cut-wrong {
+  0%, 100% { transform: none; background: #3fd9c0; }
+  45% { transform: translateY(3px) scale(1.14); background: #e8fff9; box-shadow: 0 0 26px rgba(160, 255, 235, 0.95); }
+}
+
+/* The crack: the odd cube splits and the light comes out of the seam. The two
+   outer cubes step back so the eye goes where the creature will rise. */
+.dg-cut__block.is-crack .dg-cut__cube:not(.is-odd) { opacity: 0.25; transition: opacity 0.5s; }
+.dg-cut__block.is-crack .dg-cut__cube.is-odd {
+  background: transparent;
+  box-shadow: 0 0 60px 18px rgba(120, 255, 225, 0.5);
+}
+.dg-cut__block.is-crack .dg-cut__cube.is-odd::before,
+.dg-cut__block.is-crack .dg-cut__cube.is-odd::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #3fd9c0;
+  clip-path: polygon(0 0, 55% 0, 40% 100%, 0 100%);
+  animation: dg-cut-split-l 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+.dg-cut__block.is-crack .dg-cut__cube.is-odd::after {
+  clip-path: polygon(55% 0, 100% 0, 100% 100%, 40% 100%);
+  animation-name: dg-cut-split-r;
+}
+@keyframes dg-cut-split-l { to { transform: translate(-22px, 8px) rotate(-18deg); opacity: 0.35; } }
+@keyframes dg-cut-split-r { to { transform: translate(22px, 8px) rotate(18deg); opacity: 0.35; } }
+
+/* --- a title word ------------------------------------------------------------ */
+
+.dg-cut__title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc((100% - var(--box-h)) * 0.4);
+  margin: 0;
+  padding-left: 0.2em;
+  text-align: center;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(30px, 8vw, 96px);
+  letter-spacing: 0.5em;
+  color: var(--teal);
+  text-shadow: 0 0 24px rgba(73, 224, 192, 0.55);
+  white-space: nowrap;
+  opacity: 0;
+  filter: blur(8px);
+  transition: opacity 1.4s, filter 1.4s, letter-spacing 1.8s cubic-bezier(0.2, 0.8, 0.3, 1);
+  pointer-events: none;
+}
+.dg-cut__title.is-on { opacity: 1; filter: none; letter-spacing: 0.2em; }
+
+/* --- flickering silhouettes (the chain running wide) ----------------------- */
+
+.dg-cut__flicker {
+  position: absolute;
+  inset: 0 0 var(--box-h);
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+.dg-cut__flicker.is-on { opacity: 1; }
+.dg-cut__ghost {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  height: clamp(54px, 13vh, 130px);
+  width: auto;
+  filter: brightness(0) drop-shadow(0 0 5px rgba(73, 224, 192, 0.8));
+  opacity: 0;
+  animation: dg-cut-ghost 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--k) * 0.37s);
+}
+@keyframes dg-cut-ghost {
+  0%, 100% { opacity: 0; }
+  12% { opacity: 0.7; }
+  18% { opacity: 0.15; }
+  26% { opacity: 0.55; }
+  48% { opacity: 0; }
+}
+
+/* --- the other duelist a line names ---------------------------------------- */
+
+.dg-cut__mention {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 56px);
+  right: 4vw;
+  width: clamp(84px, 12vw, 160px);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: opacity 0.5s, transform 0.5s;
+  pointer-events: none;
+}
+.dg-cut__mention.is-on { opacity: 1; transform: none; }
+/* On the far side from whoever is speaking. */
+.dg-cut[data-speaker="right"] .dg-cut__mention { right: auto; left: 4vw; }
+.dg-cut__mention-face {
+  width: 100%;
+  height: auto;
+  background: radial-gradient(70% 60% at 50% 60%, rgba(73, 224, 192, 0.2), transparent 72%);
+  filter: brightness(0.62) saturate(0.6);
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+.dg-cut__mention--red .dg-cut__mention-face {
+  background: radial-gradient(70% 60% at 50% 60%, rgba(255, 90, 90, 0.24), transparent 72%);
+}
+.dg-cut__mention-name {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--faint);
+}
+
+/* --- the actors: the duelist and a creature --------------------------------- */
+
+.dg-cut__actors {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: var(--box-h);
+  pointer-events: none;
+  /* The portrait's width, which the side swap moves across the stage. */
+  --pw: min(36vw, calc((100vh - var(--box-h) - 40px) * 0.72), 500px);
+}
 
 .dg-cut__portrait {
-  position: relative;
-  grid-row: 1;
-  justify-self: start;
-  align-self: end;
-  width: min(62vw, 340px);
-  max-height: 100%;
-  display: flex;
-  align-items: flex-end;
-  transform: translateX(-24px);
-  opacity: 0;
-  animation: dg-cut-slide 0.42s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+  position: absolute;
+  bottom: 0;
+  left: 5vw;
+  width: var(--pw);
+  transition: left 0.55s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.4s;
+  animation: dg-cut-enter 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.dg-cut__portrait.is-right { left: calc(100% - var(--pw) - 5vw); }
+@keyframes dg-cut-enter {
+  from { opacity: 0; translate: -28px 0; }
 }
 
-@keyframes dg-cut-slide {
-  to { transform: none; opacity: 1; }
-}
-
-/* The void behind the figure — the same three variants as the ladder tile,
+/* The glow behind the figure — the same three variants as the ladder tile,
    drawn by the page, never by the image. */
 .dg-cut__portrait::before {
   content: "";
   position: absolute;
-  inset: auto 0 0;
+  inset: auto -10% 0;
   height: 86%;
-  background: radial-gradient(70% 60% at 50% 60%, rgba(73, 224, 192, 0.22), transparent 70%);
+  background: radial-gradient(60% 55% at 50% 62%, rgba(73, 224, 192, 0.22), transparent 70%);
   pointer-events: none;
 }
-
 .dg-cut__portrait--red::before {
-  background: radial-gradient(70% 60% at 50% 60%, rgba(255, 90, 90, 0.26), transparent 70%);
+  background: radial-gradient(60% 55% at 50% 62%, rgba(255, 90, 90, 0.28), transparent 70%);
 }
-
 .dg-cut__portrait--gold::before {
-  background: radial-gradient(70% 60% at 50% 60%, rgba(242, 201, 76, 0.24), transparent 70%);
+  background: radial-gradient(60% 55% at 50% 62%, rgba(242, 201, 76, 0.26), transparent 70%);
 }
-
-.dg-cut__face {
-  position: relative;
-  width: 100%;
-  height: auto;
-  max-height: 72vh;
-  object-fit: contain;
-  object-position: 50% 100%;
-  filter: brightness(0.72) saturate(0.85);
-  transition: filter 0.24s;
-}
-
-.dg-cut__portrait.is-speaking .dg-cut__face { filter: none; }
-
 /* A gold frame is Seraphine's, and it is a frame — a line around the figure's
    box, not a glow on the artwork. */
 .dg-cut__portrait--gold::after {
@@ -403,38 +597,158 @@ body.dg-cut-open { overflow: hidden; }
   pointer-events: none;
 }
 
-/* --- the card that slides in when a species is named ---------------------- */
+.dg-cut__pose {
+  position: relative;
+  transform-origin: 50% 100%;
+  transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.2, 1), filter 0.4s;
+}
+.dg-cut__breath {
+  transform-origin: 50% 100%;
+  animation: dg-cut-breathe 4.2s ease-in-out infinite;
+}
+@keyframes dg-cut-breathe {
+  50% { transform: scale(1.012, 1.018); }
+}
 
-.dg-cut__cards {
+.dg-cut__face {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: brightness(0.62) saturate(0.8);
+  transition: filter 0.3s;
+}
+.dg-cut__portrait.is-speaking .dg-cut__face { filter: none; }
+.dg-cut__portrait.is-yielding { opacity: 0.8; }
+
+/* LEAN IN on a short or exclaimed line: toward the middle of the screen,
+   whichever side the portrait is on. */
+.dg-cut__portrait.is-left[data-motion="lean"] .dg-cut__pose { transform: translateX(3%) scale(1.045) rotate(0.8deg); }
+.dg-cut__portrait.is-right[data-motion="lean"] .dg-cut__pose { transform: translateX(-3%) scale(1.045) rotate(-0.8deg); }
+
+/* EXPRESSIONS, FAKED — only while no expression file exists for that mood
+   (`has-variant` switches them off). A brightness and a tilt is crude, and it
+   is the difference between a face that reacts and one that does not. */
+.dg-cut__portrait:not(.has-variant)[data-expression="pleased"] .dg-cut__pose {
+  transform: translateY(-1.5%) rotate(-1.4deg);
+  filter: brightness(1.08) saturate(1.12);
+}
+.dg-cut__portrait:not(.has-variant)[data-expression="rattled"] .dg-cut__pose {
+  transform: rotate(2.2deg) translateX(-1.5%);
+  filter: brightness(0.92) contrast(1.05);
+}
+.dg-cut__portrait:not(.has-variant)[data-expression="defeated"] .dg-cut__pose {
+  transform: translateY(3%) scale(0.97) rotate(1.2deg);
+  filter: brightness(0.74) saturate(0.7);
+}
+
+/* SHAKE: one-shot, on a line that lands like a blow. */
+.dg-cut__portrait.is-shaking { animation: dg-cut-shake 0.46s linear; }
+@keyframes dg-cut-shake {
+  15% { translate: -9px 0; }
+  30% { translate: 8px 0; }
+  45% { translate: -6px 0; }
+  60% { translate: 4px 0; }
+  80% { translate: -2px 0; }
+}
+
+/* The creature. Its height comes from its band (--reach, 0–1, set by the
+   player from `band.max`): a 1–5 creature stands small, a 10–16 one tall. */
+.dg-cut__actor {
   position: absolute;
-  z-index: 2;
-  right: 3vw;
-  top: 8vh;
-  width: min(34vw, 170px);
+  bottom: 0;
+  left: calc(5vw + var(--pw) * 0.84);
+  height: calc((100vh - var(--box-h)) * (0.24 + 0.3 * var(--reach, 0.5)));
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.4s, transform 0.45s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+/* Beside the duelist, on the side away from them, nearer the middle. */
+.dg-cut[data-speaker="right"] .dg-cut__actor { left: auto; right: calc(5vw + var(--pw) * 0.84); }
+/* In a caption scene there is no duelist, so the creature is centre stage. */
+.dg-cut--captions .dg-cut__actor {
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  bottom: 6%;
+  height: calc((100vh - var(--box-h)) * (0.36 + 0.26 * var(--reach, 0.5)));
+}
+
+.dg-cut__actor.is-in { opacity: 1; transform: none; }
+.dg-cut__actor.is-out { opacity: 0; transform: translateY(12px); }
+.dg-cut__actor.is-in:not(.is-out) .dg-cut__creature { animation: dg-cut-idle 3.6s ease-in-out 0.5s infinite; }
+@keyframes dg-cut-idle {
+  50% { transform: translateY(-1.5%); }
+}
+
+.dg-cut__creature {
+  display: block;
+  height: 100%;
+  width: auto;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
+  transition: filter 0.9s;
+}
+/* A silhouette is the real cutout gone black with a lit rim — the shape, not
+   the creature — and it lights up in place when the creature is named. */
+.dg-cut__actor.is-silhouette .dg-cut__creature {
+  filter: brightness(0) drop-shadow(0 0 6px rgba(73, 224, 192, 0.9)) drop-shadow(0 0 22px rgba(73, 224, 192, 0.45));
+}
+
+/* Rising out of the cracked block, then settling. */
+.dg-cut__actor.is-rising.is-in { animation: dg-cut-rise 1.5s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes dg-cut-rise {
+  from { transform: translateY(18%) scale(0.35); opacity: 0; }
+  55% { transform: translateY(-5%) scale(1.02); opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+
+/* A card, where the creature has no cutout yet. A card is a card: the only
+   thing set on it here is the wrapper's width (see the header). */
+.dg-cut__actor.dg-cut__card { height: auto; width: min(30vw, 190px); }
+.dg-cut:not(.dg-cut--captions) .dg-cut__actor.dg-cut__card { bottom: 6%; rotate: 3deg; }
+
+/* --- the flash ------------------------------------------------------------ */
+
+.dg-cut__flash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: radial-gradient(60% 50% at 50% 45%, rgba(210, 255, 245, 0.9), rgba(73, 224, 192, 0.25) 60%, transparent);
+  opacity: 0;
   pointer-events: none;
 }
-
-.dg-cut__card {
-  opacity: 0;
-  transform: translateX(28px) rotate(4deg);
-  transition: opacity 0.34s, transform 0.34s cubic-bezier(0.2, 0.8, 0.3, 1);
+.dg-cut__flash.is-on { animation: dg-cut-flash 0.7s ease-out; }
+@keyframes dg-cut-flash {
+  0% { opacity: 0; }
+  12% { opacity: 0.8; }
+  100% { opacity: 0; }
 }
-
-.dg-cut__card.is-in { opacity: 1; transform: none; }
+.dg-cut--red .dg-cut__flash {
+  background: radial-gradient(60% 50% at 50% 45%, rgba(255, 220, 210, 0.85), rgba(255, 90, 90, 0.25) 60%, transparent);
+}
 
 /* --- the dialogue box ----------------------------------------------------- */
 
+/* A MEASURE, NOT THE SCREEN. Full-bleed at 1440 put 170 characters on a line,
+   which is not a line anybody reads; the box is centred and capped. */
 .dg-cut__box {
-  position: relative;
-  z-index: 3;
-  grid-row: 2;
-  margin: 0 12px 12px;
-  padding: 14px 16px 16px;
-  min-height: 132px;
-  background: rgba(7, 12, 20, 0.94);
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  transform: translateX(-50%);
+  width: min(calc(100% - 2 * var(--gutter)), 860px);
+  box-sizing: border-box;
+  padding: 14px 18px 20px;
+  min-height: calc(var(--box-h) - 28px);
+  background: rgba(7, 12, 20, 0.92);
   border: 1px solid rgba(73, 224, 192, 0.28);
   border-left-width: 3px;
 }
+/* The accent follows the voice: the speaker's side, the player's on the right. */
+.dg-cut[data-side="right"] .dg-cut__box { border-left-width: 1px; border-right-width: 3px; }
+.dg-cut[data-side="right"] .dg-cut__who { text-align: right; }
+.dg-cut--red .dg-cut__box { border-color: rgba(255, 106, 106, 0.32); }
+.dg-cut--gold .dg-cut__box { border-color: rgba(242, 201, 76, 0.34); }
 
 .dg-cut__who {
   margin: 0 0 6px;
@@ -450,15 +764,22 @@ body.dg-cut-open { overflow: hidden; }
   margin: 0;
   min-height: 3em;
   color: var(--ink);
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.55;
 }
 
-/* A caption is the narrator, not a speaker: centred, italic, no name chip. */
+/* A caption is the narrator, not a speaker: centred, italic, no name chip —
+   and no box drawn round it, because a caption belongs to the picture. */
+.dg-cut.is-caption .dg-cut__box {
+  background: linear-gradient(transparent, rgba(4, 7, 12, 0.72) 45%);
+  border-color: transparent;
+}
 .dg-cut.is-caption .dg-cut__text {
   text-align: center;
   font-style: italic;
-  color: rgba(238, 243, 251, 0.88);
+  font-size: 19px;
+  color: rgba(238, 243, 251, 0.92);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
 }
 
 .dg-cut__more {
@@ -492,7 +813,7 @@ body.dg-cut-open { overflow: hidden; }
   color: var(--ink);
   font-family: "Chakra Petch", system-ui, sans-serif;
   font-size: 15px;
-  text-align: left;
+  text-align: right;
   cursor: pointer;
   transition: background 0.16s;
 }
@@ -504,7 +825,7 @@ body.dg-cut-open { overflow: hidden; }
 
 .dg-cut__skip {
   position: absolute;
-  z-index: 4;
+  z-index: 5;
   top: calc(env(safe-area-inset-top, 0px) + 10px);
   right: 12px;
   padding: 8px 14px;
@@ -623,10 +944,21 @@ body.dg-cut-open { overflow: hidden; }
 /* --- phones --------------------------------------------------------------- */
 
 @media (max-width: 480px) {
-  .dg-cut__portrait { width: 70vw; }
-  .dg-cut__face { max-height: 56vh; }
-  .dg-cut__cards { width: 40vw; top: 5vh; }
+  /* A phone stage is tall and narrow: the duelist stands larger and further
+     in, the creature overlaps the far edge of them, and the box is taller
+     because the same line wraps to more rows. */
+  .dg-cut { --box-h: 176px; }
+  .dg-cut__actors { --pw: min(74vw, calc((100vh - var(--box-h) - 60px) * 0.72)); }
+  .dg-cut__portrait { left: 2vw; }
+  .dg-cut__portrait.is-right { left: calc(100% - var(--pw) - 2vw); }
+  .dg-cut__actor { left: auto; right: 2vw; height: calc((100vh - var(--box-h)) * (0.16 + 0.2 * var(--reach, 0.5))); }
+  .dg-cut[data-speaker="right"] .dg-cut__actor { right: auto; left: 2vw; }
+  .dg-cut--captions .dg-cut__actor { height: calc((100vh - var(--box-h)) * (0.26 + 0.24 * var(--reach, 0.5))); }
+  .dg-cut__actor.dg-cut__card { width: 36vw; }
+  .dg-cut__mention { top: calc(env(safe-area-inset-top, 0px) + 48px); width: 64px; }
+  .dg-cut__mention-name { font-size: 11px; letter-spacing: 0.06em; }
   .dg-cut__text { font-size: 15px; }
+  .dg-cut.is-caption .dg-cut__text { font-size: 16.5px; }
   #dg-battle .dg-ladder { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   #dg-battle .dg-bubble { max-width: 78%; top: 42px; font-size: 12.5px; }
   /* 5 x 30 - 10 x 7.5 = 75vw, with room for the rotation's corners. */
@@ -637,8 +969,30 @@ body.dg-cut-open { overflow: hidden; }
 /* --- reduced motion ------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .dg-cut__portrait { animation: none; transform: none; opacity: 1; }
-  .dg-cut__card { transition: none; opacity: 1; transform: none; }
+  /* MOTION OFF, CONTENT INTACT. Every creature, portrait, silhouette and
+     title still appears — only the travel to it is removed. The expression
+     fakes keep their brightness (that is information) and lose their tilt. */
+  .dg-cut__portrait { animation: none; transition: none; opacity: 1; }
+  .dg-cut__portrait.is-shaking { animation: none; }
+  .dg-cut__breath,
+  .dg-cut__actor .dg-cut__creature,
+  .dg-cut__block .dg-cut__cube,
+  .dg-cut__block .dg-cut__cube::before,
+  .dg-cut__block .dg-cut__cube::after,
+  .dg-cut__ghost { animation: none !important; }
+  .dg-cut__ghost { opacity: 0.45; }
+  .dg-cut__pose,
+  .dg-cut__portrait[data-motion] .dg-cut__pose { transform: none !important; transition: none; }
+  .dg-cut__actor,
+  .dg-cut__actor.is-rising.is-in { transition: none; animation: none; opacity: 1; transform: none; }
+  .dg-cut__actor.is-out { opacity: 0; }
+  .dg-cut__stage { transition: none; transform: none; }
+  .dg-cut__title { transition: none; filter: none; letter-spacing: 0.2em; }
+  .dg-cut__flash { display: none; }
+  .dg-cut__mention,
+  .dg-cut__still,
+  .dg-cut__bg,
+  .dg-cut__dag { transition: none; }
   .dg-cut__more { animation: none; }
   .dg-reward__slot,
   .dg-reward,
@@ -646,4 +1000,15 @@ body.dg-cut-open { overflow: hidden; }
   #dg-battle .dg-bubble,
   #dg-battle .dg-duelist { transition: none; }
   #dg-battle button.dg-duelist:hover { transform: none; }
+}
+
+/* --- the ladder's backdrop ------------------------------------------------- */
+
+/* The Daglabs interior still, once it exists (js/story.js sets the variable
+   from data/scene.json). Under a heavy scrim: the ladder is a list to read,
+   and the room is only where it hangs. Absent, nothing here applies. */
+#dg-battle .has-backdrop {
+  background:
+    linear-gradient(rgba(10, 14, 22, 0.8), rgba(10, 14, 22, 0.94)),
+    var(--dg-ladder-bg) center / cover no-repeat;
 }

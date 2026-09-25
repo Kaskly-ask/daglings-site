@@ -599,3 +599,127 @@ export function shine(finish) {
   osc.start(t);
   osc.stop(t + 0.72);
 }
+
+/* ------------------------------------------------------------ cutscenes ----
+   Four sounds for Story Mode's scene player (js/cutscene.js). Each is a synth
+   by default and a recording the moment one is dropped at assets/sfx/<name>
+   — the same override as every sound above. They are kept QUIET on purpose:
+   a scene is read, and a sound that competes with the reading is a sound
+   somebody turns off, taking the pack reveals with it. */
+
+/** Every sample the cutscene player can call for, preloaded as a scene opens. */
+export const SCENE_SAMPLE_NAMES = ["scene-advance", "scene-reveal", "block-crack", "scene-hit"];
+
+/** A beat advancing. Softer than tick(): it fires on every line. */
+export function sceneAdvance() {
+  if (playSample("scene-advance", { seconds: 0.4, peak: 0.16, fade: 0.2 })) return;
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime;
+  const osc = ac.createOscillator();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(1180, t);
+  osc.frequency.exponentialRampToValueAtTime(880, t + 0.08);
+  const gain = ac.createGain();
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(0.045, t + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+  osc.connect(gain);
+  gain.connect(master);
+  osc.start(t);
+  osc.stop(t + 0.12);
+}
+
+/** Something arriving on stage: a creature, a card, a lore line landing. */
+export function sceneReveal() {
+  if (playSample("scene-reveal", { seconds: 1.4, peak: 0.3, fade: 0.5 })) return;
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime;
+  // A rising fifth under a soft air of noise — a shimmer, not a fanfare.
+  [523.25, 783.99].forEach((hz, i) => {
+    const osc = ac.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.value = hz;
+    const gain = ac.createGain();
+    const at = t + i * 0.09;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.linearRampToValueAtTime(0.09, at + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.1);
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start(at);
+    osc.stop(at + 1.15);
+  });
+  const src = ac.createBufferSource();
+  src.buffer = noiseBuffer(ac, 0.9);
+  const hp = ac.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 5200;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.035, t + 0.3);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+  src.connect(hp);
+  hp.connect(g);
+  g.connect(master);
+  src.start(t);
+  src.stop(t + 0.9);
+}
+
+/**
+ * The opening's block giving way. A dry crack on top — broadband and very
+ * short, like a seam splitting — over a low knock, then a single cold ring
+ * where the light comes out.
+ */
+export function blockCrack() {
+  if (playSample("block-crack", { seconds: 1.6, peak: 0.44, fade: 0.6 })) return;
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime;
+
+  const src = ac.createBufferSource();
+  src.buffer = noiseBuffer(ac, 0.09);
+  const hp = ac.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 1500;
+  const cg = ac.createGain();
+  cg.gain.setValueAtTime(0.42, t);
+  cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  src.connect(hp);
+  hp.connect(cg);
+  cg.connect(master);
+  src.start(t);
+  src.stop(t + 0.1);
+
+  const knock = ac.createOscillator();
+  knock.type = "sine";
+  knock.frequency.setValueAtTime(140, t);
+  knock.frequency.exponentialRampToValueAtTime(46, t + 0.3);
+  const kg = ac.createGain();
+  kg.gain.setValueAtTime(0.0001, t);
+  kg.gain.linearRampToValueAtTime(0.5, t + 0.01);
+  kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+  knock.connect(kg);
+  kg.connect(master);
+  knock.start(t);
+  knock.stop(t + 0.38);
+
+  const ring = ac.createOscillator();
+  ring.type = "sine";
+  ring.frequency.value = 1318.5;
+  const rg = ac.createGain();
+  rg.gain.setValueAtTime(0.0001, t + 0.08);
+  rg.gain.linearRampToValueAtTime(0.07, t + 0.16);
+  rg.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+  ring.connect(rg);
+  rg.connect(master);
+  ring.start(t + 0.08);
+  ring.stop(t + 1.55);
+}
+
+/** A line that lands like a blow — the portrait shakes with it. */
+export function sceneHit() {
+  if (playSample("scene-hit", { seconds: 0.5, peak: 0.34, fade: 0.25 })) return;
+  thump();
+}
