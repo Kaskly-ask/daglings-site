@@ -25,6 +25,7 @@
  */
 
 import { getAddress } from "./wallet.js";
+import { REMATCH_STATES } from "./campaign-triggers.js";
 
 const KEY = "daglings.campaign.v1";
 
@@ -66,7 +67,16 @@ export const cutscene = (id) => (data?.cutscenes ?? []).find((c) => c.id === id)
    Progress
    ====================================================================== */
 
-const emptyProgress = () => ({ beaten: {}, seen: {} });
+/*
+ * `record` and `heard` are the story's memory of a player, not rewards:
+ *   record[id] = { duels, losses }  finished duels against this duelist, and how
+ *                                   many were lost — which rematch line to say,
+ *                                   and where a bark pool starts (the doc's rule 6)
+ *   heard[id]  = [trigger, …]       triggers whose [first-ever] line has been said
+ * Same status as everything else here: a cache, editable in devtools, worth
+ * exactly nothing. None of it is ever read by the reward path.
+ */
+const emptyProgress = () => ({ beaten: {}, seen: {}, record: {}, heard: {} });
 
 function readAll() {
   try {
@@ -131,7 +141,54 @@ export function recordWin(id, address = getAddress(), meta = {}) {
     wins: (progress.beaten[id]?.wins ?? 0) + 1,
     ...meta,
   };
+  bump(progress, id, false);
   return { progress: saveProgress(address, progress), first };
+}
+
+function bump(progress, id, lost) {
+  const r = progress.record[id] ?? { duels: 0, losses: 0 };
+  progress.record[id] = { duels: r.duels + 1, losses: r.losses + (lost ? 1 : 0) };
+}
+
+/** Record a loss. Worth nothing; it chooses which rematch line is said. */
+export function recordLoss(id, address = getAddress()) {
+  const progress = readProgress(address);
+  bump(progress, id, true);
+  return saveProgress(address, progress);
+}
+
+/** Finished duels against this duelist. Where a bark pool starts rotating from. */
+export const duelCount = (id, address = getAddress()) => readProgress(address).record[id]?.duels ?? 0;
+
+/**
+ * Which rematch line this player gets, or null before the first duel.
+ *
+ * The dialogue doc's table: beaten at least once → "beaten"; three or more
+ * losses → "lost-3" (warmer); one or two → "lost-1".
+ */
+export function rematchState(id, address = getAddress()) {
+  const p = readProgress(address);
+  if (p.beaten[id]) return "beaten";
+  const losses = p.record[id]?.losses ?? 0;
+  if (losses >= 3) return "lost-3";
+  if (losses >= 1) return "lost-1";
+  return null;
+}
+
+/** The rematch scene for this player: the one pool line their record earns, or []. */
+export function rematchLines(d, address = getAddress()) {
+  const state = rematchState(d.id, address);
+  if (!state || !REMATCH_STATES.includes(state)) return [];
+  return (d.scenes.rematch ?? []).filter((l) => l.state === state);
+}
+
+/** Triggers whose [first-ever] line this player has heard from this duelist. */
+export const heardFirst = (id, address = getAddress()) => new Set(readProgress(address).heard[id] ?? []);
+export function markHeard(id, trigger, address = getAddress()) {
+  const progress = readProgress(address);
+  const list = progress.heard[id] ?? [];
+  if (!list.includes(trigger)) progress.heard[id] = [...list, trigger];
+  return saveProgress(address, progress);
 }
 
 /** A cutscene that plays once. `seen` is the record of which ones have. */
@@ -150,7 +207,7 @@ export function markSeen(id, address = getAddress()) {
  * Is this duelist available to fight?
  *
  * The ladder is strictly in order — you beat 1 to reach 2 — with one exception
- * that is the story rather than a rule: Wren is `hidden`, and her slot shows a
+ * that is the story rather than a rule: Wren is `hidden`, and his slot shows a
  * silhouette until every other duelist is beaten. That is not "locked until the
  * one before", it is "locked until all nine", so it is asked separately.
  */

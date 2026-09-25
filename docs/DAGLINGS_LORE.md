@@ -179,6 +179,7 @@ Mystery lands harder when there are characters *inside* the story chasing it. A 
 
 - **Miners** who've noticed patterns in what surfaces.
 - **Researchers / cataloguers** documenting the tangled.
+- **The tunnel map** — Dr. Ilse Varga measured the Dredgmaw tunnels and drew the map; the catalogue cites it for "they all point the same way." The unpublished note on *where* they point is the cataloguer Nkechi Sōma's, and she keeps it.
 - **Factions** with competing theories about what DAGnight *is*.
 
 These give the world a voice for lore drops ("a miner recovered a fragment that suggests…"), a natural narrator for season reveals and marketing, and a reason the mystery keeps being investigated without ever being solved. The creatures are the collectibles; the mystery-hunters are the storytellers.

@@ -30,7 +30,7 @@
 /* Bump on any deploy that changes a shell file. css/js are cache-first and
    carry no content hash (only art does), so an installed reader keeps serving
    the old chrome.js until the cache name changes underneath them. */
-const VERSION = "v30";
+const VERSION = "v35";
 const SHELL = `daglings-shell-${VERSION}`;
 const RUNTIME = `daglings-runtime-${VERSION}`;
 
@@ -123,6 +123,7 @@ const SHELL_FILES = [
   "./js/rules-diagrams.js",
   "./js/rules.js",
   "./js/shop-page.js",
+  "./js/scene-cues.js",
   "./js/sound.js",
   "./js/story.js",
   "./js/stub-ledger.js",
@@ -154,6 +155,11 @@ const SHELL_FILES = [
      Precached for the same reason as lore.json — the story view is entirely
      data-driven and without this it is an empty page offline. */
   "./data/campaign.json",
+  /* The scene manifest: which creature cutouts, poses, expressions and stills
+     exist. Shell, not art — it is a few KB, js/cutscene.js reads it before a
+     scene's first beat, and every URL in it carries a `?v=` content hash, so
+     the images themselves are left to the runtime cache like card art. */
+  "./data/scene.json",
   /* The published decklists. Precached because the Community decks tab is a
      lowered barrier to the builder, and a lowered barrier that needs the network
      is not lowered for somebody on a train. */

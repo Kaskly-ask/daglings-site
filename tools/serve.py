@@ -75,6 +75,24 @@ def stale_derivatives() -> list[str]:
         check(back_src, out / f"{back_src.stem}.png", out / f"{back_src.stem}.webp",
               ROOT / "data" / "cardbacks.json")
 
+    # Story Mode's scene art (scripts/cut-scene-cutouts.mjs). Every slot folder
+    # is a set that grows, so each is globbed; data/scene.json is a derivative
+    # of all of them, the way data/cardbacks.json is of the backs.
+    scene = ROOT / "assets" / "scene"
+    for kind, folder, sizes in (
+        ("creatures", ROOT / "assets" / "Daglings_NoBackground", (400, 800)),
+        ("poses", ROOT / "assets" / "scene-src" / "poses", (400, 800)),
+        ("expressions", ROOT / "assets" / "scene-src" / "expressions", (720,)),
+        ("stills", ROOT / "assets" / "scene-src" / "stills", (1600,)),
+        ("voids", ROOT / "assets" / "masterbackgroundimage", (1080,)),
+    ):
+        # Only names the script would cut (`<key>_<variant>.png`, or any name
+        # for a still), so a stray file is not reported stale for ever.
+        pattern = "*.png" if kind == "stills" else "*_*.png"
+        for src in sorted(folder.glob(pattern)) if folder.is_dir() else []:
+            check(src, *(scene / kind / f"{src.stem}-{n}.webp" for n in sizes),
+                  ROOT / "data" / "scene.json")
+
     if not ART.is_dir():
         return stale
 

@@ -4874,3 +4874,104 @@ self-exclusion are localStorage and must move server-side; and the closest prece
 this project has is the ESRB's **AO 18+** rating for Gods Unchained. None of it is
 client work and none of it blocks the current deploy, because the payment is a stub
 and the shop says so.
+
+---
+
+## 33. Cutscene staging — creatures on stage, faces that react, the opening rebuilt
+
+Built on `campaign-cutscenes`. `docs/AUDIT_CUTSCENES.md` is the record — inventory,
+the before/after audit at 390 and 1440, the cue vocabulary, the asset slots and the
+ranked art asks with paste-ready prompts. This section is what a maintainer needs.
+
+### 33a. Two files, two jobs
+
+- **`js/scene-cues.js` decides; `js/cutscene.js` draws.** The cue module is pure (no
+  DOM, no fetch) so every rule is tested in node by `scripts/scene-cues.test.mjs`.
+  The player never reads the words of a line; if you find yourself adding a regex
+  to `cutscene.js`, it belongs in `scene-cues.js`.
+- **Explicit cue wins key by key; everything else is derived.** A line may carry
+  `cue: {…}` in `data/campaign.json`. Absent, staging comes from data that already
+  exists: speaker order (sides), scene kind (expressions), species and duelist names
+  in the line (creatures, mentions), and the caption scenes' bracketed stage
+  directions (block, crack, silhouette, widen, black, title, push). The vocabulary is
+  `CUE_KEYS`; the test fails on a key or value outside it, so a typo in the dialogue
+  doc cannot be silently inert. **The defaults re-derive when the dialogue is
+  rewritten** — that is the point of deriving them, and why the test checks rules on
+  synthetic lines rather than pinning today's words.
+- **`playSceneFor(kind, id, { lines })` in `js/story.js` is the one place a scene's
+  options are built.** The ladder, the end of a duel, Replay intro and the audit
+  driver all go through it. Pass `lines` to choose a rematch or loss pool and still
+  get the staging.
+
+### 33b. The art pipeline, and why it is its own script
+
+`scripts/cut-scene-cutouts.mjs` (in `npm run assets` and `assets:check`, and
+mirrored in `tools/serve.py`'s stale banner) writes `assets/scene/**` and
+`data/scene.json`. It is **separate from the card-compositing branch's
+`composite-cards.mjs` on purpose**: both read `assets/Daglings_NoBackground/`, and
+neither may write the other's output.
+
+- **Cutouts are trimmed to their silhouette** (alpha > 24, 1% pad) so a creature
+  stands on the floor; each source places its figure differently in its 3:4 frame.
+  Expressions are **not** trimmed — they must register on the neutral portrait.
+- **Nothing lists species.** The manifest is globbed from the folders; every URL
+  carries a `?v=` content hash, so the runtime cache can never serve stale art.
+  `data/scene.json` is **shell** (precached) — adding art is PNG, `npm run assets`,
+  and a `VERSION` bump.
+- **Deleted sources are swept** — the output folder is always exactly the manifest.
+- ~7MB of WebP, none precached. The 800-tall cutouts are only fetched on a screen
+  that needs them.
+
+### 33c. Rules that are load-bearing
+
+- **Nothing waits on art.** The manifest fetch races a 600ms timer; a creature with no
+  cutout is its **card**; an expression with no file is a brightness/tilt fake (none
+  for `ready` — the face stays neutral); a pose falls back to the cutout; a still to
+  the chain, black or the void.
+- **A held beat never holds the reader.** `holding` is checked by `next()` exactly as
+  `typing` is: a tap during a pause shows the whole line. The click flows advance at
+  220–320ms and depend on it.
+- **One handler, no stopPropagation** — unchanged, and the same rule as the battle
+  board.
+- **Position, pose and breath are three nested elements** (`.dg-cut__portrait` >
+  `.dg-cut__pose` > `.dg-cut__breath`). One element would have its transforms
+  overwrite each other (§5).
+- **A concealed duelist is never shown by a mention.** `duelistIndex` skips
+  `hidden: true`, and the test asserts it.
+- **"The First" is derived**: the first species the opening names. The
+  ladder-complete scene puts it on stage alone; a rewrite of the opening moves both.
+- **Reduced motion keeps the content.** No slide, breathe, lean, shake, rise, flicker,
+  flash, push or held beat — and every creature, silhouette and title still appears.
+  `story-staging.mjs` asserts both halves.
+- **`js/dag-flow.js` gained two opt-in dials** (`maxWidth`, `speedScale`, plus setters
+  on the handle). Omitted — as on the home page — the chain is byte-for-byte the old
+  behaviour.
+
+### 33d. Sound
+
+Four hooks in `js/sound.js` — `sceneAdvance`, `sceneReveal`, `blockCrack`,
+`sceneHit` — synth by default, each overridable by `assets/sfx/<name>` per the usual
+convention (`SCENE_SAMPLE_NAMES`, preloaded when a scene opens). Until a file exists,
+each scene probes three extensions per name and 404s; the click harness already
+excludes `/assets/sfx/` for exactly that reason.
+
+### 33e. What is checked
+
+- `scripts/scene-cues.test.mjs` (in `npm test`): naming (plurals, possessives,
+  longest-first), the caption directions, sides, expressions, reveal, explicit-cue
+  override, hidden-duelist mentions, poses, the vocabulary guard, every real scene
+  staging, and every manifest file existing with a hash.
+- `scripts/clicks/story-staging.mjs` (gating): the opening's block goes wrong, cracks,
+  a silhouette rises and is lit **as a cutout**; an intro's signature stands as a
+  cutout, and one with no cutout stands as its **card** (both picked from the
+  manifest, not by name); twins take two sides and the portrait visibly moves; the
+  player's line takes the right; a win scene's face is drawn differently from
+  neutral; a tap during a hold shows the line; reduced motion keeps everything on
+  stage. **Verified against a real break** — forcing every creature to its card
+  fails six assertions.
+
+### 33f. Open
+
+- The art asks in `docs/AUDIT_CUTSCENES.md` §6, ranked. Every slot is wired.
+- The twins cross the stage on every change of voice; if it tires, `side` cues pin it.
+- No sample files yet for the four scene sounds.

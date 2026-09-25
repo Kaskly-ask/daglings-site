@@ -33,7 +33,15 @@ import { readFileSync } from "node:fs";
 import * as E from "../js/battle-engine.js";
 import * as AI from "../js/battle-ai.js";
 import { registerRoster } from "../js/battle-pool.js";
-import { triggersFor, TRIGGERS, LOW_LIFE } from "../js/campaign-triggers.js";
+import {
+  triggersFor,
+  TRIGGERS,
+  LOW_LIFE,
+  WIDE_LEVEL,
+  pickBark,
+  noteBark,
+  newBarkMemory,
+} from "../js/campaign-triggers.js";
 
 const root = new URL("..", import.meta.url);
 const roster = JSON.parse(readFileSync(new URL("data/daglings.json", root), "utf8"));
@@ -92,6 +100,16 @@ function reachable(trigger, d) {
     case "attacked-direct":
     case "low-life":
     case "player-low-life":
+    /* The new ones are properties of a duel too: every duel starts, anyone can
+       dawdle, the duelist can win, lose a card or take one of yours, and the
+       PLAYER's deck is what plays the wide card or the red one. */
+    case "start":
+    case "idle":
+    case "lost":
+    case "kill":
+    case "player-wide":
+    case "red-enters":
+    case "finishing-blow":
       // Properties of a duel, not of a decklist.
       return true;
     default:
@@ -214,7 +232,176 @@ const D = campaign.duelists.find((x) => x.id === "pell");
   );
 }
 
+{
+  /* A BARK NEVER NAMES A FACE-DOWN CARD. Pell's signature is the Barrelice,
+     and he has a line for it. Played face-down, it must say nothing that
+     identifies it — no play:barrelice, no signature. Revealed, it may. */
+  const hand = base();
+  hand.cards.c1 = { id: "c1", owner: THEM, species: "barrelice", zone: "hand", faceDown: false, finish: "plain", ability: { trigger: "reveal", prim: "freeze" } };
+  const set = base();
+  set.cards.c1 = { ...hand.cards.c1, zone: "board", faceDown: true };
+  const down = triggersFor(hand, { type: "play", player: THEM, cardId: "c1", faceDown: true }, set, D, SEATS);
+  assert(!down.some((t) => t.startsWith("play:")), `a face-down play must not name the card — got ${down}`);
+  assert(!down.includes("signature"), `a face-down signature must not announce itself — got ${down}`);
+
+  const shown = base();
+  shown.cards.c1 = { ...set.cards.c1, faceDown: false };
+  const up = triggersFor(set, { type: "attack", player: YOU, attackers: ["x"], target: "c1" }, shown, D, SEATS);
+  assert(up.includes("reveal") && up.includes("play:barrelice") && up.includes("signature"),
+    `revealed, it may be named — got ${up}`);
+}
+
+{
+  // lost (general) beside lost:<species>, and kill for a card of yours
+  const before = base();
+  before.cards.a = { id: "a", owner: THEM, species: "pinchill", zone: "board", faceDown: false };
+  before.cards.b = { id: "b", owner: YOU, species: "rublet", zone: "board", faceDown: false };
+  const after = base();
+  after.cards.a = { ...before.cards.a, zone: "grave" };
+  after.cards.b = { ...before.cards.b, zone: "grave" };
+  const got = triggersFor(before, { type: "attack", player: YOU, attackers: ["b"], target: "a" }, after, D, SEATS);
+  assert(got.includes("lost:pinchill") && got.includes("lost"), `their loss fires both — got ${got}`);
+  assert(got.includes("kill"), `a card of yours to the grave fires kill — got ${got}`);
+}
+
+{
+  // player-wide: face-up at WIDE_LEVEL or above, never face-down, never below
+  const hand = base();
+  hand.cards.w = { id: "w", owner: YOU, species: "dredgmaw", zone: "hand", faceDown: false, level: WIDE_LEVEL, finish: "plain" };
+  const up = base();
+  up.cards.w = { ...hand.cards.w, zone: "board" };
+  const down = base();
+  down.cards.w = { ...hand.cards.w, zone: "board", faceDown: true };
+  const low = base();
+  low.cards.w = { ...up.cards.w, level: WIDE_LEVEL - 1 };
+  const a = { type: "play", player: YOU, cardId: "w" };
+  assert(triggersFor(hand, a, up, D, SEATS).includes("player-wide"), "a wide card played face-up fires player-wide");
+  assert(!triggersFor(hand, a, down, D, SEATS).includes("player-wide"), "a face-down wide card must say nothing");
+  assert(!triggersFor(hand, a, low, D, SEATS).includes("player-wide"), "below the line is not wide");
+  // …and turning the face-down one over is when it is seen
+  assert(triggersFor(down, { type: "flip", player: YOU, cardId: "w" }, up, D, SEATS).includes("player-wide"),
+    "a wide card turned face-up fires player-wide");
+}
+
+{
+  // red-enters: either side, red/gold/purple, only once it can be seen
+  for (const finish of ["red", "gold", "purple"]) {
+    for (const owner of [YOU, THEM]) {
+      const hand = base();
+      hand.cards.r = { id: "r", owner, species: "terrorbyte", zone: "hand", faceDown: false, level: 12, finish };
+      const up = base();
+      up.cards.r = { ...hand.cards.r, zone: "board" };
+      const got = triggersFor(hand, { type: "play", player: owner, cardId: "r" }, up, D, SEATS);
+      assert(got.includes("red-enters"), `a ${finish} card of seat ${owner} should fire red-enters — got ${got}`);
+      const down = base();
+      down.cards.r = { ...up.cards.r, faceDown: true };
+      assert(!triggersFor(hand, { type: "play", player: owner, cardId: "r" }, down, D, SEATS).includes("red-enters"),
+        "a face-down red must not announce itself");
+    }
+  }
+  const hand = base();
+  hand.cards.p = { id: "p", owner: THEM, species: "pinchill", zone: "hand", faceDown: false, level: 2, finish: "holo" };
+  const up = base();
+  up.cards.p = { ...hand.cards.p, zone: "board" };
+  assert(!triggersFor(hand, { type: "play", player: THEM, cardId: "p" }, up, D, SEATS).includes("red-enters"),
+    "a blue holo is not a red");
+}
+
+{
+  // finishing-blow: the action that makes THEM the winner, once
+  const before = base();
+  before.winner = null;
+  const after = base();
+  after.winner = THEM;
+  after.players[YOU].life = 0;
+  const got = triggersFor(before, { type: "attack", player: THEM, attackers: ["a"], target: "player" }, after, D, SEATS);
+  assert(got.includes("finishing-blow"), `their winning blow fires finishing-blow — got ${got}`);
+  const youWin = base();
+  youWin.winner = YOU;
+  assert(!triggersFor(before, { type: "attack", player: YOU, attackers: ["a"], target: "player" }, youWin, D, SEATS)
+    .includes("finishing-blow"), "your win is not their finishing blow");
+}
+
+{
+  // Low life is a QUARTER of 50, for both sides.
+  assert.equal(LOW_LIFE, 12, "low life is 12 of 50");
+  const before = base();
+  before.players[YOU].life = LOW_LIFE + 1;
+  const after = base();
+  after.players[YOU].life = LOW_LIFE;
+  assert(triggersFor(before, { type: "attack", player: THEM }, after, D, SEATS).includes("player-low-life"),
+    "your life crossing 12 fires player-low-life");
+}
+
 console.log("campaign triggers: the code notices every moment it should, and none it should not");
+
+/* ---------------------------------------------------------------------------
+   2b. THE FIRING RULES — which ONE line is said
+   --------------------------------------------------------------------------- */
+
+{
+  const during = [
+    { trigger: "lost:pinchill", lines: [{ who: "x", text: "specific" }] },
+    { trigger: "lost", lines: [{ who: "x", text: "general 1" }] },
+    { trigger: "lost", lines: [{ who: "x", text: "general 2" }] },
+    { trigger: "low-life", flag: "first-ever", lines: [{ who: "x", text: "first ever" }] },
+    { trigger: "low-life", lines: [{ who: "x", text: "usual" }] },
+    { trigger: "signature", lines: [{ who: "x", text: "sig A" }] },
+    { trigger: "signature", lines: [{ who: "x", text: "sig B" }] },
+    { trigger: "start", lines: [{ who: "x", text: "hello" }] },
+    { trigger: "finishing-blow", lines: [{ who: "x", text: "curtain" }] },
+  ];
+  const text = (p) => p && p.entry.lines[0].text;
+
+  // Specific beats general, and a spent specific falls through to the general.
+  let mem = newBarkMemory();
+  let p = pickBark(["lost:pinchill", "lost"], during, mem, { turn: 1 });
+  assert.equal(text(p), "specific", "lost:<species> beats lost");
+  noteBark(mem, p, 1);
+  p = pickBark(["lost:pinchill", "lost"], during, mem, { turn: 3 });
+  assert.equal(text(p), "general 1", "a spent specific pool falls through to the general one");
+
+  // One bark per turn.
+  mem = newBarkMemory();
+  noteBark(mem, pickBark(["start"], during, mem, { turn: 1 }), 1);
+  assert.equal(pickBark(["signature"], during, mem, { turn: 1 }), null, "never two barks in one turn");
+  assert(pickBark(["signature"], during, mem, { turn: 2 }), "the next turn may speak");
+
+  // …except the blow the duel ends on.
+  assert.equal(text(pickBark(["finishing-blow"], during, mem, { turn: 1 })), "curtain",
+    "the finishing blow speaks even if the turn has spoken");
+
+  // Tier 1 beats tier 5 in the same action.
+  mem = newBarkMemory();
+  assert.equal(text(pickBark(["start", "signature"], during, mem, { turn: 1 })), "sig A", "signature outranks start");
+
+  // lost/kill are spaced two turns apart and capped.
+  mem = newBarkMemory();
+  noteBark(mem, pickBark(["lost"], during, mem, { turn: 4 }), 4);
+  assert.equal(pickBark(["lost"], during, mem, { turn: 5 }), null, "lost is spaced two turns apart");
+  assert(pickBark(["lost"], during, mem, { turn: 6 }), "…and may speak again after two");
+
+  // Each line once per duel; signature at most twice.
+  mem = newBarkMemory();
+  noteBark(mem, pickBark(["signature"], during, mem, { turn: 1 }), 1);
+  noteBark(mem, pickBark(["signature"], during, mem, { turn: 2 }), 2);
+  assert.equal(pickBark(["signature"], during, mem, { turn: 3 }), null, "a pool is spent after each line is said");
+
+  // Pools rotate across duels.
+  assert.equal(text(pickBark(["signature"], during, newBarkMemory(), { turn: 1, rotation: 1 })), "sig B",
+    "the second duel starts on the second line");
+
+  // [first-ever]: pre-empts until heard, and never again after.
+  assert.equal(text(pickBark(["low-life"], during, newBarkMemory(), { turn: 9, heard: new Set() })), "first ever",
+    "the first-ever line wins the first time");
+  const m2 = newBarkMemory();
+  const fe = pickBark(["low-life"], during, m2, { turn: 9 });
+  assert.equal(noteBark(m2, fe, 9), true, "noteBark reports a first-ever line so the page can remember it");
+  assert.equal(text(pickBark(["low-life"], during, newBarkMemory(), { turn: 9, heard: new Set(["low-life"]) })), "usual",
+    "once heard, the first-ever line never fires again");
+}
+
+console.log("campaign triggers: the firing rules pick one line, the right one");
 
 /* ---------------------------------------------------------------------------
    3. EVERY WRITTEN LINE IS REACHABLE, AND A REAL DUEL ONLY EVER FIRES KNOWN ONES

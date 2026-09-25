@@ -48,6 +48,7 @@ import { newLog, record } from "./match-log.js";
 let Story = null;
 let C = null;
 let triggersFor = null;
+let T = null; // js/campaign-triggers.js, once Story Mode is loaded
 
 const root = document.getElementById("dg-battle");
 const $ = (id) => document.getElementById(id);
@@ -252,7 +253,8 @@ function newGame() {
   const decks = pool
     ? [mine.specs, campaign ? campaign.deck.cards : pool.deckFor(seed ^ 0x9e3779b9)]
     : undefined;
-  said.clear();
+  barks = T ? T.newBarkMemory() : null;
+  barkCtx = campaign && Story?.barkContext ? Story.barkContext(campaign.id) : { rotation: 0, heard: new Set() };
   bubble(null);
   S = E.newGame({
     seed,
@@ -276,6 +278,9 @@ function newGame() {
   ui = freshUI();
   if (deckNote) say(deckNote);
   render();
+  /* The doc's `start`: the duel is open, nothing has been played. */
+  if (campaign) sayBark(["start"]);
+  armIdle();
 }
 
 /* ======================================================================
@@ -318,6 +323,7 @@ function finish(r, a) {
     if (mustDiscard()) say(`Your hand is over ${E.CONFIG.maxHand}. Tap a card to discard it.`);
     busy = false;
     if (campaign) fireTriggers(before, a, r);
+    armIdle();
     render();
     if (!S.over && (S.active === CPU || S.discardDue === CPU)) scheduleAI();
     if (campaign && S.over) endCampaign();
@@ -785,9 +791,15 @@ function render() {
    Campaign duels: the duelist on the HUD, and the lines they say
    ====================================================================== */
 
-/** Triggers already heard this duel. The doc's rule: each line, once. */
-const said = new Set();
+/* THIS DUEL'S BARK MEMORY — the dialogue doc's firing rules live in
+   js/campaign-triggers.js (pickBark); this page only feeds them moments and
+   shows what comes back. `barkCtx` is what the ladder remembers about the
+   player: how many duels in (pools rotate) and which first-ever lines have
+   been heard. None of it enters the match log or touches a decision. */
+let barks = null;
+let barkCtx = { rotation: 0, heard: new Set() };
 let bubbleTimer = null;
+let idleTimer = null;
 
 /** Start a campaign duel against `id`. Called by the ladder. */
 function startCampaign(id) {
@@ -802,6 +814,7 @@ function startCampaign(id) {
 function leaveCampaign() {
   clearTimeout(aiTimer);
   aiTimer = null;
+  clearTimeout(idleTimer);
   campaign = null;
   newGame();
   render();
@@ -820,6 +833,7 @@ async function endCampaign() {
   const won = !S.draw && S.winner === HUMAN;
   const seed = S.seed;
   campaign = null;
+  clearTimeout(idleTimer);
   bubble(null);
   render();
   await Story.finishDuel({ duelist: d.id, won, seed });
@@ -845,19 +859,47 @@ function bubble(text) {
   bubbleTimer = setTimeout(() => b.classList.remove("is-in"), 6000);
 }
 
-/** Say the first line this action earned that has not been said yet. */
+/** The moments this action produced, handed to the firing rules. */
 function fireTriggers(before, a, r) {
   if (!campaign) return;
-  for (const t of triggersFor(before, a, r.state, campaign, { me: HUMAN, them: CPU })) {
-    if (said.has(t)) continue;
-    const scene = campaign.scenes.during.find((x) => x.trigger === t);
-    said.add(t); // marked whether or not there is a line, so it is asked once
-    if (!scene) continue;
-    const who = campaign.speakers[scene.lines[0].who] ?? campaign.name;
-    const text = scene.lines.map((l) => l.text).join(" ");
-    bubble(scene.lines.length > 1 ? `${who}: ${text}` : text);
-    return; // one line at a time; the rest of this action's triggers wait
+  sayBark(triggersFor(before, a, r.state, campaign, { me: HUMAN, them: CPU }));
+}
+
+/**
+ * Say the ONE line these moments earn, if any (pickBark decides; see the
+ * dialogue doc's firing rules). A duet names both speakers; so does a line
+ * from a speaker who is not the duelist themselves — the twins are two people.
+ */
+function sayBark(fired) {
+  if (!campaign || !T || !barks || !fired.length) return;
+  const pick = T.pickBark(fired, campaign.scenes.during, barks, { turn: S.turn, ...barkCtx });
+  if (!pick) return;
+  if (T.noteBark(barks, pick, S.turn)) {
+    barkCtx.heard.add(pick.trigger);
+    Story?.noteFirstHeard?.(campaign.id, pick.trigger);
   }
+  const { lines } = pick.entry;
+  const named = lines.length > 1 || lines[0].who !== campaign.id;
+  bubble(
+    named
+      ? lines.map((l) => `${campaign.speakers[l.who] ?? l.who}: ${l.text}`).join(" ")
+      : lines[0].text
+  );
+}
+
+/**
+ * The doc's `idle`: the player's turn, IDLE_SECONDS with nothing accepted.
+ * A PAGE TIMER, and the only clock in the barks — it never enters the match
+ * log and nothing reads it, so the duel replays the same with or without it.
+ * Re-armed on every accepted action; the firing rules cap it at once a duel.
+ */
+function armIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = null;
+  if (!campaign || !T || !S || S.over || S.active !== HUMAN) return;
+  idleTimer = setTimeout(() => {
+    if (campaign && S && !S.over && S.active === HUMAN) sayBark(["idle"]);
+  }, T.IDLE_SECONDS * 1000);
 }
 
 /* ======================================================================
@@ -932,6 +974,7 @@ async function ensureStory() {
     C = campaign;
     Story = story;
     triggersFor = triggers.triggersFor;
+    T = triggers;
     return true;
   } catch {
     /* Offline with nothing cached, or a bad deploy. Say so where the ladder
