@@ -7,7 +7,7 @@
  * `aria-pressed` must keep telling the truth about it, because the whole grid
  * is a set of toggle buttons and nothing else says which are on.
  */
-import { open, resetState, until, wait, report } from "./harness.mjs";
+import { acceptAgeGate, open, resetState, until, wait, report } from "./harness.mjs";
 
 export const name = "trade picker select / tally / post";
 
@@ -25,6 +25,10 @@ const pickerState = () => ({
 export async function run(page) {
   const r = report(name);
   await resetState(page);
+  /* trade.html is 18+ (js/agegate.js) and builds nothing until the gate is
+     answered. This flow is about the picker behind it;
+     scripts/clicks/shop-agegate.mjs tests the gate itself. */
+  await acceptAgeGate(page);
   await open(page, "trade.html?view=create", { settle: 2600 });
 
   // --- connect, or the picker shows the empty state ------------------------

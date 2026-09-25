@@ -20,6 +20,8 @@
 
 import { spawn } from "node:child_process";
 import net from "node:net";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 export const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 /* 127.0.0.1, not localhost: node resolves localhost to ::1 first and
@@ -214,12 +216,41 @@ export async function open(page, path, { settle = 2200 } = {}) {
 /**
  * Clear the stub wallet and ledger between flows. They live in localStorage,
  * so without this a flow inherits whatever the last one bought.
+ *
+ * This also clears the 18+ answer, so a flow that wants to reach the shop or
+ * trading has to call `acceptAgeGate` — see below.
  */
 export async function resetState(page) {
   await page.goto(`${BASE}/404.html`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.evaluate(() => {
     try { localStorage.clear(); sessionStorage.clear(); } catch {}
   });
+}
+
+/**
+ * Answer the 18+ gate, for the flows that are about what is BEHIND it.
+ *
+ * shop.html and trade.html mount js/agegate.js before they build anything, so
+ * without this every shop and trade flow would be testing the gate instead of the
+ * shop. `scripts/clicks/shop-agegate.mjs` is the flow that tests the gate itself,
+ * and it does not call this.
+ *
+ * EXPLICIT IN EACH FLOW, not folded into `resetState`. A flow that reaches a paid
+ * surface should say on its own face that it got past a gate to do it; hiding
+ * that in the reset would mean a future flow silently bypassing a check nobody
+ * remembered was there.
+ *
+ * The key comes from js/agegate.js rather than being retyped — nothing in that
+ * module touches the DOM or storage at import time, so node can read it.
+ */
+export async function acceptAgeGate(page) {
+  const { AGE_STORAGE_KEY } = await import(
+    pathToFileURL(path.resolve("js/agegate.js")).href
+  );
+  await page.goto(`${BASE}/404.html`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.evaluate((key) => {
+    try { localStorage.setItem(key, "over"); } catch {}
+  }, AGE_STORAGE_KEY);
 }
 
 /**
@@ -255,11 +286,30 @@ export async function clickUntil(page, selector, done, { tries = 16, gap = 450, 
   return null;
 }
 
-/** Poll a page predicate until it is truthy, or give up. */
+/**
+ * Poll a page predicate until it is truthy, or give up.
+ *
+ * A NAVIGATION MID-POLL IS NOT A FAILURE. `page.evaluate` throws "Execution
+ * context was destroyed" when the page navigates under it, and some of the things
+ * worth polling for are on the far side of a navigation — the 18+ gate reloads
+ * when it is cleared, so "wait for the shop to appear" spans one. A poll loop that
+ * treats that as fatal cannot express "wait for this to be true after whatever the
+ * page decides to do", which is exactly what these checks are for.
+ *
+ * So an evaluate that throws is a tick that did not answer, and the loop carries
+ * on until the timeout. A REAL page error still fails the flow: `newPage` records
+ * `pageerror` and console errors independently, and check-clicks.mjs turns any of
+ * them into a failed assertion whatever the flow concluded.
+ */
 export async function until(page, fn, { timeout = 8000, step = 150, arg } = {}) {
   const end = Date.now() + timeout;
   for (;;) {
-    const v = await page.evaluate(fn, arg);
+    let v = null;
+    try {
+      v = await page.evaluate(fn, arg);
+    } catch {
+      /* Navigating, or the frame went away. Try again on the next tick. */
+    }
     if (v) return v;
     if (Date.now() > end) return null;
     await wait(step);

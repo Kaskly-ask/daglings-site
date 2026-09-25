@@ -14,13 +14,17 @@
  * count goes up each time, which is the only way to catch a reveal that stalls
  * halfway.
  */
-import { open, resetState, stubRate, until, wait, report, clickUntil } from "./harness.mjs";
+import { acceptAgeGate, open, resetState, stubRate, until, wait, report, clickUntil } from "./harness.mjs";
 
 export const name = "pack purchase → quote → confirm → open → reveal";
 
 export async function run(page) {
   const r = report(name);
   await resetState(page);
+  /* shop.html is 18+ (js/agegate.js) and builds nothing until the gate is
+     answered. This flow is about what is behind it;
+     scripts/clicks/shop-agegate.mjs is the one that tests the gate itself. */
+  await acceptAgeGate(page);
   await stubRate(page, 0.04);
   await open(page, "shop.html", { settle: 2600 });
 

@@ -33,7 +33,14 @@
 </header>
 
 <main id="main">
-  <section class="section section--top">
+  <!-- THE 18+ GATE mounts here and nothing else on the page is built until it is
+       cleared — see js/agegate.js. It is deliberately the first child of <main>:
+       a purchase screen that is built and then covered has already been shown,
+       and it flashes on a slow connection. Everything below carries
+       `data-gated-hide`, which the gate's own CSS hides. -->
+  <div id="age-gate"></div>
+
+  <section class="section section--top" data-gated-hide>
     <div class="wrap">
       <div class="section__head">
         <p class="kicker">Shop Packs</p>
@@ -48,7 +55,7 @@
     </div>
   </section>
 
-  <section class="section">
+  <section class="section" data-gated-hide>
     <div class="wrap">
       <div id="inventory-mount"></div>
     </div>

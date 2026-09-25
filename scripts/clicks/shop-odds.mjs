@@ -25,13 +25,16 @@
  * It needs no clicks to assert (1), which is the point of (1). It clicks the
  * link to get to (2).
  */
-import { open, resetState, stubRate, report, until } from "./harness.mjs";
+import { acceptAgeGate, open, resetState, stubRate, report, until } from "./harness.mjs";
 
 export const name = "shop: odds above Buy, and they match the rules table";
 
 export async function run(page) {
   const r = report(name);
   await resetState(page);
+  /* shop.html is 18+ (js/agegate.js). This flow is about the odds panel behind
+     the gate; scripts/clicks/shop-agegate.mjs tests the gate itself. */
+  await acceptAgeGate(page);
   await stubRate(page, 0.04);
   await open(page, "shop.html", { settle: 2600 });
 

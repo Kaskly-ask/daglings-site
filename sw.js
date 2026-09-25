@@ -72,6 +72,7 @@ const SHELL_FILES = [
   "./css/lore.css",
   "./css/story.css",
 
+  "./js/agegate.js",
   "./js/ai-search.js",
   "./js/ai-view.js",
   "./js/battle-ai.js",

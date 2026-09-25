@@ -15,6 +15,7 @@ import { mountChrome, isDevServer } from "./chrome.js";
 import { connect, subscribe as onWallet, truncateAddress } from "./wallet.js";
 import * as T from "./trade.js";
 import { PER_PAGE, buildPager, pageFromUrl, setPageInUrl, slicePage } from "./paginate.js";
+import { gate } from "./agegate.js";
 
 const kicker = document.getElementById("trade-kicker");
 const title = document.getElementById("trade-title");
@@ -612,20 +613,37 @@ function render() {
   return renderBoard();
 }
 
-try {
-  const data = await loadRoster();
-  season = data.season;
-  order = data.species.map((s) => s.id);
-  speciesById = new Map(data.species.map((s) => [s.id, s]));
-  T.setSpeciesTypeResolver((id) => speciesById.get(id)?.type ?? null);
-} catch {
-  setArtManifest({});
+/* ==========================================================================
+   THE 18+ GATE COMES FIRST, AND THE BOOT IS INSIDE THE GUARD.
+   ==========================================================================
+   Trades move real on-chain cards between wallets. Neither side ever pays — that
+   is structural here (CLAUDE.md) and it is a much better position than Sorare's,
+   whose UK Gambling Commission prosecution is what this gate is about — but a
+   market in tradable NFTs is an adult surface either way.
+
+   Nothing below runs when the gate says no: no roster load, no wallet
+   subscription, no trade subscription. See js/agegate.js. */
+const gateHost = document.getElementById("age-gate");
+const adult = gateHost
+  ? gate({ surface: "trade", mount: gateHost, onPass: () => location.reload() })
+  : true;
+
+if (adult) {
+  try {
+    const data = await loadRoster();
+    season = data.season;
+    order = data.species.map((s) => s.id);
+    speciesById = new Map(data.species.map((s) => [s.id, s]));
+    T.setSpeciesTypeResolver((id) => speciesById.get(id)?.type ?? null);
+  } catch {
+    setArtManifest({});
+  }
+
+  devMode = await isDevServer();
+
+  T.subscribe(render);
+  onWallet((state) => {
+    wallet = state;
+    render();
+  });
 }
-
-devMode = await isDevServer();
-
-T.subscribe(render);
-onWallet((state) => {
-  wallet = state;
-  render();
-});

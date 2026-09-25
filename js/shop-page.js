@@ -69,6 +69,7 @@ import {
 } from "./pricing.js";
 import { mountBurnCounter } from "./burn.js";
 import { oddsRows, packOdds, summaryLine } from "./odds.js";
+import { gate } from "./agegate.js";
 
 const el = (tag, className, text) => {
   const n = document.createElement(tag);
@@ -83,6 +84,32 @@ const force = ["holo", "red", "gold"].includes(params.get("force"))
   : null;
 
 mountChrome("shop");
+
+/* ==========================================================================
+   THE 18+ GATE COMES FIRST, AND THE WHOLE SHOP IS INSIDE THE GUARD.
+   ==========================================================================
+   Not "build the shop and cover it". When `gate()` says no, nothing below runs:
+   no price fetch, no rate lookup, no wallet read, no burn chain request, no pack
+   component. A purchase screen that is constructed and then hidden has already
+   been constructed — it flashes on a slow connection, and it has made three
+   network requests on behalf of somebody who should not be seeing it.
+
+   THE `if` WRAPS THE REST OF THE FILE, which is unusual and is the price of this
+   module being one top-level pass with `await` in the middle of it. The
+   alternative is wrapping the shop in a function and calling it, which is the
+   same indentation plus a name that means nothing.
+
+   `onPass` reloads rather than building in place, because by the time somebody
+   presses the button this module's await chain has already been skipped. One
+   reload on one deliberate click.
+
+   See js/agegate.js for why this surface is gated and the game never is. */
+const gateHost = document.getElementById("age-gate");
+const adult = gateHost
+  ? gate({ surface: "shop", mount: gateHost, onPass: () => location.reload() })
+  : true;
+
+if (adult) {
 
 const pricing = await loadPricing();
 const { species } = await loadRoster();
@@ -763,3 +790,5 @@ if (host) {
     host.append(b);
   }
 }
+
+} /* end of the 18+ guard — see the note beside `const adult` at the top. */

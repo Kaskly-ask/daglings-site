@@ -28,7 +28,13 @@
 </header>
 
 <main id="main">
-  <section class="section section--top">
+  <!-- THE 18+ GATE mounts here and nothing else is built until it is cleared —
+       see js/agegate.js. Trades move real on-chain cards between wallets, which
+       is an adult activity whether or not money changes hands (it does not here:
+       trades are card-for-card and neither side ever pays). -->
+  <div id="age-gate"></div>
+
+  <section class="section section--top" data-gated-hide>
     <div class="wrap">
       <div class="section__head">
         <p class="kicker" id="trade-kicker">Trading</p>

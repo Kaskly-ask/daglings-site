@@ -27,7 +27,7 @@
  * accident — which for a check about a manipulative pattern is worse than not
  * having one.
  */
-import { open, resetState, stubRate, until, wait, report, clickUntil } from "./harness.mjs";
+import { acceptAgeGate, open, resetState, stubRate, until, wait, report, clickUntil } from "./harness.mjs";
 
 export const name = "pack reveal: face-down, identical wind-up, no pre-reveal tell";
 
@@ -105,6 +105,9 @@ async function instrument(page) {
 export async function run(page) {
   const r = report(name);
   await resetState(page);
+  /* shop.html is 18+ (js/agegate.js). This flow is about the reveal behind the
+     gate; scripts/clicks/shop-agegate.mjs tests the gate itself. */
+  await acceptAgeGate(page);
   await stubRate(page, 0.04);
   await open(page, "shop.html", { settle: 2600 });
 

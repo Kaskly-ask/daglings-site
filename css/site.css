@@ -704,6 +704,74 @@ a { color: inherit; }
 .step p { margin: 0; color: var(--muted); font-size: 15px; }
 
 /* ==========================================================================
+   THE 18+ GATE
+   ==========================================================================
+   Shop and Trading only. Nothing here can reach Battle, Story, Daglabs, Lore,
+   Rules, My Deck or the home page, and that is the design rather than an
+   oversight — see the header of js/agegate.js.
+
+   `data-agegated` goes on <html> and hides every `[data-gated-hide]` section in
+   the gated page's <main>. It is an attribute on the root rather than a class on
+   <main> so the selector can reach a page's sections without either page having
+   to know the gate exists. */
+:root[data-agegated] [data-gated-hide] { display: none !important; }
+
+.agegate { margin: 0 0 24px; max-width: 62ch; }
+.agegate__kicker {
+  margin: 0;
+  font: 700 12px/1 "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0.24em;
+  color: var(--t-surge);
+}
+.agegate__title {
+  margin: 10px 0 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: clamp(22px, 3vw, 30px);
+  letter-spacing: -0.01em;
+}
+.agegate__lead {
+  margin: 12px 0 0;
+  font-size: 15px;
+  color: var(--ink);
+}
+.agegate__row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+
+/* The self-declaration note. Body size, not small print: a reader is entitled to
+   know this is a question and not a check, and setting it as a disclaimer would
+   be the same evasion the whole gate is trying not to be. */
+.agegate__note {
+  margin: 22px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.agegate__said {
+  margin: 14px 0 0;
+  font-size: 15px;
+  color: var(--ink);
+}
+.agegate__reset { margin: 16px 0 0; font-size: 13px; color: var(--faint); }
+
+/* Where to go instead, and it is not styled as a consolation. The free game gets
+   the primary button, because it is the game. */
+.agegate__free {
+  margin: 24px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.agegate__free-lead { margin: 0; font-size: 14px; color: var(--muted); }
+.agegate__free .agegate__row { margin-top: 16px; }
+
+@media (max-width: 768px) {
+  .agegate__lead,
+  .agegate__said,
+  .agegate__note,
+  .agegate__reset,
+  .agegate__free-lead { font-size: max(14px, 1em); }
+}
+
+/* ==========================================================================
    DAGLABS — YOUR STANDING
    ==========================================================================
    The completion tracker and its titles. Built by js/titles.js; see that file's
