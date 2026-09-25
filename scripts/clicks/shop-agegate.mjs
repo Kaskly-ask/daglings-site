@@ -87,6 +87,38 @@ export async function run(page) {
   r.eq(s.builtShop, false, "and the shop built NOTHING behind it — no products, no odds panel, no burn panel");
   r.eq(s.hasNav, true, "the nav is still there, so the page is not a dead end");
 
+  /* IT IS A MODAL. The first version rendered inline and sat pinned to the left
+     edge with its chamfer cut off, and every assertion above still passed. */
+  const m = await page.evaluate(() => {
+    const vw = document.documentElement.clientWidth, vh = innerHeight;
+    const veil = document.querySelector(".agegate-veil");
+    const r = document.querySelector(".agegate").getBoundingClientRect();
+    const nav = document.querySelector(".nav__link");
+    const nr = nav.getBoundingClientRect();
+    const hit = document.elementFromPoint(nr.left + 2, nr.top + 2);
+    return {
+      fixed: !!veil && getComputedStyle(veil).position === "fixed",
+      dx: Math.abs(r.left - (vw - r.right)),
+      dy: Math.abs(r.top - (vh - r.bottom)),
+      width: r.width,
+      navInert: !!nav.closest("[inert]"),
+      navCovered: !!hit?.closest(".agegate-veil"),
+      scroll: getComputedStyle(document.documentElement).overflow,
+      focused: !!document.activeElement?.closest(".agegate"),
+      role: document.querySelector(".agegate").getAttribute("role"),
+      tap: Math.min(...[...document.querySelectorAll(".agegate button")].map((b) => b.getBoundingClientRect().height)),
+    };
+  });
+  r.eq(m.fixed, true, "the gate sits in a fixed veil over the page");
+  r.expect(m.dx <= 1.5 && m.dy <= 1.5, "centred on both axes", `dx=${m.dx} dy=${m.dy}`);
+  r.expect(m.width <= 560, "no wider than 560px", `${m.width}px`);
+  r.eq(m.role, "dialog", "and it is announced as a dialog");
+  r.eq(m.navInert, true, "the page behind is inert");
+  r.eq(m.navCovered, true, "and a click on the nav lands on the veil, not the link");
+  r.eq(m.scroll, "hidden", "the page behind does not scroll");
+  r.eq(m.focused, true, "focus starts inside the gate");
+  r.expect(m.tap >= 44, "both answers are at least 44px tall", `${m.tap}px`);
+
   r.expect(
     /18\+|adult/i.test(s.gate.title ?? ""),
     "the gate says what it is",
@@ -126,6 +158,11 @@ export async function run(page) {
   await wait(500);
   s = await readGate(page);
   r.expect(!!s.gate?.said, "saying no is acknowledged in place");
+  r.eq(
+    await page.evaluate(() => document.querySelectorAll(".agegate-veil").length),
+    1,
+    "…in the same modal, not a second one stacked on the first"
+  );
   r.expect(
     !s.gate.buttons.some((b) => /18 or over/i.test(b)),
     "…and the question is NOT put again — that is what makes the answer mean something",

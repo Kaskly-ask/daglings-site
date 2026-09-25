@@ -125,8 +125,74 @@ const browser = await puppeteer.launch({
   args: ["--no-sandbox", "--disable-gpu"],
 });
 
+/* THE 18+ GATE, AS A MODAL. Audited on its own, with no answer stored, at the
+   two phone/tablet widths and at desktop — the shipped version rendered inline,
+   pinned to the left edge with its chamfer cut off, and every check below passed
+   anyway because they audit the page behind it. So: is it centred on both axes,
+   inside the viewport, over a page that cannot scroll or be clicked, with
+   buttons a thumb can hit? */
+const auditGate = (minTap) => {
+  const veil = document.querySelector(".agegate-veil");
+  const panel = document.querySelector(".agegate");
+  if (!veil || !panel) return { missing: true };
+  const vw = document.documentElement.clientWidth;
+  const vh = window.innerHeight;
+  const v = veil.getBoundingClientRect();
+  const r = panel.getBoundingClientRect();
+  const nav = document.querySelector(".nav__link");
+  const before = window.scrollY;
+  window.scrollTo(0, 400);
+  const scrolled = window.scrollY !== before;
+  window.scrollTo(0, before);
+  const hit = nav ? document.elementFromPoint(
+    nav.getBoundingClientRect().left + 2, nav.getBoundingClientRect().top + 2) : null;
+  return {
+    fixed: getComputedStyle(veil).position === "fixed",
+    covers: v.left <= 0 && v.top <= 0 && v.right >= vw && v.bottom >= vh,
+    inside: r.left >= 0 && r.right <= vw + 0.5,
+    centredX: Math.abs(r.left - (vw - r.right)) <= 1.5,
+    centredY: r.height >= vh - 48 || Math.abs(r.top - (vh - r.bottom)) <= 1.5,
+    width: Math.round(r.width),
+    scrolled,
+    navInert: !!nav && !!nav.closest("[inert]") && (!hit || !!hit.closest(".agegate-veil")),
+    smallButtons: [...panel.querySelectorAll("button, a")]
+      .map((b) => b.getBoundingClientRect())
+      .filter((b) => b.height < minTap || b.width < minTap).length,
+    buttons: panel.querySelectorAll("button").length,
+  };
+};
+
 let failures = 0;
 try {
+  for (const vp of [...VIEWPORTS, { name: "desktop 1440", width: 1440, height: 900 }]) {
+    const page = await browser.newPage();
+    await page.setViewport(vp);
+    await page.goto(`${BASE}/404.html`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await page.evaluate(() => { try { localStorage.removeItem("daglings.age.v1"); } catch {} });
+    for (const p of ["shop.html", "trade.html"]) {
+      await page.goto(`${BASE}/${p}`, { waitUntil: "networkidle2", timeout: 30000 });
+      await new Promise((r) => setTimeout(r, 500));
+      const g = await page.evaluate(auditGate, MIN_TAP);
+      const problems = g.missing
+        ? ["no gate modal"]
+        : [
+            !g.fixed && "veil not fixed",
+            !g.covers && "veil does not cover the viewport",
+            !g.inside && "panel leaves the viewport",
+            !g.centredX && "panel not centred horizontally",
+            !g.centredY && "panel not centred vertically",
+            g.width > 560 && `panel ${g.width}px wide (max 560)`,
+            g.scrolled && "page scrolls behind the gate",
+            !g.navInert && "page behind is not inert",
+            g.smallButtons && `${g.smallButtons} gate control(s) under ${MIN_TAP}px`,
+            g.buttons !== 2 && `${g.buttons} buttons, expected 2`,
+          ].filter(Boolean);
+      failures += problems.length;
+      console.log(`-- gate ${p} @ ${vp.name}: ${problems.length ? problems.join("; ") : `clean (${g.width}px, centred)`}`);
+    }
+    await page.close();
+  }
+
   for (const vp of VIEWPORTS) {
     console.log(`\n${"=".repeat(58)}\n${vp.name}\n${"=".repeat(58)}`);
     const page = await browser.newPage();

@@ -153,7 +153,8 @@ const SURFACES = {
  *
  * @param {object} o
  * @param {"shop"|"trade"} o.surface
- * @param {HTMLElement} o.mount   where the gate renders (inside <main>)
+ * @param {HTMLElement} [o.mount] the page's placeholder; emptied, not rendered
+ *   into — the gate is a modal appended to <body> (see openVeil below)
  * @param {() => void} [o.onPass] called when the gate is cleared in this session,
  *   so the page can build itself without a reload
  * @returns {boolean} true when this browser has already said it is 18 or over
@@ -169,19 +170,68 @@ export function gate({ surface, mount, onPass }) {
   if (readAnswer() === "over") return true;
 
   document.documentElement.dataset.agegated = surface;
-  mount.replaceChildren(buildGate(surface, copy, onPass));
+  mount?.replaceChildren();
+  openVeil(buildGate(surface, copy, onPass));
   return false;
+}
+
+/* ==========================================================================
+   A MODAL, NOT A PANEL IN THE FLOW.
+   ==========================================================================
+   The first version rendered inline, in `#age-gate` inside <main> — which sits
+   outside `.wrap`, so the panel was pinned to the page's left edge with its
+   chamfer cut off. A question that has to be answered before the page exists
+   is a dialog, so it is built as one:
+
+   - The veil is appended to <body>, not to the mount. A `position: fixed`
+     element is only fixed to the viewport while no ancestor has a transform,
+     filter or containment, and <main> is not this module's to promise that of.
+   - Everything else in <body> is `inert` until the gate is answered: no tab
+     stop, no click, no screen-reader cursor behind it. The nav is still drawn
+     (dimmed) so the page does not look like it vanished, and the gate carries
+     its own links to the free game, so nobody is stranded.
+   - The page does not scroll behind it (`:root[data-agegated]` in site.css).
+   - There is no Escape and no close button. It is a question, and dismissing
+     it without an answer would be answering "yes" by omission. */
+const VEIL_ID = "agegate-veil";
+
+function openVeil(panel) {
+  document.getElementById(VEIL_ID)?.remove();
+  const veil = el("div", "agegate-veil");
+  veil.id = VEIL_ID;
+  veil.append(panel);
+
+  for (const n of document.body.children) {
+    if (n !== veil && !n.hasAttribute("inert")) {
+      n.setAttribute("inert", "");
+      n.dataset.agegateInert = "";
+    }
+  }
+  document.body.append(veil);
+  panel.querySelector("button, a")?.focus({ preventScroll: true });
+}
+
+function closeVeil() {
+  document.getElementById(VEIL_ID)?.remove();
+  for (const n of document.querySelectorAll("[data-agegate-inert]")) {
+    n.removeAttribute("inert");
+    delete n.dataset.agegateInert;
+  }
+  delete document.documentElement.dataset.agegated;
 }
 
 function buildGate(surface, copy, onPass) {
   const panel = el("section", "agegate framed cut");
-  panel.setAttribute("role", "group");
-  panel.setAttribute("aria-label", copy?.title ?? "Age check");
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-modal", "true");
+  panel.setAttribute("aria-labelledby", "agegate-title");
 
   const inner = el("div", "framed__in cut");
+  const title = el("h2", "agegate__title", copy?.title ?? "This page is 18+");
+  title.id = "agegate-title";
   inner.append(
     el("p", "agegate__kicker", "18+"),
-    el("h2", "agegate__title", copy?.title ?? "This page is 18+"),
+    title,
     el("p", "agegate__lead", copy?.lead ?? "This page is for adults only.")
   );
 
@@ -211,11 +261,7 @@ function buildGate(surface, copy, onPass) {
   yes.type = "button";
   yes.addEventListener("click", () => {
     writeAnswer("over");
-    delete document.documentElement.dataset.agegated;
-    /* Cleared in place rather than reloading: a reload loses a deep link's query
-       string on some of these pages (trade.html?view=room&id=…) and is a worse
-       experience for no gain. */
-    panel.remove();
+    closeVeil();
     onPass?.();
   });
 
@@ -224,7 +270,7 @@ function buildGate(surface, copy, onPass) {
   no.addEventListener("click", () => {
     writeAnswer("under");
     // Re-render in place so the answer is visibly taken, with somewhere to go.
-    panel.replaceWith(buildGate(surface, SURFACES[surface], onPass));
+    openVeil(buildGate(surface, SURFACES[surface], onPass));
   });
 
   row.append(yes, no);
