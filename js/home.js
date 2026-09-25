@@ -11,6 +11,9 @@ import { mountChrome } from "./chrome.js";
 import { mountDagFlow } from "./dag-flow.js";
 import { addTilt, tilted } from "./tilt.js";
 import { mountBurnCounter } from "./burn.js";
+import { subscribe as onWallet } from "./wallet.js";
+import { GUEST_ADDRESS } from "./loaner.js";
+import { mountJournal } from "./journal-panel.js";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
@@ -675,4 +678,19 @@ wireDagFlow();
 const burnHero = document.getElementById("burn-hero");
 if (burnHero) {
   mountBurnCounter(burnHero, { label: "KAS at the burn address" });
+}
+
+/* ====================================================== the Field Journal
+   Shown on the home page as well as on Battle, because a daily ritual belongs
+   where somebody lands. It renders nothing at all until something has been
+   logged — see mountJournal.
+
+   IT FOLLOWS THE WALLET, and falls back to the loaner's guest key: the free game
+   is what the journal is a record of, so a wallet-less player keeps one. Nothing
+   here logs a day; the home page is not an activity. */
+const journalHost = document.getElementById("journal-mount");
+if (journalHost) {
+  onWallet((state) => {
+    mountJournal(journalHost, state.connected ? state.address : GUEST_ADDRESS);
+  });
 }

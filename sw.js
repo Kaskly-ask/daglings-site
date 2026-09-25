@@ -102,6 +102,8 @@ const SHELL_FILES = [
   "./js/discovery.js",
   "./js/gallery.js",
   "./js/home.js",
+  "./js/journal.js",
+  "./js/journal-panel.js",
   "./js/kaspa-mark.js",
   "./js/loaner.js",
   "./js/lore.js",

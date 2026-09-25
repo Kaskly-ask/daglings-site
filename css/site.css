@@ -704,6 +704,122 @@ a { color: inherit; }
 .step p { margin: 0; color: var(--muted); font-size: 15px; }
 
 /* ==========================================================================
+   THE FIELD JOURNAL
+   ==========================================================================
+   A daily streak that is hard to lose. js/journal.js has the rules and the
+   research behind them; js/journal-panel.js has the copy rules.
+
+   DELIBERATELY UNDRAMATIC. No flame, no fire colour, no pulsing number, nothing
+   that gets louder the longer the run. A streak display that celebrates hard
+   celebrates loss just as hard the moment it resets, and the whole design of this
+   feature is not doing that. The number is large because it is the subject, and
+   that is the only emphasis in here. */
+.journal { margin: 0; max-width: 62ch; }
+.journal__kicker {
+  margin: 0;
+  font: 600 12px/1 "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.journal__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+.journal__streak {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: clamp(38px, 6vw, 58px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--teal);
+  font-variant-numeric: tabular-nums;
+}
+.journal__unit { margin: 0; font-size: 14px; color: var(--muted); }
+
+/* The last 28 days. A played day and a frozen day are drawn APART on purpose —
+   somebody counting their own days is entitled to know which ones they actually
+   showed up for. */
+.journal__cal {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 4px;
+  margin: 18px 0 0;
+  max-width: 320px;
+}
+.journal__day {
+  aspect-ratio: 1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid transparent;
+}
+.journal__day.is-logged { background: var(--teal); }
+/* A frozen day is outlined rather than filled: it counts, and it was not played. */
+.journal__day.is-frozen {
+  background: rgba(73, 224, 192, 0.1);
+  border-color: rgba(73, 224, 192, 0.5);
+}
+
+.journal__freezes {
+  margin: 16px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.journal__freezes strong { color: var(--ink); }
+
+/* A run that can still be won back. Teal, not amber — there is something to do
+   here, and nothing has gone wrong. */
+.journal__earnback {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--teal);
+  background: rgba(73, 224, 192, 0.07);
+  font-size: 13.5px;
+  color: rgba(226, 255, 250, 0.86);
+}
+
+.journal__sub {
+  margin: 20px 0 0;
+  font: 600 12px/1 "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.journal__titles {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.journal__title {
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--ink);
+}
+.journal__next { margin: 16px 0 0; font-size: 13.5px; color: var(--muted); }
+.journal__note {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--faint);
+}
+
+@media (max-width: 768px) {
+  .journal__unit,
+  .journal__freezes,
+  .journal__earnback,
+  .journal__next,
+  .journal__note { font-size: max(14px, 1em); }
+}
+
+/* ==========================================================================
    THE 18+ GATE
    ==========================================================================
    Shop and Trading only. Nothing here can reach Battle, Story, Daglabs, Lore,

@@ -147,6 +147,13 @@
 
 <main id="main">
 
+  <!-- THE FIELD JOURNAL, if there is one. Hidden entirely until something has
+       been logged — an empty streak on the home page is a chore board on the
+       first screen somebody sees, which is the guilt this panel is designed not
+       to have. Built by js/journal-panel.js; the copy rules are in its header and
+       the streak rules in js/journal.js. -->
+  <section class="section section--top" id="journal-mount" hidden></section>
+
   <!-- ========================= 2. THE NAMES ======================== -->
   <!-- Deliberately short and directly under the hero: it answers the two
        words the hero just used and then gets out of the way. It must never

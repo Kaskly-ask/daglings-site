@@ -44,6 +44,7 @@ const FLOWS = [
   "pack-reveal.mjs",
   "daglabs-titles.mjs",
   "share-images.mjs",
+  "journal.mjs",
   "deck-builder.mjs",
   "deck-decks.mjs",
   "trade-picker.mjs",

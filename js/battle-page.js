@@ -32,7 +32,8 @@ import { mountChrome, isDevServer } from "./chrome.js";
 import { registerRoster } from "./battle-pool.js";
 import { getHoldings, subscribe as onWallet } from "./wallet.js";
 import { activeDeckSpecs } from "./decks.js";
-import { LOANER_DECK_NAME, LOANER_NOTE } from "./loaner.js";
+import { GUEST_ADDRESS, LOANER_DECK_NAME, LOANER_NOTE } from "./loaner.js";
+import { logDay, mountJournal } from "./journal-panel.js";
 import * as E from "./battle-engine.js";
 import * as AI from "./battle-ai.js";
 import { newLog, record } from "./match-log.js";
@@ -146,6 +147,26 @@ let deckNote = null;
 let deckName = null;
 /** True when this game is being played on the Field Guide loaner (js/loaner.js). */
 let deckLoaner = false;
+
+/**
+ * Whose Field Journal this is.
+ *
+ * The connected wallet, or the loaner's guest key when there is none — the same
+ * bucket Story Mode's loaner progress uses. A wallet-less player keeps a journal
+ * because the free game is precisely what it is a record of, and requiring a
+ * wallet to keep a diary of free play would undo rec 1 in a different place.
+ */
+const journalWho = () => (wallet.connected ? wallet.address : GUEST_ADDRESS);
+
+/** Log a day, and repaint the panel if this page is showing one. */
+function noteJournal(what) {
+  try {
+    logDay(journalWho(), what, document.getElementById("journal-mount"));
+  } catch (e) {
+    /* A diary must never be able to break a duel. */
+    console.warn(`[battle] journal: ${e.message}`);
+  }
+}
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -300,6 +321,13 @@ function finish(r, a) {
     render();
     if (!S.over && (S.active === CPU || S.discardDue === CPU)) scheduleAI();
     if (campaign && S.over) endCampaign();
+    /* THE JOURNAL LOGS A FINISHED DUEL, won or lost.
+       A streak that only counted wins would be a streak the AI decides, and rec
+       12's whole shape is a record of showing up. It fires once per game — `log`
+       is idempotent per day for the streak and only counts the extra activity
+       that earn-back needs. It works with no wallet, under the loaner's guest
+       key, because the free game is what this is a record of. */
+    if (S.over) noteJournal("duel");
   };
   if (!hits.length || reduced) return apply();
   busy = true;
@@ -1450,6 +1478,11 @@ onWallet(async (state) => {
   // duel needs a valid deck of owned cards before it will start. Only once it
   // has been loaded — this must not be what pulls Story Mode in.
   if (storyMounted && Story) await Story.setWallet(state);
+  /* The journal follows the wallet: connecting moves the record from the guest
+     bucket's view to the address's own. It is not MERGED — the two are separate
+     diaries, the same way the loaner's campaign progress is — so a connected
+     player sees their own days rather than inheriting the browser's. */
+  mountJournal(document.getElementById("journal-mount"), journalWho());
   if (dealt) return;
   dealt = true;
   newGame();
