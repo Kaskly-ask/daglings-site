@@ -50,13 +50,13 @@ Every trigger reads **game state, never the log** — before-and-after compariso
 | `rush` | existing | They play a card with Rush. |
 | `reveal` | existing | A face-down card of theirs on the board turns face-up. |
 | `freeze` `drain` `guard` `burn` `flip` `shift` | existing | Their card's ability actually fires (on play, static face-up, or on reveal). |
-| `low-life` | existing | Their life crosses from above 15 to 15 or below (of 50). |
-| `player-low-life` | existing | Your life crosses from above 15 to 15 or below. |
+| `low-life` | existing | Their life crosses from above 12 to 12 or below (of 50: a quarter). |
+| `player-low-life` | existing | Your life crosses from above 12 to 12 or below. |
 | `red-enters` | **NEW** | Any card, **either side**, becomes face-up on the board with finish red, gold or purple. Each duelist reacts differently, so the reds read against each other. |
 | `finishing-blow` | **NEW** | Their action sets the duel's winner to them. Shown before the loss scene. |
 | `idle` | **NEW** | It is your turn and 45 seconds pass with no accepted action from you. A page timer, and the only clock anywhere in this system: a bark never enters the match log and never informs a decision, so it sits outside the no-wall-clock rule. |
 
-**Flag `[first-ever]`** — the line is eligible only the first time that trigger fires in *any* duel between this wallet and this duelist, and on that occasion it pre-empts the rest of the pool. Afterwards it never fires again. It reads a per-duelist flag in campaign progress (a new field), not the log.
+**Flag `[first-ever]`** — the line belongs to the first time that trigger is heard in *any* duel between this wallet and this duelist: until it has been said once, it pre-empts the rest of the pool; once said, it never fires again. (Consumed when it is said, not when the moment happens, so a moment that loses its turn to another bark does not burn the line.) It reads a per-duelist flag in campaign progress (a new field), not the log.
 
 **Change to two existing triggers.** `play:<species>` and `signature` fire when the card is **face-up** — played face-up, or revealed later — and never for a face-down play. A bark that names a face-down card says which card it is, which is the one thing a face-down card may never say. (Today's code fires both on a face-down play.)
 
@@ -141,7 +141,7 @@ Shown on the duelist's card before any duel after the first. Reads campaign prog
 - idle → pell: "Take your time. I'll just… talk to the jar."
 
 **win**
-- pell: "Ha! Fine. You earned something. Not a card. Something better."
+- pell: "Ha! Fine. You found something. It isn't the card. Something better."
 - pell: "You know the jar noise? All the little arguments?"
 - pell: "Right before the chain runs wide, they stop. All of them. At once."
 - pell: "Before the Kiwatts crackle. Before the rigs know."
@@ -268,7 +268,7 @@ Shown on the duelist's card before any duel after the first. Reads campaign prog
 ---
 
 ## 4. Dr. Ilse Varga — Tunnel Cartographer
-`id: ilse-varga` · portrait: `assets/NpcDuelests/Cartographer_IlseVarga.png` · tier: hard · unlocks: 034, 035, open-questions¶5
+`id: ilse-varga` · portrait: `assets/NpcDuelests/Cartographer_IlseVarga.png` · tier: medium · unlocks: 034, 035, open-questions¶5
 
 **intro**
 - ilse-varga: "Rask sent you. She tells everyone I have a map. I do."
@@ -300,7 +300,7 @@ Shown on the duelist's card before any duel after the first. Reads campaign prog
 **win**
 - ilse-varga: "Adequate. Better than adequate. Very well."
 - ilse-varga: "The tunnels all point the same way."
-- ilse-varga: "You've read that; I wrote it. What I didn't write is the angle."
+- ilse-varga: "You've read that. They read it off my map. What I didn't write is the angle."
 - ilse-varga: "They're converging."
 - ilse-varga: "Two seasons ago, four degrees between the outermost pair."
 - ilse-varga: "Last season, one and a half."
@@ -374,7 +374,7 @@ Shown on the duelist's card before any duel after the first. Reads campaign prog
 ---
 
 ## 6. Brother Tam — Leave-It Faction
-`id: brother-tam` · portrait: `assets/NpcDuelests/Monk_BrotherTam.png` · tier: medium · unlocks: field-notes¶2, 022, 015, 020
+`id: brother-tam` · portrait: `assets/NpcDuelests/Monk_BrotherTam.png` · tier: hard · unlocks: field-notes¶2, 022, 015, 020
 
 **intro**
 - brother-tam: "I don't hate them. I want to be clear about that first."
@@ -519,7 +519,7 @@ Two voices, one pool. **Ash** grins: short, bright, delighted by everything, thi
 - idle → seraphine-okoro: "Take your time. I'll hold the pose."
 
 **win**
-- seraphine-okoro: "Ha! Nobody does that. Nobody. Sit down, you've earned it."
+- seraphine-okoro: "Ha! Nobody does that. Nobody. Sit down. You did that."
 - seraphine-okoro: "The Gauge leans. Toward the wide runs. You've read it."
 - seraphine-okoro: "Here's what I checked twice and then stopped checking."
 - seraphine-okoro: "It leans before the run."
@@ -602,7 +602,7 @@ Two voices, one pool. **Ash** grins: short, bright, delighted by everything, thi
 - wren-achterberg: "Duane sends one every few seasons and most of them don't get past the door."
 - wren-achterberg: "I'll tell you now: you're not going to like the end of it."
 - wren-achterberg: "Not the duel. The end of it."
-- you: "Tell me anyway."
+- you: "I've met all nine."
 
 **during**
 - start [first-ever] → wren-achterberg: "…You came all this way. All right."

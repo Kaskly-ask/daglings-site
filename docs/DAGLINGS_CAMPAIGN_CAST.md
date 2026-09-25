@@ -56,7 +56,7 @@ For duelists tied to red blocks, append: > Red variant background: dark red void
 **Portrait prompt:** > A wiry, sharp-featured rig operator called Odile Rask, dark hair shaved on one side and swept over, a headset around her neck, a fitted mesh jacket with lit seams, a small furious flightless bird perched on her shoulder with static crackling in its down. Palette: black jacket, yellow-white static accents, cool skin tone. Focal detail in the face and the bird.
 
 ### 4. Dr. Ilse Varga — the Tunnel Cartographer
-`id: ilse-varga` · tier: Hard · deck: Ground control (Rublet line to Dredgmaw, Gravern, Guard walls, Bedrock types)
+`id: ilse-varga` · tier: Medium · deck: Ground control (Rublet line to Dredgmaw, Gravern, Guard walls, Bedrock types)
 
 **Who.** Daglabs research. Has mapped every Dredgmaw tunnel and keeps the map in a drawer. Precise, patient, plays the long game and wins on walls.
 **Holds.** The tunnels all point the same way. That's public. What isn't: they're converging. The angle between them narrows season over season. Whatever they point at, it's not far.
@@ -78,7 +78,7 @@ For duelists tied to red blocks, append: > Red variant background: dark red void
 **Portrait prompt:** > A gaunt, exhausted miner called Halloran, hollow cheeks, three days of stubble, deep-set eyes with a red reflection in them, a scorched heavy coat with the sleeves rolled, one forearm wrapped in bandage, a lit cigarette he isn't smoking. Palette: charcoal coat, ash-pale skin, red glow accents. Focal detail in the face. Red variant background.
 
 ### 6. Brother Tam — the Leave-It Faction
-`id: brother-tam` · tier: Medium · deck: Root drain (Sapsik, Huskrit, Bramblet, Wispire-type; Blocks primitives)
+`id: brother-tam` · tier: Hard · deck: Root drain (Sapsik, Huskrit, Bramblet, Wispire-type; Blocks primitives)
 
 **Who.** Belongs to a group that thinks the aperture should be closed. Calm, courteous, and entirely serious. Plays to starve you of blocks.
 **Holds.** His group has counted. The number of Daglings freed per wide run has been going up, season over season, faster than the chain's width explains. Something over there is getting closer to the surface.
