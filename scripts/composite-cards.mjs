@@ -42,13 +42,16 @@
  * (dev/composites.js) imports too, so the live preview draws with the same
  * numbers this writes with. Its header is the full rule; in short:
  *
- * DEFAULT (a starting point, not the answer): size from the trimmed alpha
- * bounding box fitted to the layout's art area; position from the creature's
- * alpha-weighted CENTRE OF MASS, put on the art area's centre — with the 10%
- * of the box next to any side the render cut off left out of that centre.
- * A cut side never lands inside the frame: the figure grows about its centre
- * until the cut is off-card, and only if that would crop an uncut side is it
- * slid flush to the cut edge instead (logged as "slid flush").
+ * DEFAULT (a starting point, not the answer): every creature to ONE target
+ * size — its visible MASS box (the central 96% of its alpha, so stray sparks
+ * do not count) is scaled to 75% of the card's visible width, capped so it
+ * stays inside a SAFE AREA clear of the name bar and the chip zone with void
+ * on every side — and its alpha-weighted centre of mass on that area's
+ * centre. A figure the render cut off at a canvas edge is sized the same,
+ * never grown to bleed: it may shift a little toward its cut side (at most 6%
+ * of the frame) so the cut touches the frame edge, never past it, and a cut
+ * still inside the frame after that is FEATHERED (faded out) rather than left
+ * as a straight line.
  *
  * THEN EVERY SPECIES IS JUDGED BY EYE on the rendered card, and corrected
  * where it does not read as centred and well framed. Per species, in
@@ -101,11 +104,16 @@ import { fileURLToPath } from "node:url";
 import {
   ALPHA_MIN,
   ART_AREA,
-  BLEED,
   CUT_EXCLUDE,
+  CUT_FEATHER,
+  CUT_SHIFT_MAX,
   FRAME,
+  MASS_TRIM,
   SHADOW,
+  TARGET_FILL,
+  VISIBLE_WIDTH,
   correctionFor,
+  featherAt,
   measure,
   place,
   shadowFor,
@@ -256,7 +264,7 @@ async function alphaReport(file) {
   } else if (!m) {
     reason = "fully transparent";
   }
-  return { ok: !reason, reason, W, H, clearFraction, borderFraction, corners, cut, box: m?.box, centroid: m?.centroid, centre: m?.centre };
+  return { ok: !reason, reason, W, H, clearFraction, borderFraction, corners, cut, box: m?.box, mass: m?.mass, centroid: m?.centroid, centre: m?.centre };
 }
 
 // --------------------------------------------------------------- auto-red --
@@ -382,15 +390,26 @@ async function contactShadow(pos, cut, FW, FH) {
  */
 async function composite(cutout, layoutKey, placement, dst) {
   const layout = LAYOUTS[layoutKey];
-  const area = ART_AREA[layout.fit ?? layoutKey];
   const [FW, FH] = layout.size;
-  const pos = place(cutout.box, cutout.centre, cutout.cut, area, placement, FW, FH);
+  const pos = place(cutout, cutout.cut, layout.fit ?? layoutKey, placement);
 
   const figure = await sharp(cutout.data, { raw: { width: cutout.info.width, height: cutout.info.height, channels: 4 } })
     .extract(cutout.box)
     .resize(pos.w, pos.h, { kernel: "lanczos3", fit: "fill" })
     .raw()
     .toBuffer();
+  // A cut side left inside the frame fades out instead of ending in a line.
+  if (pos.feather.length) {
+    for (let py = 0; py < pos.h; py++) {
+      for (let px = 0; px < pos.w; px++) {
+        const k = featherAt(px, py, pos);
+        if (k < 1) {
+          const i = (py * pos.w + px) * 4 + 3;
+          figure[i] = Math.round(figure[i] * k);
+        }
+      }
+    }
+  }
 
   const layers = [];
   const shadow = await contactShadow(pos, cutout.cut, FW, FH);
@@ -410,7 +429,7 @@ async function composite(cutout, layoutKey, placement, dst) {
 async function loadCutout(file, report, red = false) {
   const { data, info: raw } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const px = red ? autoRed(data, 4) : data;
-  return { data: px, info: raw, box: report.box, centre: report.centre, cut: report.cut };
+  return { data: px, info: raw, box: report.box, mass: report.mass, centre: report.centre, cut: report.cut };
 }
 
 
@@ -507,6 +526,7 @@ for (const [id, { s, number }] of byId) {
   const source = (r) => ({
     size: [r.W, r.H],
     box: r.box,
+    mass: r.mass, // the central share of the alpha: what the size target is set by
     cut: sides(r.cut),
     centroid: r.centroid, // every opaque pixel, alpha-weighted
     centre: r.centre, // the same, less CUT_EXCLUDE of the box by each cut side: what placement uses
@@ -558,11 +578,7 @@ for (const [id, { s, number }] of byId) {
           master: await fileHash(master),
           placement,
           auto: p.auto,
-          area: ART_AREA[layout.fit ?? p.layout],
           size: layout.size,
-          BLEED,
-          CUT_EXCLUDE,
-          SHADOW,
         })
       )
       .digest("hex")
@@ -617,8 +633,12 @@ const manifest = {
   recipe: RECIPE,
   defaults: {
     area: ART_AREA,
-    bleed: BLEED,
+    visibleWidth: VISIBLE_WIDTH,
+    targetFill: TARGET_FILL,
+    massTrim: MASS_TRIM,
     cutExclude: CUT_EXCLUDE,
+    cutShiftMax: CUT_SHIFT_MAX,
+    cutFeather: CUT_FEATHER,
     frame: FRAME,
     art_scale: 1,
     art_offset: [0, 0],
@@ -705,7 +725,7 @@ for (const j of jobs) {
   console.log(
     `  ${rel(j.dst).padEnd(40)} ${j.auto ? "auto-red " : ""}x${pos.s.toFixed(3)} ` +
       `at ${pos.x},${pos.y} ${pos.w}x${pos.h}` +
-      (pos.slid.length ? `  slid flush: ${pos.slid.join(", ")}` : "")
+      (pos.feather.length ? `  feathered: ${pos.feather.join(", ")}` : "")
   );
 }
 if (!jobs.length) console.log("  all composites up to date (--force to rebuild)");

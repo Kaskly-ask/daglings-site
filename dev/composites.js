@@ -39,7 +39,7 @@ if (!isDev) {
 
 async function render() {
   const P = await import("../scripts/lib/placement.mjs");
-  const { ART_AREA, FRAME, LIMITS, CORRECTION_KEYS, correctionFor, place, shadowFor } = P;
+  const { ART_AREA, FRAME, LIMITS, CORRECTION_KEYS, CUT_FEATHER, correctionFor, place, shadowFor } = P;
 
   const [manifest, roster, artHashes] = await Promise.all([
     fetch("../assets/daglings/composites.json", { cache: "no-store" }).then((r) => r.json()),
@@ -62,8 +62,9 @@ async function render() {
       null,
       "Every species's card art as scripts/composite-cards.mjs writes it. The three live canvases use the " +
         "compositor's own placement module, so what you see while you drag is what Save will write. " +
-        "Red cross: the creature's centre of mass (cut edges excluded). Faint cross: the art area's centre. " +
-        "The default puts the one on the other; everything you set here is a correction on top of it."
+        "Red cross: the creature's centre of mass (cut edges excluded); faint cross: the safe area's centre; " +
+        "dashed box: the safe area (clear of the name bar and chips); dotted box: the creature's mass box, which " +
+        "the default sizes to one target. Everything you set here is a correction on top of the default."
     )
   );
   const help = el("p");
@@ -513,8 +514,7 @@ async function render() {
       loadImage(`../${redCutout ? e.cutouts.red : e.cutouts.blue}`),
     ]);
     const cut = cutOf(src.cut);
-    const area = ART_AREA[layout === "window" ? "window" : "full"];
-    const pos = place(src.box, src.centre, cut, area, effective(r, layout), FW, FH);
+    const pos = place(src, cut, layout === "window" ? "window" : "full", effective(r, layout));
     const k = canvas.width / FW;
 
     ctx.save();
@@ -532,8 +532,7 @@ async function render() {
     // An auto-red is drawn from the blue cutout as it is: the placement is
     // exact, the colours are not — the real composite below has the
     // compositor's hue mirror.
-    ctx.drawImage(cutout, src.box.left, src.box.top, src.box.width, src.box.height, pos.x * k, pos.y * k, pos.w * k, pos.h * k);
-    ctx.filter = "none";
+    ctx.drawImage(figureLayer(cutout, src.box, pos, k), Math.round(pos.x * k), Math.round(pos.y * k));
 
     if (guideBox.checked) {
       const W = canvas.width;
@@ -554,12 +553,50 @@ async function render() {
         ctx.lineTo(W - side, H * 0.7);
         ctx.stroke();
       }
-      // The art area's centre (faint) and the centre of mass (red).
+      // The safe area the mass box is kept inside (dashed), the mass box
+      // (dotted), the safe area's centre (faint cross), the centre of mass (red).
+      const a = ART_AREA[layout === "window" ? "window" : "full"];
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "rgba(95,242,208,0.55)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(a.left * W, a.top * H, (a.right - a.left) * W, (a.bottom - a.top) * H);
+      ctx.setLineDash([1, 3]);
+      ctx.strokeStyle = "rgba(255,255,255,0.5)";
+      const m = pos.mass;
+      ctx.strokeRect(m.left * k, m.top * k, (m.right - m.left) * k, (m.bottom - m.top) * k);
+      ctx.setLineDash([]);
       cross(ctx, pos.ax * k, pos.ay * k, 9 * (canvas.width / 300), "rgba(255,255,255,0.55)", 1);
       cross(ctx, pos.cx * k, pos.cy * k, 12 * (canvas.width / 300), "#ff3b3b", 2.5);
     }
     ctx.restore();
-    if (pos.slid.length) canvas.title = `cut side slid flush: ${pos.slid.join(", ")}`;
+    canvas.title = pos.feather.length ? `cut side faded out: ${pos.feather.join(", ")}` : "";
+  }
+
+  /* The figure at canvas scale, with the same fade the compositor applies to a
+     cut side left inside the frame (featherAt's linear ramp, as gradients). */
+  function figureLayer(img, box, pos, k) {
+    const w = Math.max(1, Math.round(pos.w * k));
+    const h = Math.max(1, Math.round(pos.h * k));
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d");
+    g.drawImage(img, box.left, box.top, box.width, box.height, 0, 0, w, h);
+    g.globalCompositeOperation = "destination-in";
+    for (const side of pos.feather) {
+      const horiz = side === "left" || side === "right";
+      const f = (horiz ? w : h) * CUT_FEATHER;
+      const grad =
+        side === "left" ? g.createLinearGradient(0, 0, f, 0)
+        : side === "right" ? g.createLinearGradient(w, 0, w - f, 0)
+        : side === "top" ? g.createLinearGradient(0, 0, 0, f)
+        : g.createLinearGradient(0, h, 0, h - f);
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(1, "rgba(0,0,0,1)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, w, h);
+    }
+    return c;
   }
 
   function cross(ctx, x, y, r, color, w) {
