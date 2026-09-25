@@ -384,6 +384,48 @@ worth lying about.
   visible because of it in one afternoon. If a pane or button is toggled with
   `hidden`, give it an explicit `[hidden] { display: none }`.
 
+## Completing the catalogue grants a NAME, never a card
+
+`js/titles.js`. Daglabs tracks completion per species and per type and pays it
+off in **cosmetic titles** and lore. It must never pay off in a minted card, a
+pack, a discount, a playable advantage, or anything else with value.
+
+> **This is the one collection mechanic a regulator has explicitly outlawed.**
+> On 18 May 2012 Japan's Consumer Affairs Agency ruled that "complete gacha" —
+> kompu gacha — is prohibited *card matching* under the Act against Unjustifiable
+> Premiums and Misleading Representations, effective 1 July 2012. The banned
+> shape is precise: **a prize for completing a set of random items.** GREE's and
+> DeNA's shares fell more than 20% around the reports.
+
+Daglabs is a set, packs are random, and packs are paid. All three halves of that
+prohibition are already true here, so the only thing keeping the catalogue clear
+of it is that finishing it pays out nothing.
+
+**The enforcement is that titles are DERIVED, not granted.** `titlesFor()` is a
+pure function of what `js/discovery.js` says the wallet has held. There is no
+award step, nothing is written when a title is earned, and there is no claim
+endpoint — so there is no code path from completion to `mint()`, and one cannot be
+added without dismantling the file. Compare `js/campaign.js`, where beating a
+duelist **does** mint a card and therefore needs a server, a replayable match log
+and a client whose win state is never trusted; none of that machinery exists in
+`titles.js` because a title is worth nothing, so nobody has a reason to lie about
+one.
+
+Two consequences worth keeping:
+
+- **A title cannot be lost.** Discovery is a memory that can only add, so trading
+  a card away leaves the title standing — the same rule the catalogue follows.
+- **The panel says there is no prize, out loud.** `COMPLETION_NOTE` is in
+  `titles.js` beside the rule, not in the page, so a page cannot soften it
+  without editing the module that explains why it is there. A completion tracker
+  that says nothing about the payout is one that looks like it is building toward
+  a payout, and a player who assumes a card is coming has been misled by
+  omission.
+
+The panel is also deliberately **not** styled as a trophy case — no gold, no
+glow, no badges. A tracker that looks like a prize display is the visual form of
+the same implication.
+
 ## A card back may never say which card it is
 
 The battle board's face-down cards use **rendered back art**, one of a set listed in

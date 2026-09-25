@@ -12,7 +12,7 @@
     "crops": "node scripts/contact-sheet.mjs",
     "icons": "node scripts/make-icons.mjs",
     "serve": "python tools/serve.py",
-    "test": "node scripts/battle-rules.test.mjs && node scripts/odds.test.mjs && node scripts/check-sw.mjs && node scripts/build-lore.mjs --check && node scripts/build-campaign.mjs --check && node scripts/campaign-decks.test.mjs && node scripts/campaign-triggers.test.mjs && node scripts/check-clicks.mjs --gate",
+    "test": "node scripts/battle-rules.test.mjs && node scripts/odds.test.mjs && node scripts/titles.test.mjs && node scripts/check-sw.mjs && node scripts/build-lore.mjs --check && node scripts/build-campaign.mjs --check && node scripts/campaign-decks.test.mjs && node scripts/campaign-triggers.test.mjs && node scripts/check-clicks.mjs --gate",
     "check:odds": "node scripts/odds.test.mjs",
     "sim": "node scripts/battle-sim.mjs",
     "check:sw": "node scripts/check-sw.mjs",

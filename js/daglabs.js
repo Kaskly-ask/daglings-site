@@ -32,6 +32,7 @@ import {
 import { tilted } from "./tilt.js";
 import { rollFor } from "./roll.js";
 import { oddsRows, packOdds } from "./odds.js";
+import { COMPLETION_NOTE, titlesFor } from "./titles.js";
 import { loadRoster } from "./data.js";
 import { mountChrome } from "./chrome.js";
 import { connect, getHoldings, subscribe as onWallet } from "./wallet.js";
@@ -415,6 +416,76 @@ function syncPrompt() {
   promptEl.append(panel);
 }
 
+/* ------------------------------------------------------------- completion --
+   WHAT COMPLETING THE CATALOGUE IS WORTH, SAID ON THE PAGE.
+
+   Every title comes from js/titles.js, which derives them from `standings` and
+   nothing else. There is no award, nothing is written, and no claim exists — so
+   there is no path from finishing a set to a minted card, which is the one
+   collection mechanic with a written prohibition against it (Japan's CAA, 2012;
+   see the header of js/titles.js). The rule is in CLAUDE.md.
+
+   The panel SAYS there is no prize rather than leaving it to be inferred. A
+   completion tracker with nothing said about the payout is a tracker that looks
+   like it is building toward one, and a player who assumes a card is coming has
+   been misled by omission. */
+function renderTitles() {
+  const host = document.getElementById("daglabs-titles");
+  if (!host) return;
+
+  /* Nothing to show on a cold browser. An empty tracker is a progress bar at
+     zero, which reads as a demand rather than as a record of what you have. */
+  if (!wallet.connected || !roster.length) {
+    host.hidden = true;
+    host.replaceChildren();
+    return;
+  }
+
+  const t = titlesFor(roster, standings);
+  const inner = el("div", "framed__in cut");
+
+  inner.append(
+    el("h2", "titles__h", "Your standing"),
+    el("p", "titles__count", `${t.discovered} of ${t.total} species held`)
+  );
+
+  /* Per type, which is what rec 14 means by "per species line" on this roster —
+     a type IS the line a collector works through, and the filter row above
+     already groups the grid that way. */
+  const types = el("ul", "titles__types");
+  for (const row of t.byType) {
+    const li = el("li", `titles__type${row.complete ? " is-complete" : ""}`);
+    li.append(
+      el("span", "titles__type-name", row.type),
+      el("span", "titles__type-count", `${row.held}/${row.total}`)
+    );
+    types.append(li);
+  }
+  inner.append(types);
+
+  if (t.titles.length) {
+    const list = el("ul", "titles__list");
+    for (const { title, why } of t.titles) {
+      const li = el("li", "titles__item");
+      li.append(el("span", "titles__name", title), el("span", "titles__why", why));
+      list.append(li);
+    }
+    inner.append(el("h3", "titles__sub", t.titles.length === 1 ? "Title" : "Titles"), list);
+  } else {
+    inner.append(
+      el("p", "titles__none",
+        "No titles yet. They come from what you have held, not from what you have spent.")
+    );
+  }
+
+  /* The sentence lives in js/titles.js, beside the rule it states, so the page
+     cannot soften it without editing the module that explains why it is there. */
+  inner.append(el("p", "titles__note", COMPLETION_NOTE));
+
+  host.replaceChildren(inner);
+  host.hidden = false;
+}
+
 /* ------------------------------------------------------------- discovery */
 async function refreshDiscovery() {
   if (!wallet.connected) {
@@ -456,6 +527,7 @@ if (roster.length) {
     syncPrompt();
     await refreshDiscovery();
     render();
+    renderTitles();
   });
 
   // A settled trade can hand you a species you have never held, and Daglabs
@@ -464,5 +536,9 @@ if (roster.length) {
     if (!wallet.connected) return;
     await refreshDiscovery();
     render();
+    /* A settled trade can complete a type, so the standing follows a swap the
+       same way the grid does. It can never LOSE a title — discovery is a memory
+       and can only add (js/discovery.js) — so a trade away leaves it alone. */
+    renderTitles();
   });
 }

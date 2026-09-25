@@ -118,6 +118,7 @@ const SHELL_FILES = [
   "./js/story.js",
   "./js/stub-ledger.js",
   "./js/tilt.js",
+  "./js/titles.js",
   "./js/toc.js",
   "./js/trade-page.js",
   "./js/trade.js",
