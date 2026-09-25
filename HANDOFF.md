@@ -1180,15 +1180,22 @@ CLAUDE.md).
 
 > **Current state. Detail is in §30 and §31.**
 >
-> **Two branches.** `main` is live on daglings.com and carries the **deck
-> builder performance pass (§30)**, which went straight there. **`story-mode`**
-> carries Story Mode (§31), is merged up to date with `main`, and is at `sw.js`
-> **`v24`**. Pushing it is the preview (§15):
-> `https://story-mode.daglings.pages.dev`.
+> **Two branches.** `main` is live on daglings.com at `sw.js` **`v24`**, and
+> carries §29 (the four AI difficulties) and §30 (the deck builder performance
+> pass, which went straight there). **`story-mode`** carries Story Mode (§31),
+> is merged up to date with `main`, and is at `sw.js` **`v25`**; pushing it is
+> the preview (§15): `https://story-mode.daglings.pages.dev`.
 >
-> **`main` is still at `sw.js` `v23`.** §30 shipped no new file, so nothing
-> there needed a new cache — but **bump it on the next deploy to main that
-> anyone has to see today**, or an installed reader keeps the old `tilt.js`.
+> **The two are deliberately a version apart.** If `story-mode` merged down
+> while both said `v24`, the Story Mode deploy would carry no cache change at
+> all, and every installed reader would keep the pre-campaign shell.
+>
+> **§30 added no file**, so the precache list did not change — but `tilt.js`,
+> `card.js`, `deck-build.js` and `card.css` are all cache-first and carry no
+> content hash (only art does), so without its bump an installed reader would
+> have kept the leaking `tilt.js` indefinitely. That is the whole reason the
+> rule at the top of `sw.js` is "bump on any deploy that changes a shell file",
+> not "bump when the file list changes".
 >
 > **Story Mode lives under the Battle tab**, not beside it — the nav still has
 > one Battle entry, and `battle.html` carries a Quick Duel / Story switch.
@@ -4130,7 +4137,9 @@ remove, a re-sort, and adding *while grouped by type*, which is the fallback.
 
 ## 31. Story Mode
 
-Branch `story-mode`. `sw.js` at **`v24`**.
+Branch `story-mode`. `sw.js` at **`v25`** — one ahead of `main`'s `v24` on
+purpose, so that merging this down cannot land a campaign with no cache change
+behind it.
 
 Ten duelists, a ladder, a cutscene player, and a card for a first win. The copy
 is `docs/DAGLINGS_CAMPAIGN_DIALOGUE.md` and the register is
