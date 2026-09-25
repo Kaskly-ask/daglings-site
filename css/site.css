@@ -407,10 +407,21 @@ a { color: inherit; }
   color: rgba(238, 243, 251, 0.82);
 }
 
-/* One CTA. The flex row, wrap and gap were only there to sit two buttons
-   side by side; a single inline-flex button needs none of it and keeping
-   them would silently stretch it if the container ever changed. */
+/* The CTA row. No flex: the buttons are inline-flex, so they sit side by side on
+   their own and wrap when there is no room. The row was flex once, to hold two
+   buttons, and lost it when the hero was down to one — worth knowing because the
+   hero has two again (the catalogue and the free duel) and needed nothing back. */
 .cta { margin-top: 40px; }
+
+/* The orientation line, under the hero's buttons. One sentence per system.
+   Quieter than .hero__mint and with no teal rule down its side: that one is the
+   hard product fact and should stay the louder of the two. */
+.hero__onboard {
+  max-width: 47ch;
+  margin: 18px 0 0;
+  font-size: clamp(13.5px, 1.15vw, 15px);
+  color: var(--muted);
+}
 
 .btn {
   --c: 8px;
@@ -3011,6 +3022,7 @@ a { color: inherit; }
   .enter__lede,
   .note,
   .hero__mint,
+  .hero__onboard,
   .record__note,
   .labcell__hint,
   .empty,

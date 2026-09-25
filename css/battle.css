@@ -22,6 +22,18 @@
    teal carries your own side; Surge amber carries a warning.
    ========================================================================== */
 
+/* The orientation line under the Battle heading — the same sentence the home
+   page's hero carries. Set below the section's own prose and quieter than it: it
+   says what the systems are FOR, which is worth saying once and not worth saying
+   loudly. Outside #dg-battle on purpose, because it is page copy rather than part
+   of the table. */
+.dg-onboard {
+  margin: 10px 0 0;
+  max-width: 52ch;
+  font-size: 14px;
+  color: var(--faint);
+}
+
 #dg-battle {
   --cw: clamp(62px, 9vw, 104px);      /* one card's width on the table */
   --dg-you: var(--teal);

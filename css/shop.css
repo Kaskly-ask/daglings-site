@@ -187,6 +187,7 @@
 @media (max-width: 768px), (pointer: coarse) {
   .shop__cta,
   .quote__cancel,
+  .odds__more,
   .shop__retry {
     min-height: 44px;
     display: inline-flex;
@@ -237,9 +238,13 @@
      interface. */
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
+/* 12px, not 11px. The MOBILE PASS block in css/site.css sets the floor for an
+   uppercase tracked micro-label at 12px rather than the 14px prose floor, and
+   scripts/check-mobile.mjs enforces it — this shipped at 11px and the check
+   caught it. */
 .odds__title {
   margin: 0;
-  font: 600 11px/1 "IBM Plex Sans", system-ui, sans-serif;
+  font: 600 12px/1 "IBM Plex Sans", system-ui, sans-serif;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--faint);
@@ -314,6 +319,9 @@
   font-size: 13px;
   color: var(--muted);
 }
+/* The link to the full table. A 44px tap target on a coarse pointer like every
+   other control on this page — it is the route to the full disclosure, so it is
+   the last link that should be fiddly to hit on a phone. */
 .odds__more {
   display: inline-block;
   margin: 10px 0 0;

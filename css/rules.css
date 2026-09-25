@@ -473,8 +473,11 @@
   text-align: left;
   vertical-align: baseline;
 }
+/* 12px, not 11px — the floor for an uppercase tracked micro-label (the MOBILE
+   PASS block in css/site.css; scripts/check-mobile.mjs enforces it, and caught
+   these three headers at 11px). */
 .odds-table thead th {
-  font: 600 11px/1 "IBM Plex Sans", system-ui, sans-serif;
+  font: 600 12px/1 "IBM Plex Sans", system-ui, sans-serif;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--faint);
