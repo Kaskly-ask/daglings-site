@@ -32,6 +32,7 @@ import { mountChrome, isDevServer } from "./chrome.js";
 import { registerRoster } from "./battle-pool.js";
 import { getHoldings, subscribe as onWallet } from "./wallet.js";
 import { activeDeckSpecs } from "./decks.js";
+import { LOANER_DECK_NAME, LOANER_NOTE } from "./loaner.js";
 import * as E from "./battle-engine.js";
 import * as AI from "./battle-ai.js";
 import { newLog, record } from "./match-log.js";
@@ -143,6 +144,8 @@ let holdings = [];
 /** Why this game is not using your deck, if it is not. Shown under the table. */
 let deckNote = null;
 let deckName = null;
+/** True when this game is being played on the Field Guide loaner (js/loaner.js). */
+let deckLoaner = false;
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -178,7 +181,16 @@ function freshUI() {
 function playerDeck(seed) {
   const generated = () => pool?.deckFor(seed ^ 0x51ed270b);
   if (!wallet.connected) {
-    return { specs: generated(), note: "Playing a generated deck — connect your wallet to play one of yours." };
+    /* THE LOANER, AND IT IS NAMED NOW. This branch has always dealt a playable
+       deck to a wallet-less player — which is the right behaviour and is why
+       "don't gate the first match behind a wallet" was already half kept — but it
+       called the result "a generated deck", which sounds like a placeholder and
+       reads like a downgrade.
+
+       It is the Field Guide: a loaner, labelled as one, with the two facts rec 1
+       insists on (not minted, not yours) in the note. See js/loaner.js for why
+       the label is the part that matters. */
+    return { specs: generated(), note: LOANER_NOTE, loaner: true };
   }
   const active = activeDeckSpecs(wallet.address, holdings);
   if (active.ok) return { specs: active.specs, note: null, name: active.deck.name };
@@ -215,6 +227,7 @@ function newGame() {
   const mine = pool ? playerDeck(seed) : { specs: undefined, note: null };
   deckNote = mine.note;
   deckName = mine.name ?? null;
+  deckLoaner = !!mine.loaner;
   const decks = pool
     ? [mine.specs, campaign ? campaign.deck.cards : pool.deckFor(seed ^ 0x9e3779b9)]
     : undefined;
@@ -724,11 +737,20 @@ function render() {
   renderLog();
   renderDifficulty();
   renderSheet();
+  /* The loaner is NAMED in the seed line too, not only in the note below it.
+     `deckName` is otherwise only set for a deck the player built, so a loaner
+     duel used to print no deck name at all — and a blank where a name goes reads
+     as "no deck" rather than as "a deck that is not yours". */
+  const playing = deckName ?? (deckLoaner ? LOANER_DECK_NAME : null);
   $("dg-seed").textContent =
-    `Seed ${S.seed} · turn ${S.turn}` + (deckName ? ` · playing "${deckName}"` : "");
+    `Seed ${S.seed} · turn ${S.turn}` + (playing ? ` · playing "${playing}"` : "");
   const noteEl = $("dg-decknote");
   noteEl.textContent = deckNote ?? "";
   noteEl.hidden = !deckNote;
+  /* A loaner's note is a statement of fact, not a warning that something is
+     wrong — the other thing this line says ("your deck can't be played: …") is a
+     problem to fix, and the two should not look the same. */
+  noteEl.classList.toggle("is-loaner", !!deckLoaner);
 }
 
 /* ======================================================================
@@ -1448,11 +1470,19 @@ async function openDeepLink() {
   if (!id) return;
   await openStory();
   if (!C || !C.duelist(id)) return;
-  if (!C.isOpen(id)) {
+  /* Story.isOpen, not C.isOpen: progress for a wallet-less player lives in the
+     loaner's own bucket, which js/story.js owns and campaign.js knows nothing
+     about. Asking campaign.js directly told a guest who had beaten the first
+     duelist that the second was locked. */
+  if (!Story.isOpen(id)) {
     say(`${C.duelist(id).name} is not open yet.`, true);
     render();
     return;
   }
-  if (!Story.canPlay()) return; // the ladder is already saying why
+  /* PER DUELIST, because the answer is. On the Field Guide loaner the first two
+     are open and the rest are not, so a deep link to duelist 5 with no wallet has
+     to be refused where a deep link to duelist 1 must not be. The ladder's notice
+     is already saying why in either case. */
+  if (!Story.canPlay(id)) return;
   startCampaign(id);
 }

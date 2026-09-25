@@ -96,6 +96,12 @@
 #dg-battle .dg-story__notice strong { color: var(--ink); }
 #dg-battle .dg-story__notice--warn { border-left-color: #f2c94c; }
 
+/* THE LOANER OFFER, and it is teal rather than amber because nothing is wrong.
+   This notice used to say "Connect a wallet to play" and be a blocker; it is now
+   an offer of the first two duelists on the Field Guide, and an offer that looks
+   like a warning reads as a problem the reader has to solve before starting. */
+#dg-battle .dg-story__notice--loaner { border-left-color: var(--teal); }
+
 #dg-battle .dg-story__done {
   margin: 20px 0 0;
   padding: 14px;
@@ -142,6 +148,12 @@
   cursor: default;
   opacity: 0.55;
 }
+
+/* PAST THE FIELD GUIDE'S REACH, which is a different kind of locked from "beat
+   the one before" and should not look identical to it. Lighter, and its portrait
+   keeps its colour — see the companion rule further down, beside the grayscale it
+   has to beat. */
+#dg-battle .dg-duelist.is-past-loaner { opacity: 0.78; }
 
 #dg-battle .dg-duelist__rung {
   position: absolute;
@@ -201,6 +213,16 @@
 }
 
 #dg-battle .dg-duelist.is-locked .dg-duelist__face { filter: grayscale(1) brightness(0.6); }
+/* A duelist past the loaner's reach keeps their colour. They are waiting on a
+   wallet, not behind a win the player has to go and earn, and a greyed-out face
+   says the second thing.
+
+   IT HAS TO SIT AFTER THE RULE ABOVE. Both selectors are an id plus three
+   classes, so they weigh the same and document order decides — putting this up
+   beside the `.is-past-loaner` opacity rule (which it belongs with, visually)
+   silently loses to the grayscale. Specificity ties are the third form of the
+   trap CLAUDE.md records under "A CONDITIONAL AT-RULE ADDS NO SPECIFICITY". */
+#dg-battle .dg-duelist.is-past-loaner .dg-duelist__face { filter: none; }
 
 #dg-battle .dg-duelist__q {
   font-family: "Chakra Petch", system-ui, sans-serif;
@@ -575,6 +597,28 @@ body.dg-cut-open { overflow: hidden; }
    the same trap the duel pane and the choice button fell into. */
 .dg-reward__done[hidden] { display: none; }
 .dg-reward__done { align-self: end; }
+
+/* --- a loaner win, which hands over nothing -------------------------------- */
+
+/* Deliberately NOT the reward fan with its cards dimmed. Five face-down cards
+   that never turn over is a near-miss — five withheld prizes — and that is on the
+   never-build list. This is a sentence and two buttons. */
+.dg-reward--loaner {
+  grid-template-rows: auto auto;
+  gap: 18px;
+  padding: 0 24px;
+}
+.dg-reward__note {
+  margin: 0;
+  max-width: 52ch;
+  text-align: center;
+  font-size: 14.5px;
+  color: var(--muted);
+}
+.dg-reward__row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+@media (max-width: 480px) {
+  .dg-reward__note { font-size: 14px; }
+}
 
 /* --- phones --------------------------------------------------------------- */
 

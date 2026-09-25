@@ -28,12 +28,20 @@
 
 import { loadRoster } from "./data.js";
 import { createCard, createCardBack } from "./card.js";
-import { getHoldings, getAddress, getState } from "./wallet.js";
+import { connect, getHoldings, getAddress, getState } from "./wallet.js";
 import { activeDeckSpecs } from "./decks.js";
 import { mint } from "./stub-ledger.js";
 import { rollFor } from "./roll.js";
 import { tilted } from "./tilt.js";
 import * as C from "./campaign.js";
+import {
+  GUEST_ADDRESS,
+  LOANER_DECK_NAME,
+  LOANER_LIMIT_NOTE,
+  LOANER_OFFER,
+  LOANER_PREVIEW_NOTE,
+  loanerReaches,
+} from "./loaner.js";
 import { playScene, beatsFromScene, beatsFromCaptions } from "./cutscene.js";
 
 const el = (tag, cls, text) => {
@@ -147,8 +155,57 @@ export async function setWallet(state) {
   render();
 }
 
-/** Can a campaign duel start at all? battle-page asks before it deals. */
-export const canPlay = () => wallet.connected && deckState.ok;
+/**
+ * WHOSE PROGRESS THIS IS.
+ *
+ * A wallet-less player has a bucket of their own — `GUEST_ADDRESS` — because
+ * js/campaign.js keys progress by address and does nothing at all without one, so
+ * without this a loaner win could not open the second duelist. Every campaign call
+ * in this file passes it, which is why they all take an address explicitly rather
+ * than defaulting to `getAddress()`.
+ *
+ * IT IS NOT MIGRATED when a wallet connects. Handing a wallet the loaner's wins
+ * would hand a real, minted reward to a win nobody can replay — the exact thing
+ * js/campaign.js's server contract exists to prevent. So connecting starts the
+ * ladder fresh, the player keeps the lore they have read, and the first two are
+ * worth beating again for the card. LOANER_PREVIEW_NOTE says so before the duel.
+ */
+const who = () => (wallet.connected ? getAddress() : GUEST_ADDRESS);
+
+/** Playing the loaner rather than a deck of owned cards. */
+const onLoaner = () => !wallet.connected;
+
+/** This duelist's 0-based position on the ladder. */
+const ladderIndex = (id) => C.duelists().findIndex((d) => d.id === id);
+
+/**
+ * Can this duelist be fought right now?
+ *
+ * TAKES AN ID NOW, because the answer differs per duelist: the first two are open
+ * on the Field Guide loaner and the rest are not. "Don't gate the first match
+ * behind a wallet" is the last line of the research's not-to-do list, and this
+ * function was the gate.
+ *
+ * @param {string} [id]  omit for "could any duel start", which is what the
+ *   battle page asks when it is putting the view back.
+ */
+export const canPlay = (id) => {
+  if (wallet.connected) return deckState.ok;
+  // On a loaner: only as far as the Field Guide reaches.
+  return id == null ? true : loanerReaches(ladderIndex(id));
+};
+
+/**
+ * Is this duelist unlocked on the ladder for whoever is playing?
+ *
+ * EXPORTED BECAUSE `C.isOpen(id)` IS NOT ENOUGH OUTSIDE THIS FILE. It defaults to
+ * `getAddress()`, which is null for a wallet-less player, and `readProgress(null)`
+ * is empty — so a guest who has beaten the first duelist would be told the second
+ * is locked by anything that asked campaign.js directly. The guest bucket lives
+ * here, so the question has to be asked here. js/battle-page.js's deep-link path
+ * is the caller.
+ */
+export const isOpen = (id) => C.isOpen(id, who());
 
 /**
  * The opening cutscene, the first time Story is opened.
@@ -158,11 +215,16 @@ export const canPlay = () => wallet.connected && deckState.ok;
  * who opened the Battle tab for a quick duel has not asked for a story.
  */
 export async function playOpeningOnce() {
-  if (!ready || !wallet.connected || C.hasSeen("opening")) return;
+  /* NO LONGER GATED ON A WALLET. The opening is lore, it costs nothing on-chain,
+     and a wallet-less player can now fight the first two duelists — so holding
+     the scene back until they connect would mean meeting Kestrel Duane before
+     being told what any of this is. It is remembered against whichever bucket
+     `who()` names, so a guest sees it once and a wallet sees it once. */
+  if (!ready || C.hasSeen("opening", who())) return;
   const sc = C.cutscene("opening");
   if (!sc) return;
   await playScene({ beats: beatsFromCaptions(sc.lines), background: "dag", label: "Opening", ...sceneCommon() });
-  C.markSeen("opening");
+  C.markSeen("opening", who());
   render();
 }
 
@@ -215,17 +277,30 @@ function render() {
        that shows "connect a wallet" and "you need a deck" at the same time has
        told the reader to do two things when only the first is possible. */
     if (!wallet.connected) {
+      /* NOT A BLOCKER ANY MORE. This said "Connect a wallet to play" and meant
+         it — the ladder was unplayable, which is the last item on the research's
+         not-to-do list ("don't gate the first match behind a wallet").
+
+         It is now an OFFER: the first two are open on the Field Guide, and the
+         note says what a loaner duel is worth before one is started rather than
+         after. So it is not a warning class — nothing is wrong. */
       box.hidden = false;
-      box.className = "dg-story__notice";
+      box.className = "dg-story__notice dg-story__notice--loaner";
       box.textContent = "";
       box.append(
-        el("strong", null, "Connect a wallet to play."),
-        el("span", null, " The campaign duels with the deck you own. ")
+        el("strong", null, `${LOANER_OFFER} `),
+        el("span", null, LOANER_PREVIEW_NOTE)
       );
+      /* A real connect, not a link to a page that has one. The offer and the way
+         to take it up belong in the same place. */
+      const c = el("button", "pill", "Connect a wallet");
+      c.type = "button";
+      c.addEventListener("click", () => connect().catch(() => {}));
+      box.append(document.createTextNode(" "), c);
       // The dev escape hatch belongs here too — a cold browser with no wallet
       // is the state it exists for, and seeding connects one.
       const d = devDeckLink();
-      if (d) box.append(d);
+      if (d) box.append(document.createTextNode(" "), d);
     } else if (!deckState.ok) {
       box.hidden = false;
       box.className = "dg-story__notice dg-story__notice--warn";
@@ -243,21 +318,40 @@ function render() {
     }
   }
 
-  const beaten = new Set(C.beatenIds());
+  const beaten = new Set(C.beatenIds(who()));
   for (const d of C.duelists()) {
     list.append(tile(d, beaten.has(d.id)));
   }
 
   const done = host.querySelector(".dg-story__done");
-  if (done) done.hidden = !C.isComplete();
+  if (done) done.hidden = !C.isComplete(who());
 }
 
 function tile(d, isBeaten) {
-  const concealed = C.isConcealed(d.id);
-  const open = C.isOpen(d.id);
+  const concealed = C.isConcealed(d.id, who());
+  /* TWO GATES NOW, AND THEY ARE DIFFERENT KINDS OF LOCKED.
+     `C.isOpen` is the ladder's own rule — beat the one before. `canPlay` is
+     whether this player can fight it at all, which on a loaner stops after the
+     first two. A tile can be open on the ladder and out of the loaner's reach,
+     and it says which: "beat the one before" is a thing to go and do, where "open
+     once you are playing a deck you own" is a different sentence entirely. */
+  const onLadder = C.isOpen(d.id, who());
+  const reachable = canPlay(d.id);
+  const open = onLadder && reachable;
 
   const card = el(open ? "button" : "div", `dg-duelist dg-duelist--${d.frame}`);
   card.classList.toggle("is-locked", !open);
+  /* Out of the loaner's reach, rather than locked by the ladder. Styled apart so
+     a player can see at a glance that these are waiting on a wallet and not on a
+     win.
+
+     NOT `onLadder && !reachable`. Whether the ladder has got here yet is beside
+     the point: for a loaner player, the loaner limit is the BINDING constraint on
+     every duelist past the second, whether or not the one before has been beaten.
+     Gating this on `onLadder` made duelist 3 say "Beat Marrow Vey first" — which
+     is true, and misleading, because beating Marrow Vey will not open Odile Rask
+     for them either. It sends the player after a win that changes nothing. */
+  card.classList.toggle("is-past-loaner", !reachable);
   card.classList.toggle("is-beaten", isBeaten);
   card.classList.toggle("is-concealed", concealed);
   if (open) {
@@ -295,20 +389,35 @@ function tile(d, isBeaten) {
   card.append(el("p", "dg-duelist__name", d.name), el("p", "dg-duelist__title", d.title));
 
   const state = el("p", "dg-duelist__state");
-  if (!open) {
+  if (!reachable) {
+    /* THE LOANER LIMIT OUTRANKS THE LADDER'S OWN LOCK, and the order of these
+       branches is the whole of that decision. Both can be true at once —
+       duelist 3 is behind duelist 2 AND past the Field Guide — and only one
+       sentence fits on the tile. This one, because it is the constraint that will
+       still be there after the other is cleared. */
+    state.textContent = LOANER_LIMIT_NOTE;
+    state.className += " is-locked";
+  } else if (!open) {
     const before = C.duelists()[d.order - 2];
     state.textContent = before ? `Beat ${before.name} first` : "Locked";
     state.className += " is-locked";
   } else if (isBeaten) {
     state.textContent = "Beaten — rematch";
   } else {
-    state.textContent = `Challenge · ${d.tier}`;
+    /* A loaner challenge says so on the tile. The offer in the notice above is
+       easy to scroll past, and this is the button somebody actually presses. */
+    state.textContent = onLoaner()
+      ? `Challenge · ${d.tier} · ${LOANER_DECK_NAME}`
+      : `Challenge · ${d.tier}`;
   }
   card.append(state);
 
   const label = open
-    ? `${isBeaten ? "Rematch" : "Challenge"} ${d.name}, ${d.title}. Difficulty ${d.tier}.`
-    : `${d.name}, ${d.title}. Locked.`;
+    ? `${isBeaten ? "Rematch" : "Challenge"} ${d.name}, ${d.title}. Difficulty ${d.tier}.` +
+      (onLoaner() ? ` Played with the ${LOANER_DECK_NAME} loaner deck; mints nothing.` : "")
+    : !reachable
+      ? `${d.name}, ${d.title}. ${LOANER_LIMIT_NOTE}`
+      : `${d.name}, ${d.title}. Locked.`;
   card.setAttribute("aria-label", label);
   return card;
 }
@@ -330,13 +439,13 @@ document.addEventListener("click", (e) => {
 
 async function start(id) {
   const d = C.duelist(id);
-  if (!d || !C.isOpen(id)) return;
-  if (!canPlay()) {
+  if (!d || !C.isOpen(id, who())) return;
+  if (!canPlay(id)) {
     host?.querySelector(".dg-story__notice")?.scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
 
-  const rematch = C.hasBeaten(id);
+  const rematch = C.hasBeaten(id, who());
   const scene = rematch && d.scenes.rematch.length ? d.scenes.rematch : d.scenes.intro;
   await playScene({
     beats: beatsFromScene(scene, d.speakers),
@@ -377,7 +486,8 @@ export async function finishDuel(result) {
      the prize, not the receipt. `first` comes from the same call, so a reload
      during the scene cannot turn a rematch back into a first win — or a first
      win into a second reward. */
-  const { first } = C.recordWin(d.id, getAddress(), { seed: result.seed ?? null });
+  const loaner = onLoaner();
+  const { first } = C.recordWin(d.id, who(), { seed: result.seed ?? null, loaner });
   render();
 
   await playScene({
@@ -387,16 +497,84 @@ export async function finishDuel(result) {
     ...sceneCommon(),
   });
 
-  if (first && !C.hasReward(d.id)) await reward(d, result.seed ?? 0);
+  /* ==================================================================
+     A LOANER WIN MINTS NOTHING, AND SAYS SO INSTEAD OF SAYING NOTHING.
+     ==================================================================
+     The reward fan hands out a real minted card, which is what makes a campaign
+     win worth lying about — js/campaign.js is written as a request to a server
+     that replays the match log before it mints, precisely because the client's
+     win state cannot be trusted.
+
+     A loaner duel has no wallet to mint into and no deck anybody owns, so there
+     is nothing to hand over and nothing to verify. Skipping the fan silently
+     would be the wrong way to do that: somebody who has just won would be left
+     wondering whether they missed something. So the scene plays, the lore is
+     kept, and a plain note says what happened and what would have. */
+  if (loaner) {
+    if (first) await loanerNoReward(d);
+  } else if (first && !C.hasReward(d.id, who())) {
+    await reward(d, result.seed ?? 0);
+  }
 
   render();
-  if (C.isComplete() && !C.hasSeen("complete")) {
+  if (C.isComplete(who()) && !C.hasSeen("complete", who())) {
     const sc = C.cutscene("complete");
     if (sc) {
       await playScene({ beats: beatsFromCaptions(sc.lines), background: "dag", label: "Season One", ...sceneCommon() });
-      C.markSeen("complete");
+      C.markSeen("complete", who());
     }
   }
+}
+
+/**
+ * What a loaner win gets you, said plainly.
+ *
+ * Deliberately NOT the reward fan with the cards greyed out. Showing five
+ * face-down cards and then refusing to turn one over is a near-miss — five
+ * possible prizes, withheld — which is on the never-build list and would be a
+ * strange thing to add to this file two commits after taking the pre-reveal
+ * rarity tell out of the pack opening.
+ *
+ * So it is a sentence and a button. The win is real, the lore is kept, and the
+ * card is what a wallet is for.
+ */
+function loanerNoReward(d) {
+  return new Promise((resolve) => {
+    const root = el("div", "dg-reward dg-reward--loaner");
+    root.setAttribute("role", "dialog");
+    root.setAttribute("aria-modal", "true");
+    root.setAttribute("aria-label", `${d.name} — beaten with the ${LOANER_DECK_NAME}`);
+
+    root.append(
+      el("p", "dg-reward__say", `${d.name} is beaten.`),
+      el("p", "dg-reward__note",
+        `You played the ${LOANER_DECK_NAME}, so there is no card to take — a loaner ` +
+          `duel mints nothing. The story is yours either way.`),
+      el("p", "dg-reward__note",
+        `Connect a wallet and beat ${d.name} with a deck you own, and they hand ` +
+          `over a card that is really minted to you.`)
+    );
+
+    const row = el("div", "dg-reward__row");
+    const c = el("button", "pill", "Connect a wallet");
+    c.type = "button";
+    c.addEventListener("click", () => connect().catch(() => {}));
+    const on = el("button", "pill dg-reward__done", "Back to the ladder");
+    on.type = "button";
+    row.append(c, on);
+    root.append(row);
+
+    document.body.append(root);
+    document.body.classList.add("dg-cut-open");
+    requestAnimationFrame(() => root.classList.add("is-in"));
+
+    const close = () => {
+      root.remove();
+      document.body.classList.remove("dg-cut-open");
+      resolve();
+    };
+    on.addEventListener("click", close);
+  });
 }
 
 /* ======================================================================
@@ -456,6 +634,10 @@ function reward(d, seed) {
 
       const i = Number(slot.dataset.pick);
       const chosen = options[i];
+      /* getAddress(), NOT who(). A reward is minted to a real wallet or not at
+         all — the loaner path never reaches here (finishDuel branches before
+         this), and if it somehow did, the guest bucket must not be handed to
+         mint() as if it were an address. */
       const res = C.claimReward(d, chosen, mint, getAddress());
 
       const sp = speciesById.get(chosen.speciesId);
