@@ -27,7 +27,9 @@ export const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msed
 /* 127.0.0.1, not localhost: node resolves localhost to ::1 first and
    tools/serve.py listens on IPv4 only. */
 export const HOST = "127.0.0.1";
-export const PORT = 8731;
+/* DAGLINGS_PORT lets a second checkout (a git worktree) run the suite against
+   its own server instead of silently testing whichever tree owns 8731. */
+export const PORT = Number(process.env.DAGLINGS_PORT) || 8731;
 export const BASE = `http://${HOST}:${PORT}`;
 
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -50,7 +52,7 @@ function portAnswers(port) {
 export async function ensureServer() {
   if (await portAnswers(PORT)) return { started: false, stop() {} };
 
-  const proc = spawn("python", ["tools/serve.py"], {
+  const proc = spawn("python", ["tools/serve.py", String(PORT)], {
     stdio: "ignore",
     detached: false,
   });
