@@ -161,6 +161,12 @@ class Server(socketserver.ThreadingTCPServer):
     # use" while the old socket sits in TIME_WAIT.
     allow_reuse_address = True
     daemon_threads = True
+    # socketserver's default listen backlog is 5. A page that imports a dozen ES
+    # modules opens more connections than that at once, and on Windows the
+    # overflow is refused outright — which surfaced as click flows failing at
+    # random with "Failed to fetch dynamically imported module", a different
+    # flow each run.
+    request_queue_size = 128
 
 
 def main() -> int:
