@@ -638,6 +638,23 @@ function renderInventory() {
   head.append(el("h2", "inv__title", "Your sealed"));
   head.append(el("p", "inv__count", total === 1 ? "1 sealed" : `${total} sealed`));
 
+  /* "OPEN ANOTHER" LIVES HERE, AND ONLY HERE.
+     It came off the pack-reveal summary bar, where it sat as the one primary
+     button directly under a fresh pull — the monetisation cue the livestream
+     streak study (PMC, 2026) found streaks forming around, rather than around
+     rarity. Nothing is harder now: this is one tap, the same as the pack slot
+     below it, and it is on a page that also shows the price and the odds.
+
+     It appears only when there is genuinely another pack held, so it is never an
+     invitation to buy one — it opens something already owned. */
+  if (packs > 0) {
+    const another = el("button", "inv__again", packs === 1 ? "Open it" : "Open another");
+    another.type = "button";
+    another.addEventListener("pointerenter", warmSfx, { once: true });
+    another.addEventListener("click", () => openOne());
+    head.append(another);
+  }
+
   const row = el("div", "inv__row");
   if (!total) {
     row.append(
@@ -710,10 +727,11 @@ function openOne() {
     take: () => takePack(address),
     mint: (cards) => mint(address, cards),
     onDone: paint,
-    onAgain: () => {
-      if (owned() > 0) openOne();
-      else paint();
-    },
+    /* `onAgain` IS GONE, because the reveal screen's "Open another" is gone with
+       it. Opening the next pack is a decision that belongs here, on the shop,
+       next to a price and an odds panel — not under a card that is still warm.
+       See finish() in js/open.js for the streak study that is the reason, and
+       renderInventory() below for where the control went. */
   });
   seq.start();
 }

@@ -303,21 +303,18 @@
   40%  { opacity: 1; transform: scale(1.04); }
   100% { opacity: 0.86; transform: scale(1); }
 }
-/* The tell, mid-glow. No class at all when the pack is all plain — the teal
-   bloom on its own means exactly that, and it has to stay honest now there is
-   no guarantee. Holo is a brightness shimmer with no hue shift; red and gold
-   swing the colour, and gold swings hardest.
+/* THE MID-GLOW RARITY TELL WAS HERE AND HAS BEEN DELETED.
+   `.opening__glow.is-holo` / `.is-red` / `.is-gold` / `.is-purple` swung the
+   bloom's hue and brightness according to the best card in the pack, before a
+   single card had been turned over. That is a colour-coded pre-reveal rarity
+   signal — the exact stimulus Larche et al. (Journal of Gambling Studies, 2021)
+   used to measure higher arousal and urge to keep opening, and the pattern
+   docs/RESEARCH_TCG_RETENTION.md rec 8 names first.
 
-   A filter, NOT a second animation: .opening__glow is already running
-   opening-bloom, and an `animation` on the modifier would replace it and kill
-   the bloom mid-flight. */
-.opening__glow.is-holo  { filter: brightness(1.42) saturate(1.2); }
-.opening__glow.is-red   { filter: hue-rotate(-150deg) saturate(1.7) brightness(1.35); }
-.opening__glow.is-gold  { filter: hue-rotate(-70deg) saturate(1.8) brightness(1.5); }
-/* Purple outranks gold, so it swings furthest and burns brightest. */
-.opening__glow.is-purple {
-  filter: hue-rotate(155deg) saturate(2.1) brightness(1.65);
-}
+   The bloom is now one teal bloom for every pack. Nothing applies a modifier to
+   it, so these rules had nothing left to match — see runGlow() in js/open.js,
+   which no longer computes what the best card is at all. Do not reintroduce
+   them: the finish belongs on the card, at the flip. */
 
 .opening__ember {
   position: absolute;
@@ -407,13 +404,33 @@
 .opening__stack { --seat-w: clamp(180px, 27vh, 260px); }
 
 .opening__card { transform-origin: 50% 50%; }
-/* A rare card holding centre stage before it lands. */
-.opening__card.is-shown {
-  animation: opening-hold 520ms ease-out both;
+
+/* THE WIND-UP, AND IT IS THE SAME FOR EVERY CARD.
+   Plays while the card is still FACE DOWN, so there is nothing about it that
+   could depend on the finish — and nothing in js/open.js reads the finish to
+   start it. A small lift and a breath, 420ms, identical whatever is on the other
+   side. See the rules at the top of js/open.js before adding a variant of this. */
+.opening__card.is-winding {
+  animation: opening-wind 420ms cubic-bezier(.33, .72, .3, 1) both;
 }
-.opening__card.is-grand { animation-duration: 900ms; }
+@keyframes opening-wind {
+  0%   { transform: translateY(0) scale(1); }
+  55%  { transform: translateY(-14px) scale(1.05); }
+  100% { transform: translateY(-8px) scale(1.03); }
+}
+
+/* THE SETTLE, after the card is face-up. This one MAY scale with the pull, and
+   does: `is-grand` runs longer for a holo or better. By the time it plays the
+   finish is on screen, so it is the sequence reacting to something the player
+   can see rather than hinting at something they cannot — which is the line
+   docs/RESEARCH_TCG_RETENTION.md rec 8 draws. js/open.js's SETTLE_MS holds the
+   matching waits. */
+.opening__card.is-shown {
+  animation: opening-hold 260ms ease-out both;
+}
+.opening__card.is-grand { animation-duration: 620ms; }
 @keyframes opening-hold {
-  0%   { transform: scale(1); filter: none; }
+  0%   { transform: scale(1.03) translateY(-8px); filter: none; }
   30%  { transform: scale(1.14) translateY(-10px);
          filter: drop-shadow(0 0 26px rgba(120, 240, 220, 0.5)); }
   100% { transform: scale(1.1) translateY(-8px);
@@ -485,7 +502,17 @@
   text-transform: uppercase;
   color: #9ffbe6;
 }
-.opening__again,
+/* THE POST-PACK OPTIONS.
+   `.opening__again` — "Open another" — used to be here, and was the only teal
+   button on the bar. It is gone; see finish() in js/open.js for the streak
+   study that is the reason. What is left are three navigations to where the
+   cards are, plus Done.
+
+   NONE OF THEM IS A PRIMARY BUTTON, and that is deliberate rather than an
+   oversight. Weighting one of three equally reasonable next steps is a nudge,
+   and the whole point of this bar is that it stopped nudging. */
+.opening__opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opening__opt,
 .opening__done {
   padding: 9px 18px;
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -494,15 +521,57 @@
   font: 600 11px/1 "IBM Plex Sans", system-ui, sans-serif;
   letter-spacing: 0.18em;
   text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.opening__opt:hover,
+.opening__done:hover { background: rgba(255, 255, 255, 0.12); }
+
+/* REVEAL ALL. Present from the first card rather than appearing once somebody
+   has sat through nine. Quiet, because it is an escape and not a dare.
+
+   TOP-LEFT, NOT TOP-RIGHT, and that is a collision and not a preference: the
+   audio toggle is at `right: 18px` on the OVERLAY, while this sits on the
+   stage, which is `min(1180px, 94vw)` wide — so on any narrow viewport the two
+   boxes overlap. The left corner is free for the whole of the reveal (the
+   sealed screen's Done is the only thing that ever uses it, and that screen is
+   gone by now), so this mirrors `.opening__leave`'s geometry exactly and the
+   stage's two top corners stay one control each. */
+.opening__all {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  left: 0;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(10, 14, 22, 0.55);
+  color: rgba(238, 243, 251, 0.78);
+  font: 600 11px/1 "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
   cursor: pointer;
 }
-.opening__again {
-  background: var(--kaspa-teal, #49e0c0);
-  border-color: transparent;
-  color: #04120f;
+.opening__all:hover { color: #eef3fb; background: rgba(255, 255, 255, 0.12); }
+
+/* The 44px tap-target floor from the MOBILE PASS block in css/site.css. These
+   live inside a JS-mounted overlay, so scripts/check-mobile.mjs never sees them
+   — it audits pages, and the overlay does not exist until a pack is opened. That
+   is a reason to be careful here rather than a reason not to bother. */
+@media (max-width: 768px), (pointer: coarse) {
+  .opening__all,
+  .opening__opt,
+  .opening__done {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }
-.opening__again:hover { filter: brightness(1.1); }
-.opening__done:hover { background: rgba(255, 255, 255, 0.12); }
+@media (max-width: 768px) {
+  .opening__all,
+  .opening__opt,
+  .opening__done { font-size: 12px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .opening,
@@ -511,6 +580,7 @@
   .opening__ember,
   .opening__hint,
   .opening__summary,
+  .opening__card.is-winding,
   .opening__card.is-shown { animation: none; }
   .opening__pack,
   .opening__flap { transition: opacity 200ms linear; }

@@ -5,10 +5,11 @@
  *
  *   TEAR    three rips along the printed tear guide, with the pack shaking
  *           between them. The pauses are the point — see BEATS.
- *   GLOW    a hold while teal light blooms from the opening.
- *   REVEAL  the deck rises, the pack drops, cards fly to a grid one click at
- *           a time.
- *   SUMMARY what came out, and a way to open another.
+ *   GLOW    a hold while teal light blooms from the opening. IDENTICAL for
+ *           every pack — see runGlow().
+ *   REVEAL  the deck rises, the pack drops, and each card is turned FACE UP
+ *           one click at a time, then flies to a grid.
+ *   SUMMARY what came out, and what to do with it.
  *
  * WHAT IS REAL HERE. The cards are rolled by js/roll.js at the documented
  * rates and minted into the connected wallet's holdings before the first card
@@ -21,6 +22,56 @@
  * the final rip, when it has to fly away. Splitting the pack in two from the
  * start means keeping two copies in sync through every shake for no visible
  * gain.
+ *
+ * ==========================================================================
+ * THE REVEAL IS DELIBERATELY HONEST, AND THAT IS A CONSTRAINT ON THIS FILE
+ * ==========================================================================
+ *
+ * This sequence used to telegraph rarity three separate ways, and every one of
+ * them is a pattern the research literature names. See
+ * docs/RESEARCH_TCG_RETENTION.md §2 and rec 8.
+ *
+ *   IT HAD NO FLIP AT ALL. `seatNext()` built the card face-up, so the finish
+ *   was simply on screen from the moment it was dealt off the deck and the
+ *   "reveal" was a card that had already been revealed moving sideways.
+ *
+ *   THE GLOW BEAT NAMED THE BEST CARD IN THE PACK BEFORE ANY CARD WAS SEEN.
+ *   It flashed `is-${best}` and played `sound.bloom(best)` — a colour-coded
+ *   pre-reveal spike, which is precisely the stimulus Larche, Chini, Lee, Dixon
+ *   & Fernandes (Journal of Gambling Studies, 2021) used when they measured
+ *   rarer items as more arousing and more urge-inducing, with longer
+ *   post-reinforcement pauses mirroring slot-machine big wins.
+ *
+ *   THE ANTICIPATION ONLY HAPPENED FOR RARE CARDS. A hold of 520ms for a holo
+ *   and 900ms for a red or better, and nothing whatsoever for a blue — so the
+ *   pause itself said what was coming.
+ *
+ * So the rules this file now keeps, and they are not stylistic:
+ *
+ *   1. ONE ANTICIPATION, IDENTICAL FOR EVERY CARD. `ANTICIPATION_MS`, one
+ *      class, no branch on finish. A blue and a gold are indistinguishable
+ *      until the card turns over.
+ *   2. THE FINISH IS VISIBLE ONLY ON THE FLIP. The card is seated face-down and
+ *      `dc-card--flipped` comes off at the flip and not before.
+ *   3. NOTHING BEFORE THE FLIP READS THE PACK'S CONTENTS. No colour, no sound,
+ *      no duration, no ember count. `this.best` does not exist any more, which
+ *      is the cheapest way to keep that true: there is nothing to read.
+ *   4. SOUND AND HAPTICS ESCALATE **AFTER** THE FLIP, and so may the hold. Once
+ *      the card is face-up the finish is information the player already has, so
+ *      responding to it is a reaction rather than a tell. That is the line the
+ *      research draws and it is the whole difference.
+ *   5. THERE IS A WAY OUT. "Reveal all" turns the rest over at once, and it is
+ *      uniform too — no per-card anticipation, so it cannot become a tell.
+ *   6. NO "OPEN ANOTHER" ON THIS SCREEN. The summary offers what to do with the
+ *      cards; buying and opening another pack is a decision that belongs on the
+ *      shop, away from the moment a rare card is still on the table. A 2026
+ *      sequential study of 490 livestreamed openings (PMC) found 93.1% happened
+ *      inside multi-opening streaks, and that the streaks formed in response to
+ *      monetisation cues rather than to rarity — an "Open another" button under
+ *      a fresh pull is exactly such a cue.
+ *
+ * If a future change wants to make any beat of the reveal depend on what is in
+ * the pack, that is the thing to not do.
  */
 
 import { createPack, TEAR_Y } from "./pack.js";
@@ -68,6 +119,45 @@ const SEG_SHARE = [0.22, 0.33, 0.45];
 
 const GLOW_MS = 600;
 const RARE = new Set(["holo", "red", "gold", "purple"]);
+
+/* ------------------------------------------------------- the reveal's clock --
+   THE FIRST TWO ARE THE SAME FOR EVERY CARD AND MUST STAY THAT WAY. They are
+   what a player sees and hears before they know what they have, so a branch on
+   `finish` anywhere between the click and the flip landing is the bug this whole
+   section exists to prevent. */
+
+/** The identical wind-up. One number, no per-finish variant. */
+const ANTICIPATION_MS = 420;
+
+/** The turn itself. Matches `.dc-card--flippable`'s transition in card.css. */
+const FLIP_MS = 600;
+
+/* AFTER THE FLIP THE FINISH IS ALREADY ON SCREEN, so these may differ — and
+   this is the one place in the reveal where differing is correct. A player
+   looking at a gold has been told it is a gold; holding on it a beat longer is
+   the sequence reacting to something they can already see, not hinting at
+   something they cannot. The research draws the line in exactly this place:
+   "Haptics and sound escalate only *after* the reveal." */
+const SETTLE_MS = { plain: 260, holo: 620, red: 900, gold: 1100, purple: 1300 };
+
+/**
+ * Haptics, escalating, and only ever after the card is face-up.
+ *
+ * `navigator.vibrate` patterns in ms — one buzz for a blue, a double for a holo,
+ * and progressively longer bursts above that. Unsupported on iOS Safari and on
+ * every desktop, where it is simply absent; there is no fallback because there
+ * is nothing to fall back to and nothing depends on it.
+ */
+const HAPTICS = {
+  plain: [12],
+  holo: [18, 40, 18],
+  red: [26, 50, 26, 50, 26],
+  gold: [30, 50, 30, 50, 40, 60, 60],
+  purple: [34, 50, 34, 50, 44, 60, 80],
+};
+
+/** Between cards when "Reveal all" is turning the rest over. */
+const REVEAL_ALL_STAGGER = 140;
 /* FOUR, not five. At five across the grid dealt cards at ~105px, and a card
    under 150px drops its flavor text while one under 90px drops its type pill
    and stats (the compact tiers at the end of card.css) — so a pack opened to
@@ -98,6 +188,32 @@ function el(tag, className, text) {
   if (className) n.className = className;
   if (text != null) n.textContent = text;
   return n;
+}
+
+/**
+ * A buzz, escalating with the finish — only ever called after a card is face-up.
+ *
+ * GATED ON THE SOUND TOGGLE, deliberately, rather than getting a switch of its
+ * own. The overlay already carries one control for "do not give me feedback" and
+ * a player who has pressed it does not want to be buzzed either; two toggles for
+ * one intention is worse than one that covers both. If haptics ever need to be
+ * separable from audio, that is a real preference and wants a real setting, not
+ * a second guess here.
+ *
+ * Absent on iOS Safari and on every desktop. There is no fallback because there
+ * is nothing to fall back to, and nothing in the sequence depends on it firing.
+ */
+function haptic(finish) {
+  if (!sound.isEnabled()) return;
+  const pattern = HAPTICS[finish];
+  if (!pattern) return;
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    /* Some engines throw rather than returning false when vibration is
+       disallowed by a permissions policy. Nothing here is worth a broken
+       reveal. */
+  }
 }
 
 /**
@@ -298,10 +414,12 @@ export class PackOpening {
       return;
     }
     this.cards = result.cards;
-    this.best = this.cards.reduce(
-      (b, c) => (rank(c.finish) > rank(b) ? c.finish : b),
-      "plain"
-    );
+    /* NO `this.best` HERE, AND THAT ABSENCE IS THE MECHANISM. It used to be
+       computed on this line and read by runGlow() to colour the bloom and pick
+       the swell, which told the player the best card in the pack before they had
+       seen a single one. The cheapest way to keep a pre-reveal beat honest is to
+       give it nothing to be dishonest with, so the value simply does not exist
+       until the cards are all face-up and finish() tallies them. */
 
     await this.runTear(front);
     await this.runGlow();
@@ -527,9 +645,16 @@ export class PackOpening {
     this.holder.append(glow);
 
     if (!reduced()) {
-      sound.bloom(this.best);
+      /* ONE SWELL, THE SAME EVERY TIME. `bloom()` with no argument is its
+         "plain" two-note figure, and that is now the only thing this beat ever
+         plays. It used to be `bloom(this.best)`, a five-rung ladder up to a
+         five-note purple chord — so a player learned to hear what was in the
+         pack before the first card turned over. */
+      sound.bloom();
       // Embers: the same block language as the page field, drifting up out of
-      // the pack rather than the void.
+      // the pack rather than the void. A FIXED COUNT — fourteen, whatever is
+      // inside. Scaling it with the pull would be the same tell in a different
+      // medium.
       for (let i = 0; i < 14; i++) {
         const b = el("i", "opening__ember");
         b.style.setProperty("--x", `${20 + Math.random() * 60}%`);
@@ -539,25 +664,24 @@ export class PackOpening {
         b.style.setProperty("--delay", `${Math.random() * 420}ms`);
         glow.append(b);
       }
-      /* THE BLOOM TELLS THE TRUTH. There is no pack guarantee any more, so
-         the glow has to be able to say "nothing special in here" — plenty of
-         packs have no foil at all and the light must not promise one.
+      /* THE COLOUR FLASH IS GONE, AND IT IS NOT COMING BACK.
+         This used to add `is-holo` / `is-red` / `is-gold` / `is-purple` to the
+         glow, mid-bloom, read off the best card in the pack. The reasoning at
+         the time was honesty — the bloom "told the truth" about what was inside,
+         so a player could learn to trust it — and that reasoning is exactly
+         backwards. A pre-reveal signal a player learns to trust is a pre-reveal
+         signal that works: it is the colour-coded rarity tell Larche et al.
+         (2021) used to produce measurably higher arousal and urge to continue,
+         and rec 8 names it as the single most-cited manipulative pattern in
+         pack design.
 
-           plain       plain teal, no pulse
-           holo        a shimmer, only when a holo is genuinely inside
-           red / gold  the colour flash, as before
+         What is left is one teal bloom, identical for every pack. The truth
+         about what is inside is told by the cards, when they turn over.
 
-         Reading this off `best` rather than off the pack's rarity in the
-         abstract is the whole point: the player learns to trust it. */
-      if (this.best !== "plain") {
-        setTimeout(() => {
-          glow.classList.add(`is-${this.best}`);
-          setTimeout(
-            () => glow.classList.remove(`is-${this.best}`),
-            this.best === "holo" ? 480 : 320
-          );
-        }, GLOW_MS * 0.4);
-      }
+         The `.opening__glow.is-*` filter rules went out of css/open.css with
+         this: they were only ever applied from here, so leaving them would have
+         left four rules nothing could reach and a reader wondering which code
+         path still used them. */
     }
 
     await wait(reduced() ? 200 : GLOW_MS);
@@ -613,6 +737,92 @@ export class PackOpening {
     this.stage.append(hint);
     this.hint = hint;
     this.stage.addEventListener("click", this.onAdvance);
+
+    /* REVEAL ALL — rec 8's "skip/reveal all", and it is on screen from the
+       first card rather than appearing once somebody has sat through nine.
+
+       It is a plain control in the corner, not a temptation and not a dare. The
+       sequence is worth watching and most people will; the point is that nobody
+       is held in it, and that a player opening their tenth pack of the evening
+       is not made to earn the contents one click at a time. */
+    const all = el("button", "opening__all", "Reveal all");
+    all.type = "button";
+    // No stopPropagation: onAdvance excludes this button by name instead. See
+    // the note there.
+    all.addEventListener("click", () => this.revealAll());
+    this.stage.append(all);
+    this.allBtn = all;
+  }
+
+  /**
+   * Turn every remaining card face-up at once.
+   *
+   * UNIFORM, LIKE THE SINGLE-CARD PATH, AND FOR THE SAME REASON. No per-card
+   * anticipation — not a shorter one, none — so there is no per-card beat left
+   * that could vary with a finish. Each card is turned, waits out the flip, and
+   * lands, on a fixed stagger.
+   *
+   * THE STINGERS DO NOT ALL PLAY. Ten overlapping reveal samples is noise, and
+   * playing them in sequence would rebuild the ladder card by card. So the flips
+   * are silent apart from the landing ticks, and the best finish in the pack
+   * plays ONCE at the end — by which time every card is already face-up, so it
+   * is a summary of what happened rather than a forecast of it. That is the same
+   * test every other sound in this file has to pass; this one passes it because
+   * of when it fires, not because of what it is.
+   */
+  async revealAll() {
+    if (this.index >= this.cards.length) return;
+
+    /* The button always disappears on the first press, whether or not the run
+       can start yet — a control that looks unpressed after a press is a control
+       people press again. */
+    this.allBtn?.remove();
+    this.allBtn = null;
+    if (this.hint) this.hint.remove(), (this.hint = null);
+
+    /* MID-FLIGHT IS THE NORMAL CASE, NOT AN EDGE CASE. A card takes about two
+       seconds from click to landing, and "Reveal all" is most likely to be
+       pressed during one — that is the moment somebody decides they have seen
+       enough. Bailing out on `busy` (which is what this did first) meant the
+       press did nothing at all perhaps half the time it was made, silently.
+
+       So it QUEUES. flyCurrent() checks this flag when it finishes and runs the
+       rest itself, which also keeps the two paths from ever overlapping — the
+       alternative, polling until `busy` clears, has two reveals live at once for
+       however long the poll's granularity is. */
+    if (this.busy) {
+      this.wantAll = true;
+      return;
+    }
+
+    this.busy = true;
+
+    const remaining = this.cards.slice(this.index);
+
+    while (this.index < this.cards.length) {
+      const card = this.cards[this.index];
+      const node = this.current;
+      if (!node) break;
+      /* `react: false` — the per-card sound and buzz are suppressed here, not
+         the turn. */
+      this.turnUp(node, card.finish, false);
+      if (!reduced()) await wait(FLIP_MS);
+      await this.land(node);
+      this.index += 1;
+      this.seatNext(false);
+      if (!reduced()) await wait(REVEAL_ALL_STAGGER);
+    }
+
+    /* One sound for the pack, after every card is face-up. */
+    const best = remaining.reduce(
+      (b, c) => (rank(c.finish) > rank(b) ? c.finish : b),
+      "plain"
+    );
+    sound.shine(best);
+    haptic(best);
+
+    this.busy = false;
+    this.finish();
   }
 
   /**
@@ -705,12 +915,35 @@ export class PackOpening {
     // there, and a click meant for a showcase must not also deal the next
     // card off the deck.
     if (e.target.closest?.(".opening__grid")) return;
+    /* And so does Reveal all. EXCLUDED BY NAME rather than by a
+       stopPropagation() in the button's own handler, which is the pattern
+       runSealed() already uses for Done and the mute toggle: a stopPropagation
+       inside a subtree that has a delegated listener on it is how the battle
+       tab's play sheet stayed dead for its whole life (CLAUDE.md). The button
+       does not have to know this listener exists; this listener knows what the
+       button is.
+
+       It is belt and braces either way — revealAll() sets `busy` synchronously,
+       so the bubbled click would hit the guard below regardless — but "it
+       happens to be fine because of an ordering" is not a thing to leave
+       load-bearing. */
+    if (e.target.closest?.(".opening__all")) return;
     if (this.busy || this.index >= this.cards.length) return;
     this.flyCurrent();
   };
 
-  seatNext() {
-    if (this.index >= this.cards.length) return this.finish();
+  /**
+   * Put the next card on the seat, face-down.
+   *
+   * @param {boolean} [finishWhenDone]  call finish() when the deck is empty.
+   *   False from revealAll(), which finishes once itself after its closing
+   *   sound — otherwise the summary bar appears mid-run and then again at the
+   *   end.
+   */
+  seatNext(finishWhenDone = true) {
+    if (this.index >= this.cards.length) {
+      return finishWhenDone ? this.finish() : undefined;
+    }
     const card = this.cards[this.index];
     const species = this.o.species.find((s) => s.id === card.speciesId);
     // No `eager`: that loads the full-resolution portrait, and twenty of those
@@ -726,30 +959,123 @@ export class PackOpening {
       // never drawn above 260px.
       sizes: "260px",
     });
-    node.classList.add("opening__card");
+    /* FACE DOWN, AND THIS IS THE WHOLE POINT OF THE REWRITE.
+       The card used to be seated face-up, which meant the finish was on screen
+       from the instant it came off the deck — there was nothing to reveal and no
+       flip to reveal it at. Now it arrives turned over and `dc-card--flipped`
+       comes off in flyCurrent(), once the identical anticipation has played.
+
+       `--flippable` is what gives the turn its 600ms transition (card.css), and
+       it already handles prefers-reduced-motion by dropping to an instant flip —
+       so a reduced-motion reader still gets a turn, just not an animated one.
+
+       THE FACE IS IN THE DOM BEHIND THE BACK, and that is fine here, unlike on
+       the battle board where `createCardBack()` exists precisely so a rival's
+       card carries nothing to read. The difference is whose card it is: this one
+       has already been minted to this wallet, so there is no opponent and
+       nothing to protect. What rec 8 is about is the PRESENTATION not spiking
+       anticipation before the turn, not about hiding data from the card's own
+       owner two seconds early. */
+    node.classList.add("opening__card", "dc-card--flipped", "dc-card--flippable");
     this.seat.replaceChildren(node);
     this.current = node;
     this.count.textContent = `${this.cards.length - this.index} left`;
     if (this.hint && this.index > 0) this.hint.remove(), (this.hint = null);
   }
 
+  /**
+   * Turn one card face-up, and react once it is.
+   *
+   * SPLIT OUT so that the single-card path and "Reveal all" cannot drift into
+   * two different ideas of what a reveal is. Both call this; the only thing
+   * "Reveal all" skips is the anticipation, which it skips for every card
+   * equally.
+   *
+   * @param {HTMLElement} node
+   * @param {string} finish
+   * @param {boolean} [react]  play the sound and haptics. False while several
+   *   cards are being turned at once, where ten overlapping stingers is noise
+   *   rather than feedback — the best one plays afterwards instead.
+   */
+  turnUp(node, finish, react = true) {
+    node.classList.remove("dc-card--flipped");
+    if (!react) return;
+    /* AFTER THE FLIP. Both of these escalate with the finish, and both are
+       started on the same line that turns the card over — so the sound arrives
+       with the face, not before it. `shine` covers every finish including plain,
+       which is the quietest rung rather than silence: a card that makes no noise
+       at all is itself a signal about the card. */
+    sound.shine(finish);
+    haptic(finish);
+  }
+
   async flyCurrent() {
     this.busy = true;
     const card = this.cards[this.index];
     const node = this.current;
-    const isRare = RARE.has(card.finish);
-    const grand = rank(card.finish) >= 2; // red, gold, purple
 
-    if (isRare && !reduced()) {
-      // Hold centre so the foil can catch the light. Red and gold get longer
-      // and larger than holo — the moment should scale with the pull.
-      node.classList.add("is-shown", grand ? "is-grand" : "is-holo");
-      sound.shine(card.finish);
-      await wait(grand ? 900 : 520);
-      node.classList.remove("is-shown", "is-grand", "is-holo");
+    if (!reduced()) {
+      /* ---- THE ANTICIPATION. IDENTICAL FOR EVERY CARD. ------------------
+         One class, one duration, no reference to `card.finish` anywhere in this
+         block. That is the rule, and it is worth stating as a rule because the
+         previous version read perfectly reasonably: rare cards held centre stage
+         for 520ms (holo) or 900ms (red and up) and blues did not pause at all,
+         "because the moment should scale with the pull". The effect of that is
+         that the PAUSE tells you what you have, before the card does — and a
+         player who has opened a dozen packs reads it instantly.
+
+         So the wind-up is the same 420ms whatever is on the other side, and the
+         card is still face-down throughout it. */
+      node.classList.add("is-winding");
+      await wait(ANTICIPATION_MS);
+      node.classList.remove("is-winding");
+
+      /* ---- THE TURN. This is where the finish becomes visible. ----------- */
+      this.turnUp(node, card.finish);
+      await wait(FLIP_MS);
+
+      /* ---- AND THE SETTLE, which MAY scale with the pull. ----------------
+         By now the card is face-up and the player is looking at a gold. Holding
+         on it is a reaction to information they already have, which is the line
+         rec 8 draws — "haptics and sound escalate only after the reveal" — and
+         it is what lets the moment still feel like something without any of it
+         happening before the answer. */
+      node.classList.add("is-shown");
+      if (RARE.has(card.finish)) node.classList.add("is-grand");
+      await wait(SETTLE_MS[card.finish] ?? SETTLE_MS.plain);
+      node.classList.remove("is-shown", "is-grand");
+    } else {
+      // Reduced motion: still a turn, just not an animated one (card.css drops
+      // the transition), and no wind-up or settle to sit through.
+      this.turnUp(node, card.finish);
     }
 
-    // FLIP into the grid slot: measure, place, transform back, release.
+    await this.land(node);
+
+    this.index += 1;
+    this.busy = false;
+    this.seatNext();
+
+    /* A "Reveal all" pressed while this card was in flight. Picked up here
+       rather than by revealAll() polling on `busy`, so the two reveal paths can
+       never be live at the same time. */
+    if (this.wantAll && this.index < this.cards.length) {
+      this.wantAll = false;
+      this.revealAll();
+    }
+  }
+
+  /**
+   * Move a face-up card from the seat into its grid slot.
+   *
+   * ONE COPY, SHARED BY BOTH REVEAL PATHS. The single-card path and "Reveal all"
+   * used to be one function, and splitting them invited exactly the drift this
+   * file is trying to avoid — two ideas of what landing a card means, one of them
+   * eventually forgetting to make the card live. It is a FLIP in the animation
+   * sense: measure where it is, put it where it goes, transform it back to where
+   * it was, release.
+   */
+  async land(node) {
     const slot = this.slotFor(this.index);
     this.grid.append(slot);
     const from = node.getBoundingClientRect();
@@ -784,10 +1110,6 @@ export class PackOpening {
       node.style.transition = "";
       node.style.transform = "";
     }
-
-    this.index += 1;
-    this.busy = false;
-    this.seatNext();
   }
 
   /** Grid slot: --g-cols across, rows growing UPWARD from the bottom. */
@@ -827,13 +1149,39 @@ export class PackOpening {
     for (const slot of this.grid.children) this.placeSlot(slot);
   };
 
+  /**
+   * The summary bar.
+   *
+   * ==========================================================================
+   * THERE IS NO "OPEN ANOTHER" HERE, AND THAT IS THE POINT OF THE SCREEN.
+   * ==========================================================================
+   *
+   * It used to be the first and only primary button on this bar — teal, weighted
+   * ahead of Done, directly under a card that might be a gold. A 2026 sequential
+   * observational study of 490 livestreamed loot box openings (PMC) found 93.1%
+   * of openings happened inside multi-opening STREAKS, and that streaks formed in
+   * response to visible monetisation cues rather than to rarity or near-misses.
+   * A buy-the-next-one button placed in the afterglow of a pull is that cue,
+   * precisely.
+   *
+   * So the three options here are all about the cards that just came out — put
+   * them in a deck, show somebody, go and look at them in the catalogue — and
+   * buying another pack is a decision made on the shop, with a price and an odds
+   * panel next to it, which is where a purchase decision belongs. The shop's
+   * inventory already opens a held pack in one tap and now says "Open another"
+   * outright; nothing is harder, it is just not *here*.
+   */
   finish() {
     this.deck.classList.add("is-empty");
     setTimeout(() => this.deck.remove(), 420);
+    this.allBtn?.remove();
+    this.allBtn = null;
 
     const tally = {};
     for (const c of this.cards) tally[c.finish] = (tally[c.finish] ?? 0) + 1;
-    const parts = ["gold", "red", "holo"]
+    /* Purple included — it was missing, so a purple pull tallied as "10 cards,
+       all plain" unless something else in the pack was rare. */
+    const parts = ["purple", "gold", "red", "holo"]
       .filter((k) => tally[k])
       .map((k) => `${tally[k]} ${k}`);
 
@@ -845,22 +1193,79 @@ export class PackOpening {
         parts.length ? parts.join(" · ") : `${PACK_SIZE} cards, all plain`
       )
     );
-    const again = el("button", "opening__again", "Open another");
-    again.type = "button";
-    again.addEventListener("click", (e) => {
+
+    /* The three post-pack options, in the order rec 9 lists them. All three are
+       navigations to somewhere the cards are; none of them is a purchase. */
+    const row = el("div", "opening__opts");
+
+    const toDeck = el("a", "opening__opt", "Add to deck");
+    toDeck.href = "deck.html?tab=build";
+
+    /* SHOW OFF, and it copies TEXT, not a price.
+       Pocket's 490M+ shared showcase galleries by October 2025 are the strongest
+       single data point in the research for display driving engagement, and rec
+       13 asks for one-tap share images. This is not that yet — an image per pull
+       with an OG card is its own piece of work — so this is the honest small
+       version: the species and finishes that came out, as text, on the
+       clipboard.
+
+       WHAT IT MUST NEVER CARRY is a price, a KAS figure or the word "worth".
+       Rec 13's caution is explicit ("Share images must not show prices or
+       'worth'") and the first not-to-do on the list is keeping the token price
+       out of the game loop. So this builds its line from species names and
+       finishes and has no access to a price to leak. */
+    const show = el("button", "opening__opt", "Show off");
+    show.type = "button";
+    show.addEventListener("click", async (e) => {
       e.stopPropagation();
-      this.close();
-      this.o.onAgain?.();
+      const ok = await this.copyPull();
+      show.textContent = ok ? "Copied" : "Couldn't copy";
+      setTimeout(() => (show.textContent = "Show off"), 1800);
     });
+
+    const toLabs = el("a", "opening__opt", "View in Daglabs");
+    toLabs.href = "daglabs.html";
+
+    row.append(toDeck, show, toLabs);
+
     const done = el("button", "opening__done", "Done");
     done.type = "button";
     done.addEventListener("click", (e) => {
       e.stopPropagation();
       this.close();
     });
-    bar.append(again, done);
+    bar.append(row, done);
     this.stage.append(bar);
     this.stage.removeEventListener("click", this.onAdvance);
+  }
+
+  /**
+   * The pull, as shareable text. No price anywhere in it, by construction.
+   *
+   * @returns {Promise<boolean>} whether it reached the clipboard
+   */
+  async copyPull() {
+    const name = (id) => this.o.species.find((s) => s.id === id)?.name ?? id;
+    const rare = this.cards
+      .filter((c) => RARE.has(c.finish))
+      .map((c) => `${name(c.speciesId)} (${c.finish}, level ${c.roll.level})`);
+
+    const lines = [
+      `Opened a Daglings booster — ${PACK_SIZE} cards, mined out of the tangle.`,
+      rare.length ? `Pulled: ${rare.join(", ")}.` : "Nothing rare in this one.",
+      "daglings.com",
+    ];
+    const text = lines.join("\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      /* No clipboard permission, or an insecure context. Nothing to fall back
+         to that is not worse than saying so — a hidden textarea and
+         execCommand("copy") is deprecated and silently fails on its own. */
+      return false;
+    }
   }
 
   close() {
