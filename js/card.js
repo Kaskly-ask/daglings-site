@@ -123,11 +123,14 @@ export function resolveLayout(key) {
 }
 
 const ART_DIR = "assets/daglings";
+/* The two WebP widths scripts/make-thumbs.mjs writes (thumbs/ and w800/). */
 const THUMB_WIDTH = 400;
+const MID_WIDTH = 800;
 
 /* The `sizes` hint for the standard card grid (Daglabs, My cards), measured:
    ~86vw in one column on a phone, then 248–334px across every other width.
-   Only a hint — a grid card's one candidate is the thumb either way. */
+   It decides between the two WebPs: a 265px card on a 1x screen takes the
+   400px one, the same card on a 3x phone the 800px one. */
 const GRID_SIZES = "(max-width: 520px) 86vw, (max-width: 1100px) 330px, 270px";
 
 /**
@@ -187,10 +190,11 @@ function redKey(file, windowed) {
 function artUrls(file, windowed) {
   const dir = windowed ? squareDir(file) : "";
   const full = `${dir}${file}`;
-  const thumb = `thumbs/${dir}${file.replace(/\.png$/i, ".webp")}`;
+  const webp = `${dir}${file.replace(/\.png$/i, ".webp")}`;
   return {
     full: `${ART_DIR}/${full}${version(full)}`,
-    thumb: `${ART_DIR}/${thumb}${version(full)}`,
+    thumb: `${ART_DIR}/thumbs/${webp}${version(full)}`,
+    mid: `${ART_DIR}/w800/${webp}${version(full)}`,
   };
 }
 
@@ -527,17 +531,17 @@ function el(tag, className, text) {
 /**
  * The art element plus its missing-art placeholder.
  *
- * A CARD IN A GRID NEVER LOADS THE FULL PNG. Its only candidate is the 400px
- * WebP thumb (~40 KB), and the full-resolution PNG (1.4–2.7 MB) is parked on
- * `data-full` for the showcase to fetch when the card is opened (see
- * upgradeArt()). The full PNG used to sit in the srcset as a 1086w
- * candidate, and every slot wider than 400 device pixels jumped straight to
- * it: a 265px Daglabs card took a 1.7 MB PNG, and the page 64 MB scrolled.
- * `sizes` is still set, to the slot's real width, so the browser's density
- * maths stays honest if a candidate is ever added between the two.
+ * NO CARD LOADS THE FULL PNG UNTIL IT IS OPENED. The srcset offers two WebPs,
+ * 400px (~40 KB) and 800px (~100–160 KB), and `sizes` — each slot's measured
+ * width — picks between them: a 265px Daglabs card takes the 400px one on a 1x
+ * screen and the 800px one on a 3x phone. The full-resolution PNG (1.4–2.7 MB)
+ * is parked on `data-full` and fetched only by the showcase (upgradeArt()).
+ * It used to sit in the srcset as a 1086w candidate, and every slot wider than
+ * 400 device pixels jumped straight to it: Daglabs was 64 MB scrolled.
  *
- * `eager` cards (the home hero, the record card, a card built to open
- * straight into a modal) load full resolution from the start.
+ * `eager` only means "fetch this first": the home hero, the record card and
+ * the battle play card get loading=eager and high priority, and the same two
+ * WebPs as everyone else.
  */
 function buildArt(species, finish, card, opts) {
   const square = finish.layout === "windowed";
@@ -583,17 +587,10 @@ function buildArt(species, finish, card, opts) {
   img.decoding = "async";
 
   const apply = (urls) => {
-    if (eager) {
-      img.src = urls.full;
-      img.removeAttribute("srcset");
-      img.removeAttribute("sizes");
-      delete img.dataset.full;
-    } else {
-      img.src = urls.thumb;
-      img.srcset = `${urls.thumb} ${THUMB_WIDTH}w`;
-      img.sizes = opts.sizes ?? GRID_SIZES;
-      img.dataset.full = urls.full;
-    }
+    img.src = urls.thumb;
+    img.srcset = `${urls.thumb} ${THUMB_WIDTH}w, ${urls.mid} ${MID_WIDTH}w`;
+    img.sizes = opts.sizes ?? GRID_SIZES;
+    img.dataset.full = urls.full;
   };
 
   // Gold and red want the red variant; fall back to blue so a species with no
@@ -1311,7 +1308,7 @@ function buildCornerWalls() {
  * @param {"plain"|"blue"|"holo"|"red"|"gold"} [opts.finish]
  * @param {number} [opts.season]
  * @param {number} [opts.number]  collection number for the footer
- * @param {boolean} [opts.eager]  full-resolution art, loaded eagerly (hero)
+ * @param {boolean} [opts.eager]  load first (hero): loading=eager, high priority
  * @param {string} [opts.sizes]   srcset sizes hint for grid cards
  * @returns {HTMLElement}
  */

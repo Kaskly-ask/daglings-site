@@ -1393,6 +1393,7 @@ function playSheet() {
   if (species) {
     const node = createCard(species, { level: c.level, atk: E.effAtk(c), def: E.effDef(c) }, {
       finish: c.finish, season, number: order.indexOf(c.species) + 1, eager: true,
+      sizes: "(max-width: 620px) 160px, 200px", // css/battle.css .dg-play__card
     });
     col.append(tilted(node, 10));
   }

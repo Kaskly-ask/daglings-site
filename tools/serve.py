@@ -147,17 +147,23 @@ def stale_derivatives() -> list[str]:
         # and its thumb. The windowed layout is only ever blue, so
         # scripts/make-square.mjs cuts no red squares; expecting them here
         # printed 34 stale warnings on every start.
+        # Both WebP sizes (make-thumbs.mjs): thumbs/ at 400px, w800/ at 800px.
         check(src, ART / "thumbs" / webp)
+        check(src, ART / "w800" / webp)
         if not src.stem.endswith("_blue"):
             continue
         check(src, ART / "sq" / src.name)
         crop = ART / "sq" / src.name
         if crop.exists():
             check(crop, ART / "thumbs" / "sq" / webp)
+            # No 800px copy of a crop beside a real square: no card requests it.
+            if not (ART / "square" / src.name).exists():
+                check(crop, ART / "w800" / "sq" / webp)
 
-    # A natively generated square is optional; when present it drives its own thumb.
+    # A natively generated square is optional; when present it drives its own thumbs.
     for native in sorted((ART / "square").glob("*.png")) if (ART / "square").is_dir() else []:
         check(native, ART / "thumbs" / "square" / (native.stem + ".webp"))
+        check(native, ART / "w800" / "square" / (native.stem + ".webp"))
 
     return stale
 

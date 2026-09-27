@@ -159,6 +159,7 @@ if (lead && heroMount) {
       season,
       number: (heroIndex >= 0 ? heroIndex : 0) + 1,
       eager: true,
+      sizes: "(max-width: 420px) 86vw, 360px", // measured: 306–358px
     })
   );
   const heroCard = heroMount.lastElementChild;
@@ -300,6 +301,7 @@ function mountChainRecord() {
     season,
     number: numberOf(sp.id),
     eager: true,
+    sizes: "(max-width: 600px) 120px, 176px", // measured: 110–176px
   });
   /* NO SWAY HERE, deliberately, and it is the one showcased card that goes
      without. The connector lines are measured off this card's own

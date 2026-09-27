@@ -1,12 +1,17 @@
 /**
  * DAGLINGS — grid thumbnails + the art manifest.
  *
- * The gallery renders 21 cards. At full size that is ~45MB of PNG for art
- * that is displayed a few hundred pixels wide. This writes WebP thumbs used
- * by the grid via srcset; the hero keeps the full-resolution file.
+ * TWO SIZES OF WEBP, and the card's srcset offers exactly these two. The full
+ * PNG (1.4–2.7 MB) is never a candidate: it is fetched only when a card is
+ * opened in the showcase (HANDOFF §35).
  *
- *     assets/daglings/<name>.png      -> assets/daglings/thumbs/<name>.webp
- *     assets/daglings/sq/<name>.png   -> assets/daglings/thumbs/sq/<name>.webp
+ *   thumbs/  400px — a grid card on a 1x screen, and every small slot
+ *   w800/    800px — the same card on a 2–3x phone, and the few single large
+ *            cards (the home hero, the record card, the battle play card)
+ *
+ *     assets/daglings/<name>.png      -> thumbs/<name>.webp, w800/<name>.webp
+ *     assets/daglings/sq/<name>.png   -> thumbs/sq/…,        w800/sq/…
+ *     assets/daglings/square/<name>   -> thumbs/square/…,    w800/square/…
  *
  * It also writes assets/daglings/manifest.json: a map of published art path
  * to a short CONTENT hash, which card.js appends as ?v=. Content hash rather
@@ -28,9 +33,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ART = path.join(ROOT, "assets", "daglings");
 const SQ = path.join(ART, "sq");          // cropped stopgap squares
 const SQUARE = path.join(ART, "square");  // natively generated squares
-const THUMBS = path.join(ART, "thumbs");
-
-const THUMB_WIDTH = 400;
+/* Width -> output root. Keep in step with THUMB_WIDTH / MID_WIDTH in js/card.js. */
+const SIZES = [
+  { width: 400, root: path.join(ART, "thumbs"), name: "thumbs" },
+  { width: 800, root: path.join(ART, "w800"), name: "w800" },
+];
 const QUALITY = 82;
 const force = process.argv.includes("--force");
 /* --check reports what is stale and writes nothing, exiting non-zero if any. */
@@ -61,7 +68,7 @@ async function pngsIn(dir) {
 }
 
 /** @returns {Promise<{made: number, skipped: number, bytesIn: number, bytesOut: number}>} */
-async function thumbnail(srcDir, outDir, files, label) {
+async function thumbnail(srcDir, outDir, files, label, width) {
   if (!checkOnly) await mkdir(outDir, { recursive: true });
   let made = 0;
   let skipped = 0;
@@ -79,7 +86,7 @@ async function thumbnail(srcDir, outDir, files, label) {
         continue;
       }
       await sharp(src)
-        .resize({ width: THUMB_WIDTH, withoutEnlargement: true })
+        .resize({ width, withoutEnlargement: true })
         .webp({ quality: QUALITY })
         .toFile(dst);
       made++;
@@ -102,29 +109,38 @@ const sets = [
 ];
 
 const mb = (n) => (n / 1024 / 1024).toFixed(1);
-console.log(`thumbs (${THUMB_WIDTH}px webp)`);
-
 const manifest = {};
 let stale = 0;
+for (const size of SIZES) {
+  console.log(`${size.name} (${size.width}px webp)`);
+  const squares = new Set(await pngsIn(SQUARE));
+  for (const set of sets) {
+    let files = await pngsIn(set.dir);
+    /* No 800px copy of a crop no card can request: card.js takes square/
+       whenever it exists, so a crop beside a real square is dead weight. */
+    if (size.width > 400 && set.prefix === "sq/") files = files.filter((f) => !squares.has(f));
+    if (!files.length) {
+      console.log(`  ${set.label}  (none)`);
+      continue;
+    }
+    const r = await thumbnail(
+      set.dir,
+      path.join(size.root, set.prefix),
+      files,
+      `${size.name}/${set.prefix}`,
+      size.width
+    );
+    stale += r.made;
+    console.log(
+      checkOnly
+        ? `  ${set.label}  ${r.made} stale, ${r.skipped} up to date`
+        : `  ${set.label}  ${r.made} written, ${r.skipped} up to date   ` +
+            `${mb(r.bytesIn)}MB -> ${mb(r.bytesOut)}MB`
+    );
+  }
+}
 for (const set of sets) {
   const files = await pngsIn(set.dir);
-  if (!files.length) {
-    console.log(`  ${set.label}  (none)`);
-    continue;
-  }
-  const r = await thumbnail(
-    set.dir,
-    path.join(THUMBS, set.prefix),
-    files,
-    `thumbs/${set.prefix}`
-  );
-  stale += r.made;
-  console.log(
-    checkOnly
-      ? `  ${set.label}  ${r.made} stale, ${r.skipped} up to date`
-      : `  ${set.label}  ${r.made} written, ${r.skipped} up to date   ` +
-          `${mb(r.bytesIn)}MB -> ${mb(r.bytesOut)}MB`
-  );
   for (const file of files) {
     manifest[`${set.prefix}${file}`] = await shortHash(path.join(set.dir, file));
   }
