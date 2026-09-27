@@ -32,13 +32,7 @@
  */
 
 import * as J from "./journal.js";
-
-const el = (tag, className, text) => {
-  const n = document.createElement(tag);
-  if (className) n.className = className;
-  if (text != null) n.textContent = text;
-  return n;
-};
+import { el } from "./dom.js";
 
 /**
  * Render the journal into `host`.

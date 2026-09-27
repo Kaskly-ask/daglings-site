@@ -32,16 +32,17 @@ import {
 } from "./card.js";
 import { tilted } from "./tilt.js";
 import { rollFor } from "./roll.js";
-import { oddsRows, packOdds } from "./odds.js";
+import { FINISH_ORDER, oddsRows, packOdds } from "./odds.js";
 import { COMPLETION_NOTE, titlesFor } from "./titles.js";
 import { loadRoster } from "./data.js";
 import { mountChrome } from "./chrome.js";
 import { connect, getHoldings, subscribe as onWallet } from "./wallet.js";
 import { recordHoldings, UNDISCOVERED } from "./discovery.js";
 import { subscribe as onTrades } from "./trade.js";
+import { el } from "./dom.js";
+import { TYPES } from "./types.js";
 
-/** The battle axis — fixed at five (DAGLINGS_TYPES_AND_CLASSES.md). */
-export const TYPES = ["Heat", "Root", "Ground", "Surge", "Coolant"];
+/* The battle axis — fixed at five — is TYPES, from js/types.js. */
 
 /**
  * The body axis — fixed at twelve. Avian was folded into Beast and Cyborg was
@@ -70,8 +71,6 @@ const TYPE_COLOR = {
   Surge: "var(--t-surge)",
   Coolant: "var(--t-coolant)",
 };
-
-const FINISH_ORDER = ["plain", "holo", "red", "gold", "purple"];
 
 /**
  * What each finish IS. Deliberately no rates — see below.
@@ -135,13 +134,6 @@ let wallet = { connected: false, address: null };
 const foils = watchFoils();
 
 mountChrome("daglabs");
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-}
 
 /* ------------------------------------------------------------------ tabs */
 function buildTabs() {

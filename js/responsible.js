@@ -66,7 +66,10 @@
  * Pure apart from `localStorage`, which is behind the four functions at the top.
  */
 
-const KEY = "daglings.responsible.v1";
+import { readJSON, writeJSON } from "./store.js";
+
+export const RESPONSIBLE_STORAGE_KEY = "daglings.responsible.v1";
+const KEY = RESPONSIBLE_STORAGE_KEY;
 
 /** How long a cap INCREASE waits before it applies. 24 hours. */
 export const RAISE_DELAY_MS = 24 * 60 * 60 * 1000;
@@ -104,22 +107,13 @@ const empty = () => ({
 });
 
 function readAll() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    const v = raw ? JSON.parse(raw) : null;
-    return v && typeof v === "object" ? v : {};
-  } catch {
-    return {};
-  }
+  return readJSON(KEY);
 }
-
+/* A failed write (private window, blocked site data) is dropped. Nothing is
+   remembered past this visit — which for a spend cap is a reason the server has
+   to own it. */
 function writeAll(all) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(all));
-  } catch {
-    /* Private window, or blocked site data. Nothing is remembered past this
-       visit — which for a spend cap is a reason the server has to own it. */
-  }
+  writeJSON(KEY, all);
 }
 
 /** @returns {Record} */

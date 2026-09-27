@@ -75,17 +75,11 @@ import {
   validateDeck,
 } from "./decks.js";
 import { PER_PAGE, buildPager, pageFromUrl, setPageInUrl, slicePage } from "./paginate.js";
+import { el } from "./dom.js";
 
 /** The collection pane's page lives in ?cpage=, so it cannot collide with
     My cards' own ?page=. Both tabs are on one URL. */
 const PAGE_PARAM = "cpage";
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-}
 
 function button(label, className, onClick, { disabled = false, title = "" } = {}) {
   const b = el("button", className, label);

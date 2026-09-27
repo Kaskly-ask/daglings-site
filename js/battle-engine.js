@@ -17,6 +17,7 @@
  */
 
 import { rollFor, rollFinish } from "./roll.js";
+import { BEATS } from "./types.js";
 
 /* ---- Tunables. Anything marked UNDECIDED/OPEN is a placeholder call. ---- */
 export const CONFIG = {
@@ -39,8 +40,8 @@ export const CONFIG = {
      this CONFIG is for rules the BATTLE leaves open, not for the booster. */
 };
 
-export const TYPES = ['Heat', 'Root', 'Ground', 'Surge', 'Coolant'];
-export const BEATS = { Heat: 'Root', Root: 'Ground', Ground: 'Surge', Surge: 'Coolant', Coolant: 'Heat' };
+/* The wheel lives in js/types.js so the printed card reads the same one. */
+export { BEATS };
 
 /**
  * The species pool the engine plays with.

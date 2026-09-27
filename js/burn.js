@@ -79,6 +79,8 @@
  * and nothing here has ever made a chain request before this.
  */
 
+import { el } from "./dom.js";
+
 const CHAIN_URL = "data/chain.json";
 
 /** Refetched at most this often. The chain is not in a hurry. */
@@ -158,13 +160,6 @@ export const explorerUrl = (chain, addr) =>
   `${chain?.explorer?.address ?? "https://explorer.kaspa.org/addresses/"}${addr}`;
 
 /* -------------------------------------------------------------- the view -- */
-
-const el = (tag, className, text) => {
-  const n = document.createElement(tag);
-  if (className) n.className = className;
-  if (text != null) n.textContent = text;
-  return n;
-};
 
 /**
  * Mount a live burn counter into `host`.

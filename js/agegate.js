@@ -60,6 +60,8 @@
  * purchase screen; the wallet is about what a connected address holds.
  */
 
+import { el } from "./dom.js";
+
 /**
  * Where the answer is kept.
  *
@@ -113,13 +115,6 @@ export function forgetAnswer() {
     /* nothing to do */
   }
 }
-
-const el = (tag, className, text) => {
-  const n = document.createElement(tag);
-  if (className) n.className = className;
-  if (text != null) n.textContent = text;
-  return n;
-};
 
 /**
  * What each gated surface is called, and what it is for, in the gate's own words.

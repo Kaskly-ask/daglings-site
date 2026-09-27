@@ -47,13 +47,7 @@ import { createCard } from "./card.js";
 import { mountDagFlow } from "./dag-flow.js";
 import * as sound from "./sound.js";
 import { stageCaptions, stageDuel, speciesIndex, poseFor } from "./scene-cues.js";
-
-const el = (tag, cls, text) => {
-  const n = document.createElement(tag);
-  if (cls) n.className = cls;
-  if (text != null) n.textContent = text;
-  return n;
-};
+import { el } from "./dom.js";
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 

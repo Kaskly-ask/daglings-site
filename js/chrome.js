@@ -15,6 +15,7 @@ import {
   subscribe,
   truncateAddress,
 } from "./wallet.js";
+import { el } from "./dom.js";
 /* The mark lockup moved to its own module when the booster pack started
    printing one too. It lives outside this file rather than being exported from
    it, because pack.js must not pick up the wallet import above. */
@@ -42,19 +43,9 @@ const PAGES = [
   { id: "rules", label: "Rules", href: "rules.html" },
 ];
 
-/**
- * Are we being served by tools/serve.py? Only the dev server answers
- * /__assets.json, so this doubles as the dev-mode check for anything that
- * must never ship — the stale-art banner and the "act as other side" toggle.
- * Cached, so repeated callers cost one request.
- */
-let devModePromise = null;
-export function isDevServer() {
-  devModePromise ??= fetch("/__assets.json", { cache: "no-store" })
-    .then((r) => r.ok)
-    .catch(() => false);
-  return devModePromise;
-}
+/* The dev-server check lives in js/dev.js; re-exported so pages that already
+   import the chrome get it from the same place. */
+export { isDevServer } from "./dev.js";
 
 /**
  * The drifting block field is chrome, like the nav: one implementation, one
@@ -102,13 +93,6 @@ const FOOTER_LINKS = [
      points at. */
   { label: "Lore", href: "lore.html" },
 ];
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-}
 
 /** The 1-16 block-width scale that ties level to mining. */
 function buildScale(host) {

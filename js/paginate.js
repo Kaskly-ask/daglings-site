@@ -22,18 +22,13 @@
  * third page of what you are actually looking at.
  */
 
+import { el } from "./dom.js";
+
 /** Cards per page. One number, so every list that pages agrees with the rest. */
 export const PER_PAGE = 50;
 
 /** How many numbered buttons to show around the current page before eliding. */
 const WINDOW = 2;
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-}
 
 /**
  * The page number in the URL, clamped to something sane.

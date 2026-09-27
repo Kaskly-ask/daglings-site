@@ -18,6 +18,7 @@ import { PER_PAGE, buildPager, pageFromUrl, setPageInUrl, slicePage } from "./pa
 import { gate } from "./agegate.js";
 import * as care from "./responsible.js";
 import * as notes from "./notes.js";
+import { el } from "./dom.js";
 
 const kicker = document.getElementById("trade-kicker");
 const title = document.getElementById("trade-title");
@@ -33,13 +34,6 @@ let wallet = { connected: false, address: null };
 let devMode = false;
 /** Dev-only: act as the demo counterparty so the loop can be walked solo. */
 let actingAs = null;
-
-const el = (tag, className, text) => {
-  const n = document.createElement(tag);
-  if (className) n.className = className;
-  if (text != null) n.textContent = text;
-  return n;
-};
 
 /** Who the UI is currently acting as — the player, or the demo trader. */
 const me = () => actingAs ?? wallet.address;

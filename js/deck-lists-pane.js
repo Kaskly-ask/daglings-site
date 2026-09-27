@@ -31,13 +31,7 @@
 import { ownedAgainst, serialsFor } from "./decklists.js";
 import { createDeck, commitDeck, DECK_SIZE } from "./decks.js";
 import { squareThumbUrl } from "./card.js";
-
-const el = (tag, className, text) => {
-  const n = document.createElement(tag);
-  if (className) n.className = className;
-  if (text != null) n.textContent = text;
-  return n;
-};
+import { el } from "./dom.js";
 
 /**
  * @param {object} o

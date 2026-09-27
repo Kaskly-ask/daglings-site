@@ -4,18 +4,12 @@
  * one line and fetches nothing.
  */
 
+import { el } from "../js/dom.js";
+import { isDevServer } from "../js/dev.js";
+
 const root = document.getElementById("root");
 
-function el(tag, cls, text) {
-  const n = document.createElement(tag);
-  if (cls) n.className = cls;
-  if (text != null) n.textContent = text;
-  return n;
-}
-
-const isDev = await fetch("/__assets.json", { cache: "no-store" })
-  .then((r) => r.ok)
-  .catch(() => false);
+const isDev = await isDevServer();
 
 if (!isDev) {
   root.append(el("p", "gate", "This page is a dev tool and only runs under tools/serve.py."));

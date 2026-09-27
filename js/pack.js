@@ -35,6 +35,8 @@
 
 import { buildEmblem } from "./card.js";
 import { buildKaspaMark } from "./kaspa-mark.js";
+import { el } from "./dom.js";
+import { lcg } from "./lcg.js";
 /* The printed card count comes from the roll engine, not a literal here —
    two places both claiming to know how many cards are in a pack is how a
    wrapper ends up advertising a number the pack does not contain. */
@@ -89,23 +91,6 @@ export const TEAR_Y = 9.6;
 const REST_LX = 0.2;
 const REST_LY = 0.1;
 
-function el(tag, className, text) {
-  const n = document.createElement(tag);
-  if (className) n.className = className;
-  if (text != null) n.textContent = text;
-  return n;
-}
-
-/** Deterministic LCG. The outline wobbles, but it wobbles the same way every
- *  load — a pack whose teeth reshuffled on reload would read as noise. */
-function rng(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-
 /**
  * Half-width of the pack at height y: flat and flared across the seal, a
  * sharp crease just below it, then the pillow bulging back out. Mirrored
@@ -142,7 +127,9 @@ function sideSamples() {
 
 /** The whole closed-pack outline as one polygon, clockwise from top-left. */
 function silhouette() {
-  const r = rng(0x5eed);
+  // Seeded: the outline wobbles the same way every load — a pack whose teeth
+  // reshuffled on reload would read as noise.
+  const r = lcg(0x5eed);
   const depth = [];
   for (let i = 0; i <= TEETH; i++) depth.push(TOOTH * (0.55 + r() * 0.8));
 
@@ -250,7 +237,7 @@ function glossMask() {
  */
 function buildCrimp(which) {
   const band = el("div", `pack__crimp pack__crimp--${which}`);
-  const r = rng(which === "top" ? 0xc0ffee : 0xba5eba11);
+  const r = lcg(which === "top" ? 0xc0ffee : 0xba5eba11);
   const step = 100 / FACETS;
   for (let i = 0; i < FACETS; i++) {
     const rib = el("i", "pack__rib");

@@ -37,15 +37,9 @@ import { oddsRows, oneInPhrase, packOdds } from "./odds.js";
 import { modAtk, CONFIG } from "./battle-engine.js";
 import { typeWheel, turnOrderStrip, WHEEL } from "./rules-diagrams.js";
 import { mountToc } from "./toc.js";
+import { el } from "./dom.js";
 
 mountChrome("rules");
-
-const el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-};
 
 const { species, season } = await loadRoster();
 const byId = new Map(species.map((sp) => [sp.id, sp]));

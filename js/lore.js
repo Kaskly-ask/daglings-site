@@ -28,15 +28,9 @@ import { rollFor, validateRoll } from "./roll.js";
 import { mountToc } from "./toc.js";
 import { getHoldings, subscribe as onWallet } from "./wallet.js";
 import * as Campaign from "./campaign.js";
+import { el } from "./dom.js";
 
 mountChrome("lore");
-
-const el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-};
 
 const [{ species, season }, lore] = await Promise.all([
   loadRoster(),

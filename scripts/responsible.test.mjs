@@ -87,7 +87,7 @@ check("the month is a CALENDAR month, not a rolling window", () => {
   /* Written straight into storage, because recordPurchase stamps Date.now() and
      the point here is the boundary rather than the recording. */
   localStorage.setItem(
-    "daglings.responsible.v1",
+    R.RESPONSIBLE_STORAGE_KEY,
     JSON.stringify({
       [ADDR]: {
         history: [

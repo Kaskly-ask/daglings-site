@@ -33,6 +33,10 @@ try {
   process.exit(2);
 }
 
+/* The age key comes from js/agegate.js rather than being retyped, so a key
+   bump cannot leave these checks seeding a key nothing reads. */
+const { AGE_STORAGE_KEY } = await import("../js/agegate.js");
+
 const BASE = process.argv[2] ?? "http://localhost:8731";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const CHROME = process.env.CHROME_PATH ?? EDGE;
@@ -298,7 +302,7 @@ try {
     const page = await browser.newPage();
     await page.setViewport(vp);
     await page.goto(`${BASE}/404.html`, { waitUntil: "domcontentloaded", timeout: 30000 });
-    await page.evaluate(() => { try { localStorage.removeItem("daglings.age.v1"); } catch {} });
+    await page.evaluate((key) => { try { localStorage.removeItem(key); } catch {} }, AGE_STORAGE_KEY);
     for (const p of ["shop.html", "trade.html"]) {
       await page.goto(`${BASE}/${p}`, { waitUntil: "networkidle2", timeout: 30000 });
       await new Promise((r) => setTimeout(r, 500));
@@ -339,9 +343,9 @@ try {
        Set on 404.html first because localStorage is per origin and needs a
        document on that origin to write to. */
     await page.goto(`${BASE}/404.html`, { waitUntil: "domcontentloaded", timeout: 30000 });
-    await page.evaluate(() => {
-      try { localStorage.setItem("daglings.age.v1", "over"); } catch {}
-    });
+    await page.evaluate((key) => {
+      try { localStorage.setItem(key, "over"); } catch {}
+    }, AGE_STORAGE_KEY);
 
     for (const p of PAGES) {
       await page.goto(`${BASE}/${p}`, { waitUntil: "networkidle2", timeout: 30000 });
@@ -376,13 +380,13 @@ try {
     const page = await browser.newPage();
     await page.setViewport(vp);
     await page.goto(`${BASE}/404.html`, { waitUntil: "domcontentloaded", timeout: 30000 });
-    await page.evaluate(async () => {
-      localStorage.setItem("daglings.age.v1", "over");
+    await page.evaluate(async (key) => {
+      localStorage.setItem(key, "over");
       const w = await import("/js/wallet.js");
       const address = await w.connect();
       const J = await import("/js/journal.js");
       if (!J.state(address).streak) J.log(address, "duel");
-    });
+    }, AGE_STORAGE_KEY);
     for (const p of [...PAGES, ...COLUMN_EXTRA, "deck.html#note-editor"]) {
       await page.goto(`${BASE}/${p.replace("#note-editor", "")}`, { waitUntil: "networkidle2", timeout: 30000 });
       await new Promise((r) => setTimeout(r, 900));

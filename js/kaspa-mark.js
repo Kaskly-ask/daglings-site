@@ -4,7 +4,8 @@
  * Pulled out of js/chrome.js so the booster pack can print the same lockup the
  * nav footer does. It could not simply import chrome.js: chrome.js imports
  * js/wallet.js, and a printed object on a shop page has no business depending
- * on the wallet. This module depends on nothing.
+ * on the wallet. This module depends on nothing but js/dom.js, which imports
+ * nothing itself.
  *
  * THE LOGO IS USED AS SUPPLIED. `assets/brand/Kaspa-logo.svg` is the icon mark
  * on its own — no wordmark — and it carries its own two colours inside the file
@@ -23,12 +24,7 @@
  * statement about where the tokens live, not about a relationship.
  */
 
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-}
+import { el } from "./dom.js";
 
 /**
  * @param {string} cls          extra class on the wrapper

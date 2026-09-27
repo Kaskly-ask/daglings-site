@@ -71,6 +71,8 @@
  * Every one of them hands over the same bytes.
  */
 
+import { lcg } from "./lcg.js";
+
 /* --------------------------------------------------------------- geometry --
    A 3:2 landscape frame, because that is what every social preview crops to. The
    numbers are the OG standard (1200x630) doubled for a retina-sharp download,
@@ -117,11 +119,7 @@ function drawVoid(ctx, seed = 1) {
   /* Deterministic, so the same pull produces the same image twice — a share
      control that redrew the background on every press would make two people's
      screenshots of one card disagree for no reason. */
-  let s = seed >>> 0 || 1;
-  const rnd = () => {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
+  const rnd = lcg(seed >>> 0 || 1);
 
   for (let i = 0; i < 90; i++) {
     const size = 4 + rnd() * 16;

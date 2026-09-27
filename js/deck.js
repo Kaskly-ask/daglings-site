@@ -38,6 +38,7 @@ import { createBuilder } from "./deck-build.js";
 import { loadDecklists } from "./decklists.js";
 import * as notes from "./notes.js";
 import { renderLists } from "./deck-lists-pane.js";
+import { el } from "./dom.js";
 
 const countEl = document.getElementById("deck-count");
 const tabRow = document.getElementById("deck-tabs");
@@ -68,13 +69,6 @@ let sort = DEFAULT_SORT;
 
 const foils = watchFoils();
 let builder = null;
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-}
 
 /* ---------------------------------------------------------------- tabs -- */
 function readTab() {

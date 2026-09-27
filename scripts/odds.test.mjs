@@ -308,6 +308,7 @@ check("no page hardcodes a pull rate in prose", () => {
   const FILES = [
     "../js/daglabs.js",
     "../js/shop-page.js",
+    "../js/responsible-panel.js",
     "../js/rules.js",
     "../js/open.js",
     "../shop.html",
@@ -391,6 +392,7 @@ check("no page frames the burn as supply, deflation or holder value", () => {
     "../daglabs.html",
     "../js/burn.js",
     "../js/shop-page.js",
+    "../js/responsible-panel.js",
     "../js/home.js",
   ];
 

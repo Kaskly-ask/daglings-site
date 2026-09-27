@@ -64,6 +64,8 @@
  * wallet to keep a diary of it would undo rec 1.
  */
 
+import { readJSON, writeJSON } from "./store.js";
+
 const KEY = "daglings.journal.v1";
 
 /** Two, and two because three measured no better (Duolingo, via §10). */
@@ -147,22 +149,13 @@ const empty = () => ({
 });
 
 function readAll() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    const v = raw ? JSON.parse(raw) : null;
-    return v && typeof v === "object" ? v : {};
-  } catch {
-    return {};
-  }
+  return readJSON(KEY);
 }
-
+/* A failed write (private window, blocked site data) is dropped. The journal is
+   a record of free play, so losing it costs nothing that was paid for — it just
+   is not remembered. */
 function writeAll(all) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(all));
-  } catch {
-    /* Private window or blocked site data. The journal is a record of free play,
-       so losing it costs nothing that was paid for — it just is not remembered. */
-  }
+  writeJSON(KEY, all);
 }
 
 export function read(address) {

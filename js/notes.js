@@ -51,6 +51,8 @@
  * without a browser.
  */
 
+import { readJSON, writeJSON } from "./store.js";
+
 const KEY = "daglings.notes.v1";
 
 /** A nickname has to fit on a card and in a trade row. */
@@ -183,22 +185,13 @@ export function clean(text, max) {
 /* ---------------------------------------------------------------- storage -- */
 
 function readAll() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    const v = raw ? JSON.parse(raw) : null;
-    return v && typeof v === "object" ? v : {};
-  } catch {
-    return {};
-  }
+  return readJSON(KEY);
 }
-
+/* A failed write (private window, blocked site data) is dropped. Nothing is
+   remembered past this visit, which for a nickname costs nothing that was paid
+   for. */
 function writeAll(all) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(all));
-  } catch {
-    /* Private window or blocked site data. Nothing is remembered past this visit,
-       which for a nickname costs nothing that was paid for. */
-  }
+  writeJSON(KEY, all);
 }
 
 /**

@@ -21,6 +21,8 @@
  * find-on-page. A canvas would be a picture of some words.
  */
 
+import { el } from "./dom.js";
+
 const SVGNS = "http://www.w3.org/2000/svg";
 
 const svgEl = (tag, attrs = {}) => {
@@ -29,16 +31,9 @@ const svgEl = (tag, attrs = {}) => {
   return node;
 };
 
-const el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-};
-
 /** The cycle, in order. Each type beats the next one and loses to the one
-    before it; the other two are neutral. Same order as OPPOSITE_TYPE in
-    js/card.js and BEATS in js/battle-engine.js — five entries, one ring. */
+    before it; the other two are neutral. Same order as js/types.js, which the
+    card and the battle engine both read — five entries, one ring. */
 export const WHEEL = [
   { type: "Heat", verb: "burns", color: "var(--t-heat)" },
   { type: "Root", verb: "cracks", color: "var(--t-root)" },

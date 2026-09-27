@@ -30,7 +30,7 @@ import { loadRoster } from "./data.js";
 import { createCard, createCardBack } from "./card.js";
 import { connect, getHoldings, getAddress, getState } from "./wallet.js";
 import { activeDeckSpecs } from "./decks.js";
-import { mint } from "./stub-ledger.js";
+import { mint } from "./mint.js";
 import { rollFor } from "./roll.js";
 import { tilted } from "./tilt.js";
 import * as C from "./campaign.js";
@@ -44,13 +44,7 @@ import {
 } from "./loaner.js";
 import { playScene, beatsFromScene, beatsFromCaptions, sceneManifest } from "./cutscene.js";
 import { speciesIndex, speciesNamed } from "./scene-cues.js";
-
-const el = (tag, cls, text) => {
-  const n = document.createElement(tag);
-  if (cls) n.className = cls;
-  if (text != null) n.textContent = text;
-  return n;
-};
+import { el } from "./dom.js";
 
 let roster = [];
 let speciesById = new Map();

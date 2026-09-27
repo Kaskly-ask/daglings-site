@@ -382,7 +382,7 @@
 /* The block field on the DRAWN back — the default back everywhere but the
    battle board. Sediment along the bottom, thinning and fading as it rises,
    gone before the emblem. Position, size and per-block opacity are all written
-   inline by js/card.js from one seeded list — see BACK_BLOCKS there for the
+   inline by js/card-back.js from one seeded list — see BACK_BLOCKS there for the
    distribution and for why every back gets the identical field. Each block is
    anchored by its BOTTOM edge, so the floor of the field is a straight line
    whatever size the blocks on it are. */
@@ -1870,7 +1870,7 @@
 /* Holds the grid open while its card is away, so nothing reflows. */
 .dc-showcase__hole { flex: none; }
 
-/* TEMPORARY dev thickness dial — see attachThicknessDial() in card.js.
+/* TEMPORARY dev thickness dial — see attachThicknessDial() in card-showcase.js.
    Delete both together once the value is settled. */
 .dc-dial {
   position: fixed;

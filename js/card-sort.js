@@ -19,11 +19,13 @@
  * itself between renders.
  */
 
+import { TYPES } from "./types.js";
+
 /** Rarest first. Purple outranks gold (DAGLINGS_RULES.md §3b). */
 export const FINISH_RANK = { purple: 0, gold: 1, red: 2, holo: 3, plain: 4 };
 
 /** The type wheel's own order, not alphabetical — Heat beats Root beats … */
-export const TYPE_ORDER = ["Heat", "Root", "Ground", "Surge", "Coolant"];
+export const TYPE_ORDER = TYPES;
 
 /** The sort control's options. `id` goes in the URL and in storage. */
 export const SORTS = [

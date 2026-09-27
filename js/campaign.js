@@ -26,8 +26,10 @@
 
 import { getAddress } from "./wallet.js";
 import { REMATCH_STATES } from "./campaign-triggers.js";
+import { readJSON, writeJSON } from "./store.js";
 
-const KEY = "daglings.campaign.v1";
+export const CAMPAIGN_STORAGE_KEY = "daglings.campaign.v1";
+const KEY = CAMPAIGN_STORAGE_KEY;
 
 let data = null;      // data/campaign.json, once
 let loading = null;   // the in-flight fetch, so ten callers make one request
@@ -79,20 +81,12 @@ export const cutscene = (id) => (data?.cutscenes ?? []).find((c) => c.id === id)
 const emptyProgress = () => ({ beaten: {}, seen: {}, record: {}, heard: {} });
 
 function readAll() {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
-  } catch {
-    return {};
-  }
+  return readJSON(KEY);
 }
-
+/* A failed write (a full or blocked store) is dropped. It costs the player their
+   progress and nothing else. The ladder still plays; it just will not remember. */
 function writeAll(all) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(all));
-  } catch {
-    /* A full or blocked store costs the player their progress and nothing
-       else. The ladder still plays; it just will not remember. */
-  }
+  writeJSON(KEY, all);
 }
 
 /**

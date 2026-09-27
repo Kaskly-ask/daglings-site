@@ -39,7 +39,11 @@ const ladder = () =>
     clickable: t.tagName === "BUTTON",
   }));
 
-const progress = () => localStorage.getItem("daglings.campaign.v1");
+/* The key comes from js/campaign.js, so a key bump cannot hollow this out. */
+const progress = async () => {
+  const { CAMPAIGN_STORAGE_KEY } = await import("/js/campaign.js");
+  return localStorage.getItem(CAMPAIGN_STORAGE_KEY);
+};
 
 /* Skip whatever scene is playing and wait for it to go. */
 async function skipScene(page) {

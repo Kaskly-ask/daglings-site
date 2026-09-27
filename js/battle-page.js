@@ -37,6 +37,7 @@ import { logDay, mountJournal } from "./journal-panel.js";
 import * as E from "./battle-engine.js";
 import * as AI from "./battle-ai.js";
 import { newLog, record } from "./match-log.js";
+import { el } from "./dom.js";
 /* STORY MODE IS LOADED ON DEMAND, not imported here.
    It pulls in the campaign data, the ladder, the cutscene player and the card
    component's showcase path — and someone who opened this tab for a quick duel
@@ -167,13 +168,6 @@ function noteJournal(what) {
     /* A diary must never be able to break a duel. */
     console.warn(`[battle] journal: ${e.message}`);
   }
-}
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
 }
 
 function freshUI() {
@@ -448,7 +442,7 @@ function buildCardNode(c, { states = [], facedown = false, anonymous = false, vi
        already public — everyone can see which slot a card is in — so it leaks
        nothing, and it keeps the board's backs from reshuffling on every
        re-render. Anything derived from the card itself would make the back a
-       fingerprint; see `pickBack` in js/card.js. `slot` is undefined in the
+       fingerprint; see `pickBack` in js/card-back.js. `slot` is undefined in the
        hand, which is a random draw, which is also safe. */
     node = createCardBack({ backVariant: slot });
   } else {

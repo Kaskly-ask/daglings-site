@@ -22,7 +22,8 @@
  * bottom — `?sw=1` forces it back on, which is how check-pwa still tests it.
  */
 
-import { isDevServer } from "./chrome.js";
+import { isDevServer } from "./dev.js";
+import { el } from "./dom.js";
 
 const VISITS_KEY = "daglings.visits.v1";
 const SESSION_KEY = "daglings.session.v1";
@@ -71,13 +72,6 @@ function isIosSafari() {
   const ios = /iPad|iPhone|iPod/.test(ua) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); // iPadOS
   return ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
-}
-
-function el(tag, className, text) {
-  const n = document.createElement(tag);
-  if (className) n.className = className;
-  if (text != null) n.textContent = text;
-  return n;
 }
 
 /**

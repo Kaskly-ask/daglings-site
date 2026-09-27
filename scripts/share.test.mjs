@@ -74,7 +74,7 @@ const DRAWERS = ["../js/share.js", "../scripts/make-og.mjs"];
 
 /** Anything that knows a price, a balance or a spend. */
 const MONEY_MODULES =
-  /\/(pricing|stub-ledger|burn|responsible)\.js|data\/pricing\.json|data\/chain\.json/;
+  /\/(pricing|stub-ledger|mint|burn|responsible)\.js|data\/pricing\.json|data\/chain\.json/;
 
 /* ========================================================================== */
 /* 1. The imports                                                             */
