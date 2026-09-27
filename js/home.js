@@ -341,8 +341,9 @@ function mountChainRecord() {
   ];
 
   /* The breakpoint the compact record layout uses. Kept in step with the
-     `@media (max-width: 600px)` block in css/site.css by hand — there is no
-     build step to share a number through. */
+     `@media (max-width: 600px)` blocks by hand — the record's columns are in
+     css/site.css, its card in css/home.css — as there is no build step to
+     share a number through. */
   const narrow = matchMedia("(max-width: 600px)");
 
   const links = [];
@@ -634,7 +635,7 @@ function wireDagFlow() {
     shown = w;
 
     if (mark) {
-      // One custom property; css/site.css turns it into a position, and the
+      // One custom property; css/home.css turns it into a position, and the
       // transition on it is what makes the marker slide rather than jump.
       mark.style.setProperty("--w", String(w));
       if (markNum) markNum.textContent = String(w);

@@ -30,7 +30,7 @@
 /* Bump on any deploy that changes a shell file. css/js are cache-first and
    carry no content hash (only art does), so an installed reader keeps serving
    the old chrome.js until the cache name changes underneath them. */
-const VERSION = "v51";
+const VERSION = "v51-css";
 const SHELL = `daglings-shell-${VERSION}`;
 const RUNTIME = `daglings-runtime-${VERSION}`;
 
@@ -61,6 +61,10 @@ const SHELL_FILES = [
 
   "./css/card.css",
   "./css/site.css",
+  "./css/home.css",
+  "./css/daglabs.css",
+  "./css/deck.css",
+  "./css/trade.css",
   "./css/battle.css",
   "./css/open.css",
   "./css/pack.css",
