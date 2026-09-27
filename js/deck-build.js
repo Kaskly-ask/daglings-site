@@ -305,7 +305,7 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
       finish: h.finish,
       season,
       number: order.indexOf(h.speciesId) + 1,
-      sizes: "170px",
+      sizes: "(max-width: 1200px) 150px, 181px", // measured: 101–181px
       // The click is the move. The viewer is the button below.
       showcase: false,
       // A grid of fifty. See the note at the top of this file.

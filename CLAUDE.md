@@ -400,9 +400,13 @@ worth lying about.
   `npm test` — the same rule the lore page follows. **Never type a line of
   dialogue into JSON or into a page.**
 - **The site draws the portrait's background, not the image.** Every portrait
-  file is a cut-out figure; the blue void, Halloran's red one and Seraphine's
-  gold frame are CSS on the slot. One file serves the ladder, the cutscene and
-  the battle HUD.
+  file is a cut-out figure; the blue void, Halloran's red glow and Seraphine's
+  gold halo are CSS on the slot. One file serves the ladder, the cutscene and
+  the battle HUD. **Red and gold are a glow, never a shape**: a radial halo
+  brightest behind the shoulders that reaches zero alpha inside its box (the
+  slot is `overflow: hidden`, so a gradient still visible at the edge would
+  draw the rectangle it replaced), plus, for Seraphine only, a faint gold rim
+  light that is a `drop-shadow` on the figure, never a `box-shadow`.
 - **Progress is `localStorage` today and is editable.** `js/campaign.js` is
   written as a cache of what the server will say. `hasReward()` is a UI
   courtesy, not an enforcement, and must never become one.
@@ -993,7 +997,7 @@ plus its recipe, and those still match — and the derivative still hashes to wh
 - **Never hand-edit a `sources.json`.** `--adopt` (records existing derivatives that have no
   record as current, never overriding one that disagrees) exists only to bootstrap; it was
   used once, after a `--force` rebuild in a scratch clone reproduced every committed PNG and
-  WebP byte for byte. HANDOFF §35 has the working.
+  WebP byte for byte. HANDOFF §36 has the working.
 
 Run `make-square` **before** `make-thumbs` — thumbs are made from whatever crops exist, which
 `npm run assets` already sequences.
@@ -1018,8 +1022,14 @@ fallback, so don't bother tuning it for a creature whose square already exists.
 - `sq/` is the fallback crop. Crop window = full image width, anchored near the top. Nudge a
   single species with `"crop_y"` in `data/daglings.json`: `0` = flush top, `0.5` = centred,
   default `0.1`. No new art needed.
-- `thumbs/` feeds grid rendering via `srcset` (~400px WebP, 45MB → 1MB across the roster). The
-  hero passes `eager` and keeps full resolution.
+- **A card's srcset is two WebPs and nothing else:** `thumbs/` (400px, ~40 KB) and `w800/`
+  (800px, ~100–160 KB), both written by `make-thumbs.mjs`. `sizes`, set per slot to its measured
+  width, picks between them — 400 on a 1x screen, 800 on a 2–3x phone. **The full PNG
+  (1.4–2.7 MB) is never a candidate**: it is parked on the img's `data-full` and fetched only
+  when the card is opened in the showcase (`upgradeArt()` in `js/card.js`), decoded off-screen
+  and then swapped in. When it was a 1086w candidate, any slot wider than 400 device pixels took
+  it — Daglabs was 64 MB scrolled. This holds for every card, the home hero and the battle play
+  card included; `eager` only means "fetch this first". HANDOFF §35 has the numbers.
 - `manifest.json` maps each art path to a short **content** hash, which `card.js` appends as
   `?v=`. Content hash, not mtime — mtime changes on every clone and checkout, which would bust
   every viewer's cache for files that never changed.

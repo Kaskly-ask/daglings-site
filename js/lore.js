@@ -240,7 +240,7 @@ function catalogueSection(section) {
        with the roll seeded from the species id like every other example on
        the site, so this page and Daglabs show the same individual. */
     const art = el("div", "lore__art");
-    art.append(tilted(buildCard(sp, rollFor(sp), "plain", { sizes: "220px" })));
+    art.append(tilted(buildCard(sp, rollFor(sp), "plain", { sizes: "186px" })));
     const play = buildPlay(block);
     if (play) art.append(play);
 
@@ -278,7 +278,7 @@ function namedSection(section) {
          item in HANDOFF. Daglabs still shows the flag, which is where a reader
          looking at the collection needs it. */
       art.append(
-        tilted(buildCard(sp, spec.roll, spec.finish, { sizes: "300px", redFlag: false }))
+        tilted(buildCard(sp, spec.roll, spec.finish, { sizes: "(max-width: 760px) 225px, 263px", redFlag: false }))
       );
     }
     const play = buildPlay(block);

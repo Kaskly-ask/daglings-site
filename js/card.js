@@ -123,7 +123,15 @@ export function resolveLayout(key) {
 }
 
 const ART_DIR = "assets/daglings";
+/* The two WebP widths scripts/make-thumbs.mjs writes (thumbs/ and w800/). */
 const THUMB_WIDTH = 400;
+const MID_WIDTH = 800;
+
+/* The `sizes` hint for the standard card grid (Daglabs, My cards), measured:
+   ~86vw in one column on a phone, then 248–334px across every other width.
+   It decides between the two WebPs: a 265px card on a 1x screen takes the
+   400px one, the same card on a 3x phone the 800px one. */
+const GRID_SIZES = "(max-width: 520px) 86vw, (max-width: 1100px) 330px, 270px";
 
 /**
  * Content hashes from assets/daglings/manifest.json, appended as ?v= so a
@@ -182,10 +190,11 @@ function redKey(file, windowed) {
 function artUrls(file, windowed) {
   const dir = windowed ? squareDir(file) : "";
   const full = `${dir}${file}`;
-  const thumb = `thumbs/${dir}${file.replace(/\.png$/i, ".webp")}`;
+  const webp = `${dir}${file.replace(/\.png$/i, ".webp")}`;
   return {
     full: `${ART_DIR}/${full}${version(full)}`,
-    thumb: `${ART_DIR}/${thumb}${version(full)}`,
+    thumb: `${ART_DIR}/thumbs/${webp}${version(full)}`,
+    mid: `${ART_DIR}/w800/${webp}${version(full)}`,
   };
 }
 
@@ -522,8 +531,17 @@ function el(tag, className, text) {
 /**
  * The art element plus its missing-art placeholder.
  *
- * Grid cards get a srcset so the browser can take the ~400px WebP instead of
- * a ~2MB PNG; the hero opts out and always loads full resolution.
+ * NO CARD LOADS THE FULL PNG UNTIL IT IS OPENED. The srcset offers two WebPs,
+ * 400px (~40 KB) and 800px (~100–160 KB), and `sizes` — each slot's measured
+ * width — picks between them: a 265px Daglabs card takes the 400px one on a 1x
+ * screen and the 800px one on a 3x phone. The full-resolution PNG (1.4–2.7 MB)
+ * is parked on `data-full` and fetched only by the showcase (upgradeArt()).
+ * It used to sit in the srcset as a 1086w candidate, and every slot wider than
+ * 400 device pixels jumped straight to it: Daglabs was 64 MB scrolled.
+ *
+ * `eager` only means "fetch this first": the home hero, the record card and
+ * the battle play card get loading=eager and high priority, and the same two
+ * WebPs as everyone else.
  */
 function buildArt(species, finish, card, opts) {
   const square = finish.layout === "windowed";
@@ -569,14 +587,10 @@ function buildArt(species, finish, card, opts) {
   img.decoding = "async";
 
   const apply = (urls) => {
-    img.src = urls.full;
-    if (eager) {
-      img.removeAttribute("srcset");
-      img.removeAttribute("sizes");
-    } else {
-      img.srcset = `${urls.thumb} ${THUMB_WIDTH}w, ${urls.full} 1086w`;
-      img.sizes = opts.sizes ?? "(max-width: 700px) 92vw, 420px";
-    }
+    img.src = urls.thumb;
+    img.srcset = `${urls.thumb} ${THUMB_WIDTH}w, ${urls.mid} ${MID_WIDTH}w`;
+    img.sizes = opts.sizes ?? GRID_SIZES;
+    img.dataset.full = urls.full;
   };
 
   // Gold and red want the red variant; fall back to blue so a species with no
@@ -988,8 +1002,38 @@ function closeShowcase() {
  * The card must be in the document: the fly-in measures where it is now and
  * transforms back to there, so a detached node has nowhere to come from.
  */
+/**
+ * Swap a grid card's thumb for its full-resolution art, for the showcase.
+ *
+ * The full PNG is fetched and DECODED off-screen first and only then swapped
+ * in, so the card never blanks or flashes a half-painted image mid-flight; if
+ * it fails, the thumb simply stays. Once upgraded the card keeps the full art —
+ * it is already downloaded, and going back would be a second request for
+ * worse pixels.
+ */
+function upgradeArt(card) {
+  for (const img of card.querySelectorAll("img.dc-card__art[data-full]")) {
+    const full = img.dataset.full;
+    delete img.dataset.full;
+    const pre = new Image();
+    pre.decoding = "async";
+    pre.src = full;
+    pre.decode().then(
+      () => {
+        img.removeAttribute("srcset");
+        img.removeAttribute("sizes");
+        img.src = full;
+      },
+      () => {
+        img.dataset.full = full; // not fetched; a later open may try again
+      }
+    );
+  }
+}
+
 export function openShowcase(card) {
   if (openCard) return;
+  upgradeArt(card);
 
   // Move the whole tilt unit when there is one, so tilt keeps working while
   // the card is showcased.
@@ -1264,7 +1308,7 @@ function buildCornerWalls() {
  * @param {"plain"|"blue"|"holo"|"red"|"gold"} [opts.finish]
  * @param {number} [opts.season]
  * @param {number} [opts.number]  collection number for the footer
- * @param {boolean} [opts.eager]  full-resolution art, loaded eagerly (hero)
+ * @param {boolean} [opts.eager]  load first (hero): loading=eager, high priority
  * @param {string} [opts.sizes]   srcset sizes hint for grid cards
  * @returns {HTMLElement}
  */

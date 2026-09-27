@@ -90,6 +90,7 @@ function mini(serial, { pick = null, selected = false } = {}) {
       finish: inst.finish,
       season,
       number: order.indexOf(inst.speciesId) + 1,
+      sizes: "110px", // measured: 108px at every width
       showcase: !pick,
     })
   );

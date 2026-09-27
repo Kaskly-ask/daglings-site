@@ -114,7 +114,7 @@ npm run lore                   # docs/DAGLINGS_LORE_PAGE.md    -> data/lore.json
 npm run campaign               # the two CAMPAIGN docs         -> data/campaign.json
 
 # Art. Every derivative is content-hash-checked against the inputs recorded in
-# the sources.json beside it (§35). Never mtime: a fresh clone is as current as its source.
+# the sources.json beside it (§36). Never mtime: a fresh clone is as current as its source.
 npm run assets                 # regenerate ALL stale derivatives + manifest
 npm run assets:check           # list stale and why, exit non-zero (CI); ~3.5s
 node scripts/assets.mjs --check --json   # the same, as JSON (what serve.py runs)
@@ -1308,10 +1308,12 @@ tile, dev server only, writing nothing (`scripts/clicks/story-dev.mjs`).
 silhouette" (Wren, beat 14), "Daglabs interior" — drawn by `js/cutscene.js`.
 **A portrait crosses the stage only when a different duelist speaks**: the Colts'
 shared portrait stays put, the nameplate changes, and a `voice` cue dims the half
-not speaking (Ash left, Ember right, by `speakers` order). Seraphine's gold frame
-is drawn behind her and clear of the figure (it used to cross her head).
+not speaking (Ash left, Ember right, by `speakers` order). Seraphine has no
+frame at all now: a soft gold halo behind her shoulders and a faint gold rim
+light along her silhouette, and Halloran a red glow with no hard shape — on the
+ladder tile, in the cutscene and in the battle HUD ring (`css/story.css`).
 
-**Art freshness is content, not mtime (§35 — branch
+**Art freshness is content, not mtime (§36 — branch
 `assets/content-hash-freshness`, not merged at the time of writing).** Every
 derivative has a record in a `sources.json` beside it; `npm run assets:check`,
 the dev server's startup line and its banner are one check
@@ -4703,8 +4705,8 @@ tones the checkerboard alternates between, sampled from that image's own border.
 A white shirt has one tone and survives. That test is doing real work — Odile's
 shirt is white and is still there.
 
-**THE SITE COMPOSITES THE BACKGROUND, NOT THE IMAGE.** Halloran's red void,
-Seraphine's gold frame and everyone else's blue one are CSS on the slot
+**THE SITE COMPOSITES THE BACKGROUND, NOT THE IMAGE.** Halloran's red glow,
+Seraphine's gold halo and everyone else's blue void are CSS on the slot
 (`css/story.css`), so the file is a cut-out figure and nothing else. That is
 what lets one portrait serve the ladder tile, the cutscene and the battle HUD
 without three versions of it.
@@ -5267,7 +5269,7 @@ by more than 3%. A failing card gets a red outline and a FAIL line naming it.
 tampered measurement.
 
 Changing any value marks exactly that species stale. Each composite's record
-in the `sources.json` beside it (§35 — this used to be an input key in
+in the `sources.json` beside it (§36 — this used to be an input key in
 `composites.json`, beside an mtime rule; both are gone) holds the hashes of the
 cutout, the master and `placement.mjs` (line endings normalised), and a recipe
 of the effective correction, layout, auto-red, frame size and `RECIPE`. Bump
@@ -5383,11 +5385,60 @@ originals are in git history regardless.
 #### The dev server knows too
 
 `tools/serve.py`'s stale list (and so the in-page banner) is the pipeline's
-own check since §35 — composites, placement edits and all.
+own check since §36 — composites, placement edits and all.
 
 ---
 
-## 35. Art freshness is content, not mtime
+## 35. No card loads the full PNG until it is opened
+
+**The rule:** every card's srcset is two WebPs, `thumbs/` at 400px (~40 KB)
+and `w800/` at 800px (~100–160 KB), and `sizes` — each slot's measured width —
+picks between them. The full PNG (1.4–2.7 MB) is fetched when, and only when,
+a card is opened in the showcase. That covers the single large cards too (the
+home hero, the record card, the battle play card): `eager` now only means
+loading=eager and high priority.
+
+**Why it was needed.** The full PNG sat in every grid card's srcset as a
+`1086w` candidate beside the `400w` thumb, several grids passed `sizes` hints
+wider than they render (Daglabs: `420px` for a 265px card; the battle board:
+`180px` for a 41px card), and the eager cards skipped srcset altogether. Any
+slot wider than 400 device pixels — every card over ~133 CSS px on a 3x phone —
+took a lossless PNG.
+
+**How.** `buildArt()` in `js/card.js` sets `src` to the 400px WebP and
+`srcset` to both WebPs, and parks the full URL on `data-full`.
+`openShowcase()` calls `upgradeArt()`, which fetches and DECODES the full PNG
+off-screen and swaps it in only then, so the card never blanks mid-flight; on
+failure the WebP stays. `sizes` hints are the widths measured at 360–1920px.
+`make-thumbs.mjs` writes `w800/` beside `thumbs/` (portraits, squares, and the
+one `sq/` crop still requested — Gravern's), and `tools/serve.py`'s stale list
+checks both.
+
+**A first cut shipped only the 400px thumb.** It was right on a desktop and
+visibly soft on a 3x phone (a 334px card is ~1,000 device pixels); the 800px
+size is what fixed that, at a fraction of the PNG.
+
+**Measured** (CDP wire bytes, cache disabled, fresh context, after scrolling to
+the bottom; 1440 is DPR 1, 390 is DPR 3):
+
+| state | 1440 before → after | 390 before → after |
+| --- | --- | --- |
+| Home | 4.4 → 1.2 MB | 10.2 → 1.6 MB |
+| Daglabs (any finish tab, or connected) | 64.3 → 2.0 MB | 64.3 → 4.5 MB |
+| My cards (`?demo=60`) | 53.4 → 1.9 MB | 44.7 → 4.0 MB |
+| Deck builder (`?demo=60&demodeck=50`) | 2.1 → 2.1 MB | 62.7 → 4.6 MB |
+| Trade picker | 7.0 → 0.7 MB | 7.0 → 0.7 MB |
+| Battle | 1.1 → 1.0 MB | 9.9 → 1.0 MB |
+| Lore | 2.3 → 2.3 MB | 69.4 → 5.1 MB |
+| Rules | 1.5 → 1.5 MB | 34.1 → 2.9 MB |
+
+Full-PNG requests on every page went to zero; opening a card in the showcase
+fetches exactly one. On a 1x desktop every grid takes the 400px WebP, and on
+a 3x phone the 800px one.
+
+---
+
+## 36. Art freshness is content, not mtime
 
 Branch `assets/content-hash-freshness`.
 
