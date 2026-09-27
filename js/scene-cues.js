@@ -49,9 +49,6 @@ export const CUE_KEYS = {
   figure: null, // a duelist id, stood alone as a silhouette
 };
 
-/** Expression names beyond the four are allowed if a variant FILE exists. */
-export const FAKED_EXPRESSIONS = ["pleased", "rattled", "defeated"];
-
 /** Words that are not worth matching as a duelist mention. */
 const NAME_STOP = new Set(["dr", "brother", "and", "the"]);
 

@@ -7,7 +7,6 @@
    ========================================================================== */
 
 :root {
-  --void-deep: #070b12; /* hero */
   --panel: #0d1421;
   --panel-2: #111a2a;
   --ink: #eef3fb;
@@ -27,9 +26,7 @@ img, svg { max-width: 100%; }
 /* Grid and flex items default to min-width:auto, so one unbreakable word can
    push a track — and the whole page — wider than the viewport. */
 .hero__inner > *,
-.steps > *,
-.grid > *,
-.finishes > * {
+.grid > * {
   min-width: 0;
 }
 
@@ -124,7 +121,7 @@ main,
   }
 }
 
-h1, h2, h3, .display {
+h1, h2, h3 {
   font-family: "Chakra Petch", system-ui, sans-serif;
   font-weight: 700;
   line-height: 1.02;
@@ -532,7 +529,6 @@ a { color: inherit; }
 .tilt--sway { transition: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .square { animation: none; opacity: 0.85; }
   .tilt { transform: none; transition: none; }
 }
 
@@ -541,8 +537,6 @@ a { color: inherit; }
    ========================================================================== */
 
 .section { position: relative; padding: clamp(80px, 12vh, 150px) 0; }
-.section--alt { background: rgba(7, 11, 18, 0.55); }
-
 /* The Tangling sits on the same micro-texture language as the card frame:
    a fine diagonal weave, a couple of percent lighter than its ground, plus a
    barely-there teal glow behind the headline. Both are static paint — no
@@ -682,35 +676,6 @@ a { color: inherit; }
   color: var(--muted);
   font-size: clamp(15px, 1.4vw, 18px);
 }
-
-/* --- 2. How mining works ------------------------------------------------- */
-
-.steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-  gap: clamp(16px, 2.2vw, 26px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-}
-.step { height: 100%; }
-.step .framed__in {
-  --pad-y: clamp(28px, 3vw, 40px);
-  --pad-x: clamp(28px, 3vw, 40px);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.step__icon { color: var(--teal); }
-.step__n {
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 12px;
-  letter-spacing: 0.26em;
-  color: var(--faint);
-}
-.step h3 { font-size: clamp(20px, 2vw, 25px); }
-.step p { margin: 0; color: var(--muted); font-size: 15px; }
 
 /* ==========================================================================
    NICKNAMES AND FIELD NOTES
@@ -1297,16 +1262,6 @@ a { color: inherit; }
   .titles__note,
   .titles__count { font-size: 14px; }
 }
-.step__tag {
-  margin-top: auto;
-  padding-top: 18px;
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--teal);
-  border-top: 1px solid var(--line);
-}
-
 /* The plain-spoken line under the lore. Deliberately quiet, deliberately
    present: the tangle is the story, the card game is the product. */
 .note {
@@ -1606,53 +1561,6 @@ a { color: inherit; }
 }
 @media (prefers-reduced-motion: reduce) {
   .labreveal { display: none; }
-}
-
-/* --- 4. Finishes --------------------------------------------------------- */
-
-.finishes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: clamp(20px, 2.4vw, 32px);
-}
-/* Direct children only. A descendant selector here reaches INSIDE the card
-   component — the card's name is an h3 and its subtitle a p, and `.finish h3`
-   outranks `.dc-name__name`, which silently resized and re-margined the card
-   until the panel overflowed. Page CSS must never style card internals. */
-.finish > h3 {
-  margin: 22px 0 8px;
-  font-size: 18px;
-  letter-spacing: 0.04em;
-}
-.finish > p { margin: 0; color: var(--muted); font-size: 14.5px; }
-.finish--red h3 { color: var(--chain-red); }
-.finish--gold h3 { color: #f2c94c; }
-
-/* --- 5. The tangle ------------------------------------------------------- */
-
-.strip {
-  position: relative;
-  overflow: hidden;
-  /* Darker band, still translucent so the field carries through it. */
-  background: rgba(4, 7, 12, 0.72);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  padding: clamp(76px, 11vh, 132px) 0;
-}
-.strip__copy { position: relative; z-index: 2; max-width: 68ch; }
-.strip p {
-  margin: 0 0 20px;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: clamp(20px, 2.5vw, 31px);
-  line-height: 1.35;
-  letter-spacing: -0.005em;
-}
-.strip p:last-child {
-  margin: 0;
-  font-family: "IBM Plex Sans", system-ui, sans-serif;
-  font-size: clamp(15px, 1.4vw, 17px);
-  line-height: 1.6;
-  color: var(--muted);
 }
 
 /* The red hint: the blocks the chain nearly threw away. This is the ONLY red
@@ -2372,10 +2280,6 @@ a { color: inherit; }
 .dkcard .tilt-scene:hover .dkcard__view,
 .dkcard__view:focus-visible { opacity: 1; }
 .dkcard__view:hover { background: rgba(73, 224, 192, 0.2); }
-/* No hover on touch, so the control has to be permanently visible there. */
-@media (hover: none) {
-  .dkcard__view { opacity: 0.85; }
-}
 .dkcard--gone {
   display: grid;
   place-items: center;
@@ -2591,7 +2495,6 @@ a { color: inherit; }
   gap: 16px;
   margin-bottom: clamp(24px, 3vw, 36px);
 }
-.tradebar__mine { font-size: 13px; color: var(--faint); }
 
 /* Dev-only: stands in for a second person. Never ships. */
 .devbar {
@@ -3072,16 +2975,6 @@ a { color: inherit; }
   text-transform: uppercase;
   color: var(--muted);
 }
-/* The same block the void field and the footer scale are made of, at the
-   size of a bullet. */
-.record__hex {
-  flex: 0 0 auto;
-  width: 10px;
-  height: 11px;
-  background: var(--teal);
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-}
-
 .record__rows {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -3148,9 +3041,7 @@ a { color: inherit; }
 }
 
 /* --- the record, compact -------------------------------------------------
-   Card at 33% of the row — about 118px at 390 — which is the tier that keeps
-   the name, level, type pill and stats and drops only the flavor text (see
-   the compact tiers at the end of card.css). The panel takes the rest, and
+   Card at 33% of the row — about 118px at 390. The panel takes the rest, and
    the wires are measured, so they land wherever those two end up. */
 @media (max-width: 600px) {
   .record {
@@ -3229,18 +3120,14 @@ a { color: inherit; }
 @media (max-width: 900px) {
   .names-grid { grid-template-columns: 1fr; }
   .namefan {
-    /* AS LARGE AS THREE WILL FIT, which is what decides this number. At the
-       old 26vw a phone drew them at 101px, and the compact tiers in card.css
-       stripped everything below the art — the cards in the section about what
-       the cards are called showed no name furniture at all.
+    /* AS LARGE AS THREE WILL FIT, which is what decides this number: the
+       cards in the section about what the cards are called have to be big
+       enough for their names to be read.
        The row is 2.76 card-widths wide (three cards less two 12% overlaps),
        so 32vw lands at 115px on a 360 and 138px on a 430 and still clears the
-       wrap's gutters. Every one of those is above the 90px floor, so name,
-       level, type and stats all print; flavor does not, which is the tier
-       working as intended rather than the bug above.
-       Three cards cannot reach 150px here — that needs 414px of row inside a
-       358px one — so the choice is three readable cards or two complete ones,
-       and the fan is a fan. */
+       wrap's gutters. Three cards cannot reach 150px here — that needs 414px
+       of row inside a 358px one — so the choice is three readable cards or two
+       larger ones, and the fan is a fan. */
     --fan-w: clamp(96px, 32vw, 150px);
     justify-content: flex-start;
     padding-bottom: 0;
@@ -3333,14 +3220,6 @@ a { color: inherit; }
    The accent warms as the bands deepen (cool teal -> amber -> hot), which is
    the progression cue: you can read the direction of the line from the colour
    before you read the labels. */
-.bands__copy {
-  max-width: 72ch;
-  margin: clamp(26px, 3.4vw, 40px) 0 clamp(22px, 3vw, 34px);
-  color: var(--muted);
-  font-size: clamp(15px, 1.35vw, 17.5px);
-  line-height: 1.65;
-}
-
 .bands {
   display: grid;
   gap: clamp(10px, 1.4vw, 20px);
@@ -3360,7 +3239,6 @@ a { color: inherit; }
   font: inherit;
   text-align: center;
   cursor: pointer;
-  transition: background 200ms ease;
 }
 .band::before {
   /* The tick that ties this band back to the scale: a short riser at the

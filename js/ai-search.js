@@ -2,9 +2,9 @@
  * DAGLINGS — the searching tiers of the opponent AI.
  *
  * Hard is a one-ply search: enumerate every legal action, play each one out on
- * a clone, score the result, take the best. Ultra plans the whole turn with a
- * beam over action sequences and then asks what the rival's best reply would
- * do to that plan.
+ * a clone, score the result, take the best. Ultra takes Hard's best few first
+ * moves, rolls each one out to the end of the turn with Hard's own policy, and
+ * then asks what the rival's best reply would do to that finished turn.
  *
  * EVERYTHING HERE RUNS ON A REDACTED STATE. js/ai-view.js replaces every card
  * the AI cannot see with one identical prior before any of this starts, so a
@@ -242,24 +242,14 @@ function step(s, a) {
 function budget(n) {
   return {
     left: n,
-    spent: 0,
     /** Spend one. False means the search must stop where it is. */
     take() {
       if (this.left <= 0) return false;
       this.left--;
-      this.spent++;
-      LAST_COST = this.spent;
       return true;
     },
   };
 }
-
-/* What the last decision actually cost. DIAGNOSTIC ONLY — nothing reads it to
-   decide anything, which is why it can be module state without making a
-   decision depend on what came before it. scripts/ai-arena.mjs reports it, and
-   it is how ULTRA_BUDGET below was sized rather than guessed. */
-let LAST_COST = 0;
-export const lastCost = () => LAST_COST;
 
 /**
  * The cap on any one decision, and where the number comes from.

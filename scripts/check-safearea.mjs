@@ -77,16 +77,6 @@ function probe(selectors, insetTop) {
   };
 }
 
-/** Read the real stylesheet values, with the injection switched off. */
-function probeRaw() {
-  const head = document.querySelector(".page-head");
-  const cs = head ? getComputedStyle(head) : null;
-  return {
-    headerPadTop: cs ? parseFloat(cs.paddingTop) : null,
-    scrollPadTop: getComputedStyle(document.documentElement).scrollPaddingTop,
-  };
-}
-
 const browser = await puppeteer.launch({
   executablePath: CHROME,
   headless: "new",

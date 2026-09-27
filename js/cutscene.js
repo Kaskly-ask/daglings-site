@@ -217,7 +217,7 @@ export function playScene(o) {
 
     /* ---- the portrait: three nested boxes, so position, pose and breath are
        three transforms the browser composes instead of one overwriting
-       another (the trap HANDOFF §5 records for the card showcase). */
+       another (the trap HANDOFF §3 records for the card showcase). */
     let portrait = null;
     let face = null;
     if (o.portrait?.src) {
@@ -269,7 +269,6 @@ export function playScene(o) {
     let full = "";       // the whole line, so a tap can complete it
     let done = false;
     let figure = null;   // the creature (or card) on stage
-    let figureKey = "";
 
     const finish = (skipped) => {
       if (done) return;
@@ -331,7 +330,6 @@ export function playScene(o) {
       if (!sp) {
         if (figure) retire(figure);
         figure = null;
-        figureKey = "";
         return;
       }
       const cut = figureOf(man, sp.id);
@@ -393,7 +391,6 @@ export function playScene(o) {
       if (captions && b.block === "crack") wrap.classList.add("is-rising");
       actors.append(wrap);
       figure = wrap;
-      figureKey = `${sp.id}|${as}`;
       /* A forced reflow, not an awaited frame: the same fix js/card.js and
          js/open.js use, because an awaited rAF never resolves in a
          background tab and the creature would never arrive. */

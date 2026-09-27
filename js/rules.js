@@ -24,7 +24,7 @@
  *
  * WHERE THE DOCS AND THE ENGINE DISAGREE, THE ENGINE WINS. Each such point is
  * commented at the place it lands, in rules.html or here, and collected in
- * HANDOFF. The doc is not edited from this page; it is simply not the thing a
+ * HANDOFF §19d. The doc is not edited from this page; it is simply not the thing a
  * player is shown.
  */
 

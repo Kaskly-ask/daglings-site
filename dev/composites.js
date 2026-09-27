@@ -514,7 +514,7 @@ async function render() {
     const e = r.entry;
     const canvas = r.canvases[layout];
     const ctx = canvas.getContext("2d");
-    const [FW, FH] = FRAME[layout === "window" ? "window" : "full"];
+    const [FW] = FRAME[layout === "window" ? "window" : "full"];
     const src = layout === "red" ? e.source.red : e.source.blue;
     const redCutout = layout === "red" && e.cutouts.red;
     const [master, cutout] = await Promise.all([

@@ -6,7 +6,8 @@
  * windowed, showing a square crop. The layout is resolved from the finish,
  * never passed in.
  *
- * Adding a creature takes a PNG and a JSON entry (then the two asset scripts).
+ * Adding a creature takes a cutout and a JSON entry, then `npm run assets`
+ * (CLAUDE.md, "Adding a creature").
  */
 
 /* The back's fine print. One builder for every Kaspa lockup on the site, so
@@ -532,8 +533,8 @@ function buildArt(species, finish, card, opts) {
   const file = artFile(species, finish.art);
   const fallbackFile = artFile(species, "blue");
 
-  // Red and gold want the red variant. Most species do not have one yet, and
-  // that is worth SHOWING rather than hiding: the card falls back to the blue
+  // Red and gold want the red variant. A species without one (Gravern, today)
+  // is worth SHOWING rather than hiding: the card falls back to the blue
   // art so it still reads, and says plainly that it is standing in. Decided
   // from the manifest, so there is no failed request first.
   const wantsRed = finish.art === "red";
@@ -550,11 +551,9 @@ function buildArt(species, finish, card, opts) {
      Terrorbyte because the copy says so, and a debug label across an in-world
      entry is a worse lie than the stand-in art it is labelling.
 
-     The home page dodged this by choosing a species that HAS red art (see the
-     name fan note in HANDOFF). The lore page cannot — the copy names the
-     species. So the honest fix is the asset: assets/daglings/terrorbyte_red.png
-     does not exist, and until it does this card shows blue art. That gap is an
-     open item in HANDOFF, not something this flag being off makes go away. */
+     The home page chose a species that HAS red art (see the name fan note in
+     HANDOFF). The lore page cannot choose — the copy names the species — so
+     the honest fix for a missing red is always the asset, never this flag. */
   const announce =
     redMissing && finish.announceRedMissing === true && opts.redFlag !== false;
   if (redMissing) card.classList.add("dc-card--redmissing");

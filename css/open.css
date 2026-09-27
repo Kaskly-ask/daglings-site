@@ -37,11 +37,10 @@
   --g-gap: clamp(6px, 1vh, 14px);
 
   /* FOUR ACROSS AT ~180px, not five at ~105px.
-     A card narrower than 150px drops its flavor text and one narrower than
-     90px drops its type pill and stats — see the compact tiers at the end of
-     card.css. Dealing at 105px therefore handed the reader ten cards with
-     nothing at all under the art, at the single moment on the site when they
-     most want to read what they just pulled.
+     A card prints the same at every size, so its print is only as readable as
+     the box it is dealt into. At 105px that print is too small to read, at the
+     single moment on the site when the reader most wants to read what they
+     just pulled.
 
      TWO CONSTRAINTS, WHICHEVER BITES FIRST.
      The height term fits --g-rows rows plus the summary on a laptop: ~187px
@@ -52,7 +51,7 @@
      the grid off both sides of the screen. The width term divides the stage
      the grid actually sits in, so the row can never be wider than it.
      (js/open.js drops to three columns under 700px for the same reason —
-     four would divide 367px into 81px cards, under the 90px floor.) */
+     four would divide 367px into 81px cards.) */
   --g-w: min(
     clamp(96px, calc(22vh - 22px), 190px),
     calc(
@@ -161,7 +160,7 @@
   /* The grip point is the lower third — that is where a hand would be, and
      shaking about the centre reads as a jitter rather than as effort. */
   transform-origin: 50% 72%;
-  transition: transform 520ms cubic-bezier(.4, 0, .7, .4), opacity 520ms ease-in;
+  /* Its transition is set with the emptying rule below: one timing, one place. */
 }
 .opening__pack { perspective: 1200px; }
 .opening__pack > .pack { position: absolute; inset: 0; }

@@ -42,7 +42,6 @@
  *                 the number the person actually feels.
  */
 
-import { pathToFileURL } from "node:url";
 import { EDGE, BASE, ensureServer, newPage, wait } from "./clicks/harness.mjs";
 
 const args = process.argv.slice(2);
@@ -310,8 +309,6 @@ for (let i = 0; i < TAPS; i++) {
 
 const last = await sample(`after ${TAPS}`);
 console.log(row(last));
-
-const mean = (a) => (a.reduce((x, y) => x + y, 0) / a.length).toFixed(0);
 
 /* BUCKETS OF TEN, because the question is whether it gets worse as the deck
    fills. A rising staircase here is the bug; four flat numbers are the fix. */

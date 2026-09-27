@@ -1,7 +1,7 @@
 /**
  * DAGLINGS — home page.
- * Hero, the Tangling, the DAGnight strip. The roster and the finish showcase
- * live on roster.html; this page sells the world, that page sells the cards.
+ * Hero, the Tangling, the DAGnight strip. The full catalogue lives on
+ * daglabs.html; this page sells the world, that one shows the cards.
  */
 
 import { createCard, FINISHES, squareThumbUrl, watchFoils } from "./card.js";
@@ -319,12 +319,9 @@ function mountChainRecord() {
      HOLOGRAPHIC badge (that is red and gold only), it is tagged in the footer
      — so the footer is where the word "HOLO" actually is. */
   /* `at` is a LIST of candidate anchors on the card, first one actually
-     rendered wins. That matters because the card is compact on a phone: below
-     150px it stops printing its footer, so FINISH falls back to the frame —
-     the holo surface IS the finish, and it is the honest thing left to point
-     at. `fy` is where up the anchor the line leaves from, as a fraction of its
-     height, one per candidate; the frame is a whole card, so its wire leaves
-     low rather than through the middle of the art.
+     rendered wins; a row whose anchors are all unboxed gets no line. `fy` is
+     where up the anchor the line leaves from, as a fraction of its height,
+     one per candidate (default 0.5).
 
      `compact` is a shorter value for the narrow layout. `.record__val` is
      `overflow: hidden`, so a value too wide for its column is not wrapped, it
@@ -336,7 +333,7 @@ function mountChainRecord() {
     { label: "Species", value: sp.name, at: [".dc-name__name"] },
     { label: "Level", value: `${RECORD.roll.level} (width ${RECORD.roll.level})`, at: [".dc-lv"] },
     { label: "Roll", value: `${RECORD.roll.atk} / ${RECORD.roll.def}`, at: [".dc-stats", ".dc-emblems"] },
-    { label: "Finish", value: FINISHES[RECORD.finish].label, at: [".dc-footer__left", ".dc-card__frame"], fy: [0.5, 0.9] },
+    { label: "Finish", value: FINISHES[RECORD.finish].label, at: [".dc-footer__left"] },
     { label: "Minted", value: "block ####### · Kaspa L1", compact: "block #######", todo: true },
     { label: "Holder", value: "kaspa:qq…3xk", todo: true },
   ];
@@ -394,8 +391,7 @@ function mountChainRecord() {
 
   /* First candidate anchor that is actually BOXED. `display: none` on an
      ancestor leaves an element's own computed display alone, so asking the
-     style is the wrong question — getClientRects() is the one that knows
-     whether the compact card printed its footer. */
+     style is the wrong question — getClientRects() is the one that knows. */
   function resolve(link) {
     const list = Array.isArray(link.at) ? link.at : [link.at];
     for (let i = 0; i < list.length; i++) {

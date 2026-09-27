@@ -30,7 +30,6 @@
 
 import { getAddress } from "./wallet.js";
 import {
-  PLAYER_ADDRESS,
   TRADER_ADDRESS,
   findCard,
   holdingsOf,
@@ -41,9 +40,9 @@ import {
 const STORAGE_KEY = "daglings.trades.v1";
 const SEEKING_MAX = 80;
 
-export { PLAYER_ADDRESS, TRADER_ADDRESS };
+export { TRADER_ADDRESS };
 
-/**
+/* Statuses:
  * open        — listed, nobody has countered
  * negotiating — a counterparty has opened it and cards are moving
  * signed_one  — exactly one side has signed
@@ -52,15 +51,6 @@ export { PLAYER_ADDRESS, TRADER_ADDRESS };
  * declined    — called off
  * expired     — reserved for the real implementation's clock
  */
-export const STATUSES = [
-  "open",
-  "negotiating",
-  "signed_one",
-  "signed_both",
-  "settled",
-  "declined",
-  "expired",
-];
 
 const ACTIVE = new Set(["open", "negotiating", "signed_one", "signed_both"]);
 
@@ -141,15 +131,6 @@ export function lockedSerials() {
     for (const s of t.offer.taker) locked.add(s);
   }
   return locked;
-}
-
-/** @returns {string|null} the id of the active trade holding this serial */
-export function tradeHolding(serial) {
-  for (const t of store.trades) {
-    if (!ACTIVE.has(t.status)) continue;
-    if (t.offer.maker.includes(serial) || t.offer.taker.includes(serial)) return t.id;
-  }
-  return null;
 }
 
 /* -------------------------------------------------------------- queries -- */
@@ -360,10 +341,4 @@ export function settle(tradeId) {
   t.updatedAt = t.settledAt;
   persist();
   return { ok: true, trade: clone(t) };
-}
-
-/** Demo affordance — clears trades. The ledger resets separately. */
-export function resetTrades() {
-  store = { trades: [], seq: 1 };
-  persist();
 }

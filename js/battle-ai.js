@@ -10,7 +10,8 @@
  *   easy    the heuristic, making deliberate mistakes
  *   medium  the heuristic
  *   hard    one-ply search over every legal action
- *   ultra   a beam over whole-turn plans, scored after the rival's best reply
+ *   ultra   Hard's best few first moves, each rolled out to the end of the
+ *           turn and scored after the rival's best reply
  *
  * IT READS ONLY WHAT ITS PLAYER CAN SEE, at every tier, and that is enforced
  * rather than promised: `next()` hands every tier a REDACTED state in which

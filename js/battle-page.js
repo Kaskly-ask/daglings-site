@@ -577,7 +577,6 @@ root.addEventListener("click", (e) => {
     case "story-leave": return leaveCampaign();
     case "cancel": resetSel(); say(myTurn() ? "Cancelled." : ui.msg); render(); return;
     case "view": e.stopPropagation(); return openViewer(d.id);
-    case "hand": return onHand(d.id);
     case "card": return onBoardOrHandCard(d.id);
     case "hud": return onHud(Number(d.p));
     case "attack": return beginAttack(d.id);

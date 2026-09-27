@@ -272,11 +272,10 @@ function namedSection(section) {
     if (sp) {
       /* `redFlag: false` — these cards are ILLUSTRATIONS IN AN ARTICLE, not
          entries in a collection. The Rejected is a red Terrorbyte because the
-         copy says so, and Terrorbyte has no red art yet, so without this the
-         entry carries a "Red art missing" debug label across it. The stand-in
-         art is still the stand-in art; see the note in js/card.js and the open
-         item in HANDOFF. Daglabs still shows the flag, which is where a reader
-         looking at the collection needs it. */
+         copy says so, and if a named species ever lacks red art, a "Red art
+         missing" debug label across an in-world entry is a worse lie than the
+         stand-in art. See the note in js/card.js. Daglabs still shows the
+         flag, which is where a reader looking at the collection needs it. */
       art.append(
         tilted(buildCard(sp, spec.roll, spec.finish, { sizes: "300px", redFlag: false }))
       );

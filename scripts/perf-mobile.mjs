@@ -6,8 +6,7 @@
  *   node scripts/perf-mobile.mjs --label before   # tag the run
  *   node scripts/perf-mobile.mjs --json out.json  # machine-readable too
  *
- * Needs puppeteer-core, which arrives with lighthouse and is deliberately NOT
- * a dependency:  npm install --no-save lighthouse
+ * Needs puppeteer-core, a devDependency (`npm install`; it downloads no browser).
  *
  * ==========================================================================
  * WHAT THIS MEASURES, AND WHY IT IS A TRACE AND NOT A STOPWATCH

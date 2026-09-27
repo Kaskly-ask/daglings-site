@@ -94,9 +94,6 @@ export const LOANER_DECK_NAME = "Field Guide";
  */
 export const GUEST_ADDRESS = "loaner:field-guide";
 
-/** Is this the guest bucket rather than a wallet? */
-export const isGuest = (address) => address === GUEST_ADDRESS;
-
 /**
  * The label, wherever a loaner is dealt.
  *

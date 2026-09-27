@@ -20,7 +20,7 @@
  * invisible, and it disagreed with a real 390px window about overflow in the
  * nav. Both were real bugs the iframe said were fixed.
  *
- * Needs puppeteer-core, which comes with lighthouse — see check-pwa.mjs.
+ * Needs puppeteer-core, a devDependency (`npm install`; it downloads no browser).
  */
 
 let puppeteer;
@@ -28,8 +28,7 @@ try {
   puppeteer = (await import("puppeteer-core")).default;
 } catch {
   console.error(
-    "check-mobile needs puppeteer-core, which comes with lighthouse.\n" +
-      "  npm install --no-save lighthouse"
+    "check-mobile: puppeteer-core is missing. It is a devDependency — run `npm install`."
   );
   process.exit(2);
 }

@@ -765,8 +765,9 @@
   /* NO --cw OVERRIDE HERE. The existing max-width:680px rule above sets
      46px, and a wider rule declared later in the file beats it at every
      width below 680 - raising it to 50px pushed the board to 406px inside
-     a 390px viewport and reintroduced horizontal scroll. The compact card
-     rules in css/card.css are what make a 46px card readable. */
+     a 390px viewport and reintroduced horizontal scroll. A 46px card's print
+     is sub-pixel; that is the board's width problem (an open item in HANDOFF
+     §16), not something the card should hide its print to solve. */
 }
 
 /* A touch device with a hover-capable pointer (a laptop trackpad, a stylus)

@@ -19,22 +19,16 @@
  *   - card art is cached on first view
  *   - a chain read is NOT served from cache while the network is up
  *
- * Needs puppeteer-core, which arrives with lighthouse. It is a devDependency
- * of the check, not of the site: nothing here ships to a browser.
+ * Needs puppeteer-core, a devDependency of the checks, not of the site: nothing
+ * here ships to a browser.
  */
 
-/* puppeteer-core is NOT a dependency of this repo — it arrives as a
-   transitive dependency of lighthouse, which is installed on demand rather
-   than kept in package.json (it is ~100MB and nothing ships from it). So say
-   what to do rather than dying with a module-resolution stack trace. */
 let puppeteer;
 try {
   puppeteer = (await import("puppeteer-core")).default;
 } catch {
   console.error(
-    "check-pwa needs puppeteer-core, which comes with lighthouse.\n" +
-      "  npm install --no-save lighthouse\n" +
-      "then run this again."
+    "check-pwa: puppeteer-core is missing. It is a devDependency — run `npm install`."
   );
   process.exit(2);
 }

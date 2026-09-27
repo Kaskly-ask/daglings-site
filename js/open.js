@@ -158,16 +158,13 @@ const HAPTICS = {
 
 /** Between cards when "Reveal all" is turning the rest over. */
 const REVEAL_ALL_STAGGER = 140;
-/* FOUR, not five. At five across the grid dealt cards at ~105px, and a card
-   under 150px drops its flavor text while one under 90px drops its type pill
-   and stats (the compact tiers at the end of card.css) — so a pack opened to
-   ten bald art rectangles. Four across lands them at ~187px on a desktop.
-   css/open.css reads this through --g-cols rather than hardcoding it.
+/* FOUR, not five. A card prints the same at every size (CLAUDE.md, "A card is
+   the SAME CARD"), so how readable a dealt card is comes down to the columns.
+   At five across the grid dealt ~105px cards; four lands them at ~187px on a
+   desktop. css/open.css reads this through --g-cols rather than hardcoding it.
 
-   THREE ON A PHONE, because four cannot be made to work there: 94vw of a
-   390px screen is 367px, which four columns divide into 81px cards — below
-   the 90px floor, so they would lose the type pill and stats that this whole
-   change is about. Three divide it into 113px, which keeps them. */
+   THREE ON A PHONE: 94vw of a 390px screen is 367px, which four columns divide
+   into 81px cards whose print is too small to read. Three give 113px. */
 const COLS_WIDE = 4;
 const COLS_NARROW = 3;
 const narrowGrid = matchMedia("(max-width: 700px)");
@@ -219,10 +216,10 @@ function haptic(finish) {
 /**
  * Pointer tilt on a .tilt-scene, for the cards that have landed in the grid.
  *
- * NOTE: this is the fourth copy of this eight-line handler — roster.js,
- * home.js and deck.js each carry their own. They should be folded into one
- * shared export; it was not done here because it would mean touching three
- * working pages in the middle of building a fifth.
+ * A local copy: every other page uses js/tilt.js. Swapping this one for
+ * tilt.js's addTilt() is not a pure refactor: it tilts `[data-tilt]` or the
+ * first child the same way but also writes the glare variables, which would
+ * change how the reveal grid looks. That is a design call, not a tidy-up.
  */
 function addTilt(scene, max = 8) {
   if (reduced()) return;

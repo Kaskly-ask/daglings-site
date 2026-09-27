@@ -120,10 +120,6 @@ export function loadDecks(address) {
   return read(address);
 }
 
-export function getDeck(address, id) {
-  return read(address).decks.find((d) => d.id === id) ?? null;
-}
-
 /* ========================================================================
    Writing — every one of these returns the new state, already persisted
    ======================================================================== */
@@ -148,17 +144,6 @@ export function createDeck(address, name = "New deck") {
   if (!state.activeId) state.activeId = deck.id;
   write(address, state);
   return { state, deck };
-}
-
-export function renameDeck(address, id, name) {
-  const state = read(address);
-  const deck = state.decks.find((d) => d.id === id);
-  if (!deck) return state;
-  const wanted = clean(name);
-  // uniqueName would append a number to the deck's own existing name.
-  deck.name = wanted === deck.name ? wanted : uniqueName(state, wanted);
-  deck.updatedAt = now();
-  return write(address, state);
 }
 
 export function duplicateDeck(address, id) {
@@ -204,16 +189,6 @@ export function addCard(address, deckId, serial, label = null) {
   if (!deck || deck.cards.includes(serial)) return state;
   deck.cards.push(serial);
   if (label) deck.labels[serial] = label;
-  deck.updatedAt = now();
-  return write(address, state);
-}
-
-export function removeCard(address, deckId, serial) {
-  const state = read(address);
-  const deck = state.decks.find((d) => d.id === deckId);
-  if (!deck) return state;
-  deck.cards = deck.cards.filter((s) => s !== serial);
-  delete deck.labels[serial];
   deck.updatedAt = now();
   return write(address, state);
 }
