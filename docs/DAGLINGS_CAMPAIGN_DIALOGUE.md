@@ -344,7 +344,7 @@ Voice sheet. Want: a complete, correct map. Tell: blue ink for last week, red in
 - ilse-varga: "They are converging on one point. I have not drawn the point."
 - ilse-varga: "I would prefer not to."
 - ilse-varga: "Next is Halloran. He is the miner who works the red blocks."
-- ilse-varga: "He is tired. Do not mistake tired for slow. And stop looking at the empty spot."
+- ilse-varga: "He is tired. Do not mistake tired for slow."
 - you: "Go find Halloran"
 
 **loss**
@@ -405,7 +405,7 @@ Voice sheet. Want: rest, and proof the red blocks were worth it. Tell: cold coff
 - halloran: "Nobody touched it. I checked. Three nights of work. One hour of not."
 - halloran: "I didn't free the Rejected. It let go."
 - halloran: "Next is Brother Tam. He thinks we should stop mining Daglings."
-- halloran: "He'll ask you to stop. Beat him anyway. Stand here a minute first."
+- halloran: "He'll ask you to stop. Beat him anyway."
 - you: "Go find Brother Tam"
 
 **loss**

@@ -358,7 +358,7 @@ Dr. Ilse Varga: Two seasons ago the newest tunnels were four degrees apart. Last
 Dr. Ilse Varga: They are converging on one point. I have not drawn the point.
 Dr. Ilse Varga: I would prefer not to.
 Dr. Ilse Varga: Next is Halloran. He is the miner who works the red blocks.
-Dr. Ilse Varga: He is tired. Do not mistake tired for slow. And stop looking at the empty spot.
+Dr. Ilse Varga: He is tired. Do not mistake tired for slow.
 You: Go find Halloran
 
 -- Loss --
@@ -449,7 +449,7 @@ Halloran: When I came back, the tangle had loosened. By itself.
 Halloran: Nobody touched it. I checked. Three nights of work. One hour of not.
 Halloran: I didn't free the Rejected. It let go.
 Halloran: Next is Brother Tam. He thinks we should stop mining Daglings.
-Halloran: He'll ask you to stop. Beat him anyway. Stand here a minute first.
+Halloran: He'll ask you to stop. Beat him anyway.
 You: Go find Brother Tam
 
 -- Loss --
