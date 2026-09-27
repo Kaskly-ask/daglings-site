@@ -18,6 +18,11 @@ Daglings. People buy decks and boosters, open them, collect and own them on-chai
   the site says so plainly at least once.
 - Claims about on-chain ownership are true. Keep them.
 
+**The game is never "cards".** The match is a **battle** or a **duel**: "beat them in a
+battle", "battle them", never "beat them at cards" or "play cards". "Card" is still the word
+for a physical card in hand or on the board ("your face-down card", "Playing a card").
+The product's genre ("a collectible card game") is not the match and may stay.
+
 Litmus test: if a sentence could be read as an instruction to go run a miner, rewrite it.
 
 **The home page's copy rules are written at the top of `index.html`**, in a comment, because
@@ -409,6 +414,31 @@ worth lying about.
   `finishDuel` plays its scene and records nothing. `scripts/clicks/story-dev.mjs` asserts
   campaign progress is byte-for-byte unchanged, and was verified failing when the dev-duel
   guard is removed.
+- **The campaign's box lint is three lines of 38** (`BOX_LINES` in
+  `scripts/build-campaign.mjs`; the dialogue doc's box rule says the same), plus no
+  box ends on a comma and a button is six words or fewer. `npm run campaign` fails a
+  box over the limit. Split an over-long box at a sentence boundary without changing a
+  word; never trim a bark to fit. The cutscene box and the bark bubble are sized for
+  three lines at 390px.
+- **`docs/CAMPAIGN_SCRIPT.txt` is generated** by the same build from the same object
+  as `campaign.json` — the whole script in play order, one line per box — and the
+  drift check covers it. Never edit it; edit the dialogue doc.
+- **A player button is a control before it is a line.** Intro buttons start the duel
+  and read **"Battle <first name>"**; win buttons advance the ladder and read **"Go
+  find <next duelist>"** (Wren's: **"Back to the ladder"**); loss buttons restart and
+  stay **"Again."** / **"One more."**. No action-flavour buttons ("Pour him fresh
+  coffee"): a beat worth keeping goes in the duelist's last line.
+- **A portrait crosses the stage only when a different duelist speaks** — never for a
+  different voice from the same portrait. The Colt twins share one portrait: it stays
+  on the left all scene, the nameplate changes, and the `voice` cue dims the half that
+  is not speaking, keyed to the duelist's `speakers` order (Ash is the left figure,
+  Ember the right). `js/scene-cues.js` `stageDuel`; the staging flow asserts it.
+- **Caption scenes are staged from plain-English stage directions**, read by
+  `stageCaptions` in `js/scene-cues.js` (vocabulary in `CUE_KEYS`): a named species is
+  lit as itself, "lifts out" makes it a silhouette, "stage clears" removes it,
+  "portraits" shows the nine ladder duelists, "<Name>'s silhouette" stands one duelist
+  alone blacked out, "Daglabs interior" uses that still. A direction that matches
+  nothing plays with less staging, never the wrong staging.
 - **A dialogue trigger reads state, never the log.** `js/campaign-triggers.js`
   compares before with after; matching on log prose means a rewording silently
   costs a line nobody notices missing.

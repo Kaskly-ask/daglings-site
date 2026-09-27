@@ -112,6 +112,19 @@ const twins = {
   eq(beats[0].motion, "lean", "a short line is said close");
 }
 {
+  // Ember opening a scene still lights the RIGHT half: the half belongs to
+  // the speaker (Ash left, Ember right in the portrait), not to speaking first.
+  const beats = stageDuel(
+    [
+      { who: "ember", text: "We are rooting for you." },
+      { who: "ash", text: "Quietly." },
+    ],
+    { kind: "rematch", duelist: twins, index, speciesById: byId, duelists: [] }
+  );
+  eq(beats[0].voice, "right", "Ember lights the right half even when she speaks first");
+  eq(beats[1].voice, "left", "and Ash the left");
+}
+{
   const d = { id: "x", name: "Someone", speakers: { x: "Someone" }, deck: {} };
   const others = [
     { id: "pell", name: "Pell", hidden: false },

@@ -261,7 +261,7 @@ export function stageDuel(lines, { kind, duelist, index, speciesById, duelists =
      twins included: they share one portrait, and it used to swing across the
      stage every time Ash handed to Ember. Now it stays put, the nameplate
      changes, and `voice` says which half of the shared portrait is speaking
-     (first voice to appear = left half), for a light dimming cue. The player's
+     (by the duelist's `speakers` order, which is the portrait's left-to-right order: Ash left, Ember right — so it holds whoever opens the scene), for a light dimming cue. The player's
      own line is still the right — the box faces them — but a choice beat never
      moves the portrait (cutscene.js moves it on spoken beats only). */
   const order = [];
@@ -280,7 +280,8 @@ export function stageDuel(lines, { kind, duelist, index, speciesById, duelists =
     const nth = speaking.indexOf(l); // index among spoken lines
 
     d.side = sideOf(l.who);
-    if (spoken && order.length > 1) d.voice = order.indexOf(l.who) === 0 ? "left" : "right";
+    const voices = Object.keys(speakers);
+    if (spoken && voices.length > 1) d.voice = voices.indexOf(l.who) === 0 ? "left" : "right";
 
     // --- the face ---------------------------------------------------------
     if (kind === "loss") d.expression = "pleased";
