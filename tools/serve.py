@@ -144,12 +144,12 @@ def stale_derivatives() -> list[str]:
 
     for src in sorted(ART.glob("*_[br][le][ud]*.png")):
         webp = src.stem + ".webp"
-        # The portrait drives its thumb, and — for BLUE art only — the sq/ crop
-        # and its thumb. The windowed layout is only ever blue, so
-        # scripts/make-square.mjs cuts no red squares; expecting them here
-        # printed 34 stale warnings on every start.
+        # The portrait drives its thumb, and — for BLUE art with no generated
+        # square only — the sq/ crop and its thumb. make-square.mjs cuts no red
+        # crops (the windowed layout is only ever blue) and no crop for a species
+        # whose square/ exists (no card can request it), so expect neither.
         check(src, ART / "thumbs" / webp)
-        if not src.stem.endswith("_blue"):
+        if not src.stem.endswith("_blue") or (ART / "square" / src.name).exists():
             continue
         check(src, ART / "sq" / src.name)
         crop = ART / "sq" / src.name

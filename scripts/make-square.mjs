@@ -19,6 +19,12 @@
  *     node scripts/make-square.mjs [--force]
  *
  * Skips files whose crop is already newer than the source unless --force.
+ *
+ * ONLY FOR A SPECIES WITH NO GENERATED SQUARE. js/card.js takes
+ * `square/<file>` whenever the manifest lists it and falls back to this crop
+ * only when it does not, so a crop beside a real square is one no card can ever
+ * request. With every composited species writing its own square, that leaves
+ * the species that have no cutout (Gravern, today).
  */
 
 import sharp from "sharp";
@@ -65,8 +71,12 @@ await mkdir(OUT, { recursive: true });
    only ever blue — red, gold and purple are always full-art (see FINISHES in
    js/card.js). Cropping the red art too wrote ~34 squares and thumbs no card
    could ever request. */
+const SQUARE = path.join(ART, "square");
+const hasSquare = new Set(
+  await readdir(SQUARE).catch(() => [])
+);
 const files = (await readdir(ART))
-  .filter((f) => /_blue\.png$/i.test(f))
+  .filter((f) => /_blue\.png$/i.test(f) && !hasSquare.has(f))
   .sort();
 
 let made = 0;
