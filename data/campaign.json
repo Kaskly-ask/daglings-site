@@ -5,35 +5,43 @@
       "_cutscene": true,
       "id": "opening",
       "title": "OPENING CUTSCENE",
-      "note": "plays once, before the ladder is first shown · no dialogue, captions only",
+      "note": "plays once, before the ladder is first shown · captions only",
       "lines": [
         {
-          "stage": "DAG canvas running, narrow, one block wide, slow",
-          "caption": "November, 2021. One block a second. Most of them alone."
+          "stage": "DAG canvas, one block wide, slow",
+          "caption": "November 2021. The Kaspa chain starts. One block a second."
         },
         {
-          "stage": "A column resolves; one block in it pulses, wrong",
-          "caption": "A width-three block. It weighed wrong."
+          "stage": "A column resolves; one block pulses wrong",
+          "caption": "A miner works a block, and something is tangled inside it."
         },
         {
-          "stage": "Block cracks open; teal light; a small plated silhouette lifts out and settles",
-          "caption": "Something in it moved."
+          "stage": "Block cracks; Carapip cutout lifts out, settles",
+          "caption": "A small creature. Alive. It crawls out, sets its shell down, and waits."
         },
         {
-          "stage": "The Carapip card front slides in, face up, glowing",
-          "caption": "It set its shell down. And waited."
+          "stage": "Canvas widens; more creatures flicker in the tangle",
+          "caption": "More come up as the chain grows. Miners call them Daglings."
         },
         {
-          "stage": "Canvas widens to 10, 16; blocks stream; silhouettes flicker in the tangle",
-          "caption": "The chain ran wide. More came up."
+          "stage": "Creatures fade; the void stays",
+          "caption": "Nobody knows what they are or where they come from."
         },
         {
-          "stage": "Cut to black; the word DAGNIGHT resolves in teal",
-          "caption": "We had to call it something."
+          "stage": "Daglabs interior or DAGNIGHT wordmark",
+          "caption": "Daglabs is where they're kept and studied. You're the new duelist there."
         },
         {
-          "stage": "Ladder screen fades in behind",
-          "caption": "Nine people were there. One of them freed the First. Find them."
+          "stage": "Nine portraits fade in, dim",
+          "caption": "Nine people at Daglabs have each seen something they can't explain."
+        },
+        {
+          "stage": "Portraits brighten",
+          "caption": "Beat them at cards and they'll tell you what they saw."
+        },
+        {
+          "stage": "A tenth silhouette, dark, apart",
+          "caption": "The man who freed the very first one won't talk to anyone. Find out why."
         }
       ]
     },
@@ -45,11 +53,11 @@
       "lines": [
         {
           "stage": "The First's card, face up, alone on black",
-          "caption": "It turned again last night."
+          "caption": "The First turned again last night."
         },
         {
           "stage": "Slow push in",
-          "caption": "A little closer to square."
+          "caption": "A little closer to facing the thing being built."
         },
         {
           "stage": "Cut to black",
@@ -63,7 +71,7 @@
       "id": "pell",
       "order": 1,
       "name": "Pell",
-      "title": "Jar Keeper",
+      "title": "Intake",
       "tier": "easy",
       "hidden": false,
       "frame": "blue",
@@ -464,31 +472,27 @@
         "intro": [
           {
             "who": "pell",
-            "text": "Oh! You're the new one."
+            "text": "Oh! You're the new duelist. Hi. I'm Pell."
           },
           {
             "who": "pell",
-            "text": "Don't mind the noise, that's just the jar. They're always like this."
+            "text": "This is intake. Every Dagling a miner frees comes through here first."
           },
           {
             "who": "pell",
-            "text": "Well. Almost always."
+            "text": "Then the small ones go in the jar. Mind the jar. They bite."
           },
           {
             "who": "pell",
-            "text": "An old miner visits the jar sometimes. Never says a word. Neither do they."
+            "text": "That one's Dennis. That's Nettle. The loud one's Mrs. Ferrow."
           },
           {
             "who": "pell",
-            "text": "Nobody ever wants to duel intake."
-          },
-          {
-            "who": "pell",
-            "text": "Come on, I've got a deck. It's mostly Pinchills."
+            "text": "Nobody ever wants to duel intake. So. Show me what you've got."
           },
           {
             "who": "you",
-            "text": "Let's go."
+            "text": "Show Pell your deck."
           }
         ],
         "during": [
@@ -497,7 +501,7 @@
             "lines": [
               {
                 "who": "pell",
-                "text": "Right! Pinchills first. Pinchills are always first."
+                "text": "Right! Pinchills first. My whole deck is basically Pinchills."
               }
             ]
           },
@@ -506,7 +510,7 @@
             "lines": [
               {
                 "who": "pell",
-                "text": "It's watching you. It watches everyone. I've stopped minding."
+                "text": "That's my Barrelice. It's watching you. It watches everyone."
               }
             ]
           },
@@ -515,7 +519,7 @@
             "lines": [
               {
                 "who": "pell",
-                "text": "Nobody's ever seen one blink. I've checked. A lot."
+                "text": "Nobody's ever seen a Barrelice blink. I've checked. A lot."
               }
             ]
           },
@@ -533,7 +537,7 @@
             "lines": [
               {
                 "who": "pell",
-                "text": "Oh, that's a big one. Where did you— never mind."
+                "text": "Oh, that's a big one. Where did you get— never mind."
               }
             ]
           },
@@ -542,7 +546,7 @@
             "lines": [
               {
                 "who": "pell",
-                "text": "Wow. That came from somewhere wide. Can I hold it after?"
+                "text": "Wow. That came from a wide block. Can I hold it after?"
               }
             ]
           },
@@ -551,7 +555,7 @@
             "lines": [
               {
                 "who": "pell",
-                "text": "He'll be back. They always come back. Into the jar, I mean."
+                "text": "Nettle! No— he's fine. They always come back. Into the jar."
               }
             ]
           },
@@ -560,7 +564,7 @@
             "lines": [
               {
                 "who": "pell",
-                "text": "Oh no. Oh, that's fine. That's in the paperwork."
+                "text": "Oh no. Oh, that's fine. That goes in the paperwork."
               }
             ]
           },
@@ -624,7 +628,7 @@
             "lines": [
               {
                 "who": "pell",
-                "text": "A red one. The jar just went all quiet. No— no, it's back."
+                "text": "A red one. The whole jar just went quiet. No— no, it's back."
               }
             ]
           },
@@ -642,7 +646,7 @@
             "lines": [
               {
                 "who": "pell",
-                "text": "Take your time. I'll just… talk to the jar."
+                "text": "Take your time. I'll just… talk to Mrs. Ferrow."
               }
             ]
           }
@@ -650,31 +654,43 @@
         "win": [
           {
             "who": "pell",
-            "text": "Ha! Fine. You found something. It isn't the card. Something better."
+            "text": "You beat intake. Okay. You get one thing I don't write down."
           },
           {
             "who": "pell",
-            "text": "You know the jar noise? All the little arguments?"
+            "text": "The jar. The Pinchills argue all day. It's never quiet in here."
           },
           {
             "who": "pell",
-            "text": "Right before the chain runs wide, they stop. All of them. At once."
+            "text": "Except sometimes, all at once, every one of them stops."
           },
           {
             "who": "pell",
-            "text": "Before the Kiwatts crackle. Before the rigs know."
+            "text": "Dennis. Nettle. Mrs. Ferrow. Even her. Dead quiet."
           },
           {
             "who": "pell",
-            "text": "Just… quiet. Like they heard it first."
+            "text": "And every time that happens, the chain runs wide right after."
           },
           {
             "who": "pell",
-            "text": "Anyway. Marrow's on the narrow stretch."
+            "text": "Not after the chain runs wide. Before. The jar goes quiet first."
+          },
+          {
+            "who": "pell",
+            "text": "I don't know what they hear. I just stopped liking the silence."
+          },
+          {
+            "who": "pell",
+            "text": "Go find Marrow Vey. He's a miner. He works the narrow stretch."
           },
           {
             "who": "pell",
             "text": "He won't want to talk to you. Go anyway."
+          },
+          {
+            "who": "you",
+            "text": "Go find Marrow Vey."
           }
         ],
         "loss": [
@@ -684,11 +700,11 @@
           },
           {
             "who": "pell",
-            "text": "Tip: the face-down ones bite. And they hate anything that crackles."
+            "text": "Tip: my face-down cards bite. And Pinchills hate anything electric."
           },
           {
             "who": "pell",
-            "text": "Come back, I'm always here. Literally, they don't let me leave."
+            "text": "Come back anytime. I'm always here. Literally, they don't let me leave."
           },
           {
             "who": "you",
@@ -698,7 +714,7 @@
         "rematch": [
           {
             "who": "pell",
-            "text": "Back for the jar? Dennis missed you.",
+            "text": "Back for another go at the jar? Dennis missed you.",
             "state": "lost-1"
           },
           {
@@ -708,7 +724,7 @@
           },
           {
             "who": "pell",
-            "text": "Back at intake! Marrow says you're all right. From him, that's a lot.",
+            "text": "Marrow says you're all right. From him, that's a speech.",
             "state": "beaten"
           }
         ]
@@ -718,7 +734,7 @@
       "id": "marrow-vey",
       "order": 2,
       "name": "Marrow Vey",
-      "title": "Width-Two Miner",
+      "title": "the Narrow-Stretch Miner",
       "tier": "easy",
       "hidden": false,
       "frame": "blue",
@@ -1124,31 +1140,31 @@
         "intro": [
           {
             "who": "marrow-vey",
-            "text": "Pell sent you. Course he did."
+            "text": "You're the new duelist. Pell sent you. Course he did."
           },
           {
             "who": "marrow-vey",
-            "text": "Small blocks, small catches. You know where you stand with a width-two."
+            "text": "Marrow Vey. I'm a miner. I work the narrow stretch. Small blocks only."
           },
           {
             "who": "marrow-vey",
-            "text": "Nobody's ever been surprised by a Rublet."
+            "text": "Small's honest. You see the bottom. You know what you pulled up."
           },
           {
             "who": "marrow-vey",
-            "text": "I owe an old hand a pick. He won't take it back. Says he's finished."
+            "text": "Work a deep block and you pull up whatever's in there."
           },
           {
             "who": "marrow-vey",
-            "text": "You people keep reaching deeper. One day something's going to reach back."
+            "text": "I owe an old miner a pick. He won't take it back. Says he's finished."
           },
           {
             "who": "marrow-vey",
-            "text": "Deal."
+            "text": "You want a duel. Fine. Keep it shallow."
           },
           {
             "who": "you",
-            "text": "Deal."
+            "text": "Deal. Keep it shallow."
           }
         ],
         "during": [
@@ -1166,7 +1182,7 @@
             "lines": [
               {
                 "who": "marrow-vey",
-                "text": "Thumper. Breaks things on the way in. Honest about it."
+                "text": "That's a Thumper. Breaks things on the way in. Honest about it."
               }
             ]
           },
@@ -1184,7 +1200,7 @@
             "lines": [
               {
                 "who": "marrow-vey",
-                "text": "Eats a pebble a day. Keeps the ones it likes. Sensible."
+                "text": "Rublet. Eats a pebble a day. Keeps the ones it likes. Sensible."
               }
             ]
           },
@@ -1202,7 +1218,7 @@
             "lines": [
               {
                 "who": "marrow-vey",
-                "text": "Hnh. You'd have lost that at width ten."
+                "text": "Hnh. You'd have lost that against a wide-block deck."
               }
             ]
           },
@@ -1211,7 +1227,7 @@
             "lines": [
               {
                 "who": "marrow-vey",
-                "text": "Wide one. Hope you know what it's thinking."
+                "text": "Wide-block card. Hope you know what it's thinking."
               }
             ]
           },
@@ -1256,7 +1272,7 @@
             "lines": [
               {
                 "who": "marrow-vey",
-                "text": "Should've stayed narrow."
+                "text": "Should've stayed small."
               }
             ]
           },
@@ -1266,7 +1282,7 @@
             "lines": [
               {
                 "who": "marrow-vey",
-                "text": "…Huh. Been a while since anyone got through."
+                "text": "…Huh. Been a while since anyone got through my walls."
               }
             ]
           },
@@ -1293,7 +1309,7 @@
             "lines": [
               {
                 "who": "marrow-vey",
-                "text": "Red. Should've been left where it was."
+                "text": "A red one. Should've been left where it was."
               }
             ]
           },
@@ -1319,31 +1335,47 @@
         "win": [
           {
             "who": "marrow-vey",
-            "text": "…All right. All right. You're not stupid, at least."
+            "text": "Hm. Fair. You beat me. Sit down a minute."
           },
           {
             "who": "marrow-vey",
-            "text": "I was there. The night it came up. Two stations down from him."
+            "text": "The first Dagling anyone ever freed was a Carapip. Little plated thing."
           },
           {
             "who": "marrow-vey",
-            "text": "Didn't see it come free. Heard him stop typing, is all."
+            "text": "I was there. Two stations over from the man who freed it."
           },
           {
             "who": "marrow-vey",
-            "text": "Just stopped. Then one line, and he sat there till morning."
+            "text": "Everyone heard his rig ping. Everyone ran over to look at the creature."
           },
           {
             "who": "marrow-vey",
-            "text": "Nobody who was there talks about it."
+            "text": "I didn't. I watched the man."
           },
           {
             "who": "marrow-vey",
-            "text": "Now you know why I work the narrow stretch."
+            "text": "He just stopped typing. Took his hands off the keys."
           },
           {
             "who": "marrow-vey",
-            "text": "Rask runs the fast rigs. She'll talk your ear off. Go."
+            "text": "Didn't cheer. Didn't call anyone. Wrote one line in his notebook."
+          },
+          {
+            "who": "marrow-vey",
+            "text": "Then he sat there till morning. Looking at it."
+          },
+          {
+            "who": "marrow-vey",
+            "text": "That's what I remember. Not the creature. Him."
+          },
+          {
+            "who": "marrow-vey",
+            "text": "Go find Odile Rask. She runs the fast rigs. She'll talk your ear off."
+          },
+          {
+            "who": "you",
+            "text": "Go find Odile Rask."
           }
         ],
         "loss": [
@@ -1353,7 +1385,7 @@
           },
           {
             "who": "marrow-vey",
-            "text": "Guard walls don't care how many you send. Bring something with roots."
+            "text": "My Guard walls don't care how many you send. Bring Root cards. Root beats Ground."
           },
           {
             "who": "marrow-vey",
@@ -1793,23 +1825,27 @@
         "intro": [
           {
             "who": "odile-rask",
-            "text": "Ten a second. You know what that does to a person?"
+            "text": "Hi, hey, you're the new duelist, great, sit, don't touch the rig."
           },
           {
             "who": "odile-rask",
-            "text": "Makes them fast."
+            "text": "Odile Rask. I run the fast rigs. Ten blocks a second, all day."
           },
           {
             "who": "odile-rask",
-            "text": "Everything I own runs hot and none of it waits. Neither do I."
+            "text": "You know what ten a second does to a person? Makes them fast."
           },
           {
             "who": "odile-rask",
-            "text": "Hear that? That's the bird. It knows something's coming. Let's go."
+            "text": "That's Sprocket, she's a Kiwatt, my bird. She crackles before a wide block."
+          },
+          {
+            "who": "odile-rask",
+            "text": "Every time. Before it comes. Clock says you're already late. Deal."
           },
           {
             "who": "you",
-            "text": "Go."
+            "text": "Deal. Fast."
           }
         ],
         "during": [
@@ -1827,7 +1863,7 @@
             "lines": [
               {
                 "who": "odile-rask",
-                "text": "Hear that crackle? Something's coming."
+                "text": "That's my Kiwatt. Hear the crackle? Something's coming."
               }
             ]
           },
@@ -1836,7 +1872,7 @@
             "lines": [
               {
                 "who": "odile-rask",
-                "text": "Two birds. Twice the warning. Half the patience."
+                "text": "Two Kiwatts. Twice the warning. Half the patience."
               }
             ]
           },
@@ -1854,7 +1890,7 @@
             "lines": [
               {
                 "who": "odile-rask",
-                "text": "It'll plug into anything. Smiles the whole time. Don't let it near the rig."
+                "text": "Coaxolotl. Plugs into anything. Smiles the whole time. Keep it off the rig."
               }
             ]
           },
@@ -1863,7 +1899,7 @@
             "lines": [
               {
                 "who": "odile-rask",
-                "text": "Hm. Didn't put that one in the deck. Anyway."
+                "text": "Hm. Didn't put that Staticling in the deck. Anyway."
               }
             ]
           },
@@ -1872,7 +1908,7 @@
             "lines": [
               {
                 "who": "odile-rask",
-                "text": "Big. Slow. I'll be done before it wakes up."
+                "text": "Big card. Slow card. I'll be done before it wakes up."
               }
             ]
           },
@@ -1881,7 +1917,7 @@
             "lines": [
               {
                 "who": "odile-rask",
-                "text": "Wide one! Bird didn't warn me. Rude."
+                "text": "Wide-block card! Sprocket didn't warn me. Rude."
               }
             ]
           },
@@ -1917,7 +1953,7 @@
             "lines": [
               {
                 "who": "odile-rask",
-                "text": "Blink and it's gone. You blinked."
+                "text": "Clocked you. Blink and it's gone. You blinked."
               }
             ]
           },
@@ -1954,7 +1990,7 @@
             "lines": [
               {
                 "who": "odile-rask",
-                "text": "Red. The rig just dropped a frame. They always do that."
+                "text": "A red one. The rig just dropped a frame. They always do that."
               }
             ]
           },
@@ -1972,7 +2008,7 @@
             "lines": [
               {
                 "who": "odile-rask",
-                "text": "Any day now. The bird's ageing."
+                "text": "Any day now. Sprocket's ageing."
               }
             ]
           }
@@ -1980,31 +2016,47 @@
         "win": [
           {
             "who": "odile-rask",
-            "text": "Fine, fine, fine. You want the thing? Here's the thing."
+            "text": "Okay, okay, you beat me, fine. Want to see something quicker?"
           },
           {
             "who": "odile-rask",
-            "text": "Four point two seconds."
+            "text": "Sprocket. My Kiwatt. She crackles before the chain runs wide."
           },
           {
             "who": "odile-rask",
-            "text": "That's the bird's lead. It crackles."
+            "text": "Little sparks, right here on her crest feathers. Then the wide run."
           },
           {
             "who": "odile-rask",
-            "text": "Four point two seconds later, the width starts to climb."
+            "text": "So I timed it. Every wide run, for a whole season. Stopwatch."
           },
           {
             "who": "odile-rask",
-            "text": "Every time. To the second."
+            "text": "Four point two seconds. Every time. That's her lead."
           },
           {
             "who": "odile-rask",
-            "text": "The chain doesn't know it's about to run wide. The bird does. Tell me how."
+            "text": "Not four. Not four and a half. Four point two, to the tenth."
           },
           {
             "who": "odile-rask",
-            "text": "Varga's next. She's slow. On purpose. It's worse than it sounds."
+            "text": "The chain doesn't know it's about to go wide. My bird does."
+          },
+          {
+            "who": "odile-rask",
+            "text": "It's the one thing I shut up for."
+          },
+          {
+            "who": "odile-rask",
+            "text": "Next is Dr. Ilse Varga. She maps the tunnels the big Daglings dig."
+          },
+          {
+            "who": "odile-rask",
+            "text": "She's slow on purpose. It's worse than it sounds."
+          },
+          {
+            "who": "you",
+            "text": "Go find Dr. Varga."
           }
         ],
         "loss": [
@@ -2014,7 +2066,7 @@
           },
           {
             "who": "odile-rask",
-            "text": "Walls ruin my whole day. Ground ones worst. You didn't hear that."
+            "text": "Guard walls ruin my whole day. Ground types especially. You didn't hear that."
           },
           {
             "who": "you",
@@ -2029,7 +2081,7 @@
           },
           {
             "who": "odile-rask",
-            "text": "You're getting quicker. Don't tell the bird I said so.",
+            "text": "You're getting quicker. Don't tell Sprocket I said so.",
             "state": "lost-3"
           },
           {
@@ -2445,19 +2497,27 @@
         "intro": [
           {
             "who": "ilse-varga",
-            "text": "Rask sent you. She tells everyone I have a map. I do."
+            "text": "You are the new duelist. You are four minutes early. I will allow it."
           },
           {
             "who": "ilse-varga",
-            "text": "One line on this map isn't mine. Initials W.A. In pencil."
+            "text": "Dr. Ilse Varga. Daglabs research. I make maps."
           },
           {
             "who": "ilse-varga",
-            "text": "You're going to attack my walls. Everyone does."
+            "text": "Dredgmaws are the big Ground Daglings. They dig tunnels in the tangle."
           },
           {
             "who": "ilse-varga",
-            "text": "Take your time. I have a great deal of it."
+            "text": "This is my map of every tunnel. Blue ink is last week. Red ink is today."
+          },
+          {
+            "who": "ilse-varga",
+            "text": "One line on this map is not mine. Initials W.A. In pencil."
+          },
+          {
+            "who": "ilse-varga",
+            "text": "You are going to attack my walls. Everyone does. Take your time."
           },
           {
             "who": "you",
@@ -2470,7 +2530,7 @@
             "lines": [
               {
                 "who": "ilse-varga",
-                "text": "Begin. I'll note the time."
+                "text": "Begin. I will note the time."
               }
             ]
           },
@@ -2479,7 +2539,7 @@
             "lines": [
               {
                 "who": "ilse-varga",
-                "text": "Straight lines. Always straight. I've measured."
+                "text": "That is a Dredgmaw. It digs straight lines. Always straight. I have measured."
               }
             ]
           },
@@ -2488,7 +2548,7 @@
             "lines": [
               {
                 "who": "ilse-varga",
-                "text": "Another. Facing the same way. They always are."
+                "text": "Another Dredgmaw. Facing the same way as the first. They always are."
               }
             ]
           },
@@ -2506,7 +2566,7 @@
             "lines": [
               {
                 "who": "ilse-varga",
-                "text": "It's choosing rocks. It hasn't started digging yet. It will."
+                "text": "A Rublet. It is choosing rocks. It has not started digging yet. It will."
               }
             ]
           },
@@ -2524,7 +2584,7 @@
             "lines": [
               {
                 "who": "ilse-varga",
-                "text": "Two on one. Sensible. It won't be enough."
+                "text": "Two on one. Sensible. It will not be enough."
               }
             ]
           },
@@ -2533,7 +2593,7 @@
             "lines": [
               {
                 "who": "ilse-varga",
-                "text": "A wide one. I'd like to measure it afterwards."
+                "text": "A wide-block card. I would like to measure it afterwards."
               }
             ]
           },
@@ -2542,7 +2602,7 @@
             "lines": [
               {
                 "who": "ilse-varga",
-                "text": "Large. Large isn't the same as deep."
+                "text": "Large. Large is not the same as deep."
               }
             ]
           },
@@ -2569,7 +2629,7 @@
             "lines": [
               {
                 "who": "ilse-varga",
-                "text": "You left it facing the wrong way."
+                "text": "Correction: you left it facing the wrong way."
               }
             ]
           },
@@ -2597,7 +2657,7 @@
             "lines": [
               {
                 "who": "ilse-varga",
-                "text": "The arithmetic isn't in your favour."
+                "text": "The arithmetic is not in your favour."
               }
             ]
           },
@@ -2606,7 +2666,7 @@
             "lines": [
               {
                 "who": "ilse-varga",
-                "text": "Red. The compass drifted a degree. It does that."
+                "text": "A red one. My compass drifted a degree. It does that near reds."
               }
             ]
           },
@@ -2624,7 +2684,7 @@
             "lines": [
               {
                 "who": "ilse-varga",
-                "text": "Take your time. I'm used to it."
+                "text": "Take your time. I am used to it."
               }
             ]
           }
@@ -2632,35 +2692,51 @@
         "win": [
           {
             "who": "ilse-varga",
-            "text": "Adequate. Better than adequate. Very well."
+            "text": "Acceptable. Better than acceptable. You beat me. Come to the table."
           },
           {
             "who": "ilse-varga",
-            "text": "The tunnels all point the same way."
+            "text": "This is the Dredgmaw map. Every tunnel since the first one was dug."
           },
           {
             "who": "ilse-varga",
-            "text": "You've read that. They read it off my map. What I didn't write is the angle."
+            "text": "The Daglabs catalogue says the tunnels all point the same way."
           },
           {
             "who": "ilse-varga",
-            "text": "They're converging."
+            "text": "That is true. They took it from my map. Here is what I did not give them."
           },
           {
             "who": "ilse-varga",
-            "text": "Two seasons ago, four degrees between the outermost pair."
+            "text": "At first the tunnels wandered. Random headings. Good."
           },
           {
             "who": "ilse-varga",
-            "text": "Last season, one and a half."
+            "text": "Now look at the red ink. Every new tunnel bends toward one spot."
           },
           {
             "who": "ilse-varga",
-            "text": "Do the arithmetic. Then don't."
+            "text": "Two seasons ago, four degrees apart. Last season, one and a half."
           },
           {
             "who": "ilse-varga",
-            "text": "Halloran is next. He's tired. Don't mistake that for slow."
+            "text": "They are converging on a point. I have not drawn the point."
+          },
+          {
+            "who": "ilse-varga",
+            "text": "I would prefer not to."
+          },
+          {
+            "who": "ilse-varga",
+            "text": "Next is Halloran. He is the miner who works the red blocks."
+          },
+          {
+            "who": "ilse-varga",
+            "text": "He is tired. Do not mistake tired for slow."
+          },
+          {
+            "who": "you",
+            "text": "Point at the empty spot."
           }
         ],
         "loss": [
@@ -2670,11 +2746,11 @@
           },
           {
             "who": "ilse-varga",
-            "text": "Leave my face-down pebbles. Turning one over only hardens it."
+            "text": "Leave my face-down Rublets alone. Flipping one over only makes it harder."
           },
           {
             "who": "ilse-varga",
-            "text": "Come back when you've read the rules page."
+            "text": "Come back when you have read the rules page."
           },
           {
             "who": "you",
@@ -2684,17 +2760,17 @@
         "rematch": [
           {
             "who": "ilse-varga",
-            "text": "Again. The map hasn't changed. Neither have my walls.",
+            "text": "Again. The map has not changed. Neither have my walls.",
             "state": "lost-1"
           },
           {
             "who": "ilse-varga",
-            "text": "You're closer each time. I've been measuring. Sit.",
+            "text": "You are closer each time. I have been measuring. Sit.",
             "state": "lost-3"
           },
           {
             "who": "ilse-varga",
-            "text": "Halloran asked after you. He doesn't ask after anyone.",
+            "text": "Halloran asked after you. He does not ask after anyone.",
             "state": "beaten"
           }
         ]
@@ -2704,7 +2780,7 @@
       "id": "halloran",
       "order": 5,
       "name": "Halloran",
-      "title": "Width-Thirteen Miner",
+      "title": "Red-Block Miner",
       "tier": "hard",
       "hidden": false,
       "frame": "red",
@@ -3115,31 +3191,31 @@
         "intro": [
           {
             "who": "halloran",
-            "text": "Reds. Everyone wants one. Nobody wants to work one."
+            "text": "You're the new duelist. Varga sent you. Don't mind the coffee. It's cold."
           },
           {
             "who": "halloran",
-            "text": "You know what a red block is?"
+            "text": "Halloran. I'm a miner. I work red blocks."
           },
           {
             "who": "halloran",
-            "text": "It's the one the chain almost didn't keep. Almost."
+            "text": "A red block is one the chain nearly threw away. It keeps them, but only just."
           },
           {
             "who": "halloran",
-            "text": "It's still there, at the edge, and the ledger's still not sure about it."
+            "text": "A Dagling out of a red block comes up backwards. Same creature. Wrong way round."
           },
           {
             "who": "halloran",
-            "text": "One old hand walked off the rigs for good. I used to think he was soft."
+            "text": "Nobody wants to work reds. Too tangled. I do. Don't ask me why."
           },
           {
             "who": "halloran",
-            "text": "I've got one in this deck. Watch what it does."
+            "text": "I've got a red in this deck. One duel. Then I sleep. I've said that before."
           },
           {
             "who": "you",
-            "text": "Watch."
+            "text": "Pour him fresh coffee."
           }
         ],
         "during": [
@@ -3157,7 +3233,7 @@
             "lines": [
               {
                 "who": "halloran",
-                "text": "Ledger didn't want this one either."
+                "text": "That's my red Terrorbyte. The chain didn't want this one either."
               }
             ]
           },
@@ -3175,7 +3251,7 @@
             "lines": [
               {
                 "who": "halloran",
-                "text": "Small enough to carry. Hot enough to regret it."
+                "text": "Megabyte. Small enough to carry. Hot enough to regret it."
               }
             ]
           },
@@ -3184,7 +3260,7 @@
             "lines": [
               {
                 "who": "halloran",
-                "text": "Straight past your walls. Heat does that."
+                "text": "Burn goes straight past your walls. Heat does that."
               }
             ]
           },
@@ -3202,7 +3278,7 @@
             "lines": [
               {
                 "who": "halloran",
-                "text": "Wide one. Somebody lost a night's sleep for that."
+                "text": "Wide-block card. Somebody lost a night's sleep for that."
               }
             ]
           },
@@ -3284,7 +3360,7 @@
             "lines": [
               {
                 "who": "halloran",
-                "text": "Another red. The ledger's having a bad day."
+                "text": "Another red. The chain's having a bad day."
               }
             ]
           },
@@ -3310,41 +3386,65 @@
         "win": [
           {
             "who": "halloran",
-            "text": "…Fourth try. That's the part everyone knows."
+            "text": "Good. You beat me. Now I can sit."
           },
           {
             "who": "halloran",
-            "text": "The ledger refused it three times."
+            "text": "There's a red Terrorbyte at Daglabs. They call it the Rejected. I freed it."
           },
           {
             "who": "halloran",
-            "text": "Nobody asks about the gap."
+            "text": "Took four tries. That's the part everyone knows."
           },
           {
             "who": "halloran",
-            "text": "Between the third and the fourth, I walked away. An hour."
+            "text": "Three nights I worked that red block. Three nights the tangle held."
           },
           {
             "who": "halloran",
-            "text": "Came back and the tangle had loosened by itself."
+            "text": "Nobody asks about what happened between try three and try four."
           },
           {
             "who": "halloran",
-            "text": "I didn't free it. I was in the corridor. It decided."
+            "text": "I walked out. Stood in the corridor for an hour. Did nothing."
           },
           {
             "who": "halloran",
-            "text": "Tam's next. He'll ask you to stop. Beat him anyway."
+            "text": "Came back. The tangle had loosened. By itself."
+          },
+          {
+            "who": "halloran",
+            "text": "Nobody touched it. I checked. Three nights of work. One hour of not."
+          },
+          {
+            "who": "halloran",
+            "text": "I didn't free that thing. It let go."
+          },
+          {
+            "who": "halloran",
+            "text": "Next is Brother Tam. He thinks we should stop mining Daglings."
+          },
+          {
+            "who": "halloran",
+            "text": "He'll ask you to stop. Beat him anyway."
+          },
+          {
+            "who": "you",
+            "text": "Stand with him a while."
           }
         ],
         "loss": [
           {
             "who": "halloran",
-            "text": "Reds don't lose clean. Neither do I. Come back."
+            "text": "Reds don't lose clean. Neither do I."
           },
           {
             "who": "halloran",
-            "text": "Burn goes round your walls. Bring something cold and keep your life up."
+            "text": "My Burn goes round your walls. Bring Coolant cards and keep your life up."
+          },
+          {
+            "who": "halloran",
+            "text": "Come back. I'll still be here. That's the problem."
           },
           {
             "who": "you",
@@ -3354,7 +3454,7 @@
         "rematch": [
           {
             "who": "halloran",
-            "text": "Still here. So's it.",
+            "text": "Still here. So's the red.",
             "state": "lost-1"
           },
           {
@@ -3364,7 +3464,7 @@
           },
           {
             "who": "halloran",
-            "text": "Tam'll try to talk you out of it. Let him try.",
+            "text": "Tam'll try to talk you out of all this. Let him try.",
             "state": "beaten"
           }
         ]
@@ -3374,7 +3474,7 @@
       "id": "brother-tam",
       "order": 6,
       "name": "Brother Tam",
-      "title": "Leave-It Faction",
+      "title": "the Leave-It Faction",
       "tier": "hard",
       "hidden": false,
       "frame": "blue",
@@ -3780,27 +3880,31 @@
         "intro": [
           {
             "who": "brother-tam",
-            "text": "I don't hate them. I want to be clear about that first."
+            "text": "You're the new duelist. Sit. You carry your deck like it's heavier than it is."
           },
           {
             "who": "brother-tam",
-            "text": "I think we should stop. Those aren't the same thing."
+            "text": "I'm Brother Tam. My order thinks Daglabs should stop mining Daglings."
           },
           {
             "who": "brother-tam",
-            "text": "The man who freed the First. I blame him, and I pray for him. Both."
+            "text": "I don't hate them. I want to be clear about that. I think we should stop."
           },
           {
             "who": "brother-tam",
-            "text": "You've beaten five people. Most of them think reaching deeper is fine."
+            "text": "We keep count. One bead on this string for every Dagling ever freed."
           },
           {
             "who": "brother-tam",
-            "text": "I'd like to show you what it costs. Slowly."
+            "text": "The man who freed the very first one. I blame him, and I pray for him."
+          },
+          {
+            "who": "brother-tam",
+            "text": "Nobody here listens unless you duel them. So. Duel me."
           },
           {
             "who": "you",
-            "text": "Show me."
+            "text": "Sit across from him."
           }
         ],
         "during": [
@@ -3818,7 +3922,7 @@
             "lines": [
               {
                 "who": "brother-tam",
-                "text": "It can't tell which quills are its own. Neither can you."
+                "text": "That's a Huskrit. It can't tell which quills are its own. Neither can you."
               }
             ]
           },
@@ -3827,7 +3931,7 @@
             "lines": [
               {
                 "who": "brother-tam",
-                "text": "Mind the quills. It doesn't mean it. Mostly."
+                "text": "Another Huskrit. Mind the quills. It doesn't mean it. Mostly."
               }
             ]
           },
@@ -3845,7 +3949,7 @@
             "lines": [
               {
                 "who": "brother-tam",
-                "text": "It taps. Whatever it taps runs slower. Nobody's found where it goes."
+                "text": "A Sapsik. It taps. Whatever it taps runs slower. Nobody knows where it goes."
               }
             ]
           },
@@ -3854,7 +3958,7 @@
             "lines": [
               {
                 "who": "brother-tam",
-                "text": "It grew the lid first. Then dug the tunnel to fit. Think about that order."
+                "text": "A Gravern. It grew the lid first. Then dug the hole to fit. Think about that order."
               }
             ]
           },
@@ -3863,7 +3967,7 @@
             "lines": [
               {
                 "who": "brother-tam",
-                "text": "That came from very deep. Did anyone ask if it wanted to?"
+                "text": "That came from a very deep block. Did anyone ask if it wanted to come up?"
               }
             ]
           },
@@ -3918,7 +4022,7 @@
             "lines": [
               {
                 "who": "brother-tam",
-                "text": "…Hm. Perhaps I'm the one being taught."
+                "text": "Hm. Perhaps I'm the one being taught."
               }
             ]
           },
@@ -3936,7 +4040,7 @@
             "lines": [
               {
                 "who": "brother-tam",
-                "text": "You can't spend what you don't have. That's the whole lesson."
+                "text": "You can't spend blocks you don't have. That's the whole lesson."
               }
             ]
           },
@@ -3945,7 +4049,7 @@
             "lines": [
               {
                 "who": "brother-tam",
-                "text": "Red. Even the ledger didn't want that one. Listen to it."
+                "text": "A red one. Even the chain didn't want that. Listen to it."
               }
             ]
           },
@@ -3971,35 +4075,51 @@
         "win": [
           {
             "who": "brother-tam",
-            "text": "Well. You've made your point, and made it politely. So I'll make mine."
+            "text": "Well played. You beat me. Here. Hold these."
           },
           {
             "who": "brother-tam",
-            "text": "We keep count. Per run, per width, every season."
+            "text": "One bead for every Dagling freed. One string for every wide run."
           },
           {
             "who": "brother-tam",
-            "text": "The ratio is climbing. Same width, more Daglings, season over season."
+            "text": "The strings get heavier each season. That's expected. The chain is growing."
           },
           {
             "who": "brother-tam",
-            "text": "Faster than the chain's own growth explains."
+            "text": "But we measure the chain too. How wide it runs, how often."
           },
           {
             "who": "brother-tam",
-            "text": "Either the chain is reaching further at the same width."
+            "text": "The strings are getting heavier faster than the chain is growing."
           },
           {
             "who": "brother-tam",
-            "text": "Or they're coming to meet it."
+            "text": "Same width of block, more Daglings inside it. Every season, more."
           },
           {
             "who": "brother-tam",
-            "text": "I'd prefer the first. I don't believe it."
+            "text": "Nobody is mining harder. So either the chain reaches deeper than it used to."
           },
           {
             "who": "brother-tam",
-            "text": "The Colts are next. There are two of them. Be patient with both."
+            "text": "Or the Daglings are coming up to meet it."
+          },
+          {
+            "who": "brother-tam",
+            "text": "I'd prefer the first one. I don't believe it."
+          },
+          {
+            "who": "brother-tam",
+            "text": "Next are the Colt twins, Ash and Ember. They duel as a pair."
+          },
+          {
+            "who": "brother-tam",
+            "text": "Be patient with both of them."
+          },
+          {
+            "who": "you",
+            "text": "Hold the heavy string."
           }
         ],
         "loss": [
@@ -4009,7 +4129,7 @@
           },
           {
             "who": "brother-tam",
-            "text": "Whatever you save, my Sapsiks take. Spend it while it's yours."
+            "text": "Whatever blocks you save up, my Sapsiks drain. Spend them while they're yours."
           },
           {
             "who": "you",
@@ -4029,7 +4149,7 @@
           },
           {
             "who": "brother-tam",
-            "text": "The Colts wrote to ask about you. Be gentle with them. They won't.",
+            "text": "The Colts wrote to ask about you. Be gentle with them. They won't be.",
             "state": "beaten"
           }
         ]
@@ -4448,15 +4568,23 @@
         "intro": [
           {
             "who": "ash",
-            "text": "Oh good. A new one."
+            "text": "Oh good. The new duelist!"
           },
           {
             "who": "ember",
-            "text": "Tam wrote ahead. He's worried about you."
+            "text": "Brother Tam wrote ahead. He's worried about you."
           },
           {
             "who": "ash",
-            "text": "Tam says there's an old miner nobody duels."
+            "text": "I'm Ash. That's Ember. We're twins. We duel together, one deck."
+          },
+          {
+            "who": "ember",
+            "text": "It's allowed. She asks everyone."
+          },
+          {
+            "who": "ash",
+            "text": "Tam says there's an old miner here nobody's allowed to duel."
           },
           {
             "who": "ember",
@@ -4472,7 +4600,7 @@
           },
           {
             "who": "you",
-            "text": "Both of you, then."
+            "text": "Shake both their hands."
           }
         ],
         "during": [
@@ -4494,7 +4622,7 @@
             "lines": [
               {
                 "who": "ember",
-                "text": "It's still building. It won't say what."
+                "text": "That's our Forgeling. It's still building something. It won't say what."
               }
             ]
           },
@@ -4525,7 +4653,7 @@
             "lines": [
               {
                 "who": "ember",
-                "text": "Two again."
+                "text": "Two attackers again."
               },
               {
                 "who": "ash",
@@ -4538,7 +4666,7 @@
             "lines": [
               {
                 "who": "ash",
-                "text": "Sleeps in a lantern. Warm for days. Sweet, isn't it?"
+                "text": "A Kindling! It sleeps in a lantern. Warm for days. Sweet, isn't it?"
               }
             ]
           },
@@ -4547,7 +4675,7 @@
             "lines": [
               {
                 "who": "ember",
-                "text": "It's making parts. For what, it hasn't said."
+                "text": "Forgeling. It's making parts. For what, it hasn't said."
               }
             ]
           },
@@ -4569,7 +4697,7 @@
             "lines": [
               {
                 "who": "ember",
-                "text": "Deep one. Things that deep come up busy."
+                "text": "Deep-block card. Things that deep come up busy."
               }
             ]
           },
@@ -4578,7 +4706,7 @@
             "lines": [
               {
                 "who": "ember",
-                "text": "…The other one just woke up. Did you feel that?"
+                "text": "…Our other Kindling just woke up. Back home. Did you feel that?"
               }
             ]
           },
@@ -4667,7 +4795,7 @@
             "lines": [
               {
                 "who": "ember",
-                "text": "Red. Both Kindlings just turned to look."
+                "text": "A red one. Both our Kindlings just turned to look at it."
               },
               {
                 "who": "ash",
@@ -4705,27 +4833,31 @@
         "win": [
           {
             "who": "ash",
-            "text": "That's… fine. That's fine. Ember?"
+            "text": "Aw. Okay. You beat us. That's fine. Ember?"
           },
           {
             "who": "ember",
-            "text": "Tell them."
+            "text": "Tell them about the lantern."
           },
           {
             "who": "ash",
-            "text": "We've got two Kindlings, from the same block. Same knot."
+            "text": "We have two Kindlings. Freed from the same block, the same day."
           },
           {
             "who": "ash",
-            "text": "They sleep in the same lantern."
+            "text": "They sleep in the same lantern. It stays warm for days."
           },
           {
             "who": "ember",
-            "text": "And they wake at the same instant. Every time."
+            "text": "And they wake up at the same instant. Every single morning."
           },
           {
             "who": "ember",
-            "text": "Different rooms, different floors. We tested it across the whole building."
+            "text": "I tested it. Put them in different rooms. Different floors of the building."
+          },
+          {
+            "who": "ember",
+            "text": "Two clocks. Same second. Every time."
           },
           {
             "who": "ash",
@@ -4733,15 +4865,23 @@
           },
           {
             "who": "ember",
-            "text": "It's a signal. Something's calling roll."
+            "text": "It's a signal. Something is calling roll. And they answer."
+          },
+          {
+            "who": "ember",
+            "text": "We slept in different rooms as kids. We woke up together too."
           },
           {
             "who": "ash",
-            "text": "Okoro's next. She freed the gold one."
+            "text": "Next is Seraphine Okoro. She's the miner who freed the gold one."
           },
           {
             "who": "ash",
-            "text": "She'll tell you about it whether you win or not."
+            "text": "The only gold Dagling there is. She'll tell you about it whether you win or not."
+          },
+          {
+            "who": "you",
+            "text": "Look at Ember."
           }
         ],
         "loss": [
@@ -4755,7 +4895,7 @@
           },
           {
             "who": "ash",
-            "text": "Whatever you do, don't bring anything with Guard."
+            "text": "Whatever you do, don't bring any cards with Guard."
           },
           {
             "who": "ember",
@@ -4804,7 +4944,7 @@
       "id": "seraphine-okoro",
       "order": 8,
       "name": "Seraphine Okoro",
-      "title": "Crescendo Miner",
+      "title": "the Crescendo Miner",
       "tier": "ultra",
       "hidden": false,
       "frame": "gold",
@@ -5212,15 +5352,19 @@
         "intro": [
           {
             "who": "seraphine-okoro",
-            "text": "May the fifth. Two thousand twenty-five."
+            "text": "Ah. The new duelist. An audience. Finally."
           },
           {
             "who": "seraphine-okoro",
-            "text": "One block a second to ten. You weren't there."
+            "text": "Seraphine Okoro. Miner. Picture it: May the fifth, 2025. The Crescendo."
           },
           {
             "who": "seraphine-okoro",
-            "text": "I was. Everything I own came up that afternoon, and it all came up angry."
+            "text": "The day the chain went from one block a second to ten. I was on the rigs."
+          },
+          {
+            "who": "seraphine-okoro",
+            "text": "Everything I own came up that afternoon. Including the only gold Dagling there is."
           },
           {
             "who": "seraphine-okoro",
@@ -5232,7 +5376,7 @@
           },
           {
             "who": "you",
-            "text": "Try."
+            "text": "Applaud. Once."
           }
         ],
         "during": [
@@ -5250,7 +5394,7 @@
             "lines": [
               {
                 "who": "seraphine-okoro",
-                "text": "Every gauge past the line. That's how I like them."
+                "text": "That's my gold Overvolt. Every gauge past the line. That's how I like them."
               }
             ]
           },
@@ -5268,7 +5412,7 @@
             "lines": [
               {
                 "who": "seraphine-okoro",
-                "text": "That's the afternoon, right there."
+                "text": "That's the Crescendo afternoon, right there."
               }
             ]
           },
@@ -5277,7 +5421,7 @@
             "lines": [
               {
                 "who": "seraphine-okoro",
-                "text": "Every scale's a screen. Every screen's lying. Watch it, not me."
+                "text": "Prismek. Every scale's a screen. Every screen's lying. Watch it, not me."
               }
             ]
           },
@@ -5286,7 +5430,7 @@
             "lines": [
               {
                 "who": "seraphine-okoro",
-                "text": "Running hotter than it needs to. On purpose. I raised it that way."
+                "text": "Galvin. Runs hotter than it needs to. On purpose. I raised it that way."
               }
             ]
           },
@@ -5368,7 +5512,7 @@
             "lines": [
               {
                 "who": "seraphine-okoro",
-                "text": "A red! Look at that. The whole room just leaned."
+                "text": "A red one! Look at that. The whole room just leaned toward it."
               }
             ]
           },
@@ -5394,11 +5538,19 @@
         "win": [
           {
             "who": "seraphine-okoro",
-            "text": "Ha! Nobody does that. Nobody. Sit down. You did that."
+            "text": "Bravo. Truly. You beat me. Come closer. This part isn't for the balcony."
           },
           {
             "who": "seraphine-okoro",
-            "text": "The Gauge leans. Toward the wide runs. You've read it."
+            "text": "My gold Overvolt. Daglabs calls it the Gauge. It lives on my dressing table."
+          },
+          {
+            "who": "seraphine-okoro",
+            "text": "Before the chain runs wide, it leans. The whole creature. One direction."
+          },
+          {
+            "who": "seraphine-okoro",
+            "text": "Toward the wide run that's coming. The catalogue says that much."
           },
           {
             "who": "seraphine-okoro",
@@ -5406,23 +5558,31 @@
           },
           {
             "who": "seraphine-okoro",
-            "text": "It leans before the run."
+            "text": "It leans before the run. Before those blocks even exist."
           },
           {
             "who": "seraphine-okoro",
-            "text": "Before the blocks exist. I matched it to the logs."
+            "text": "I matched it to the chain logs. It turns toward blocks nobody has mined yet."
           },
           {
             "who": "seraphine-okoro",
-            "text": "It turns toward blocks that haven't been mined yet."
+            "text": "Not on cue. I tested that. I can't make it lean."
           },
           {
             "who": "seraphine-okoro",
-            "text": "It's not feeling the chain. It's feeling what the chain's about to do."
+            "text": "Everyone thinks I'm the show. It's the show. I just watch it."
           },
           {
             "who": "seraphine-okoro",
-            "text": "Duane's in the archive. Nobody goes in there. Go in there."
+            "text": "Next is Kestrel Duane. She keeps the archive. Every log since day one."
+          },
+          {
+            "who": "seraphine-okoro",
+            "text": "Nobody goes in there. Go in there."
+          },
+          {
+            "who": "you",
+            "text": "Lean in closer."
           }
         ],
         "loss": [
@@ -5432,7 +5592,7 @@
           },
           {
             "who": "seraphine-okoro",
-            "text": "Everything I own hits like a truck and folds like paper. Block, and hit back."
+            "text": "Everything I own hits like a truck and folds like paper. Block, then hit back."
           },
           {
             "who": "seraphine-okoro",
@@ -5889,23 +6049,27 @@
         "intro": [
           {
             "who": "kestrel-duane",
-            "text": "You'll want to attack the ones you can't see."
+            "text": "Quiet, please. You're the new duelist. I'm Kestrel Duane. This is the archive."
           },
           {
             "who": "kestrel-duane",
-            "text": "Everyone does."
+            "text": "Every chain log since the first day. Every tape. Shelved by the hour."
           },
           {
             "who": "kestrel-duane",
-            "text": "There's a tape in the archive of a man sitting. All night. I keep it."
+            "text": "You'll want to attack my face-down cards. Everyone does. Don't."
           },
           {
             "who": "kestrel-duane",
-            "text": "Go on."
+            "text": "There's a tape in here of a man sitting all night, looking at something."
+          },
+          {
+            "who": "kestrel-duane",
+            "text": "I keep it. Gloves on. Begin."
           },
           {
             "who": "you",
-            "text": "…Go on."
+            "text": "Put on the gloves."
           }
         ],
         "during": [
@@ -5914,7 +6078,7 @@
             "lines": [
               {
                 "who": "kestrel-duane",
-                "text": "Mm."
+                "text": "Logged. Begin."
               }
             ]
           },
@@ -5923,7 +6087,7 @@
             "lines": [
               {
                 "who": "kestrel-duane",
-                "text": "It's never opened. That's how everyone knows what's inside."
+                "text": "That's my Clatter. It's never opened. That's how everyone knows what's inside."
               }
             ]
           },
@@ -5932,7 +6096,7 @@
             "lines": [
               {
                 "who": "kestrel-duane",
-                "text": "Listen. That's it laughing."
+                "text": "Listen. That's the Clatter laughing."
               }
             ]
           },
@@ -5959,7 +6123,7 @@
             "lines": [
               {
                 "who": "kestrel-duane",
-                "text": "It was in the logs before any of this. I've watched the tapes."
+                "text": "Staticling. It was in the chain logs before any of this. I've watched the tapes."
               }
             ]
           },
@@ -5995,7 +6159,7 @@
             "lines": [
               {
                 "who": "kestrel-duane",
-                "text": "That one was waiting."
+                "text": "That one was waiting for you."
               }
             ]
           },
@@ -6023,7 +6187,7 @@
             "lines": [
               {
                 "who": "kestrel-duane",
-                "text": "Hm."
+                "text": "Timestamp that."
               }
             ]
           },
@@ -6032,7 +6196,7 @@
             "lines": [
               {
                 "who": "kestrel-duane",
-                "text": "You attacked the ones you couldn't see."
+                "text": "You attacked the cards you couldn't see."
               }
             ]
           },
@@ -6041,7 +6205,7 @@
             "lines": [
               {
                 "who": "kestrel-duane",
-                "text": "Red. The tapes hiss when one's in the room. Listen."
+                "text": "A red one. The tapes hiss when a red is in the room. Listen."
               }
             ]
           },
@@ -6050,7 +6214,7 @@
             "lines": [
               {
                 "who": "kestrel-duane",
-                "text": "Down. Like the rest."
+                "text": "Down. Like the rest. Logged."
               }
             ]
           },
@@ -6067,35 +6231,51 @@
         "win": [
           {
             "who": "kestrel-duane",
-            "text": "…You didn't attack the ones you couldn't see. That's new."
+            "text": "Logged. You beat me. Come here."
           },
           {
             "who": "kestrel-duane",
-            "text": "The page says Staticling was in the logs months before the First."
+            "text": "Staticling. The Dagling that shows up as static on a screen before you see it."
           },
           {
             "who": "kestrel-duane",
-            "text": "I wrote that line. It's true. It isn't the whole of it."
+            "text": "The catalogue says Staticling was in the chain logs months before the First."
           },
           {
             "who": "kestrel-duane",
-            "text": "I have interference in the genesis logs. November 2021."
+            "text": "I wrote that line. It's true. It isn't the whole truth."
           },
           {
             "who": "kestrel-duane",
-            "text": "Day one. Width one. There was nothing to catch anything."
+            "text": "This is the log from genesis day. November 2021. The chain's first day."
           },
           {
             "who": "kestrel-duane",
-            "text": "It was already here. Waiting for us to build the window."
+            "text": "One block wide. No miners freeing anything. Nothing to catch anything."
           },
           {
             "who": "kestrel-duane",
-            "text": "The one who freed the First doesn't come here. Doesn't talk."
+            "text": "Read the interference line. Same shape as a Staticling. Exactly the same."
           },
           {
             "who": "kestrel-duane",
-            "text": "I'll tell you where. That's the last thing I'll tell you."
+            "text": "Something was already in the chain. On day one. Before any of us."
+          },
+          {
+            "who": "kestrel-duane",
+            "text": "I haven't filed this page. You are the second person to read it."
+          },
+          {
+            "who": "kestrel-duane",
+            "text": "The man who freed the First lives alone and talks to nobody. His name is Wren."
+          },
+          {
+            "who": "kestrel-duane",
+            "text": "I'll tell you where he lives. That's the last thing I'll tell you."
+          },
+          {
+            "who": "you",
+            "text": "Read the line twice."
           }
         ],
         "loss": [
@@ -6105,11 +6285,11 @@
           },
           {
             "who": "kestrel-duane",
-            "text": "The face-down ones aren't traps. They're doors. Wait for them to open."
+            "text": "My face-down cards aren't traps. They're doors. Wait for them to open."
           },
           {
             "who": "kestrel-duane",
-            "text": "You attacked what you couldn't see. Come back when you've learned not to."
+            "text": "Come back when you've learned not to knock."
           },
           {
             "who": "you",
@@ -6119,7 +6299,7 @@
         "rematch": [
           {
             "who": "kestrel-duane",
-            "text": "Again. The cards are down. They've been down.",
+            "text": "Again. The cards are face-down. They've been face-down.",
             "state": "lost-1"
           },
           {
@@ -6129,7 +6309,7 @@
           },
           {
             "who": "kestrel-duane",
-            "text": "You went to see him. I can tell.",
+            "text": "You went to see Wren. I can tell.",
             "state": "beaten"
           }
         ]
@@ -6548,15 +6728,19 @@
         "intro": [
           {
             "who": "wren-achterberg",
-            "text": "Sit."
+            "text": "You've come a long way down. You're the new duelist."
           },
           {
             "who": "wren-achterberg",
-            "text": "I don't do this often."
+            "text": "Wren Achterberg. Duane told you where I live. Duane keeps too much."
           },
           {
             "who": "wren-achterberg",
-            "text": "Duane sends one every few seasons and most of them don't get past the door."
+            "text": "I know what you want. You want the night I freed the First."
+          },
+          {
+            "who": "wren-achterberg",
+            "text": "I don't give it out. Duane sends someone every few seasons. They don't get past the door."
           },
           {
             "who": "wren-achterberg",
@@ -6564,11 +6748,11 @@
           },
           {
             "who": "wren-achterberg",
-            "text": "Not the duel. The end of it."
+            "text": "Not the duel. The end of the story."
           },
           {
             "who": "you",
-            "text": "I've met all nine."
+            "text": "Sit. Say nothing."
           }
         ],
         "during": [
@@ -6596,7 +6780,7 @@
             "lines": [
               {
                 "who": "wren-achterberg",
-                "text": "Nearly finished. That's what I wrote. Still true."
+                "text": "That's my Forgekin. Nearly finished, I wrote once. Still true."
               }
             ]
           },
@@ -6605,7 +6789,7 @@
             "lines": [
               {
                 "who": "wren-achterberg",
-                "text": "The hammer. It doesn't look up. It never has."
+                "text": "The Forgekin's hammer. It doesn't look up. It never has."
               }
             ]
           },
@@ -6614,7 +6798,7 @@
             "lines": [
               {
                 "who": "wren-achterberg",
-                "text": "That's not it. That's one of them. It's at home."
+                "text": "That's not the First. That's another Carapip. The First is at home."
               }
             ]
           },
@@ -6623,7 +6807,7 @@
             "lines": [
               {
                 "who": "wren-achterberg",
-                "text": "It waited. You should have."
+                "text": "Carapace. It waited to grow. You should have."
               }
             ]
           },
@@ -6632,7 +6816,7 @@
             "lines": [
               {
                 "who": "wren-achterberg",
-                "text": "Never once stepped back. Not one of them. I've watched."
+                "text": "Carapex. Never once stepped back. Not one of them. I've watched."
               }
             ]
           },
@@ -6659,7 +6843,7 @@
             "lines": [
               {
                 "who": "wren-achterberg",
-                "text": "That's a deep one. Be kind to it."
+                "text": "That's a deep-block card. Be kind to it."
               }
             ]
           },
@@ -6750,7 +6934,7 @@
             "lines": [
               {
                 "who": "wren-achterberg",
-                "text": "A red. Don't hold it too close. It isn't sure yet."
+                "text": "A red one. Don't hold it too close. It isn't sure yet."
               }
             ]
           },
@@ -6776,47 +6960,55 @@
         "win": [
           {
             "who": "wren-achterberg",
-            "text": "All right. You got past the door. Here."
+            "text": "…"
           },
           {
             "who": "wren-achterberg",
-            "text": "It turns. A dozen times in all these years."
+            "text": "All right. You beat me. You got past the door. Here."
           },
           {
             "who": "wren-achterberg",
-            "text": "I plotted every one, long before Daglabs thought to."
+            "text": "The First. The Carapip I freed that night. It still lives with me. Back room."
           },
           {
             "who": "wren-achterberg",
-            "text": "It's not pointing at nothing. It's pointing at the corner. At the work."
+            "text": "It doesn't eat. It doesn't move. For years it faced the wall."
           },
           {
             "who": "wren-achterberg",
-            "text": "It's been watching that thing get built since before the thing existed."
+            "text": "Then it started turning. Slowly. A few degrees at a time."
           },
           {
             "who": "wren-achterberg",
-            "text": "Every turn, a little closer to facing it square."
+            "text": "About a dozen turns in all these years. I marked every one on the floor."
           },
           {
             "who": "wren-achterberg",
-            "text": "And it's patient about it. That's the part that keeps me up."
+            "text": "There's a Forgekin at Daglabs that never stops building. Nobody knows what."
           },
           {
             "who": "wren-achterberg",
-            "text": "It's not afraid of what's being built."
+            "text": "That's what the First is turning toward. That thing being built."
           },
           {
             "who": "wren-achterberg",
-            "text": "It's waiting for it to be finished."
+            "text": "A little closer to facing it square, every time. It's patient about it."
           },
           {
             "who": "wren-achterberg",
-            "text": "That's the end of it. I told you you wouldn't like it."
+            "text": "It's not afraid of what's being built. It's waiting for it to be finished."
           },
           {
             "who": "wren-achterberg",
-            "text": "Go on. Go home. Check on yours."
+            "text": "That's the end of the story. I told you you wouldn't like it."
+          },
+          {
+            "who": "wren-achterberg",
+            "text": "Marrow told you I sat up till morning that first night. I've started again."
+          },
+          {
+            "who": "you",
+            "text": "Stay till morning."
           }
         ],
         "loss": [
@@ -6826,7 +7018,7 @@
           },
           {
             "who": "wren-achterberg",
-            "text": "You won't break a shell. Make it open instead. And mind the hammer."
+            "text": "You won't break a Carapex shell by attacking it. Make it open. And mind the hammer."
           },
           {
             "who": "you",

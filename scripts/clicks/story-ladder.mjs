@@ -17,7 +17,13 @@
  * The campaign refuses to start without a legal 50-card deck of owned cards,
  * and collecting one by hand is fifty clicks.
  */
+import { readFileSync } from "node:fs";
 import { open, resetState, until, wait, report, cutBeat } from "./harness.mjs";
+
+/* The first line is read from the data, not typed here: a rewrite of the
+   dialogue doc must not fail this flow for saying something new. What it
+   checks is that the scene plays the line the script gives it. */
+const PELL = JSON.parse(readFileSync(new URL("../../data/campaign.json", import.meta.url), "utf8")).duelists[0];
 
 export const name = "story: ladder, opening, and starting a duel";
 
@@ -246,7 +252,7 @@ export async function run(page) {
     r.expect(intro.hasPortrait, "the duelist's portrait is on screen");
     r.eq(intro.who, "Pell", "the speaker is named");
     r.expect(
-      /new one|jar|noise/i.test(intro.text),
+      intro.text.slice(0, 24) === PELL.scenes.intro[0].text.slice(0, 24),
       "and says their scripted first line",
       `text read ${JSON.stringify(intro.text)}`
     );

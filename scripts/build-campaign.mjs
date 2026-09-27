@@ -230,12 +230,17 @@ function captionOn(line) {
 
    DAGLINGS_CAMPAIGN_DIALOGUE.md defines a box and how it is measured, and
    this is that definition, word for word, and nothing looser: a lint that
-   rounded up would let through exactly the boxes that wrap to a third line on
-   a phone. If the doc's definition changes, this changes with it.
+   rounded up would let through exactly the boxes that wrap to a fourth line
+   on a phone. If the doc's definition changes, this changes with it.
+
+   THREE LINES since v3.1. The limit was two, and the v3.1 rewrite had 29
+   boxes on three; splitting or trimming them cost more than the third line
+   did. The cutscene box and the bark bubble are sized for three lines at 390px
+   (css/story.css), and a box over three is the real problem.
    ====================================================================== */
 
 export const BOX_WIDTH = 38;
-export const BOX_LINES = 2;
+export const BOX_LINES = 3;
 export const BUTTON_WORDS = 6;
 
 /**
