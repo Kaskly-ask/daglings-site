@@ -15,7 +15,7 @@ The first one to notice was working the width-three stretch, the kind of block t
 
 They pulled the block apart the way you'd unpick a knot, and something in it moved.
 
-It had been wound into the block's structure so thoroughly that the first few attempts to lift it out failed; the chain had closed around it like water around a stone. When it came free it was the size of a clenched fist, plated, cold to the touch, and it did the thing everyone who has met one since has watched it do. It set its shell down and waited. Not hiding. Waiting, the way you wait for a room to stop spinning.
+It had been wound into the block's structure so thoroughly that the first few attempts to lift it out failed; the chain had closed around it like water around a stone. When it came free it was the size of a clenched fist, plated, cold to the touch, and it did the thing everyone who has met one since has watched it do. It settled onto the desk on its three blue plates, tail spike flat, and stared up at the miner from under the shell. Not hiding. Staring, the way you stare at a room until it stops spinning.
 
 The miner's notes from that night are short. *Freed from block. Cold. Alive. Doesn't seem to want anything.* Under that, later, in a different pen: *Still here.*
 
@@ -209,9 +209,9 @@ Its catalogue number is 001, but nobody at Daglabs calls it that. They call it t
 
 It was freed from a width-three block in the narrow days, when the chain ran one block a second and most of those blocks were alone. The miner who freed it did not know what it was and did not, in the notes, seem to think that mattered. *Cold. Alive. Doesn't seem to want anything.* The notes are in the archive. The pen changes colour halfway down the page, where the miner came back later and added one line. *Still here.*
 
-It is still here. It has been on the chain longer than any other Dagling, in a record nothing has touched, and in all that time it has done exactly one thing, which is wait. It set its shell down the night it was freed and it has moved perhaps a dozen times since, each time to face a slightly different direction. Daglabs has plotted the directions. They do not point at anything. They do not point at nothing, either; they change in a way that looks like it means something, at a pace that makes it impossible to say what.
+It is still here. It has been on the chain longer than any other Dagling, in a record nothing has touched, and in all that time it has done exactly one thing, which is stare. It settled its three blue plates on the miner's desk the night it was freed, two small eyes glaring up from under the shell, and it has turned perhaps a dozen times since, each time to face a slightly different direction. Daglabs has plotted the directions. They do not point at anything. They do not point at nothing, either; they change in a way that looks like it means something, at a pace that makes it impossible to say what.
 
-Every Carapip freed since has the same stillness, but the First has more of it. Visitors to Daglabs are shown it last, after the loud ones, and most of them go quiet in front of it without being asked to. It is not large. It is not doing anything. It is, everyone agrees, very obviously waiting for something, and it is very obviously not in a hurry, and the two things together are hard to look at for long.
+Every Carapip freed since has the same stillness, but the First has more of it. Visitors to Daglabs are shown it last, after the loud ones, and most of them go quiet in front of it without being asked to. It is the size of a fist. It is not doing anything except staring back. It is, everyone agrees, very obviously waiting for something, and it is very obviously not in a hurry, and the two things together are hard to look at for long.
 
 There was a proposal, early on, to run it wide: to put it back through a deep tangle and see whether it came out as a Carapace. It was voted down without much discussion. Nobody could say what they were afraid of. Everyone was.
 
@@ -226,7 +226,7 @@ It was a Terrorbyte, freed from a width-thirteen block that had been coloured re
 
 Then refused it again. Then a third time. The miner's log for that hour is mostly the same line repeated. On the fourth write the record held, and the Rejected has been on the chain since, at the edge of it, in the red.
 
-It is a Terrorbyte, and it is not. The shape is right and the furnace is right, but where a Terrorbyte runs hot it runs the other way, as if it came through backwards; it fights as the type its own kind beats, and it always will. And it never settles. Every Dagling arrives disoriented and then, over a day or a week, arrives fully. The Rejected has not. It stands the way something stands when it expects the floor to be pulled out, and it has stood that way for two seasons.
+It is a Terrorbyte, and it is not. The shape is right and the furnace is right, but where a Terrorbyte runs hot it runs the other way, as if it came through backwards; it fights as the type its own kind beats, and it always will. And it never settles. Every Dagling arrives disoriented and then, over a day or a week, arrives fully. The Rejected has not. It stands with its furnace banked low under the armour, the way something stands when it expects the floor to be pulled out, and it has stood that way for two seasons.
 
 Daglabs keeps it in a room with a window, and it faces the window. There is nothing out there. The reading, which is not published, is that it is watching for the ledger to try again.
 
@@ -256,7 +256,7 @@ It was freed from a width-fifteen block, still working, the way every Forgekin i
 
 That was the first surprise. The second was that the work kept going. Relocation did not interrupt it. The Forgekin set up in a corner of the intake floor, arranged what it had, and started again from exactly where it had left off, as if the chain and the mining and the strange new room were a detail.
 
-Daglabs tried once to see what it was building. Three researchers, a ladder, a good light. The Forgekin did not stop them and did not fight. It moved, between them and the work, and kept hammering, and every time they moved it moved, and after forty minutes they came down the ladder having seen a great deal of Forgekin and nothing else.
+Daglabs tried once to see what it was building. Three researchers, a ladder, a good light. The Forgekin did not stop them and did not fight. It moved, between them and the work, and kept hammering without looking up, and every time they moved it moved, and after forty minutes they came down the ladder having seen a great deal of Forgekin and nothing else.
 
 So the note on the work is the one that was there before. *Nearly finished.* It was true when it was written. It is true now. It has been true for four seasons, and the thing in the corner has grown, and the Forgekin has to walk around it to reach the far side, and it is still nearly finished.
 

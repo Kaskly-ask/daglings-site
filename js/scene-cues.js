@@ -44,6 +44,8 @@ export const CUE_KEYS = {
   flicker: "bool",
   title: null,
   sound: ["advance", "reveal", "crack", "hit", "none"],
+  cast: ["ladder"], // the nine ladder duelists' portraits, in a row
+  figure: null, // a duelist id, stood alone as a silhouette
 };
 
 /** Expression names beyond the four are allowed if a variant FILE exists. */
@@ -144,8 +146,15 @@ const opensOnPause = (s) => /^\s*(…|\.\.\.)/.test(s ?? "");
  *                                opening's subject — so the ladder-complete
  *                                scene can put it back on stage
  * @param {string}   [ctx.scene]  the scene's id, which names its still slots
+ * @param {object[]} [ctx.duelists] every duelist, so a direction can name one
+ *
+ * Four cues added for the v3.2 opening, read the same way as the rest:
+ *   "stage clears"        the creature leaves (the canvas beats after it)
+ *   "portraits"           the nine ladder duelists appear in a row (cast)
+ *   "<Name>'s silhouette" that duelist stands alone, blacked out (figure)
+ *   "Daglabs interior"    that still, behind the beat
  */
-export function stageCaptions(lines, { index, first = null, scene = "opening" } = {}) {
+export function stageCaptions(lines, { index, first = null, scene = "opening", duelists = [] } = {}) {
   /* The scene's SUBJECT: the first species it names anywhere. The opening
      introduces its creature as a silhouette before naming it, so the beat
      that shows "a small plated silhouette" needs to know whose it is from a
@@ -194,6 +203,20 @@ export function stageCaptions(lines, { index, first = null, scene = "opening" } 
     }
     // A cut to black clears the stage; anything after it has to be named again.
     if (/\bcut to black\b/.test(st) && !named) onStage = null;
+    if (/\bstage clears\b/.test(st)) onStage = null;
+
+    /* People, not creatures: the ladder's nine, or one duelist as a silhouette.
+       Either one takes the stage, so no creature stands with them. */
+    if (/\bportraits\b/.test(st)) {
+      d.cast = "ladder";
+      onStage = null;
+    }
+    const alone = st.match(/\b([a-z][a-z-]*)(?:'s|’s)\s+silhouette\b/);
+    const who = alone && duelists.find((x) => x.name.toLowerCase().split(/\s+/)[0] === alone[1]);
+    if (who) {
+      d.figure = who.id;
+      onStage = null;
+    }
     if (/silhouettes? flicker/.test(st)) d.flicker = true;
     d.species = onStage?.sp ?? null;
     d.as = onStage?.as ?? null;
@@ -208,6 +231,7 @@ export function stageCaptions(lines, { index, first = null, scene = "opening" } 
        player checks the manifest — so naming a slot costs nothing. */
     if (d.block || onStage) quiet = false;
     if (quiet && bg === "dag") d.still = `${scene}-rig`;
+    if (/\bdaglabs interior\b/.test(st)) d.still = "daglabs-interior";
     if (title) {
       d.title = title[1];
       d.still = `${scene}-notebook`;
@@ -327,6 +351,8 @@ function finalize(beat, derived, explicit, index) {
     flicker: !!cue.flicker,
     title: cue.title ?? null,
     sound: cue.sound ?? (cue.reveal ? "reveal" : null),
+    cast: cue.cast ?? null,
+    figure: cue.figure ?? null,
   };
 }
 

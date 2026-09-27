@@ -154,7 +154,12 @@ export function playScene(o) {
     const index = speciesIndex(o.roster ?? [...(o.speciesByName?.values() ?? [])]);
     let beats;
     if (o.lines && captions) {
-      beats = stageCaptions(o.lines, { index, first: o.first ?? null, scene: o.kind ?? "opening" });
+      beats = stageCaptions(o.lines, {
+        index,
+        first: o.first ?? null,
+        scene: o.kind ?? "opening",
+        duelists: o.duelists ?? [],
+      });
     } else if (o.lines && o.duelist) {
       beats = stageDuel(o.lines, {
         kind: o.kind ?? "intro",
@@ -196,8 +201,10 @@ export function playScene(o) {
     for (let k = 0; k < 3; k++) block.append(el("span", `dg-cut__cube${k === 1 ? " is-odd" : ""}`));
     const title = el("p", "dg-cut__title");
     const mention = el("div", "dg-cut__mention");
+    const cast = el("div", "dg-cut__cast");
+    const solo = el("div", "dg-cut__solo");
     const actors = el("div", "dg-cut__actors");
-    stage.append(still, bg, flicker, block, title, mention, actors);
+    stage.append(still, bg, flicker, block, title, mention, cast, solo, actors);
     root.append(stage);
 
     let dagCanvas = null;
@@ -416,6 +423,35 @@ export function playScene(o) {
       mention.classList.add("is-on");
     };
 
+    /** The ladder's nine, in a row: the people the opening says to go and beat. */
+    const setCast = (b) => {
+      if (b.cast === "ladder" && !cast.childElementCount) {
+        for (const d of (o.duelists ?? []).filter((x) => !x.hidden)) {
+          const img = el("img", `dg-cut__cast-face dg-cut__cast-face--${d.frame ?? "blue"}`);
+          img.src = d.portrait?.w360 ?? d.portrait?.png ?? "";
+          img.alt = "";
+          img.decoding = "async";
+          cast.append(img);
+        }
+      }
+      cast.classList.toggle("is-on", b.cast === "ladder");
+    };
+
+    /** One duelist alone, blacked out with a lit rim: Wren, before he is met. */
+    const setSolo = (b) => {
+      const d = b.figure ? (o.duelists ?? []).find((x) => x.id === b.figure) : null;
+      if (d && solo.dataset.duelist !== d.id) {
+        solo.textContent = "";
+        solo.dataset.duelist = d.id;
+        const img = el("img", "dg-cut__solo-face");
+        img.src = d.portrait?.w720 ?? d.portrait?.png ?? "";
+        img.alt = "";
+        img.decoding = "async";
+        solo.append(img);
+      }
+      solo.classList.toggle("is-on", !!d);
+    };
+
     /** Flickering silhouettes in the tangle — the chain catching others. */
     const setFlicker = (b) => {
       if (b.flicker && !flicker.childElementCount) {
@@ -477,6 +513,8 @@ export function playScene(o) {
       setBlock(b);
       setFlicker(b);
       setMention(b);
+      setCast(b);
+      setSolo(b);
       setFigure(b);
       setPortrait(b);
       title.textContent = b.title ?? "";

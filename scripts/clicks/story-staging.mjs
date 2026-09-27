@@ -49,6 +49,12 @@ const readBeat = () => {
     block: cut.querySelector(".dg-cut__block")?.className ?? "",
     title: cut.querySelector(".dg-cut__title.is-on")?.textContent ?? "",
     dag: !!cut.querySelector("canvas.dg-cut__dag"),
+    cast: [...cut.querySelectorAll(".dg-cut__cast.is-on .dg-cut__cast-face")].filter((i) => i.getBoundingClientRect().width > 8).length,
+    solo: (() => {
+      const s = cut.querySelector(".dg-cut__solo.is-on");
+      const img = s?.querySelector("img");
+      return s && img ? { duelist: s.dataset.duelist, filter: getComputedStyle(img).filter, h: img.getBoundingClientRect().height } : null;
+    })(),
     actor: actor
       ? {
           species: actor.dataset.species,
@@ -160,8 +166,15 @@ export async function run(page) {
   const lit = opening.slice(crackAt + 1).find((b) => b.actor?.species === risen?.species);
   r.eq(lit?.actor?.as, "cutout", "then it is lit as itself, not as a card");
   r.expect(/assets\/scene\/creatures\//.test(lit?.actor?.cutoutSrc ?? ""), "from the scene cutouts", lit?.actor?.cutoutSrc);
-  r.expect(opening.some((b) => b.title && b.bg === "black"), "a title resolves on black");
-  r.note(`opening creature: ${risen?.species}; title: ${opening.find((b) => b.title)?.title}`);
+  /* v3.2: the opening no longer resolves a title. It ends on people — the nine
+     duelists to go and beat, then Wren alone as a silhouette. */
+  const castAt = opening.findIndex((b) => b.cast === 9);
+  r.expect(castAt > crackAt, "the nine duelists appear, after the creature", `at beat ${castAt}`);
+  r.expect(opening[castAt] && !opening[castAt].actor?.visible, "with no creature on stage beside them");
+  const wren = opening.find((b) => b.solo);
+  r.eq(wren?.solo?.duelist, "wren-achterberg", "then Wren stands alone");
+  r.expect(/brightness\(0\)/.test(wren?.solo?.filter ?? "") && wren?.solo?.h > 40, "as a silhouette with a lit rim", JSON.stringify(wren?.solo));
+  r.note(`opening creature: ${risen?.species}`);
 
   // --- 2. a creature beside the duelist: cutout, and the card fallback ----
   const withCut = data.duelists.find((d) => d.signature && hasCut.has(d.signature));
@@ -264,7 +277,8 @@ export async function run(page) {
   const still = await readAll(page, { settle: 150 });
   r.expect(still.length >= 3, "under reduced motion the opening still plays", `read ${still.length}`);
   r.expect(still.some((b) => b.actor?.visible), "and its creature is still on stage");
-  r.expect(still.some((b) => b.title), "and its title still resolves");
+  r.expect(still.some((b) => b.cast === 9), "and the nine duelists still appear");
+  r.expect(still.some((b) => b.solo), "and Wren still stands alone");
   if (withCut) {
     await play(page, "intro", withCut.id);
     await beatReady(page, 3000);
