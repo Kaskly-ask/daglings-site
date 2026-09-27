@@ -1061,7 +1061,7 @@ CLAUDE.md).
 
 ## 16. Where things stand — read this first
 
-### Current state (sw.js v50)
+### Current state (sw.js v51)
 
 All on `main`, all deployed on daglings.com. Newest last.
 
@@ -1137,6 +1137,19 @@ split at real seams; the unlinked gallery deleted and the previews moved to
 `dev/`; the 34 unrequestable `sq/` crops (79 MB) gone; this file cut from 5,374
 lines to the current state and its reasons.
 
+**v51: the sweep's open items, and the public/private split.** The battle
+sheets no longer restyle the card they show (their own text is styled by
+class); the Story ladder's hidden notice no longer draws an empty bar;
+`lore.html` loads the service-worker script; the Rumor copy is current; and
+recorded sounds are read from `assets/sfx/manifest.json`, so a page makes zero
+sfx 404s and the click harness now enforces it. Then §37: `PUBLIC.md`
+classifies every file, private docs live in `docs/private/{story,ops}/`, a
+`git archive` mirror carries 110 files and passes `npm run verify`, and
+**`_redirects` stops daglings.com serving HANDOFF, CLAUDE.md, the private docs,
+`scripts/`, `tools/` and `dev/`** — until v51 every file in the repo was a URL.
+`docs/private/ops/DESIGN_ONCHAIN_CARDS.md` is the design for a card as a
+covenant UTXO on Kaspa L1 (no code yet).
+
 `npm test` is **23 gating click flows**, `battle-turn` included since it was
 seeded, plus the unit checks, in about 1m45s. The intermittent failures were
 orphaned dev servers co-bound to :8731 (§27); the harness now starts its own
@@ -1190,10 +1203,10 @@ Ordered by how likely they are to matter.
    a different shape with a different pivot), the pack-opening grid's is not.
    The idle sway lives only in the shared module, so open.js's revealed cards
    do not get it.
-7. **The home page's Rumor copy is out of date.** "None of them can produce
-   the card" (`#the-rumor` in `index.html`) was true when purple needed a band
-   nobody had; Forgekin and Overvolt are both band 10–16, so purple is
-   pullable. The markup carries a NOTE saying so.
+7. ~~**The home page's Rumor copy is out of date.**~~ — **done v51.** It now
+   says the color past gold is seen "only ever on the two kinds that surface
+   that wide" (Forgekin and Overvolt, band 10–16); the markup's note says the
+   count changes if a third species' band reaches 16.
 8. **No card prints its ability, and the battle tab does not use the rules
    diagrams.** No entry in `data/daglings.json` carries the optional printed
    `ability` prose (§19d), so the rules page describes abilities a player

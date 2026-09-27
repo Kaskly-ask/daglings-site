@@ -788,6 +788,29 @@ This is a dev convenience only. Real cache-busting for a CDN wants content-hashe
 or a generated manifest — the component cannot know a file's mtime at runtime, so there is no
 no-build way to version art URLs per file.
 
+### Public and private — every file is one or the other
+
+**Pages deploys the whole repo root, so every tracked file is a URL on
+daglings.com unless `_redirects` says otherwise.** Until v51 that included this
+file, HANDOFF and every story and ops doc.
+
+- **`PUBLIC.md` classifies every tracked file** as PUBLIC, PRIVATE-STORY
+  (spoils the game: dialogue, cast, lore bible, unreleased roster) or
+  PRIVATE-OPS (handoff, audits, design, research, dev scripts).
+  `scripts/check-public.mjs` in `npm test` fails on an unclassified file.
+  **Add a file, add its line.**
+- **Private docs go in `docs/private/story/` or `docs/private/ops/`**, never
+  loose in `docs/`, which holds only the public rules and types docs.
+- **Three separate mechanisms, and they do different things.** `_redirects`
+  keeps a path off the live site; `.gitattributes` `export-ignore` keeps it out
+  of a `git archive` public mirror (HANDOFF §37); `docs/private/` is only where
+  the files live. A new private *folder* needs all three thought about.
+- **The story JSON the game loads** (`data/campaign.json`, `lore.json`,
+  `scene.json`) is PRIVATE-STORY but stays in place and stays served.
+- **Never publish this repository or its history** — every private doc ever
+  written is in it, and the owner's email is on every commit. A public release
+  is `git archive` of one commit into a separate repo (HANDOFF §37).
+
 ### Deploying — and the one thing to remember
 
 Cloudflare Pages, no build command. **A push to `main` deploys
@@ -812,13 +835,18 @@ park an HTML document in the cache under an image URL. It needs its
 oscillators, so the site ships no audio it has to wait on.
 
 **Any synth sound can be overridden by a recording.** Drop a file at
-`assets/sfx/<name>`, `preload("<name>")` it somewhere ahead of the moment it is
-needed, and the matching export plays the sample instead — falling back to its
-synth silently if the file is missing, 404s or will not decode.
+`assets/sfx/<name>.mp3` (or `.wav`, `.ogg`), run `npm run assets`, and
+`preload("<name>")` it somewhere ahead of the moment it is needed; the matching
+export plays the sample instead — falling back to its synth silently if the
+file will not decode.
 
-The name carries **no extension**: `.mp3`, `.wav` and `.ogg` are tried in that
-order, so `preload("gold-reveal")` finds `gold-reveal.wav`. Names are
-lowercase and hyphenated.
+**What exists is READ, never guessed.** `npm run assets` writes
+`assets/sfx/manifest.json` (name → file with a content `?v=`), `js/sound.js`
+fetches it once, and **a name it does not list is its synth with no request at
+all**. It used to try `.mp3`, `.wav` and `.ogg` in turn — twelve 404s on every
+page that opened a cutscene. The click harness now fails on any same-origin sfx
+404, so a recording dropped in without `npm run assets` is caught. Names are
+lowercase and hyphenated; the call site never carries an extension.
 
 Wired today:
 
