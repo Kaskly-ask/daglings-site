@@ -4673,3 +4673,10 @@ checked by `npm run verify`) are the claim you can check today.
 
 `docs/DAGLINGS_RULES.md` and `docs/DAGLINGS_TYPES_AND_CLASSES.md`.
 ~~~
+
+**Verified before this was written** (2026-09-27, in a mirror extracted from
+`git archive` — 110 files, no `node_modules`): `npm run verify` passed; the
+match snippet replayed an 80-action AI-vs-AI log and the house AI re-made all
+46 of its decisions; the same log with one action deleted was rejected by the
+engine; and the pack snippet returned an identical pack for the same seed on
+two runs.

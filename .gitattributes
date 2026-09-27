@@ -7,6 +7,10 @@
 # tree, not a clone, and NOT the live site. What keeps these off daglings.com
 # is _redirects.
 #
+# Folders carry two lines each: `x/**` for the files (what `git check-attr`,
+# and so scripts/check-public.mjs, sees) and `x` for the folder itself, without
+# which `git archive` still writes the folder, empty.
+#
 # Only export-ignore lives here. Line endings are left to each machine's
 # core.autocrlf, as they always have been.
 
@@ -14,8 +18,11 @@
 HANDOFF.md              export-ignore
 CLAUDE.md               export-ignore
 docs/private/**         export-ignore
+docs/private            export-ignore
 dev/**                  export-ignore
+dev                     export-ignore
 tools/**                export-ignore
+tools                   export-ignore
 _redirects              export-ignore
 
 # Scripts are private BY DEFAULT — the asset pipeline, the dev server's checks,
