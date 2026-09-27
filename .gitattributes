@@ -1,0 +1,47 @@
+# What a public mirror leaves out. PUBLIC.md is the classification and the
+# reason for each line; HANDOFF §37 is how the mirror is produced:
+#
+#   git archive --format=tar.gz -o daglings-public.tar.gz main
+#
+# `export-ignore` affects `git archive` and nothing else — not the working
+# tree, not a clone, and NOT the live site. What keeps these off daglings.com
+# is _redirects.
+#
+# Only export-ignore lives here. Line endings are left to each machine's
+# core.autocrlf, as they always have been.
+
+# --- PRIVATE-OPS --------------------------------------------------------------
+HANDOFF.md              export-ignore
+CLAUDE.md               export-ignore
+docs/private/**         export-ignore
+dev/**                  export-ignore
+tools/**                export-ignore
+_redirects              export-ignore
+
+# Scripts are private BY DEFAULT — the asset pipeline, the dev server's checks,
+# the browser flows, the story builds — and the ones that verify public code
+# are opted back in by name below, so a new dev script cannot leak by being
+# forgotten.
+scripts/**                    export-ignore
+scripts/battle-rules.test.mjs -export-ignore
+scripts/odds.test.mjs         -export-ignore
+scripts/titles.test.mjs       -export-ignore
+scripts/responsible.test.mjs  -export-ignore
+scripts/journal.test.mjs      -export-ignore
+scripts/decklists.test.mjs    -export-ignore
+scripts/notes.test.mjs        -export-ignore
+scripts/battle-sim.mjs        -export-ignore
+scripts/ai-arena.mjs          -export-ignore
+
+# --- PRIVATE-STORY ------------------------------------------------------------
+# Generated from the story docs and loaded by the live site, so they stay in
+# place and stay served (the game needs them) — but a mirror does not carry
+# the whole campaign script to anyone browsing the source.
+data/campaign.json      export-ignore
+data/lore.json          export-ignore
+data/scene.json         export-ignore
+
+# --- ART ----------------------------------------------------------------------
+# Not secret (the site serves it) but ~400 MB, and whether the art is
+# open-sourced is a licensing decision for the owner, not a default.
+assets/**               export-ignore

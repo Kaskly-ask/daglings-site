@@ -4,7 +4,7 @@ The pack body is an **image slot**. `js/pack.js` loads the file below for large
 packs; the hand-authored CSS build stays underneath it as the fallback and as
 the small-size variant, and every moving layer runs over whichever body loads.
 
-Reference for the material: `docs/pack-reference.png`.
+Reference for the material: `docs/private/ops/pack-reference.png`.
 
 ## The files
 

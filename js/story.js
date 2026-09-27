@@ -162,7 +162,7 @@ export async function mountStory({ mount, onChallenge, dev = false, onSeedDeck =
   ready = true;
 
   /* The ladder's backdrop: the Daglabs interior, if that still has been made
-     (docs/AUDIT_CUTSCENES.md, slot `daglabs-interior`). Absent, the ladder
+     (docs/private/ops/AUDIT_CUTSCENES.md, slot `daglabs-interior`). Absent, the ladder
      keeps the plain page it has always had. */
   sceneManifest().then((m) => {
     const s = m.stills?.["daglabs-interior"];
@@ -286,7 +286,7 @@ export async function playOpeningOnce() {
  * THE ONE PLACE A SCENE'S OPTIONS ARE BUILT. The ladder, the end of a duel and
  * Replay intro all come through here, so a scene cannot be staged one way when
  * it is reached by a win and another when it is reached by a replay.
- * Exported for the scene audit's driver (docs/AUDIT_CUTSCENES.md), which plays
+ * Exported for the scene audit's driver (docs/private/ops/AUDIT_CUTSCENES.md), which plays
  * every scene in turn without fighting ten duels to reach them.
  *
  * @returns {Promise<{skipped: boolean}>}

@@ -459,7 +459,7 @@ if (broken.length) {
     `These written lines can never fire, because the duelist's deck cannot produce the moment:\n` +
       broken.map((b) => `  ${b.id}: ${b.misses.join("; ")}`).join("\n") +
       `\n\nA "play:<species>" line needs that species among their fifty cards. Fix the deck\n` +
-      `theme in docs/DAGLINGS_CAMPAIGN_CAST.md or the resolver in scripts/build-campaign.mjs,\n` +
+      `theme in docs/private/story/DAGLINGS_CAMPAIGN_CAST.md or the resolver in scripts/build-campaign.mjs,\n` +
       `then re-run: npm run campaign`
   );
 }

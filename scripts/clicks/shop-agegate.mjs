@@ -10,7 +10,7 @@
  *
  *   2. THE GAME IS UNTOUCHED. Battle, Story, Daglabs, Lore, Rules, My Deck and
  *      the home page must all work with no age answer stored at all.
- *      docs/RESEARCH_TCG_RETENTION.md rec 4 is "18+ age gate on paid packs and
+ *      docs/private/ops/RESEARCH_TCG_RETENTION.md rec 4 is "18+ age gate on paid packs and
  *      trading, **with the free game open to everyone**", and the second half is
  *      the part that a later change would erode by accident — somebody gating one
  *      more page "for consistency" is a very reasonable-sounding mistake. So every

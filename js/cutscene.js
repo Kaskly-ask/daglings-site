@@ -28,7 +28,7 @@
  * expression, a pose, a still — is looked up in data/scene.json, and an absent
  * entry falls back to what exists: the card for a creature, a brightness and
  * tilt shift for an expression, the neutral cutout for a pose, the void or the
- * chain for a still. docs/AUDIT_CUTSCENES.md lists the slots by filename.
+ * chain for a still. docs/private/ops/AUDIT_CUTSCENES.md lists the slots by filename.
  *
  * INPUT STAYS AS FAST AS IT WAS. A tap during a typed line completes it; a tap
  * during a held beat (the pause before a reveal) skips the pause and shows the

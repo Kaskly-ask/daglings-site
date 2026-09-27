@@ -5,7 +5,7 @@
  * THE HONEST IMPORT FROM GAMBLING UX IS THE HARM-REDUCTION TOOLING.
  * ==========================================================================
  *
- * docs/RESEARCH_TCG_RETENTION.md §10 is blunt about this. The things worth taking
+ * docs/private/ops/RESEARCH_TCG_RETENTION.md §10 is blunt about this. The things worth taking
  * from casino and betting interfaces are "spending caps, cooling-off periods,
  * activity statements and clear odds" — and the things to REMOVE are the
  * in-flow temporary offers and currency cues that the 2026 livestream study

@@ -1,5 +1,5 @@
 /**
- * Cut the baked pack wrapper to the asset spec (docs/PACK_ASSET.md).
+ * Cut the baked pack wrapper to the asset spec (docs/private/ops/PACK_ASSET.md).
  *
  * The render arrives on an opaque backdrop. The pack's alpha IS its
  * silhouette — the drop shadow is taken from it — so the backdrop has to come

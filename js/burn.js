@@ -30,7 +30,7 @@
  *
  * A burn total is a fact about what a card cost to mine and about where that
  * money went. It is NOT a supply statistic and must never be dressed as one.
- * docs/RESEARCH_TCG_RETENTION.md rec 7 is explicit: never pair it with price,
+ * docs/private/ops/RESEARCH_TCG_RETENTION.md rec 7 is explicit: never pair it with price,
  * "deflation", "supply shock" or holder-benefit language; its first "not to do"
  * is keeping the token price out of the game loop at all. The precedents are the
  * UK Gambling Commission's Sorare prosecution and the ESRB's AO 18+ rating for

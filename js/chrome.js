@@ -87,7 +87,7 @@ const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 const FOOTER_LINKS = [
   { label: "Daglabs", href: "daglabs.html" },
   { label: "Rules", href: "rules.html" },
-  /* Was docs/DAGLINGS_LORE.md — the same trap the Rules link had, handing a
+  /* Was docs/private/story/DAGLINGS_LORE.md — the same trap the Rules link had, handing a
      reader the dev-facing markdown with its LOCKED notes and open threads in
      it. That doc has not moved; it is just no longer what the word "Lore"
      points at. */

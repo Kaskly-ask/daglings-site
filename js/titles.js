@@ -20,7 +20,7 @@
  * between this catalogue and the one mechanic with a written prohibition against
  * it is that completing it must not pay out anything of value.
  *
- * docs/RESEARCH_TCG_RETENTION.md rec 14 is the design that follows: track
+ * docs/private/ops/RESEARCH_TCG_RETENTION.md rec 14 is the design that follows: track
  * completion per species and per finish, reward it with **cosmetic titles and
  * lore**, and never with a minted or valuable prize.
  *

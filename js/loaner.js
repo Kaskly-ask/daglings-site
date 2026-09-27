@@ -7,7 +7,7 @@
  * ==========================================================================
  *
  * "Don't gate the first match behind a wallet" is the last line of
- * docs/RESEARCH_TCG_RETENTION.md's "things not to do", and rec 1 is the fix:
+ * docs/private/ops/RESEARCH_TCG_RETENTION.md's "things not to do", and rec 1 is the fix:
  * loaner decks, clearly labelled, so anyone can play the tutorial, Easy AI and
  * the first two Story duelists with no wallet at all.
  *

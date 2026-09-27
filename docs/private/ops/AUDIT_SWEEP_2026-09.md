@@ -179,7 +179,7 @@ The questions asked, answered:
 - **Sound files nothing plays:** none. All five are fetched on the shop page. The reverse is the finding: **every page that plays a scene makes 12 same-origin 404s**, because `SCENE_SAMPLE_NAMES` preloads four sample names that have no file, three extensions each.
 - **OG images for cut species:** none. The 35 match the current roster exactly.
 - **Anything unreachable from a page, a scene, the manifest or the service worker:** the tables above, and nothing else. The precache holds nothing dead beyond the unlinked pages.
-- `docs/pack-reference.png` is loaded by nothing but is cited as the material reference by `css/pack.css`, `js/pack.js` and `docs/PACK_ASSET.md`. Keep.
+- `docs/private/ops/pack-reference.png` is loaded by nothing but is cited as the material reference by `css/pack.css`, `js/pack.js` and `docs/private/ops/PACK_ASSET.md`. Keep.
 
 **One pipeline trap found on the way:** asset freshness is mtime-based, so a
 fresh clone or a new worktree reports every derivative stale. `assets:check`

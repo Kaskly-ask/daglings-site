@@ -5,7 +5,7 @@
  * THE FINDINGS THIS IS BUILT FROM ARE SPECIFIC, AND THEY ARE FOLLOWED.
  * ==========================================================================
  *
- * docs/RESEARCH_TCG_RETENTION.md §10 reports Duolingo's retention PM Jackson
+ * docs/private/ops/RESEARCH_TCG_RETENTION.md §10 reports Duolingo's retention PM Jackson
  * Shuttleworth (Lenny's Podcast) on what actually moved the numbers:
  *
  *   * **Two streak freezes beat one, and three were no better than two.** So
@@ -53,7 +53,7 @@
  *
  * A streak is a record of *your* days, so it follows your calendar: a player in
  * Auckland and a player in Lisbon each get their own midnight. The Daily Sighting
- * (docs/DESIGN_DAILY_SIGHTING.md) is UTC for the opposite reason — everyone has to
+ * (docs/private/ops/DESIGN_DAILY_SIGHTING.md) is UTC for the opposite reason — everyone has to
  * get the SAME species on the same day or it stops being worth talking about. Two
  * daily features, two boundaries, and the difference is which one the feature is
  * about.

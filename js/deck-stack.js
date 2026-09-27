@@ -15,7 +15,7 @@
  * THE ASSET IS CUT, NOT RAW. `assets/brand/deck-stack-source.png` is the
  * untouched render and arrives with a transparency CHECKERBOARD baked in as
  * real pixels; `scripts/cut-deck.mjs` floods it off, trims to the silhouette
- * and writes the delivered pair. See that file and docs/PACK_ASSET.md — the
+ * and writes the delivered pair. See that file and docs/private/ops/PACK_ASSET.md — the
  * pack had the identical problem. The delivered images are 380px wide, which
  * is 2x the largest placement (the shop's 190px product shot).
  *

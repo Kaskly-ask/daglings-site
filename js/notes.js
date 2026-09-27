@@ -5,7 +5,7 @@
  * NAMING A THING IS HOW IT BECOMES YOURS.
  * ==========================================================================
  *
- * docs/RESEARCH_TCG_RETENTION.md rec 15: "Let owners nickname a Dagling and add a
+ * docs/private/ops/RESEARCH_TCG_RETENTION.md rec 15: "Let owners nickname a Dagling and add a
  * short note shown on their binder and trade listings." §5 names the endowment
  * effect and points at Pokémon nicknames; §4's conclusion is the one that makes it
  * worth building here specifically —

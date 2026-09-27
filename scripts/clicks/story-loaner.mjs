@@ -2,7 +2,7 @@
  * THE FIRST MATCH IS NOT BEHIND A WALLET, AND NEITHER IS THE SECOND DUELIST.
  *
  * "Don't gate the first match behind a wallet" is the last line of
- * docs/RESEARCH_TCG_RETENTION.md's not-to-do list, and Story Mode was the one
+ * docs/private/ops/RESEARCH_TCG_RETENTION.md's not-to-do list, and Story Mode was the one
  * place on the site still doing it — `js/story.js` returned
  * `{ ok: false, reason: "Connect a wallet to play the campaign." }` and the ladder
  * refused to deal.

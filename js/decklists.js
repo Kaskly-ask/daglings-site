@@ -5,7 +5,7 @@
  * THE BUILDER IS GOOD AND IT STARTS EMPTY. THAT IS THE BARRIER.
  * ==========================================================================
  *
- * docs/RESEARCH_TCG_RETENTION.md rec 18 asks for curated decks with "you own
+ * docs/private/ops/RESEARCH_TCG_RETENTION.md rec 18 asks for curated decks with "you own
  * X/50" overlays, and §1 credits Pocket's community decks with lowering the
  * deck-builder barrier. A fifty-card deck assembled from a grid of hundreds, with
  * no idea what a good one looks like, is a lot to ask of somebody who has opened

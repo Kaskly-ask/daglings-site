@@ -1,7 +1,7 @@
 /**
  * THE FIELD JOURNAL IS HARD TO LOSE, AND NOTHING ABOUT IT IS FOR SALE.
  *
- * js/journal.js implements docs/RESEARCH_TCG_RETENTION.md rec 12 from §10's
+ * js/journal.js implements docs/private/ops/RESEARCH_TCG_RETENTION.md rec 12 from §10's
  * specific Duolingo findings. The parts worth testing are the ones where being
  * subtly wrong produces a streak that looks forgiving and is not:
  *

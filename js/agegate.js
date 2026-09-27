@@ -5,7 +5,7 @@
  * IT GATES THE SHOP AND TRADING. IT NEVER TOUCHES THE GAME.
  * ==========================================================================
  *
- * docs/RESEARCH_TCG_RETENTION.md rec 4: "18+ age gate on paid packs and trading,
+ * docs/private/ops/RESEARCH_TCG_RETENTION.md rec 4: "18+ age gate on paid packs and trading,
  * **with the free game open to everyone**." The second half is not a softening of
  * the first, it is the design. Battle, Story, Daglabs, Lore, Rules, My Deck and
  * the home page are never gated by anything in this file, and a change that gated
@@ -45,7 +45,7 @@
  * So what this is: the app-store baseline, in place before any money moves, and
  * the seam that real verification plugs into. What it is not: compliance. The
  * "regulatory must-do before paid packs go live" checklist in
- * docs/AUDIT_2026-09.md carries that, and this gate does not let anybody skip it.
+ * docs/private/ops/AUDIT_2026-09.md carries that, and this gate does not let anybody skip it.
  *
  * ==========================================================================
  * AND "NO" IS A REAL ANSWER, WITH SOMEWHERE TO GO.

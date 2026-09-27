@@ -4,7 +4,7 @@
  * The site had NO og:image at all, on any page. A shared link rendered as a bare
  * title on every platform, which for a game whose strongest published retention
  * signal is display (Pokémon TCG Pocket's 490M+ shared showcase galleries) is a
- * plain miss. docs/RESEARCH_TCG_RETENTION.md rec 13 asks for "an OG image per
+ * plain miss. docs/private/ops/RESEARCH_TCG_RETENTION.md rec 13 asks for "an OG image per
  * card".
  *
  *     node scripts/make-og.mjs [--force] [--check]

@@ -13,7 +13,7 @@
  * THE REVEAL WORKS — ten cards, one click each (HANDOFF §16 warns that a script
  * which only waits measures an empty grid), a summary at the end — AND IS
  * HONEST. Every assertion below corresponds to a pattern in
- * docs/RESEARCH_TCG_RETENTION.md §2 that the sequence used to exhibit.
+ * docs/private/ops/RESEARCH_TCG_RETENTION.md §2 that the sequence used to exhibit.
  *
  *   1. EVERY CARD IS SEATED FACE-DOWN. It used to be seated face-up, so the
  *      finish was on screen before any "reveal" happened at all.

@@ -1,7 +1,7 @@
 /**
  * A SHARE IMAGE CANNOT CARRY A PRICE.
  *
- * docs/RESEARCH_TCG_RETENTION.md rec 13 asks for one-tap images of a pull or a
+ * docs/private/ops/RESEARCH_TCG_RETENTION.md rec 13 asks for one-tap images of a pull or a
  * binder page — Pokémon TCG Pocket's 490M+ shared showcase galleries are the
  * strongest single retention data point in the whole report — and attaches one
  * hard caution to it:

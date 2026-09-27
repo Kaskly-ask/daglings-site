@@ -308,7 +308,7 @@
    single card had been turned over. That is a colour-coded pre-reveal rarity
    signal — the exact stimulus Larche et al. (Journal of Gambling Studies, 2021)
    used to measure higher arousal and urge to keep opening, and the pattern
-   docs/RESEARCH_TCG_RETENTION.md rec 8 names first.
+   docs/private/ops/RESEARCH_TCG_RETENTION.md rec 8 names first.
 
    The bloom is now one teal bloom for every pack. Nothing applies a modifier to
    it, so these rules had nothing left to match — see runGlow() in js/open.js,
@@ -422,7 +422,7 @@
    does: `is-grand` runs longer for a holo or better. By the time it plays the
    finish is on screen, so it is the sequence reacting to something the player
    can see rather than hinting at something they cannot — which is the line
-   docs/RESEARCH_TCG_RETENTION.md rec 8 draws. js/open.js's SETTLE_MS holds the
+   docs/private/ops/RESEARCH_TCG_RETENTION.md rec 8 draws. js/open.js's SETTLE_MS holds the
    matching waits. */
 .opening__card.is-shown {
   animation: opening-hold 260ms ease-out both;

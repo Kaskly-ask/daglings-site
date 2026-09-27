@@ -1,6 +1,6 @@
 /* ==========================================================================
    DAGLINGS — booster pack
-   Metallized film, not matte foil. Reference: docs/pack-reference.png.
+   Metallized film, not matte foil. Reference: docs/private/ops/pack-reference.png.
 
    Everything is sized in cqw against the pack itself, so one component serves
    a shop product image, a big centre-stage pack and a small sealed pack in an
@@ -306,12 +306,12 @@
        10 CARDS · SEASON 1 · [mark] KASPA L1
 
    ONE LINE, and it has to stay one line: the zone is a single band deep
-   (docs/PACK_ASSET.md, "Live layers"), so a wrap puts the second row off the
+   (docs/private/ops/PACK_ASSET.md, "Live layers"), so a wrap puts the second row off the
    black and onto the film, where it is unreadable. The credit roughly doubled
    the line's length, which is what the three numbers below pay for. */
 .pack__meta {
   margin: 0;
-  /* x 18–82%, per docs/PACK_ASSET.md. DO NOT WIDEN THIS TO FIT A LONGER LINE.
+  /* x 18–82%, per docs/private/ops/PACK_ASSET.md. DO NOT WIDEN THIS TO FIT A LONGER LINE.
      It was tried at 12% to buy room for the credit and the ends of the line
      landed on the specular crests down the pillowed edges — "10" and "L1" over
      near-white highlights, illegible at 4x. The 18% is not slack in the zone,

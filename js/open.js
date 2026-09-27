@@ -29,7 +29,7 @@
  *
  * This sequence used to telegraph rarity three separate ways, and every one of
  * them is a pattern the research literature names. See
- * docs/RESEARCH_TCG_RETENTION.md §2 and rec 8.
+ * docs/private/ops/RESEARCH_TCG_RETENTION.md §2 and rec 8.
  *
  *   IT HAD NO FLIP AT ALL. `seatNext()` built the card face-up, so the finish
  *   was simply on screen from the moment it was dealt off the deck and the

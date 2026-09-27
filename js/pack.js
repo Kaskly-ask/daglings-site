@@ -6,7 +6,7 @@
  * The pack body is an IMAGE SLOT. Hand-authored CSS took the material as far
  * as it goes — the silhouette, the emboss and the specular crests all read,
  * but every gradient is axis-aligned with a smooth mathematical falloff, and
- * the reference (docs/pack-reference.png) is irregular in a way that only a
+ * the reference (docs/private/ops/pack-reference.png) is irregular in a way that only a
  * real render produces. So the large pack loads a baked wrapper and the CSS
  * build stays underneath it as:
  *
@@ -54,7 +54,7 @@ import { PACK_SIZE } from "./roll.js";
    metallic gradient, which is nearly 5MB — not a thing to put on a shop page.
    scripts/cut-pack.mjs writes both from the untouched render.
 
-   Full spec, including where the bay sits, is in docs/PACK_ASSET.md. */
+   Full spec, including where the bay sits, is in docs/private/ops/PACK_ASSET.md. */
 const PACK_IMAGE = "assets/pack/pack-body.webp";
 
 const TEETH = 40;       /* serration teeth across one seal */
@@ -370,7 +370,7 @@ function buildFoil() {
  * a co-brand, which "Built on Kaspa" is specifically not (CLAUDE.md).
  *
  * IT IS A THIRD ITEM ON THE EXISTING LINE, not a line of its own. The black
- * lower zone is one band deep (docs/PACK_ASSET.md, "Live layers"), so a second
+ * lower zone is one band deep (docs/private/ops/PACK_ASSET.md, "Live layers"), so a second
  * row would either crowd the count or fall off the zone onto the film.
  *
  * The mark supplies no word of its own, so this placement supplies "Kaspa L1" —

@@ -2,7 +2,7 @@
  * DAGLINGS — the lore page.
  *
  * THE COPY IS DATA. Every word comes from data/lore.json, which
- * scripts/build-lore.mjs generates from docs/DAGLINGS_LORE_PAGE.md and which
+ * scripts/build-lore.mjs generates from docs/private/story/DAGLINGS_LORE_PAGE.md and which
  * `npm test` checks is still in step with it. This file renders it and nothing
  * else — there is no prose in here and none may be added, or the page would
  * have a second source of copy that no check compares against.

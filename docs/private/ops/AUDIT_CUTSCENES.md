@@ -262,10 +262,10 @@ a variant registers on the neutral one; a baked checkerboard is fine, the pipeli
 cuts it. Stills are **2400×1350 (16:9)** with everything important in the **middle
 third**, because a phone crops a landscape still to a tall slice.
 
-For portraits, paste the **PORTRAIT STYLE HEADER** from `docs/DAGLINGS_CAMPAIGN_CAST.md`
+For portraits, paste the **PORTRAIT STYLE HEADER** from `docs/private/story/DAGLINGS_CAMPAIGN_CAST.md`
 first, then the block below — and attach the duelist's existing portrait from
 `assets/NpcDuelests/` as the reference image. For creature poses, paste the
-**STYLE HEADER** from `docs/DAGLINGS_ART_PROMPT.md` first. The still header is given
+**STYLE HEADER** from `docs/private/story/DAGLINGS_ART_PROMPT.md` first. The still header is given
 here in the same format.
 
 ### 1. `opening-rig.png` — still, 2400×1350 → `assets/scene-src/stills/`

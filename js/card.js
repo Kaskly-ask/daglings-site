@@ -1,6 +1,6 @@
 /**
  * DAGLINGS — reusable card component.
- * Renders one card per docs/DAGLINGS_CARD_SPEC.md (v1 — LOCKED).
+ * Renders one card per docs/private/ops/DAGLINGS_CARD_SPEC.md (v1 — LOCKED).
  *
  * Two layouts (§1). Full art is exclusive to holo finishes; plain blue is
  * windowed, showing a square crop. The layout is resolved from the finish,

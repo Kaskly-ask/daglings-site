@@ -1,0 +1,24 @@
+# Cloudflare Pages redirects.
+#
+# ONE JOB: keep the repo's private files off daglings.com.
+#
+# Pages deploys the whole repo with no build step, so every file in it is
+# served — until 2026-09 that included HANDOFF.md, CLAUDE.md, every design,
+# audit and story doc, all of scripts/ and tools/serve.py. PUBLIC.md says what
+# is private and why; these rules are what makes "private" true on the live
+# site. Pages follows a redirect "regardless of whether or not an asset
+# matches the incoming request", so the files below are never served.
+#
+# Nothing here is loaded by a page at runtime. The generated story data the
+# site DOES load (data/campaign.json, data/lore.json, data/scene.json) stays
+# where it is and stays served — the game needs it.
+#
+# 302 to the site's own 404 page: Pages' _redirects allows only 301–308.
+
+/docs/private/*    /404.html  302
+/HANDOFF.md        /404.html  302
+/CLAUDE.md         /404.html  302
+/scripts/*         /404.html  302
+/tools/*           /404.html  302
+/dev/*             /404.html  302
+/_redirects        /404.html  302

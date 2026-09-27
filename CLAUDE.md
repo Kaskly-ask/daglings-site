@@ -118,7 +118,7 @@ item at all.
 ## The lore page's copy lives in a doc, not in the page
 
 `lore.html` contains **no prose at all**. Every word comes from `data/lore.json`,
-which `scripts/build-lore.mjs` generates from `docs/DAGLINGS_LORE_PAGE.md`. The
+which `scripts/build-lore.mjs` generates from `docs/private/story/DAGLINGS_LORE_PAGE.md`. The
 markdown is the copy; the JSON is a conversion of it.
 
 - Edit the doc, run `npm run lore`, commit both. `npm test` fails if they drift.
@@ -462,7 +462,7 @@ worth lying about.
   box over the limit. Split an over-long box at a sentence boundary without changing a
   word; never trim a bark to fit. The cutscene box and the bark bubble are sized for
   three lines at 390px.
-- **`docs/CAMPAIGN_SCRIPT.txt` is generated** by the same build from the same object
+- **`docs/private/story/CAMPAIGN_SCRIPT.txt` is generated** by the same build from the same object
   as `campaign.json` — the whole script in play order, one line per box — and the
   drift check covers it. Never edit it; edit the dialogue doc.
 - **A player button is a control before it is a line.** Intro buttons start the duel

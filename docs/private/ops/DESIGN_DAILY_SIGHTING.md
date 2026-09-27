@@ -5,7 +5,7 @@ it that matters is server-enforced, and there is no server. A client-side versio
 would be a client-side version of a thing whose whole integrity is "one per
 wallet per day", which localStorage cannot promise.
 
-Written 2026-09-25 against `docs/RESEARCH_TCG_RETENTION.md` rec 11.
+Written 2026-09-25 against `docs/private/ops/RESEARCH_TCG_RETENTION.md` rec 11.
 
 ---
 

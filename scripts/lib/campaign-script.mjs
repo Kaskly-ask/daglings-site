@@ -1,12 +1,12 @@
 /**
- * DAGLINGS — docs/CAMPAIGN_SCRIPT.txt, written from the built campaign.
+ * DAGLINGS — docs/private/story/CAMPAIGN_SCRIPT.txt, written from the built campaign.
  *
  * Split out of build-campaign.mjs, which calls it on the same object it writes
  * to data/campaign.json, so the script is exactly what plays.
  */
 
 /* ======================================================================
-   The script as plain text — docs/CAMPAIGN_SCRIPT.txt
+   The script as plain text — docs/private/story/CAMPAIGN_SCRIPT.txt
    ======================================================================
    For reading, not for the page. Built from the JSON this file just built, so
    it is exactly what plays: the same lines, the same speakers, in play order —

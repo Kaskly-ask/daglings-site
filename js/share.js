@@ -5,7 +5,7 @@
  * DISPLAY IS THE BIGGEST ENGAGEMENT SURFACE IN THE RESEARCH.
  * ==========================================================================
  *
- * The strongest single data point in docs/RESEARCH_TCG_RETENTION.md is Pokémon TCG
+ * The strongest single data point in docs/private/ops/RESEARCH_TCG_RETENTION.md is Pokémon TCG
  * Pocket's **490 million showcase galleries shared** by October 2025, against
  * 150M+ downloads and 2 billion battles. §5 calls public display "a huge
  * engagement surface" and §9 credits it with the social spread. Rec 13 asks for

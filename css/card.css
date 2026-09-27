@@ -1,6 +1,6 @@
 /* ==========================================================================
    DAGLINGS — card component
-   Built to docs/DAGLINGS_CARD_SPEC.md (v1 — LOCKED).
+   Built to docs/private/ops/DAGLINGS_CARD_SPEC.md (v1 — LOCKED).
    The foil recipe in §3 is transcribed literally: the 135deg band angle, the
    P=1180px / P*sqrt(2)=1668.77px geometry and the fully-off-card glare
    endpoints each encode a fixed bug. Do not "tidy" those numbers.

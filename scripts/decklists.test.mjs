@@ -1,7 +1,7 @@
 /**
  * THE PUBLISHED DECKLISTS ARE LEGAL DECKS.
  *
- * docs/RESEARCH_TCG_RETENTION.md rec 18: publish curated decks, plus
+ * docs/private/ops/RESEARCH_TCG_RETENTION.md rec 18: publish curated decks, plus
  * player-submitted lists, with "you own X/50" overlays. §1 credits Pocket's
  * community decks with lowering the deck-builder barrier — the builder is good
  * here and it starts empty, which is the barrier.

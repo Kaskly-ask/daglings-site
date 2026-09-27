@@ -16,7 +16,7 @@
  * An explicit cue always wins, key by key. So the dialogue rewrite can add
  * cues one line at a time with no code change, and a line with none still
  * gets sensible staging. The vocabulary is `CUE_KEYS` below and is written up
- * in docs/AUDIT_CUTSCENES.md and HANDOFF §33; the test fails on a cue key or
+ * in docs/private/ops/AUDIT_CUTSCENES.md and HANDOFF §33; the test fails on a cue key or
  * value that is not in it, so a typo in the doc is loud rather than inert.
  *
  * THE DEFAULTS READ THE WORDS, THEY NEVER CHANGE THEM. Nothing here edits a
