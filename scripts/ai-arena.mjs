@@ -29,7 +29,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as E from "../js/battle-engine.js";
 import * as AI from "../js/battle-ai.js";
-import { setReplyWeight } from "../js/ai-search.js";
+import { setReplyWeight, setTrapWorth, setTrapSurplus } from "../js/ai-search.js";
 import { registerRoster } from "../js/battle-pool.js";
 
 const args = process.argv.slice(2);
@@ -49,6 +49,12 @@ const TRAPS = args.includes("--traps");
    rather than by taste; the shipped default lives in js/ai-search.js. */
 const replyArg = flag("reply", null);
 if (replyArg != null) setReplyWeight(replyArg);
+/* `--trap-worth 1` re-weights what Hard and Ultra think a set trap is worth
+   (traps games only). Same reason: measured, not chosen. */
+const worthArg = flag("trap-worth", null);
+if (worthArg != null) setTrapWorth(worthArg);
+const surplusArg = flag("trap-surplus", null);
+if (surplusArg != null) setTrapSurplus(surplusArg);
 
 /* The real roster, so the numbers describe the deck the site deals rather
    than the engine's ten-species placeholder pool. */

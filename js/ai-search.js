@@ -127,7 +127,26 @@ export function score(s, p) {
    ====================================================================== */
 
 /** Score units per set trap. A block is worth 0.5 and a trap costs one. */
-const TRAP_WORTH = 2;
+let TRAP_WORTH = 2;
+
+/**
+ * Blocks banked before a trap is even considered as a move.
+ *
+ * A one-ply score cannot see what a banked block buys NEXT turn, so any trap
+ * worth more than the block it costs gets set every turn — and measured, that
+ * loses: Hard setting ~7 traps a game won 57–59% against Medium, against 67%
+ * with traps off. The same surplus rule that was the best of four for Medium
+ * (docs/private/ops/REPORT_TRAPS.md) is applied here as a gate on enumeration.
+ */
+let TRAP_SURPLUS = 4;
+
+/** Tuning hooks for scripts/ai-arena.mjs (`--trap-worth`, `--trap-surplus`). Not used by the site. */
+export function setTrapWorth(w) {
+  TRAP_WORTH = Math.max(0, Number(w));
+}
+export function setTrapSurplus(n) {
+  TRAP_SURPLUS = Math.max(0, Number(n));
+}
 
 /** What a sprung trap of each trigger typically costs its victim, in score units. */
 const TRAP_COST = { attack: 6, direct: 15, play: 4, evolve: 6 };
@@ -268,7 +287,7 @@ export function actions(s, p) {
   }
 
   // ---- traps (only in a game dealt with them) ---------------------------
-  if (s.trapCards) {
+  if (s.trapCards && me.bank >= TRAP_SURPLUS) {
     for (const cardId of me.trapHand) {
       const a = { type: "setTrap", player: p, cardId };
       if (legal(s, a)) out.push(a);
