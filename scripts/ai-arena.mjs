@@ -2,6 +2,12 @@
  * DAGLINGS — AI tier arena.
  *
  *   node scripts/ai-arena.mjs [games] [--tiers easy,hard,ultra] [--budget 400]
+ *       [--blocks N] [--ramp 2,2,3,3,4] [--evolve-div D] [--banking] [--json out.json]
+ *
+ * The economy flags are the block-economy experiment (scripts/economy-stats.mjs):
+ * the three rules apply to every game, `--banking` turns banking on for EVERY
+ * seat, Medium included. A tier written `hard+bank` banks on that seat alone,
+ * which is how banking is measured head to head (`--tiers medium+bank`).
  *
  * `--budget` is a count of EVALUATED STATES, not milliseconds — see the note on
  * STATE_BUDGET in js/ai-search.js for why the search is capped in work.
@@ -27,6 +33,8 @@ import * as E from "../js/battle-engine.js";
 import * as AI from "../js/battle-ai.js";
 import { setReplyWeight } from "../js/ai-search.js";
 import { registerRoster } from "../js/battle-pool.js";
+import { economyFlags, EconomyStats } from "./economy-stats.mjs";
+import { writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 const num = args.find((a) => /^\d+$/.test(a));
@@ -38,6 +46,13 @@ const flag = (name, fallback) => {
 const TIERS = flag("tiers", "easy,hard,ultra").split(",").filter(Boolean);
 const BUDGET = Number(flag("budget", String(AI.BUDGET)));
 const BASE = "medium";
+const ECON = economyFlags(args);
+const JSON_OUT = flag("json", null);
+/** "hard+bank" -> tier hard, banking on for that seat. */
+const seat = (name) => {
+  const [tier, extra] = name.split("+");
+  return { tier, banking: ECON.banking || extra === "bank" };
+};
 
 /* `--reply 0.35` re-weights how much of an Ultra plan's value comes from the
    rival's answer to it. It exists so the weight was chosen by measurement
@@ -53,11 +68,13 @@ const roster = JSON.parse(
 const pool = registerRoster(roster);
 
 /** One game. `tiers[0]` is player 0. Returns 0, 1, or null for a draw. */
-function play(tiers, seed) {
+function play(tiers, seed, stats) {
+  const seats = tiers.map(seat);
   let s = E.newGame({
     seed,
     names: [tiers[0], tiers[1]],
     decks: [pool.deckFor(seed ^ 0x51ed270b), pool.deckFor(seed ^ 0x9e3779b9)],
+    rules: ECON.rules,
   });
   let guard = 0;
   let decisions = 0;
@@ -65,7 +82,9 @@ function play(tiers, seed) {
   while (!s.over && guard++ < 20000) {
     const p = s.discardDue != null ? s.discardDue : s.active;
     const t0 = performance.now();
-    const a = AI.next(s, p, { tier: tiers[p], budget: BUDGET });
+    const a = AI.next(s, p, seats[p].banking
+      ? { tier: seats[p].tier, budget: BUDGET, banking: true }
+      : { tier: seats[p].tier, budget: BUDGET });
     ms += performance.now() - t0;
     decisions++;
     const r = E.dispatch(s, a);
@@ -75,9 +94,11 @@ function play(tiers, seed) {
         (illegal[`${tiers[p]}: ${r.error.replace(/^[A-Z][a-z]+: /, "")}`] || 0) + 1;
       s = E.dispatch(s, { type: "endTurn", player: s.active }).state;
     } else {
+      stats.onAction(s, a);
       s = r.state;
     }
   }
+  stats.onGameEnd(s);
   return { winner: s.draw ? null : s.winner, turns: s.turn, decisions, ms };
 }
 
@@ -85,7 +106,7 @@ const illegal = {};
 
 console.log(
   `ai-arena: ${GAMES} games per pairing against ${BASE}, sides swapped, ` +
-    `ultra budget ${BUDGET} evaluated states\n`
+    `ultra budget ${BUDGET} evaluated states, economy: ${ECON.label}\n`
 );
 
 const rows = [];
@@ -96,13 +117,14 @@ for (const tier of TIERS) {
   let turns = 0;
   let decisions = 0;
   let ms = 0;
+  const stats = new EconomyStats();
 
   for (let g = 0; g < GAMES; g++) {
     // Even games: the tier goes first. Odd: medium does.
     const asFirst = g % 2 === 0;
     const line = asFirst ? [tier, BASE] : [BASE, tier];
     const seed = g * 7919 + 101;
-    const r = play(line, seed);
+    const r = play(line, seed, stats);
     turns += r.turns;
     decisions += r.decisions;
     ms += r.ms;
@@ -121,6 +143,7 @@ for (const tier of TIERS) {
     draws,
     "avg turns": (turns / GAMES).toFixed(1),
     "ms / decision": (ms / decisions).toFixed(2),
+    economy: stats.summary(),
   });
   console.log(
     `${tier.padEnd(7)} vs ${BASE}: ${String(wins).padStart(4)}W ${String(losses).padStart(4)}L ` +
@@ -131,7 +154,8 @@ for (const tier of TIERS) {
 }
 
 console.log("");
-console.table(rows);
+console.table(rows.map(({ economy, ...r }) => ({ ...r, "median lv": economy["median lv"], "p90 lv": economy["p90 lv"], "10+ %": economy["10+ plays %"] })));
+if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ config: ECON.label, rules: ECON.rules ?? null, banking: ECON.banking, games: GAMES, budget: BUDGET, rows, illegal }, null, 2));
 
 if (Object.keys(illegal).length) {
   console.log("\nILLEGAL ACTIONS PROPOSED — this is a bug, not a result:");

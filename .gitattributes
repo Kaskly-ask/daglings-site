@@ -39,6 +39,8 @@ scripts/decklists.test.mjs    -export-ignore
 scripts/notes.test.mjs        -export-ignore
 scripts/battle-sim.mjs        -export-ignore
 scripts/ai-arena.mjs          -export-ignore
+scripts/economy-stats.mjs     -export-ignore
+scripts/battle-economy.test.mjs -export-ignore
 
 # --- PRIVATE-STORY ------------------------------------------------------------
 # Generated from the story docs and loaded by the live site, so they stay in

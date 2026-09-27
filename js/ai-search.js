@@ -124,9 +124,12 @@ function legal(s, a) {
 /**
  * @param {object} s  a REDACTED state
  * @param {number} p
+ * @param {Function} [allow]  optional (s, a) => bool the AI's own plan puts on
+ *                            its plays (js/ai-bank.js). Never passed for the
+ *                            rival's reply, and null by default.
  * @returns {object[]} legal actions, deterministically ordered
  */
-export function actions(s, p) {
+export function actions(s, p, allow = null) {
   if (s.over) return [];
   if (s.discardDue === p) {
     return s.players[p].hand
@@ -163,7 +166,7 @@ export function actions(s, p) {
                  different move, it is the same move with a wasted cost. */
               if (faceDown && ab.useAbility) continue;
               const a = { type: "play", player: p, cardId, mode, faceDown, rush, sacrifice, ...ab };
-              if (legal(s, a)) out.push(a);
+              if (legal(s, a) && (!allow || allow(s, a))) out.push(a);
             }
           }
         }
@@ -291,8 +294,8 @@ export const STATE_BUDGET = 400;
  * @param {object} [b] a shared budget. Ultra passes its own so that a rollout
  *                     spends from the same allowance as the search around it.
  */
-export function hard(s, p, b = budget(STATE_BUDGET)) {
-  const list = actions(s, p);
+export function hard(s, p, b = budget(STATE_BUDGET), allow = null) {
+  const list = actions(s, p, allow);
   if (!list.length) return { type: "endTurn", player: p };
   if (list.length === 1) return list[0];
 
@@ -421,9 +424,9 @@ function replyValue(s, p, b) {
  * @param {number} p
  * @param {number} states   how many states this decision may evaluate
  */
-export function ultra(s, p, states = STATE_BUDGET) {
+export function ultra(s, p, states = STATE_BUDGET, allow = null) {
   const b = budget(states);
-  const first = actions(s, p);
+  const first = actions(s, p, allow);
   if (!first.length) return { type: "endTurn", player: p };
   if (first.length === 1) return first[0];
 
@@ -441,7 +444,7 @@ export function ultra(s, p, states = STATE_BUDGET) {
   // ---- every candidate's turn, played out ---------------------------------
   const plans = [];
   for (const cand of scored.slice(0, BEAM)) {
-    const end = rollout(cand.next, p, b);
+    const end = rollout(cand.next, p, b, allow);
     plans.push({ ...cand, end, own: score(end, p) });
   }
 
@@ -475,12 +478,12 @@ export function ultra(s, p, states = STATE_BUDGET) {
  * trust, because a policy that somehow never ends its own turn would otherwise
  * hang the page rather than play badly.
  */
-function rollout(s, p, b) {
+function rollout(s, p, b, allow = null) {
   let cur = s;
   for (let i = 0; i < MAX_PLIES; i++) {
     if (cur.over || cur.active !== p || cur.discardDue === 1 - p) break;
     if (b.left <= 0) break;
-    const a = hard(cur, p, b);
+    const a = hard(cur, p, b, allow);
     if (a.type === "endTurn") {
       const done = step(cur, a);
       return done ?? cur;

@@ -1,7 +1,12 @@
 /**
  * DAGLINGS — battle simulator.
  *
- *   node scripts/battle-sim.mjs
+ *   node scripts/battle-sim.mjs [--blocks N] [--ramp 2,2,3,3,4] [--evolve-div D] [--banking] [--json out.json]
+ *
+ * The economy flags are the block-economy experiment (RULES "Open decisions";
+ * scripts/economy-stats.mjs). With none of them this is the sim it always was.
+ * Either way it also prints the played-level statistics: median and p90 level
+ * of every card played, how often a level 10+ card is played, game length.
  *
  * 1000 AI-vs-AI games. It is not a balance oracle; it is an invariant check
  * that a hand-written test cannot be: every game runs to a real conclusion,
@@ -20,6 +25,15 @@ import { fileURLToPath } from "node:url";
 import * as E from "../js/battle-engine.js";
 import * as AI from "../js/battle-ai.js";
 import { registerRoster } from "../js/battle-pool.js";
+import { economyFlags, EconomyStats } from "./economy-stats.mjs";
+import { writeFileSync } from "node:fs";
+
+const ARGS = process.argv.slice(2);
+const ECON = economyFlags(ARGS);
+const aiOpts = ECON.banking ? { banking: true } : {};
+const jsonOut = (() => { const i = ARGS.indexOf("--json"); return i >= 0 ? ARGS[i + 1] : null; })();
+const stats = new EconomyStats();
+console.log(`battle-sim: ${ECON.label}`);
 
 const GAMES = 1000;
 const errs = {};
@@ -34,12 +48,12 @@ const fin = { plain: 0, holo: 0, red: 0, gold: 0, purple: 0 };
 let actions = 0;
 
 for (let g = 0; g < GAMES; g++) {
-  let s = E.newGame({ seed: g * 7919 + 1 });
+  let s = E.newGame({ seed: g * 7919 + 1, rules: ECON.rules });
   if (g < 200) for (const id in s.cards) fin[s.cards[id].finish]++;
 
   let guard = 0;
   while (!s.over && guard++ < 20000) {
-    const a = AI.next(s, s.active);
+    const a = AI.next(s, s.active, aiOpts);
     const r = E.dispatch(s, a);
     if (r.error) {
       // Strip the "Cardname: " prefix so the same refusal counts as one entry.
@@ -47,6 +61,7 @@ for (let g = 0; g < GAMES; g++) {
       errs[key] = (errs[key] || 0) + 1;
       s = E.dispatch(s, { type: 'endTurn', player: s.active }).state;
     } else {
+      stats.onAction(s, a);
       s = r.state;
       actions++;
     }
@@ -58,6 +73,7 @@ for (let g = 0; g < GAMES; g++) {
 
   turns.push(s.turn);
   wins[s.draw ? 2 : s.winner]++;
+  stats.onGameEnd(s);
 }
 
 turns.sort((a, b) => a - b);
@@ -70,11 +86,13 @@ console.log({
   max: turns[GAMES - 1],
   fin,
 });
+const placeholderSummary = stats.summary();
+console.log('economy (placeholder pool):', placeholderSummary);
 
 // Determinism: the same seed must produce the same game, every time.
 const run = (seed) => {
-  let s = E.newGame({ seed });
-  while (!s.over) s = E.dispatch(s, AI.next(s, s.active)).state;
+  let s = E.newGame({ seed, rules: ECON.rules });
+  while (!s.over) s = E.dispatch(s, AI.next(s, s.active, aiOpts)).state;
   return JSON.stringify(s.players.map((p) => p.life)) + s.turn;
 };
 console.log('deterministic', run(42) === run(42));
@@ -98,6 +116,7 @@ console.log('deterministic', run(42) === run(42));
   const rTurns = [];
   const rWins = [0, 0, 0];
   const cardsInPlay = pool.deckFor(0).length * 2;
+  const rStats = new EconomyStats();
 
   for (let g = 0; g < ROSTER_GAMES; g++) {
     const seed = g * 104729 + 3;
@@ -105,16 +124,18 @@ console.log('deterministic', run(42) === run(42));
       seed,
       names: ['You', 'Rival'],
       decks: [pool.deckFor(seed ^ 0x51ed270b), pool.deckFor(seed ^ 0x9e3779b9)],
+      rules: ECON.rules,
     });
     let guard = 0;
     while (!s.over && guard++ < 20000) {
-      const a = AI.next(s, s.active);
+      const a = AI.next(s, s.active, aiOpts);
       const r = E.dispatch(s, a);
       if (r.error) {
         const key = r.error.replace(/^[A-Z][a-z]+: /, '');
         rErrs[key] = (rErrs[key] || 0) + 1;
         s = E.dispatch(s, { type: 'endTurn', player: s.active }).state;
       } else {
+        rStats.onAction(s, a);
         s = r.state;
       }
       for (const pl of s.players) if (pl.bank < 0) throw new Error('negative bank (roster)');
@@ -123,6 +144,7 @@ console.log('deterministic', run(42) === run(42));
     }
     rTurns.push(s.turn);
     rWins[s.draw ? 2 : s.winner]++;
+    rStats.onGameEnd(s);
   }
 
   rTurns.sort((a, b) => a - b);
@@ -133,4 +155,10 @@ console.log('deterministic', run(42) === run(42));
     medianTurns: rTurns[Math.floor(ROSTER_GAMES / 2)],
     p90: rTurns[Math.floor(ROSTER_GAMES * 0.9)],
   });
+  const rosterSummary = rStats.summary();
+  console.log('economy (roster pool):', rosterSummary);
+  if (jsonOut) {
+    writeFileSync(jsonOut, JSON.stringify({ config: ECON.label, rules: ECON.rules ?? null, banking: ECON.banking,
+      errs, placeholder: placeholderSummary, rosterErrs: rErrs, roster: rosterSummary }, null, 2));
+  }
 }
