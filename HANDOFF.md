@@ -1,6 +1,6 @@
 # HANDOFF
 
-Working handoff for `C:\Users\payde\daglings-site`. Written 2026-09-24.
+Working handoff for `C:\Users\payde\daglings-site`. Written 2026-09-24; §1 and §16 brought up to date 2026-09-27.
 
 | | |
 | --- | --- |
@@ -29,7 +29,11 @@ longer untracked; it went into the first commit.
 | `shop.html` | Pack shop. |
 | `trade.html` | Trading. Three views behind `?view=board\|create\|room`. |
 | `deck.html` | My Deck — the only page that renders real individuals. |
-| `battle.html` | Battle — a duel against the house AI. |
+| `battle.html` | Battle — a duel against the house AI, and **Story Mode** behind its Quick Duel / Story switch (§31). |
+| `story.html` | A redirect to `battle.html?mode=story`. Not a page. |
+| `lore.html` | Lore. **No prose in the markup** — every word comes from `data/lore.json` (CLAUDE.md). |
+| `404.html` | The error page. Needs its `<base href="/">` (§15). |
+| `dev/` | **Dev-only pages**, gated on `/__assets.json`, not in the nav, not precached: `composites.html` (placement tool — nudge, scale, Save through `POST /__placement` on the dev server) and `composites-sheet.html` (every composite on one screen, blue / red / windowed tabs). §34. Deployed as files, but they render one line and fetch nothing in production. |
 | `rules.html` | **Rules** — the player-facing rules. A rewrite of what `docs/DAGLINGS_RULES.md` settles, not a render of it. See §19. |
 | `data/pricing.json` | **The prices.** A list of products; one edit changes what one costs, on both sides. §20, §22c. |
 | `data/chain.json` | **The addresses.** The burn address, and `TODO`s for treasury / mint / identity. §22d. |
@@ -37,11 +41,16 @@ longer untracked; it went into the first commit.
 | `card-material-preview.html` | Temporary art-direction page. Not in nav. |
 | `pack-preview.html` | Pack art-direction page. Not in nav. |
 | `js/` | ES modules, no bundler. |
-| `css/` | `card.css`, `site.css`, `open.css`, `pack.css`, `shop.css`, `battle.css`. |
-| `data/daglings.json` | Species only. 35 entries. Bare JSON array. |
+| `css/` | `card.css`, `site.css`, `open.css`, `pack.css`, `shop.css`, `battle.css`, `story.css`, `lore.css`, `rules.css`. |
+| `data/daglings.json` | Species only. 35 entries. Bare JSON array. Also carries per-species composite corrections (`art_*`, `red_*`, `window_*`) — §34. |
+| `data/campaign.json` | **Generated** from the two campaign docs by `npm run campaign`. Never edit it by hand. |
+| `data/scene.json` | **Generated** by `scripts/cut-scene-cutouts.mjs`: the scene art the cutscenes can use. §33. |
+| `assets/Daglings_NoBackground/` | **Source of truth for card art**: creature cutouts with real alpha, `<id>_blue.png` / `<id>_red.png`. Drop one in, run `npm run assets`. §34. |
+| `assets/masterbackgroundimage/` | The master voids the cutouts are composited onto (3:4 blue, 3:4 red, 4:4 window). |
+| `assets/scene/`, `assets/scene-src/` | Scene derivatives (generated), and the drop-in slots for new scene art — poses, expressions, stills (§33, `docs/AUDIT_CUTSCENES.md`). |
 | `assets/daglings/` | Creature art + generated derivatives + `manifest.json`. |
 | `docs/` | Specs. Source of truth for rules and visuals. |
-| `scripts/` | Offline art pipeline + the battle tests (`*.mjs`, run under node). |
+| `scripts/` | Offline art pipeline, the unit tests and the click checks (`*.mjs`, run under node). `scripts/lib/placement.mjs` is the composite placement math, shared by the compositor and the dev tool. |
 | `tools/serve.py` | The dev server. |
 
 ### js/ modules
@@ -68,7 +77,22 @@ longer untracked; it went into the first commit.
 | `battle-engine.js` | The rules. Pure, DOM-free, node-importable. `newGame`, `dispatch`, the `check*` validators, `CONFIG`, `SPECIES`, `registerSpecies`. |
 | `battle-ai.js` | The opponent. One legal action per call; reads only what its player can see. |
 | `battle-pool.js` | The seam: registers `data/daglings.json` into the engine and builds the 50-card deck. Owns the engine-ability table for the real species. |
-| `battle-page.js` | The battle UI. Renders every Dagling with `createCard()`. |
+| `battle-page.js` | The battle UI. Renders every Dagling with `createCard()`. Emits the campaign's bark triggers. |
+| `ai-view.js`, `ai-search.js` | What the AI may know (every hidden card replaced by one prior), and the searching tiers, capped in work, never time (§29, §30a). |
+| `match-log.js` | Every duel records `{seed, decks, actions[]}` and can be replayed with the AI re-asked (§31a). |
+| `campaign.js` | Story Mode data, progress (a cache: wins, losses, duels, first-ever lines heard) and unlocks. |
+| `campaign-triggers.js` | Which bark triggers a state change fired, and which ONE line is said. Reads state, never the log; never names a face-down card. |
+| `story.js` | The ladder, loss scenes, rematch lines. `playSceneFor(kind, id)` is the one place a scene is started. |
+| `cutscene.js`, `scene-cues.js` | The cutscene player, and the pure module deciding what each beat does (cue vocabulary in `docs/AUDIT_CUTSCENES.md` §4). |
+| `loaner.js` | The Field Guide: loaner decks, so the first duelists play with no wallet. |
+| `agegate.js` | The 18+ gate, shop and trading only — a modal over an inert page. |
+| `responsible.js`, `odds.js`, `pricing.js`, `burn.js` | Spend cap / cool-down / self-exclusion; the published odds (derived from `roll.js`); prices; the burn counter. |
+| `titles.js`, `journal.js`, `journal-panel.js` | Catalogue titles (derived, never granted — kompu gacha); the Field Journal streak. |
+| `decklists.js`, `deck-lists-pane.js`, `dev-deck.js`, `deck-stack.js`, `notes.js` | Community decks and the "you own X/50" overlay; the dev deck; the pictured deck; nicknames and field notes. |
+| `share.js` | Share images of a pull and a binder page — never with a price on them. |
+| `lore.js`, `rules.js`, `rules-diagrams.js`, `toc.js` | The lore and rules pages, and their sticky table of contents. |
+| `kaspa-mark.js` | `buildKaspaMark()`. Imports nothing, so components can use it (CLAUDE.md). |
+| `pwa.js` | Service-worker registration — **off on the dev server** unless `?sw=1`. |
 
 ### Commands — type these exactly
 
@@ -81,8 +105,9 @@ npm install                    # once; installs sharp and puppeteer-core
 npm test                       # battle rules, the hidden-information and replay
                                # tests, the sw precache check, the lore and
                                # campaign drift checks, the campaign deck and
-                               # dialogue-trigger checks, and TEN click flows
-                               # driven in a real browser
+                               # dialogue-trigger and scene-cue checks, and
+                               # TWENTY-TWO gating click flows in a real browser
+DAGLINGS_PORT=8741 npm test    # same, against a server on another port (a worktree)
 
 # Generated data — edit the doc, run the script, commit both. npm test fails on drift.
 npm run lore                   # docs/DAGLINGS_LORE_PAGE.md    -> data/lore.json
@@ -92,6 +117,10 @@ npm run campaign               # the two CAMPAIGN docs         -> data/campaign.
 npm run assets                 # regenerate ALL stale derivatives + manifest
 npm run assets:check           # list stale, exit non-zero (CI)
 npm run assets:force           # rebuild everything, ignore freshness
+                               # (the chain starts with composite-cards and
+                               # ends with cut-scene-cutouts and make-og)
+npm run composites             # just the card composites (§34)
+node scripts/composite-cards.mjs --only <id>   # re-composite one species
 npm run portraits              # just the ten campaign duelists
 npm run crops                  # crop review contact sheet
 npm run icons                  # regenerate the PWA icon set from the site emblem
@@ -109,7 +138,9 @@ npm run check:battle           # the battle ones
 npm run check:pwa              # installability, in a real browser. 24 checks
 npm run check:sw               # the precache list against the repo
 npm run check:safearea         # notch and home-indicator insets
-node scripts/check-mobile.mjs  # 390 + 768, real viewport, touch on. Expect 0 issues
+node scripts/check-mobile.mjs  # 390 + 768, real viewport, touch on, plus the
+                               # 18+ gate at 390/768/1440. Expect 0 issues.
+                               # Takes a base URL: ... http://localhost:8741
 ```
 
 **Do not assume the dev server is running, and do not assume it is not.** The
@@ -136,13 +167,18 @@ only":
 | engine | the rules, the hidden-information rule (§29), and **replay** — a logged match re-asked of the AI move by move (§31a) |
 | data | the lore and campaign docs against their generated JSON, the campaign's placeholder decks played out, and every written dialogue line checked reachable (§31e) |
 | shell | the service-worker precache list against the repo |
-| clicks | **ten flows in a real browser** — wallet, pack purchase, deck builder ×2, trade picker, battle ×3, story ×2 |
+| clicks | **twenty-two gating flows in a real browser** (23 files; `battle-turn` is flaky and excluded) — wallet, the 18+ gate, shop odds and limits, pack purchase and reveal, Daglabs titles, share images, journal, deck builder, decks, community decks, notes, trade picker, battle ×3, story ladder, loaner, reward, loss and staging |
 
 No runner; just node, `node:assert` and puppeteer-core. One click flow
 (`battle-turn`) declares itself `flaky` and is excluded from the gate while
 still run by `npm run check:clicks` — see §27 before softening it.
 
-**`git` is not on PATH.** Use `C:\Program Files\Git\cmd\git.exe`.
+**`git` is on PATH** now (`C:\Program Files\Git\cmd\git.exe`), in PowerShell and Git Bash.
+
+**The dev server listens with a backlog of 128.** Python's default of 5 refused
+connections under a burst of ES-module imports and made a *different* click
+flow fail each run ("Failed to fetch dynamically imported module"). If that
+error comes back, restart the server before suspecting the code.
 
 ---
 
