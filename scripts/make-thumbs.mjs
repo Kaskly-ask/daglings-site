@@ -30,6 +30,7 @@ import sharp from "sharp";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { pool } from "./lib/pool.mjs";
 import { ROOT, commit, isMain, isPending, judge, jsonMatches, jsonText, markStale, rel, save, writeIfChanged } from "./lib/freshness.mjs";
 
 const ART = path.join(ROOT, "assets", "daglings");
@@ -67,7 +68,9 @@ async function thumbnail(srcDir, outDir, files, label, width, { check, force }) 
   let bytesIn = 0;
   let bytesOut = 0;
 
-  for (const file of files) {
+  /* A few at a time (lib/pool.mjs). A check never awaits, so it still runs
+     and prints in file order. */
+  await pool(files, async (file) => {
     const src = path.join(srcDir, file);
     const dst = path.join(outDir, file.replace(/\.png$/i, ".webp"));
     const verdict = judge(dst, {
@@ -80,7 +83,7 @@ async function thumbnail(srcDir, outDir, files, label, width, { check, force }) 
       if (check) {
         made++;
         console.log(`  STALE  ${label}${file.replace(/\.png$/i, ".webp")}  (${verdict.reason})`);
-        continue;
+        return;
       }
       await sharp(src)
         .resize({ width, withoutEnlargement: true })
@@ -91,10 +94,10 @@ async function thumbnail(srcDir, outDir, files, label, width, { check, force }) 
     } else {
       skipped++;
     }
-    if (check) continue;
+    if (check) return;
     bytesIn += statSync(src).size;
     bytesOut += statSync(dst).size;
-  }
+  });
   return { made, skipped, bytesIn, bytesOut };
 }
 
