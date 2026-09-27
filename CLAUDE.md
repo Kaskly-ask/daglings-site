@@ -290,6 +290,12 @@ whether or not the holder has mined it.** An undiscovered entry is a silhouette 
 an absence. 014 being dark is the information; moving it or omitting it destroys the only
 thing a catalogue is for.
 
+**So Daglabs is never paged.** Past 60 cells (`LAZY_AFTER` in `js/daglabs.js`) every cell is
+still appended at once, in order; only the card *inside* waits until it nears the screen,
+and a waiting cell holds a built one's height. At 150 species that took a phone from 4.2 s
+to 0.4 s to clear a filter (HANDOFF §38). Measure a bigger roster with `npm run perf:roster`,
+which serves a synthetic one — never add fake species to `data/daglings.json`.
+
 ## Discovery — what Daglabs will show you
 
 A species is a **silhouette** until the connected wallet has held one. Discovery is the union
