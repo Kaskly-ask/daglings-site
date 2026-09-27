@@ -151,8 +151,17 @@
        been logged — an empty streak on the home page is a chore board on the
        first screen somebody sees, which is the guilt this panel is designed not
        to have. Built by js/journal-panel.js; the copy rules are in its header and
-       the streak rules in js/journal.js. -->
-  <section class="section section--top" id="journal-mount" hidden></section>
+       the streak rules in js/journal.js.
+
+       INSIDE .wrap LIKE EVERY OTHER SECTION. The panel is mounted into the inner
+       div, never into the section: mounted straight into the band it had no
+       column, sat at x=0 and lost its chamfer off the left edge — the 18+ gate's
+       bug over again. js/home.js keeps the band's hidden in step with the
+       mount's, so an empty journal leaves no padded gap. check-mobile's column
+       rule fails a block that starts left of .wrap. -->
+  <section class="section section--top" id="journal-band" hidden>
+    <div class="wrap"><div id="journal-mount" hidden></div></div>
+  </section>
 
   <!-- ========================= 2. THE NAMES ======================== -->
   <!-- Deliberately short and directly under the hero: it answers the two

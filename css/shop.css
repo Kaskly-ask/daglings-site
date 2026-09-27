@@ -450,6 +450,7 @@
    because they want to, and a panel that looks like a warning is a panel people
    avoid opening. */
 .care { margin: 34px 0 0; }
+.care > .framed__in { --pad-y: clamp(22px, 2.6vw, 32px); --pad-x: clamp(22px, 2.6vw, 32px); }
 .care__title {
   margin: 0;
   font-family: "Chakra Petch", system-ui, sans-serif;
@@ -608,7 +609,7 @@
    counter itself is the shared component from css/site.css — this is only the
    box it sits in. */
 .burnpanel { margin-top: clamp(24px, 4vh, 44px); }
-.burnpanel > .framed__in { padding: clamp(20px, 3vw, 30px); }
+.burnpanel > .framed__in { --pad-y: clamp(20px, 3vw, 30px); --pad-x: clamp(20px, 3vw, 30px); }
 .burnpanel__title {
   margin: 0;
   font-family: "Chakra Petch", system-ui, sans-serif;

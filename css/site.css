@@ -163,6 +163,14 @@ a { color: inherit; }
   --c: calc(26px - 2 * 1px - 1.41421 * 1px); /* 22.59px */
   background: var(--panel);
   height: 100%;
+  /* NOTHING MAY SIT IN A CUT CORNER. The chamfer clips a triangle --c deep off
+     every corner, so the inset is never less than --c, on all four sides. A
+     panel asks for MORE with --pad-y / --pad-x — never with `padding`, which
+     would override this floor and let text back into the corners. Four panels
+     shipped with no inset at all ("ELD JOURNAL"); check-mobile's corner rule
+     fails any text or control that meets a clipped corner. */
+  padding-block: max(var(--c), var(--pad-y, 0px));
+  padding-inline: max(var(--c), var(--pad-x, 0px));
 }
 
 .skip {
@@ -688,7 +696,8 @@ a { color: inherit; }
 }
 .step { height: 100%; }
 .step .framed__in {
-  padding: clamp(28px, 3vw, 40px);
+  --pad-y: clamp(28px, 3vw, 40px);
+  --pad-x: clamp(28px, 3vw, 40px);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -851,6 +860,7 @@ a { color: inherit; }
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
 }
 .lists__deck { margin: 0; }
+.lists__deck > .framed__in { --pad-y: clamp(16px, 1.8vw, 22px); --pad-x: clamp(16px, 1.8vw, 22px); }
 .lists__name {
   margin: 0;
   font-family: "Chakra Petch", system-ui, sans-serif;
@@ -939,6 +949,11 @@ a { color: inherit; }
    feature is not doing that. The number is large because it is the subject, and
    that is the only emphasis in here. */
 .journal { margin: 0; max-width: 62ch; }
+/* On the home page it is a section of its own, so it takes the column's full
+   width like every other section there. Battle keeps the reading measure. */
+#journal-band .journal { max-width: none; }
+.journal > .framed__in { --pad-y: clamp(22px, 2.6vw, 32px); --pad-x: clamp(22px, 2.6vw, 32px); }
+#journal-band[hidden] { display: none; }
 .journal__kicker {
   margin: 0;
   font: 600 12px/1 "IBM Plex Sans", system-ui, sans-serif;
@@ -1095,7 +1110,7 @@ a { color: inherit; }
   margin: auto;
   box-sizing: border-box;
 }
-.agegate > .framed__in { padding: clamp(22px, 5vw, 36px); }
+.agegate > .framed__in { --pad-y: clamp(22px, 5vw, 36px); --pad-x: clamp(22px, 5vw, 36px); }
 .agegate .btn { min-height: 44px; justify-content: center; }
 .agegate__kicker {
   margin: 0;
@@ -1164,6 +1179,7 @@ a { color: inherit; }
    page. A completion tracker styled as a prize display is the visual version of
    implying a payout is coming. */
 .titles { margin: 34px 0 0; }
+.titles > .framed__in { --pad-y: clamp(22px, 2.6vw, 32px); --pad-x: clamp(22px, 2.6vw, 32px); }
 .titles__h {
   margin: 0;
   font-family: "Chakra Petch", system-ui, sans-serif;
@@ -1555,7 +1571,7 @@ a { color: inherit; }
    rather than apologises: the page is working, nothing is lit yet. */
 
 .labprompt { max-width: 640px; margin: 0 0 clamp(22px, 3vw, 34px); }
-.labprompt .framed__in { padding: clamp(20px, 3vw, 30px); }
+.labprompt .framed__in { --pad-y: clamp(20px, 3vw, 30px); --pad-x: clamp(20px, 3vw, 30px); }
 .labprompt h3 { margin: 0 0 8px; font-size: clamp(18px, 2.2vw, 22px); }
 .labprompt p { margin: 0 0 18px; color: var(--muted); font-size: 14.5px; }
 
@@ -1963,7 +1979,8 @@ a { color: inherit; }
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: clamp(16px, 2.2vw, 22px);
+  --pad-y: clamp(16px, 2.2vw, 22px);
+  --pad-x: clamp(16px, 2.2vw, 22px);
 }
 /* A column flex container stretches its children, which turns the one CTA in
    the empty state into a bar across the panel. The rows below still want the
@@ -2427,7 +2444,8 @@ a { color: inherit; }
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: clamp(16px, 2.2vw, 22px);
+  --pad-y: clamp(16px, 2.2vw, 22px);
+  --pad-x: clamp(16px, 2.2vw, 22px);
 }
 .dksummary h4 {
   margin: 0;
@@ -2512,7 +2530,8 @@ a { color: inherit; }
 
 .deck-empty { max-width: 640px; }
 .deck-empty .framed__in {
-  padding: clamp(32px, 4vw, 52px);
+  --pad-y: clamp(32px, 4vw, 52px);
+  --pad-x: clamp(32px, 4vw, 52px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -2605,7 +2624,8 @@ a { color: inherit; }
 
 .listings { display: grid; gap: clamp(16px, 2vw, 24px); }
 .listing .framed__in {
-  padding: clamp(20px, 2.4vw, 30px);
+  --pad-y: clamp(20px, 2.4vw, 30px);
+  --pad-x: clamp(20px, 2.4vw, 30px);
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
@@ -2679,7 +2699,7 @@ a { color: inherit; }
 /* --- create -------------------------------------------------------------- */
 
 .createform { max-width: 620px; }
-.createform .framed__in { padding: clamp(22px, 2.6vw, 32px); }
+.createform .framed__in { --pad-y: clamp(22px, 2.6vw, 32px); --pad-x: clamp(22px, 2.6vw, 32px); }
 .createform__label {
   display: block;
   margin-bottom: 10px;
@@ -2734,7 +2754,7 @@ a { color: inherit; }
 }
 @media (max-width: 800px) { .room { grid-template-columns: 1fr; } }
 
-.sidepanel .framed__in { padding: clamp(18px, 2.2vw, 26px); height: 100%; }
+.sidepanel .framed__in { --pad-y: clamp(18px, 2.2vw, 26px); --pad-x: clamp(18px, 2.2vw, 26px); height: 100%; }
 .sidepanel__head {
   display: flex;
   align-items: baseline;
@@ -3039,7 +3059,7 @@ a { color: inherit; }
 /* --- the panel ----------------------------------------------------------- */
 
 .record__side { min-width: 0; }
-.record__panel .framed__in { padding: clamp(14px, 1.7vw, 20px) clamp(15px, 1.9vw, 22px); }
+.record__panel .framed__in { --pad-y: clamp(14px, 1.7vw, 20px); --pad-x: clamp(15px, 1.9vw, 22px); }
 .record__title {
   display: flex;
   align-items: center;
@@ -3148,7 +3168,7 @@ a { color: inherit; }
   /* Room back for the value column. At 12px monospace the longest row is
      SPECIES + a 14-character value, which needs ~195px of the ~228px the
      panel gets at 390 — the padding is where the slack comes from. */
-  .record__panel .framed__in { padding: 12px 11px; }
+  .record__panel .framed__in { --pad-y: 12px; --pad-x: 11px; }
   .record__rows { gap: 6px 9px; }
   .record__title { gap: 7px; }
   .record__title .kaspamark__logo { width: 12px; height: 12px; }

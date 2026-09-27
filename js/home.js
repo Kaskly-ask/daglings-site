@@ -689,8 +689,11 @@ if (burnHero) {
    is what the journal is a record of, so a wallet-less player keeps one. Nothing
    here logs a day; the home page is not an activity. */
 const journalHost = document.getElementById("journal-mount");
+const journalBand = document.getElementById("journal-band");
 if (journalHost) {
   onWallet((state) => {
     mountJournal(journalHost, state.connected ? state.address : GUEST_ADDRESS);
+    // mountJournal hides its host when there is nothing to show; the band follows.
+    if (journalBand) journalBand.hidden = journalHost.hidden;
   });
 }

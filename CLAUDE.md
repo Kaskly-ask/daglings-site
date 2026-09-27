@@ -212,6 +212,30 @@ small** — fewer columns, more room — not the card. Known and outstanding: th
 battle board is four slots wide at any viewport, so at 390px a card is ~46px and
 its print is sub-pixel. That is a board problem.
 
+## Panels: in the column, and nothing in a cut corner
+
+Two placement bugs that each shipped more than once, both now gated by
+`scripts/check-mobile.mjs`:
+
+- **Every section's content goes in a `.wrap`.** A panel mounted straight into
+  a `<section>` has no column: it sits at x=0 with its chamfer cut off the left
+  edge. The 18+ gate did it, then the home page's Field Journal. Mount into a
+  div inside `.wrap` (see `#journal-band` in `index.html`). The **column
+  rule** fails any block in `<main>` that starts left of `.wrap` at 1440px;
+  full-bleed bands are exempt.
+- **A `.framed` panel's inset is a floor, not a default.** `.cut` clips a
+  triangle `--c` deep off every corner, so `.framed > .framed__in` pads
+  `max(var(--c), var(--pad-y/--pad-x))` on all four sides. **Ask for more
+  with `--pad-y` / `--pad-x`, never with `padding`**, which overrides the floor
+  and lets text back into the corners ("ELD JOURNAL"). The **corner rule**
+  fails any text line or control inside any `.cut` element that meets a
+  clipped triangle, at 1440 and 390. It caught a battle pile's count badge
+  hanging off its own clipped corner, too.
+
+The check seeds a wallet and a journal day so the state-only panels (journal,
+limits, titles, community decks, the nickname editor) are actually drawn, and
+it fails if one of them is missing, so a clean run cannot be an empty one.
+
 ## Three rules that have each bitten at least twice
 
 **A CONDITIONAL AT-RULE ADDS NO SPECIFICITY — neither `@media` nor `@container`.**
