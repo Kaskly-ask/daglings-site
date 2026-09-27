@@ -42,22 +42,20 @@
  * (dev/composites.js) imports too, so the live preview draws with the same
  * numbers this writes with. Its header is the full rule; in short:
  *
- * DEFAULT (a starting point, not the answer): every creature to ONE target
- * size — its visible MASS box (the central 96% of its alpha, so stray sparks
- * do not count) is scaled to 75% of the card's visible width, capped so it
- * stays inside a SAFE AREA clear of the name bar and the chip zone with void
- * on every side — and its alpha-weighted centre of mass on that area's
- * centre. A figure the render cut off at a canvas edge is sized the same,
- * never grown to bleed: it may shift a little toward its cut side (at most 6%
- * of the frame) so the cut touches the frame edge, never past it, and a cut
- * still inside the frame after that is FEATHERED (faded out) rather than left
- * as a straight line.
+ * DEFAULT: THE CUTOUT AS THE GENERATOR FRAMED IT. Full art puts the whole
+ * cutout canvas on the 3:4 background edge to edge — uniform scale, no trim,
+ * no refit — so the creature sits exactly where the render put it. The
+ * windowed art stands the creature's whole trimmed body on the 4:4 window
+ * master, scaled to the height of the window the card shows — top edge to
+ * bottom edge, so nothing reaches the text box — and centred left-right.
+ * No centroid, no safe area, no edge fade. A cut side that lands inside the
+ * frame is warned about, not hidden.
  *
  * THEN EVERY SPECIES IS JUDGED BY EYE on the rendered card, and corrected
- * where it does not read as centred and well framed. Per species, in
+ * only where its generator framing does not read right. Per species, in
  * data/daglings.json, and only where needed:
  *
- *   "art_scale":  1        multiplies the default size (0.9 = 10% smaller)
+ *   "art_scale":  1        multiplies the size about the frame's centre
  *   "art_offset": [0, 0]   moves it, as fractions of the frame's width and
  *                          height; +x right, +y down
  *   "window_scale", "window_offset"
@@ -65,6 +63,15 @@
  *   "red_scale", "red_offset"
  *                          the red only, for a `_red` cutout framed differently
  *                          from the blue on its canvas; absent = art_*
+ *   "art_feather": true    fade a cut side that a correction leaves inside
+ *                          the frame, rather than show it as a line
+ *   "art_fit": "mass"      the older fit, for a render beyond a correction:
+ *                          mass box to one target size inside a safe area,
+ *                          centre of mass centred, cut sides shifted and faded
+ *
+ * Each composite's trimmed body is measured back off its pixels and recorded
+ * (`measured`), which is what the contact sheet's windowed check compares
+ * with the card's window.
  *
  * Edit them by hand or with the dev tool at /dev/composites.html, which saves
  * through tools/serve.py and re-runs this with --only.
@@ -112,6 +119,7 @@ import {
   SHADOW,
   TARGET_FILL,
   VISIBLE_WIDTH,
+  WINDOW_BAND,
   correctionFor,
   featherAt,
   measure,
@@ -142,7 +150,7 @@ if (onlyAt >= 0 && !/^[a-z0-9-]+$/.test(only ?? "")) {
  * rebuilt. The placement math needs no bump: scripts/lib/placement.mjs is
  * hashed into every key, so editing it restales everything by itself.
  */
-const RECIPE = 6;
+const RECIPE = 7;
 
 /** Alpha sanity. A cutout must actually be cut out. */
 const ALPHA = { clear: ALPHA_MIN, minClearFraction: 0.05, minBorderClear: 0.5 };
@@ -411,6 +419,18 @@ async function composite(cutout, layoutKey, placement, dst) {
     }
   }
 
+  /* Measured back off the pixels as written, not taken from place(): where the
+     figure's trimmed body actually landed, as fractions of the frame. The
+     contact sheet checks the windowed card against these. */
+  const m = measure(figure, pos.w, pos.h, 4);
+  const r4 = (v) => Math.round(v * 1e4) / 1e4;
+  pos.measured = m && {
+    left: r4((pos.x + m.box.left) / FW),
+    right: r4((pos.x + m.box.left + m.box.width) / FW),
+    top: r4((pos.y + m.box.top) / FH),
+    bottom: r4((pos.y + m.box.top + m.box.height) / FH),
+  };
+
   const layers = [];
   const shadow = await contactShadow(pos, cutout.cut, FW, FH);
   if (shadow) layers.push(shadow);
@@ -429,7 +449,7 @@ async function composite(cutout, layoutKey, placement, dst) {
 async function loadCutout(file, report, red = false) {
   const { data, info: raw } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const px = red ? autoRed(data, 4) : data;
-  return { data: px, info: raw, box: report.box, mass: report.mass, centre: report.centre, cut: report.cut };
+  return { data: px, info: raw, size: [raw.width, raw.height], box: report.box, mass: report.mass, centre: report.centre, cut: report.cut };
 }
 
 
@@ -554,6 +574,7 @@ for (const [id, { s, number }] of byId) {
     placement: { full: correctionFor(s, "full"), window: correctionFor(s, "window"), red: correctionFor(s, "red") },
     art: {},
     keys: {},
+    measured: {},
     before: {},
   };
 
@@ -615,7 +636,13 @@ for (const [id, { s, number }] of byId) {
        key without the new file would hide it from assets:check for good. */
     const skipped = stale && only && id !== only;
     entry.keys[p.layout] = skipped ? prev?.keys?.[p.layout] : key;
-    if (stale && !skipped) jobs.push({ ...p, id, dst, placement, beforeSrc, beforeOut });
+    entry.measured[p.layout] = prev?.measured?.[p.layout] ?? null;
+    /* A cut side left inside the frame shows as a straight line. Nothing fades
+       it by default; say so, so it gets a correction or "art_feather". */
+    const where = place({ ...p.report, size: [p.report.W, p.report.H] }, p.report.cut, layout.fit ?? p.layout, placement);
+    const shown = where.exposed.filter((side) => !where.feather.includes(side));
+    if (shown.length) warn(`${id} ${p.layout}: cut side inside the frame, shows as a line: ${shown.join(", ")}`);
+    if (stale && !skipped) jobs.push({ ...p, id, entry, dst, placement, beforeSrc, beforeOut });
   }
   entries.push(entry);
 }
@@ -639,6 +666,8 @@ const manifest = {
     cutExclude: CUT_EXCLUDE,
     cutShiftMax: CUT_SHIFT_MAX,
     cutFeather: CUT_FEATHER,
+    fit: "frame",
+    windowBand: WINDOW_BAND,
     frame: FRAME,
     art_scale: 1,
     art_offset: [0, 0],
@@ -660,7 +689,7 @@ const manifest = {
   orphans,
   species: entries,
 };
-const manifestText = JSON.stringify(manifest, null, 2) + "\n";
+const manifestText = () => JSON.stringify(manifest, null, 2) + "\n";
 
 // ------------------------------------------------------------------ report --
 
@@ -722,6 +751,7 @@ for (const j of jobs) {
       .toFile(j.beforeOut);
   }
   const pos = await composite(await figure(j.src, j.report, j.auto), j.layout, j.placement, j.dst);
+  j.entry.measured[j.layout] = pos.measured;
   console.log(
     `  ${rel(j.dst).padEnd(40)} ${j.auto ? "auto-red " : ""}x${pos.s.toFixed(3)} ` +
       `at ${pos.x},${pos.y} ${pos.w}x${pos.h}` +
@@ -730,5 +760,5 @@ for (const j of jobs) {
 }
 if (!jobs.length) console.log("  all composites up to date (--force to rebuild)");
 
-await writeFile(MANIFEST, manifestText);
+await writeFile(MANIFEST, manifestText());
 summary();

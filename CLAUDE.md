@@ -788,22 +788,25 @@ red (red is always full-art); gold and purple stay CSS grades over the red.
   not a crash; a species with no cutout keeps its art untouched.
 - **Alpha is checked, not assumed.** A cutout with too few transparent pixels
   or an opaque border is reported loudly and not composited.
-- **Placement: one target size, then an eye.** `scripts/lib/placement.mjs` —
-  pure, imported by the compositor AND the dev tool, so the preview cannot
-  drift from the written art. The roster must read as **one size**: each
-  creature's visible *mass box* (central 96% of its alpha — sparks and spikes
-  don't count) is scaled to 75% of the card's visible width, capped to a
-  **safe area** clear of the name bar and the chip zone with void on every
-  side; its alpha-weighted **centre of mass** goes on that area's centre. A
-  figure the render cut off at a canvas edge is sized the **same** — never
-  grown to bleed — may shift up to 6% of the frame toward its cut so the cut
-  touches the frame edge (never past it), and a cut still inside the frame is
-  **feathered** out rather than left as a straight line. Per species, only
-  where the eye says so: `"art_scale"` (default `1`) / `"art_offset"` (`[x, y]`
-  fractions of the frame, default `[0, 0]`), `"window_scale"` /
-  `"window_offset"` for the square and `"red_scale"` / `"red_offset"` for the
-  red — both fall back to `art_*`. `crop_y` is unrelated and still only frames
-  the `sq/` fallback crop.
+- **Placement: as the generator framed it, then an eye.**
+  `scripts/lib/placement.mjs` — pure, imported by the compositor AND the dev
+  tool, so the preview cannot drift from the written art. **Full art** puts
+  the whole cutout canvas on the 3:4 background **edge to edge** (uniform
+  scale, no trim, no refit), so the creature sits exactly where the generator
+  put it. **Windowed** stands the creature's whole trimmed body on the 4:4
+  window master, scaled to the height of the window the card shows
+  (`WINDOW_BAND`, derived from `css/card.css`, so change both together): top
+  touching the top edge, bottom touching the bottom edge, nothing under the
+  text box, centred left-right. **No centroid, no safe area, no edge fade** by
+  default. Per species, only where the eye says so: `"art_scale"` (default
+  `1`, about the frame's centre) / `"art_offset"` (`[x, y]` fractions of the
+  frame, default `[0, 0]`), `"window_scale"` / `"window_offset"` for the
+  square and `"red_scale"` / `"red_offset"` for the red, both falling back to
+  `art_*`. `"art_feather": true` fades a cut side left inside the frame;
+  `"art_fit": "mass"` puts one species back on the old one-size fit (mass box,
+  safe area, centre of mass, cut shift and fade). The old fit's 6% shift toward
+  a cut side is what threw the windowed cards off-centre, toward their cuts.
+  `crop_y` is unrelated and still only frames the `sq/` fallback crop.
 - **Auto-red.** A species with no `_red` cutout gets a red derived from its
   blue one by a hue *mirror* (blue ↔ red), lightness kept — never a photo
   negative — flagged `auto-red`. A red portrait somebody made by hand is
@@ -821,7 +824,10 @@ red (red is always full-art); gold and purple stay CSS grades over the red.
   (as text, in place, nothing else touched) and run
   `composite-cards.mjs --only <id>` plus the incremental derivative steps.
   `/dev/composites-sheet.html` shows the whole roster on one screen as the
-  card shows it — full-art blue, red or windowed (`?view=`). **Judge sizes
+  card shows it — full-art blue, red or windowed (`?view=`). The windowed tab
+  crops each square to the card's window, draws its top and bottom edges, and
+  **fails any card whose body does not touch both edges, crosses into the
+  text box, or has uneven sides**, measured off the composite's pixels. **Judge sizes
   there, as one screen.** Both are dev-only (gated on `/__assets.json`), not in the nav,
   not precached. The "before" art is a one-time archive of 540px WebPs in
   `assets/daglings/precomposite/`; delete it whenever the comparison stops

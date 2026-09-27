@@ -10,7 +10,35 @@
  * state. If the preview and the real composite ever differ, the difference is
  * in how each DRAWS the numbers this returns, never in the numbers.
  *
- * ---------------------------------------------------- THE TARGET, AND WHY --
+ * ------------------------------------------------ THE DEFAULT: AS FRAMED --
+ * The generator already framed each creature on its canvas, and that framing
+ * is the one to keep. So by default a cutout is NOT refitted:
+ *
+ * FULL ART (blue, holo, red): the whole cutout canvas goes onto the 3:4
+ *   background EDGE TO EDGE — scaled uniformly until it meets the frame on its
+ *   binding axis (a 3:4 canvas fills it exactly; a squarer one sits in the
+ *   middle), nothing trimmed, nothing measured. The creature lands exactly
+ *   where the generator put it.
+ *
+ * WINDOWED: on the 4:4 window master, the creature's TRIMMED BODY (every
+ *   pixel at or over ALPHA_MIN — spray included, so nothing at all crosses)
+ *   is scaled, aspect kept, to the height of the window the card shows
+ *   (WINDOW_BAND): its top touches the window's top edge and its bottom the
+ *   window's bottom edge, so no part of it sits under the text box. It is
+ *   centred left-right so the gaps either side are equal.
+ *
+ * No centroid, no safe area, no fade. A cut side that ends up INSIDE the
+ * frame — in the window, any render cut at its left or right, since the body
+ * is sized by height — is reported in `exposed` and shows as a straight
+ * line. The fix is `"art_feather": true` to fade it, a correction, or a
+ * fresh cutout.
+ *
+ * A species flagged `"art_fit": "mass"` in data/daglings.json uses the older
+ * machinery below instead, in every layout: one target size by mass box,
+ * safe area, centre of mass, cut-side shift and fade. Nothing uses it by
+ * default; it is kept for a render whose framing is beyond a correction.
+ *
+ * ----------------------------------- "art_fit": "mass" — THE TARGET, AND WHY --
  * The roster must read as ONE consistent size. So a creature is not fitted
  * by its bounding box (a spray of sparks or a sliced-off pipe makes the box
  * huge and the creature tiny, or the reverse) but by its VISIBLE MASS: the
@@ -55,12 +83,12 @@
  * out vignetted — those want a fresh cutout.
  *
  * ---------------------------------------------------------- CORRECTIONS --
- * THE DEFAULT IS A STARTING POINT. Every species is then judged by eye on the
- * rendered card and corrected only where it does not read right: per-species
- * `art_scale` / `art_offset` (and `window_*` for the square, `red_*` for the
- * red, each falling back to `art_*`). The scale multiplies the default size,
- * the offset (fractions of the frame, +x right, +y down) moves the finished
- * placement — both AFTER the rules above, so a correction can override them.
+ * OPTIONAL, default 1 and [0, 0]. A species is corrected only where its
+ * generator framing does not read right on the card: `art_scale` /
+ * `art_offset` (and `window_*` for the square, `red_*` for the red, each
+ * falling back to `art_*`). The scale multiplies the size about the frame's
+ * centre; the offset (fractions of the frame, +x right, +y down) moves the
+ * finished placement — both AFTER the rules above, whichever fit is in use.
  */
 
 /**
@@ -102,6 +130,20 @@ export const ALPHA_MIN = 16;
 /** A soft contact shadow under the figure's feet (skipped when the bottom is cut). */
 export const SHADOW = { opacity: 0.55, width: 0.62, height: 0.07 };
 
+/**
+ * THE WINDOW THE CARD ACTUALLY SHOWS, as fractions of the square's height.
+ * css/card.css: the art window's inner box is 98.06 x 89.58cqw (.dc-window
+ * less its trim) and the 1:1 art is object-fit: cover at object-position
+ * 50% 45% — so the card shows the full width and only this band of the
+ * height. Below `bottom` is the text box. Derived from that CSS, not chosen:
+ * change the window there and recompute here.
+ *   band height = 89.58 / 98.06 = 0.9135;  top = (1 - 0.9135) * 0.45 = 0.0389
+ */
+export const WINDOW_BAND = { top: 0.0389, bottom: 0.9524 };
+
+/** The fits a species may name with "art_fit"; the first is the default. */
+export const FITS = ["frame", "mass"];
+
 /** Frame sizes in pixels — each master's native size. */
 export const FRAME = { full: [1086, 1448], window: [1254, 1254] };
 
@@ -133,11 +175,13 @@ export const CORRECTION_KEYS = {
 export function correctionFor(species, layout) {
   const scale = num(species.art_scale, 1);
   const offset = pair(species.art_offset, [0, 0]);
+  const fit = FITS.includes(species.art_fit) ? species.art_fit : FITS[0];
+  const flags = { fit, feather: species.art_feather === true };
   if (layout === "window" || layout === "red") {
     const [sk, ok] = CORRECTION_KEYS[layout];
-    return { scale: num(species[sk], scale), offset: pair(species[ok], offset) };
+    return { scale: num(species[sk], scale), offset: pair(species[ok], offset), ...flags };
   }
-  return { scale, offset };
+  return { scale, offset, ...flags };
 }
 
 /**
@@ -234,7 +278,97 @@ export function measure(data, W, H, C, cut = {}) {
 }
 
 /**
- * Where the trimmed figure goes.
+ * Where the trimmed figure goes: the species's fit, then its correction.
+ *
+ * @param {{size, box, mass, centre}} src  measure()'s result plus the canvas size
+ * @returns {{ w, h, x, y, s, cx, cy, ax, ay, mass, feather, exposed }}
+ *   The figure (its trimmed box) on the frame, px: size and top-left; a
+ *   crosshair pair for the preview (cx, cy — what was aimed — and ax, ay —
+ *   where it was aimed at); its mass box on the frame; the cut sides to fade
+ *   (`feather`) and the cut sides left inside the frame (`exposed`).
+ */
+export function place(src, cut, layout, correction) {
+  return correction?.fit === "mass"
+    ? fitMass(src, cut, layout, correction)
+    : frameAsGenerated(src, cut, layout, correction);
+}
+
+/**
+ * THE DEFAULT: the cutout canvas as the generator framed it (see the header).
+ * Full art: edge to edge on the frame. Window: the trimmed body fitted to the
+ * card's window height exactly, centred left-right.
+ */
+export function frameAsGenerated(src, cut, layout, correction) {
+  const { box, mass } = src;
+  const [W, H] = src.size;
+  const [FW, FH] = FRAME[layout];
+  const [PW, PH] = FRAME.full;
+
+  // The full-art framing: uniform, edge to edge on the binding axis.
+  const sFull = Math.min(PW / W, PH / H);
+  // The window takes that framing at the same scale relative to its width.
+  let s = layout === "window" ? (sFull * FW) / PW : sFull;
+  let x0 = (FW - W * s) / 2;
+  let y0 = (FH - H * s) / 2;
+  const ax = FW / 2;
+  let ay = FH / 2;
+  const aim = layout === "window"
+    ? { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+    : src.centre;
+
+  if (layout === "window") {
+    // The trimmed body, top to bottom of the window the card shows, exactly;
+    // centred left-right so the gaps either side are equal.
+    const top = WINDOW_BAND.top * FH;
+    const bottom = WINDOW_BAND.bottom * FH;
+    s = (bottom - top) / box.height;
+    y0 = top - box.top * s;
+    x0 = FW / 2 - aim.x * s;
+    ay = (top + bottom) / 2;
+  }
+
+  // Correction: scale about the frame's centre, then the offset.
+  const k = num(correction?.scale, 1);
+  const off = pair(correction?.offset, [0, 0]);
+  x0 = FW / 2 + (x0 - FW / 2) * k + off[0] * FW;
+  y0 = FH / 2 + (y0 - FH / 2) * k + off[1] * FH;
+  s *= k;
+
+  // A cut side is hidden only while the canvas edge is at or past the frame edge.
+  const tol = 0.004 * FW;
+  const exposed = [];
+  if (cut.left && x0 > tol) exposed.push("left");
+  if (cut.right && x0 + W * s < FW - tol) exposed.push("right");
+  // In the window the card shows only WINDOW_BAND of the height, so a cut on
+  // its top or bottom edge is out of sight there.
+  const shownTop = layout === "window" ? WINDOW_BAND.top * FH : 0;
+  const shownBottom = layout === "window" ? WINDOW_BAND.bottom * FH : FH;
+  if (cut.top && y0 > shownTop + tol) exposed.push("top");
+  if (cut.bottom && y0 + H * s < shownBottom - tol) exposed.push("bottom");
+
+  return {
+    w: Math.round(box.width * s),
+    h: Math.round(box.height * s),
+    x: Math.round(x0 + box.left * s),
+    y: Math.round(y0 + box.top * s),
+    s,
+    cx: x0 + aim.x * s,
+    cy: y0 + aim.y * s,
+    ax: FW / 2 + (ax - FW / 2) * k + off[0] * FW,
+    ay: FH / 2 + (ay - FH / 2) * k + off[1] * FH,
+    mass: {
+      left: x0 + mass.left * s,
+      top: y0 + mass.top * s,
+      right: x0 + (mass.left + mass.width) * s,
+      bottom: y0 + (mass.top + mass.height) * s,
+    },
+    feather: correction?.feather ? exposed : [],
+    exposed,
+  };
+}
+
+/**
+ * "art_fit": "mass" — the older machinery, for a flagged species only.
  *
  * @param {{box, mass, centre}} src  measure()'s result for the cutout (source px)
  * @param {{left?:boolean,right?:boolean,top?:boolean,bottom?:boolean}} cut
@@ -246,7 +380,7 @@ export function measure(data, W, H, C, cut = {}) {
  *   (ax, ay), for the preview's crosshairs; its mass box on the frame; and
  *   `feather` — the cut sides left inside the frame, to be faded.
  */
-export function place(src, cut, layout, correction) {
+export function fitMass(src, cut, layout, correction) {
   const { box, mass, centre } = src;
   const [FW, FH] = FRAME[layout];
   const area = ART_AREA[layout];
@@ -312,6 +446,7 @@ export function place(src, cut, layout, correction) {
     ay: (axes[1].lo + axes[1].hi) / 2,
     mass: { left: x + X.mLo, top: y + Y.mLo, right: x + X.mHi, bottom: y + Y.mHi },
     feather,
+    exposed: [],
   };
 }
 

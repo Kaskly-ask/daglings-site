@@ -1,6 +1,6 @@
 {
   "about": "Written by scripts/composite-cards.mjs. Which species' card art is composited from a cutout, which reds are auto-red, and the input key each composite was built from. Read by dev/composites.html. Do not edit by hand.",
-  "recipe": 6,
+  "recipe": 7,
   "defaults": {
     "area": {
       "full": {
@@ -25,6 +25,11 @@
     "cutExclude": 0.1,
     "cutShiftMax": 0.06,
     "cutFeather": 0.1,
+    "fit": "frame",
+    "windowBand": {
+      "top": 0.0389,
+      "bottom": 0.9524
+    },
     "frame": {
       "full": [
         1086,
@@ -353,21 +358,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -376,9 +387,29 @@
         "red": "assets/daglings/carapip_red.png"
       },
       "keys": {
-        "full": "ea468b6ff89b44fb",
-        "window": "9a27ddc0c15e7f93",
-        "red": "e10bb1cabe0af6be"
+        "full": "02a10a57c627ca0c",
+        "window": "bfbbde0ef60751bf",
+        "red": "550896c8e08626d1"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0037,
+          "right": 1,
+          "top": 0.1146,
+          "bottom": 0.886
+        },
+        "window": {
+          "left": 0.0574,
+          "right": 0.9426,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0035,
+          "bottom": 0.9938
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/carapip_blue.webp",
@@ -465,21 +496,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -488,9 +525,29 @@
         "red": "assets/daglings/carapace_red.png"
       },
       "keys": {
-        "full": "23883f30b4bfe92c",
-        "window": "5b3b85d8d13d7e12",
-        "red": "fe4d849e52b01b61"
+        "full": "f8339b4db3d3a44f",
+        "window": "a1eb5c7661ab2b23",
+        "red": "46fe0a4e2a60bae0"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0021,
+          "bottom": 0.9993
+        },
+        "window": {
+          "left": 0.1563,
+          "right": 0.8437,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0021,
+          "bottom": 0.9993
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/carapace_blue.webp",
@@ -577,21 +634,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -600,9 +663,29 @@
         "red": "assets/daglings/carapex_red.png"
       },
       "keys": {
-        "full": "e2d6d4fd1a31c73a",
-        "window": "2de85164d702b6ae",
-        "red": "3b90ddf780fef9cc"
+        "full": "4229110a2e5e624c",
+        "window": "9ac72ba59d77cefb",
+        "red": "72d933acae30f7e5"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.9675
+        },
+        "window": {
+          "left": 0.1459,
+          "right": 0.8549,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.9675
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/carapex_blue.webp",
@@ -683,21 +766,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -706,9 +795,29 @@
         "red": "assets/daglings/scalder_red.png"
       },
       "keys": {
-        "full": "9cd1aefc70a99b90",
-        "window": "36bfd2b55a6da0a9",
-        "red": "93e24b7e8d60700a"
+        "full": "5a65a57574c27f3e",
+        "window": "90377f140f199d49",
+        "red": "8a22ff644a0b73d1"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0009,
+          "right": 1,
+          "top": 0.0014,
+          "bottom": 0.9993
+        },
+        "window": {
+          "left": 0.1571,
+          "right": 0.8429,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0.0009,
+          "right": 1,
+          "top": 0.0014,
+          "bottom": 0.9993
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/scalder_blue.webp",
@@ -789,21 +898,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -812,9 +927,29 @@
         "red": "assets/daglings/scaldra_red.png"
       },
       "keys": {
-        "full": "658a1967a797a0f0",
-        "window": "21b0e003a38eb08d",
-        "red": "03f090560c154dcf"
+        "full": "cb00aa07fc75a453",
+        "window": "54765358a3db4193",
+        "red": "72c97d529d0696bb"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 0.9963,
+          "top": 0.0014,
+          "bottom": 0.9993
+        },
+        "window": {
+          "left": 0.1579,
+          "right": 0.8421,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 0.9963,
+          "top": 0.0014,
+          "bottom": 0.9993
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/scaldra_blue.webp",
@@ -901,21 +1036,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -924,9 +1065,29 @@
         "red": "assets/daglings/eruptide_red.png"
       },
       "keys": {
-        "full": "a60420ab6f0cf365",
-        "window": "06d1e5d93d581874",
-        "red": "cef59fdf27afea4f"
+        "full": "0f27c5f72801639f",
+        "window": "603304a22a539c64",
+        "red": "06a9b37f8afbec1b"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0037,
+          "right": 0.9972,
+          "top": 0,
+          "bottom": 0.9993
+        },
+        "window": {
+          "left": 0.1595,
+          "right": 0.8405,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0.0037,
+          "right": 0.9972,
+          "top": 0,
+          "bottom": 0.9993
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/eruptide_blue.webp",
@@ -1007,21 +1168,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -1030,9 +1197,29 @@
         "red": "assets/daglings/megabyte_red.png"
       },
       "keys": {
-        "full": "cf3260c94d2b4334",
-        "window": "0d34bf5ad15a4718",
-        "red": "962126cb3f0a8242"
+        "full": "e3004429a75aed9d",
+        "window": "61610f768e95a159",
+        "red": "3e7429e2f5ada8f0"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 0.989,
+          "top": 0.0014,
+          "bottom": 0.9565
+        },
+        "window": {
+          "left": 0.1451,
+          "right": 0.8549,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 0.989,
+          "top": 0.0014,
+          "bottom": 0.9565
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/megabyte_blue.webp",
@@ -1113,21 +1300,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -1136,9 +1329,29 @@
         "red": "assets/daglings/gigabyte_red.png"
       },
       "keys": {
-        "full": "1b6988e88113504d",
-        "window": "769c7625f1eca0be",
-        "red": "cd90544d421679e4"
+        "full": "db7708b27b319fb8",
+        "window": "566e2c30d35e2ff2",
+        "red": "80781b031e699a93"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0064,
+          "right": 0.9954,
+          "top": 0.1008,
+          "bottom": 0.8771
+        },
+        "window": {
+          "left": 0.0638,
+          "right": 0.937,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0.0064,
+          "right": 0.9954,
+          "top": 0.1008,
+          "bottom": 0.8771
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/gigabyte_blue.webp",
@@ -1225,21 +1438,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -1248,9 +1467,29 @@
         "red": "assets/daglings/terrorbyte_red.png"
       },
       "keys": {
-        "full": "d96624be542fcab1",
-        "window": "8356778905d57a6a",
-        "red": "5bb7bf80ef417458"
+        "full": "0cd29f9fea977899",
+        "window": "ef5e9832311f6a91",
+        "red": "0bb3ce7665a24009"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0021,
+          "bottom": 0.991
+        },
+        "window": {
+          "left": 0.1539,
+          "right": 0.8469,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0021,
+          "bottom": 0.991
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/terrorbyte_blue.webp",
@@ -1331,21 +1570,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -1354,9 +1599,29 @@
         "red": "assets/daglings/gloamaw_red.png"
       },
       "keys": {
-        "full": "04868b258c6e8522",
-        "window": "a52261fe7daba0a2",
-        "red": "a6ddd192954f408a"
+        "full": "c448caffea7b4b6b",
+        "window": "45a78cada2fbd420",
+        "red": "2317feaeabcb60de"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0009,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.9848
+        },
+        "window": {
+          "left": 0.1523,
+          "right": 0.8477,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0.0009,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.9848
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/gloamaw_blue.webp",
@@ -1437,21 +1702,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -1460,9 +1731,29 @@
         "red": "assets/daglings/thumper_red.png"
       },
       "keys": {
-        "full": "95d1ff864cc1dd80",
-        "window": "26927daf16221271",
-        "red": "df81563c1a1910c0"
+        "full": "b4b01a1659079645",
+        "window": "3c21fef961980ae7",
+        "red": "a00a6f2ef293e0d8"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0018,
+          "right": 1,
+          "top": 0.0021,
+          "bottom": 0.9979
+        },
+        "window": {
+          "left": 0.1571,
+          "right": 0.8437,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0.0018,
+          "right": 1,
+          "top": 0.0021,
+          "bottom": 0.9979
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/thumper_blue.webp",
@@ -1545,25 +1836,31 @@
       },
       "placement": {
         "full": {
-          "scale": 0.85,
+          "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
-          "scale": 0.85,
+          "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
-          "scale": 0.85,
+          "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -1572,9 +1869,29 @@
         "red": "assets/daglings/pinchill_red.png"
       },
       "keys": {
-        "full": "66982ec2052a0bbe",
-        "window": "bb147c46a39f6f3c",
-        "red": "a14429a711ffec3a"
+        "full": "ba3082f44e4a00fe",
+        "window": "8183f7ad0110971e",
+        "red": "9c060990ddb57864"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 1,
+          "top": 0.029,
+          "bottom": 0.991
+        },
+        "window": {
+          "left": 0.1435,
+          "right": 0.8557,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 1,
+          "top": 0.029,
+          "bottom": 0.991
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/pinchill_blue.webp",
@@ -1661,21 +1978,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -1684,9 +2007,29 @@
         "red": "assets/daglings/barrelice_red.png"
       },
       "keys": {
-        "full": "71603fd8594148a4",
-        "window": "e710ef1fd9e80518",
-        "red": "4ebbd905257c03af"
+        "full": "24a02ded72a46019",
+        "window": "6d39d7f26f3d9421",
+        "red": "d9bed0fb92ad3f60"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0101,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.9993
+        },
+        "window": {
+          "left": 0.1603,
+          "right": 0.8397,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0.0101,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.9993
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/barrelice_blue.webp",
@@ -1779,21 +2122,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -1802,9 +2151,29 @@
         "red": "assets/daglings/huskrit_red.png"
       },
       "keys": {
-        "full": "9c939d540055b854",
-        "window": "920cd58b9596a577",
-        "red": "3d6c5bd4783264e7"
+        "full": "7e729f32f46f964c",
+        "window": "f113a0625d9dda8f",
+        "red": "9f83f0cd5bd45da5"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.9993
+        },
+        "window": {
+          "left": 0.1571,
+          "right": 0.8437,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.9993
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/huskrit_blue.webp",
@@ -1885,21 +2254,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -1908,9 +2283,29 @@
         "red": "assets/daglings/bramblet_red.png"
       },
       "keys": {
-        "full": "655a388ec2154156",
-        "window": "8be34b3600296b13",
-        "red": "024b54df0f269900"
+        "full": "f2693e379bfc9f3f",
+        "window": "4c58a0a6fe4df065",
+        "red": "4ab55032970ed825"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0138,
+          "right": 0.9991,
+          "top": 0.0069,
+          "bottom": 0.9945
+        },
+        "window": {
+          "left": 0.1579,
+          "right": 0.8413,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0.0138,
+          "right": 0.9991,
+          "top": 0.0069,
+          "bottom": 0.9945
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/bramblet_blue.webp",
@@ -2003,21 +2398,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -2026,9 +2427,29 @@
         "red": "assets/daglings/prismek_red.png"
       },
       "keys": {
-        "full": "8f2607a49785c9c8",
-        "window": "bae4d260f4d13aa1",
-        "red": "8266dc88f1535612"
+        "full": "f7a8f7ff29d384e3",
+        "window": "da9e067cc2d4b64b",
+        "red": "194e6961bc4c130b"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0331,
+          "bottom": 0.9993
+        },
+        "window": {
+          "left": 0.1451,
+          "right": 0.8541,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0331,
+          "bottom": 0.9993
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/prismek_blue.webp",
@@ -2121,21 +2542,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -2144,9 +2571,29 @@
         "red": "assets/daglings/weldpeck_red.png"
       },
       "keys": {
-        "full": "6c4a5fd06e13c3bd",
-        "window": "4d25894f8450a8d0",
-        "red": "d889b860e193afb5"
+        "full": "177c99606b79bc68",
+        "window": "a047ab626664190c",
+        "red": "ae22010037c1c940"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0028,
+          "right": 1,
+          "top": 0,
+          "bottom": 1
+        },
+        "window": {
+          "left": 0.1587,
+          "right": 0.8421,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 1,
+          "top": 0,
+          "bottom": 1
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/weldpeck_blue.webp",
@@ -2233,21 +2680,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -2256,9 +2709,29 @@
         "red": "assets/daglings/ruckus_red.png"
       },
       "keys": {
-        "full": "1642d60aeafca600",
-        "window": "b0704080c1945f91",
-        "red": "28c813780acb1d94"
+        "full": "58bf4a9aa876b8af",
+        "window": "0b84ce8bbf00f87a",
+        "red": "352b981e6351989f"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 0.9991,
+          "top": 0.0028,
+          "bottom": 0.9869
+        },
+        "window": {
+          "left": 0.1523,
+          "right": 0.8477,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 0.9991,
+          "top": 0.0028,
+          "bottom": 0.9869
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/ruckus_blue.webp",
@@ -2339,21 +2812,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -2362,9 +2841,29 @@
         "red": "assets/daglings/kiwatt_red.png"
       },
       "keys": {
-        "full": "6d1e8d79b4513e8a",
-        "window": "7eba56f562c25a1c",
-        "red": "d60ed4b4abf83726"
+        "full": "1fa9238339443ef8",
+        "window": "6716bce2dcfd67a9",
+        "red": "cdfacbada5d1e519"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0028,
+          "right": 1,
+          "top": 0.0014,
+          "bottom": 0.9876
+        },
+        "window": {
+          "left": 0.1539,
+          "right": 0.8469,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0.0028,
+          "right": 1,
+          "top": 0.0014,
+          "bottom": 0.9876
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/kiwatt_blue.webp",
@@ -2456,21 +2955,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -2479,9 +2984,29 @@
         "red": "assets/daglings/coaxolotl_red.png"
       },
       "keys": {
-        "full": "397bd1dd84f5fa61",
-        "window": "69ed7ec36939e8f5",
-        "red": "6d4860ba654a0187"
+        "full": "d355a3bd717eece9",
+        "window": "729deec5792a6b8b",
+        "red": "4353b6df00048281"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0193,
+          "right": 0.9871,
+          "top": 0.0394,
+          "bottom": 0.9572
+        },
+        "window": {
+          "left": 0.1388,
+          "right": 0.8612,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0.011,
+          "right": 0.9963,
+          "top": 0.0421,
+          "bottom": 0.9586
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/coaxolotl_blue.webp",
@@ -2562,21 +3087,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -2585,9 +3116,29 @@
         "red": "assets/daglings/sapsik_red.png"
       },
       "keys": {
-        "full": "993ace45774c631f",
-        "window": "28dd42a6dded7407",
-        "red": "fdd2f44652970fe9"
+        "full": "a4a93953547483b9",
+        "window": "6c9b4841e9c0419a",
+        "red": "c6f07b17300136de"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0046,
+          "right": 0.9825,
+          "top": 0.0007,
+          "bottom": 0.962
+        },
+        "window": {
+          "left": 0.1515,
+          "right": 0.8485,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0.0018,
+          "right": 1,
+          "top": 0.0028,
+          "bottom": 0.9869
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/sapsik_blue.webp",
@@ -2670,21 +3221,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -2693,9 +3250,29 @@
         "red": "assets/daglings/brontle_red.png"
       },
       "keys": {
-        "full": "0b5f3062dd880b0b",
-        "window": "4d5541968cc2986c",
-        "red": "db5034a86656ea38"
+        "full": "583cbdaabe3b261f",
+        "window": "e677b5cd61f03ea5",
+        "red": "42e746f81f684e56"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0166,
+          "right": 0.9991,
+          "top": 0.0014,
+          "bottom": 0.9938
+        },
+        "window": {
+          "left": 0.1611,
+          "right": 0.8397,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0.0175,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.9993
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/brontle_blue.webp",
@@ -2776,21 +3353,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -2799,9 +3382,29 @@
         "red": "assets/daglings/clatter_red.png"
       },
       "keys": {
-        "full": "10797372c018c2cc",
-        "window": "28a6a8e0c649c8c8",
-        "red": "080438bcef8288d8"
+        "full": "8bb52d5afad206d1",
+        "window": "d3480ca59c4e623e",
+        "red": "1b9c5e0397435e59"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0559,
+          "bottom": 0.9316
+        },
+        "window": {
+          "left": 0.1085,
+          "right": 0.8907,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 0.9954,
+          "top": 0.0698,
+          "bottom": 0.9006
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/clatter_blue.webp",
@@ -2886,23 +3489,29 @@
         "full": {
           "scale": 1,
           "offset": [
-            -0.03,
+            0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
-            -0.03,
+            0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
-            -0.03,
+            0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -2911,9 +3520,29 @@
         "red": "assets/daglings/kindling_red.png"
       },
       "keys": {
-        "full": "c4e759f54bc2bfde",
-        "window": "e7673edd10a2f776",
-        "red": "d9da05e54a57a2ea"
+        "full": "b731d410bcf7b85a",
+        "window": "bc9b74e67fef7b32",
+        "red": "7e16fba513108b2d"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.9993
+        },
+        "window": {
+          "left": 0.1571,
+          "right": 0.8437,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.9993
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/kindling_blue.webp",
@@ -2994,21 +3623,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -3017,9 +3652,29 @@
         "red": "assets/daglings/forgeling_red.png"
       },
       "keys": {
-        "full": "e63339d90465914a",
-        "window": "2c762cd368d1743a",
-        "red": "e30cbe076732214e"
+        "full": "59afe4fdf260eda6",
+        "window": "23f0a748f2c1f2ca",
+        "red": "d2a314cb21a1a5e8"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.982
+        },
+        "window": {
+          "left": 0.1507,
+          "right": 0.8493,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.982
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/forgeling_blue.webp",
@@ -3100,21 +3755,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -3123,9 +3784,29 @@
         "red": "assets/daglings/forgekin_red.png"
       },
       "keys": {
-        "full": "208cd0c239b4fe61",
-        "window": "ea78b25babb8974b",
-        "red": "315ab2febdc7b8d1"
+        "full": "5d203ff7db3c53ed",
+        "window": "0bbea7ad91d3da41",
+        "red": "97f48347decc360b"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.9807
+        },
+        "window": {
+          "left": 0.1507,
+          "right": 0.8501,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.9807
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/forgekin_blue.webp",
@@ -3206,21 +3887,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -3229,9 +3916,29 @@
         "red": "assets/daglings/staticling_red.png"
       },
       "keys": {
-        "full": "38fb3fd67f845f78",
-        "window": "e8d7de3eba7fc4c7",
-        "red": "eb51120cc0187212"
+        "full": "ec70df5744658582",
+        "window": "d57fd78b110003c1",
+        "red": "2e0190956c36bcca"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0037,
+          "right": 0.9982,
+          "top": 0.0021,
+          "bottom": 0.9979
+        },
+        "window": {
+          "left": 0.1579,
+          "right": 0.8421,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 0.9991,
+          "top": 0.0028,
+          "bottom": 0.9972
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/staticling_blue.webp",
@@ -3314,21 +4021,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -3337,9 +4050,29 @@
         "red": "assets/daglings/wattson_red.png"
       },
       "keys": {
-        "full": "4791c07d59c0edee",
-        "window": "d7b0617dadf586b4",
-        "red": "8fbc2a31946db827"
+        "full": "41d18a21ac307bf8",
+        "window": "616788b3ffa23a2c",
+        "red": "e5d4294f3dbb5fbb"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0014,
+          "bottom": 0.9496
+        },
+        "window": {
+          "left": 0.1388,
+          "right": 0.8612,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0.0101,
+          "right": 1,
+          "top": 0.0035,
+          "bottom": 0.9503
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/wattson_blue.webp",
@@ -3420,21 +4153,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -3443,9 +4182,29 @@
         "red": "assets/daglings/galvin_red.png"
       },
       "keys": {
-        "full": "cb9f5920ee616136",
-        "window": "fefe0e3503dda614",
-        "red": "0e79c86a1a6ed340"
+        "full": "7b619328f1fb2641",
+        "window": "393ffe8f788eef14",
+        "red": "bef2d83365b90620"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0018,
+          "right": 1,
+          "top": 0.0221,
+          "bottom": 0.8964
+        },
+        "window": {
+          "left": 0.1093,
+          "right": 0.8915,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0345,
+          "bottom": 0.9026
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/galvin_blue.webp",
@@ -3541,21 +4300,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -3564,9 +4329,29 @@
         "red": "assets/daglings/overvolt_red.png"
       },
       "keys": {
-        "full": "05e282edd12ff620",
-        "window": "13e47eaa46790b6c",
-        "red": "4a2b2a000c06ba16"
+        "full": "4ad8ee6d0c5eec06",
+        "window": "cf3d67d8a6a26739",
+        "red": "b44eddd7d21bbbb0"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0007,
+          "bottom": 0.9993
+        },
+        "window": {
+          "left": 0.1571,
+          "right": 0.8437,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0014,
+          "bottom": 0.9993
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/overvolt_blue.webp",
@@ -3647,21 +4432,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -3670,9 +4461,29 @@
         "red": "assets/daglings/pitchling_red.png"
       },
       "keys": {
-        "full": "762d1fe15e3e0e6f",
-        "window": "7d18fdc7a946dcdf",
-        "red": "5dac875c58372ebd"
+        "full": "b974e8e6edada28f",
+        "window": "65ed1afdd43e61de",
+        "red": "0b7ade6f83900137"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0074,
+          "right": 0.9972,
+          "top": 0.0035,
+          "bottom": 0.9675
+        },
+        "window": {
+          "left": 0.1483,
+          "right": 0.8517,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0.0037,
+          "right": 0.9963,
+          "top": 0.0048,
+          "bottom": 0.9938
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/pitchling_blue.webp",
@@ -3759,21 +4570,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -3782,9 +4599,29 @@
         "red": "assets/daglings/rublet_red.png"
       },
       "keys": {
-        "full": "0a584bc341b6c899",
-        "window": "62c2d59034290eb3",
-        "red": "7c5cd5f136f54c25"
+        "full": "f5dd72a53cd00d5f",
+        "window": "47463cec6fd9b21e",
+        "red": "6b6ebd150f143f89"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0035,
+          "bottom": 0.9979
+        },
+        "window": {
+          "left": 0.1555,
+          "right": 0.8445,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 1,
+          "top": 0.0035,
+          "bottom": 0.9979
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/rublet_blue.webp",
@@ -3865,21 +4702,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -3888,9 +4731,29 @@
         "red": "assets/daglings/dredgill_red.png"
       },
       "keys": {
-        "full": "c777e84dd8203f00",
-        "window": "56fc8b95c5ae14c0",
-        "red": "1fea320152eebb63"
+        "full": "0374be019785c118",
+        "window": "a12f202b23618ec5",
+        "red": "75ca6034996453ab"
+      },
+      "measured": {
+        "full": {
+          "left": 0,
+          "right": 0.9991,
+          "top": 0.0021,
+          "bottom": 0.9965
+        },
+        "window": {
+          "left": 0.1563,
+          "right": 0.8437,
+          "top": 0.0399,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0,
+          "right": 0.9991,
+          "top": 0.0021,
+          "bottom": 0.9965
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/dredgill_blue.webp",
@@ -3971,21 +4834,27 @@
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "window": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
             0
-          ]
+          ],
+          "fit": "frame",
+          "feather": false
         }
       },
       "art": {
@@ -3994,9 +4863,29 @@
         "red": "assets/daglings/dredgmaw_red.png"
       },
       "keys": {
-        "full": "df7be9e36e4456a3",
-        "window": "31c107e6b75cb72d",
-        "red": "a494bd9d6b2f87a3"
+        "full": "502691c998859298",
+        "window": "7cd49df4273e34e9",
+        "red": "77165e6ee12e55eb"
+      },
+      "measured": {
+        "full": {
+          "left": 0.0055,
+          "right": 0.9963,
+          "top": 0.0028,
+          "bottom": 0.9945
+        },
+        "window": {
+          "left": 0.1579,
+          "right": 0.8429,
+          "top": 0.0391,
+          "bottom": 0.953
+        },
+        "red": {
+          "left": 0.0055,
+          "right": 0.9963,
+          "top": 0.0028,
+          "bottom": 0.9945
+        }
       },
       "before": {
         "full": "assets/daglings/precomposite/dredgmaw_blue.webp",

@@ -9,7 +9,10 @@
 <!--
   DEV ONLY. Every species's composite on one screen, in collection order —
   full-art blue, full-art red (both cropped the way the 5:7 card crops the
-  3:4 art) or windowed, behind ?view= — for scanning the placement of the
+  3:4 art) or windowed (the square cropped to the card's art window), behind
+  ?view=. The windowed view CHECKS the fit: it draws the window's top and bottom
+  edges and each body's measured box, and fails any card whose body does not
+  touch both edges, crosses into the text box, or has uneven sides. — for scanning the placement of the
   whole roster at a glance. Tune a species at
   /dev/composites.html.
 
@@ -33,7 +36,10 @@
   .cell a { display: block; text-decoration: none; color: inherit; }
   /* The card's 5:7 face over the 3:4 art: cover-cropped, exactly as the card does it. */
   .card { position: relative; aspect-ratio: 5 / 7; overflow: hidden; background: #000; border: 1px solid var(--line); }
-  .card--square { aspect-ratio: 1; }
+  /* The card's art window, not a square: the card crops the 1:1 art to this
+     band (WINDOW_BAND in scripts/lib/placement.mjs, from css/card.css). */
+  .card--square { aspect-ratio: 98.06 / 89.58; }
+  .card--square img { object-position: 50% 45%; }
   .tabs { display: inline-flex; gap: 4px; }
   .tab { background: #111827; color: var(--text); border: 1px solid var(--line); padding: 3px 10px; font: inherit; cursor: pointer; }
   .tab[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
@@ -44,6 +50,18 @@
   .zone--chips { bottom: 0; height: 30%; background: rgba(10, 14, 22, 0.55); border-top: 1px solid rgba(255, 209, 102, 0.7); }
   .centre { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed rgba(255, 255, 255, 0.25); display: none; }
   body.guides .centre { display: block; }
+  .body-box { position: absolute; border: 1px dotted rgba(255, 255, 255, 0.85); pointer-events: none; display: none; }
+  .edge { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid #ff3b3b; pointer-events: none; display: none; }
+  .edge--top { top: 0; }
+  .edge--bottom { bottom: 0; }
+  body.guides .body-box, body.guides .edge { display: block; }
+  .fail .card { outline: 2px solid #ff3b3b; outline-offset: 1px; }
+  figcaption[data-dx]::after { content: " · " attr(data-dx); color: var(--muted); }
+  .fail figcaption { color: #ff6b6b; }
+  .status { margin: 0 16px 4px; padding: 6px 10px; border: 1px solid var(--line); }
+  .status:empty { display: none; }
+  .status--pass { color: var(--teal); border-color: rgba(95, 242, 208, 0.4); }
+  .status--fail { color: #ff6b6b; border-color: rgba(255, 59, 59, 0.6); }
   figcaption { font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   figcaption b { color: var(--text); font-weight: 600; }
   .old figcaption::after { content: " · old art"; color: var(--warn); }

@@ -62,9 +62,11 @@ async function render() {
       null,
       "Every species's card art as scripts/composite-cards.mjs writes it. The three live canvases use the " +
         "compositor's own placement module, so what you see while you drag is what Save will write. " +
-        "Red cross: the creature's centre of mass (cut edges excluded); faint cross: the safe area's centre; " +
-        "dashed box: the safe area (clear of the name bar and chips); dotted box: the creature's mass box, which " +
-        "the default sizes to one target. Everything you set here is a correction on top of the default."
+        "The default is the cutout AS THE GENERATOR FRAMED IT: full art is its canvas edge to edge; windowed " +
+        "is the whole trimmed body fitted to the card's window height, centred left-right. Dotted box: the " +
+        "mass box. Windowed: red cross is the body's centre, faint cross the window's centre. " +
+        "Full art: red cross is the centre of mass, for reference. Everything you set here is a correction on " +
+        "top of the default."
     )
   );
   const help = el("p");
@@ -514,7 +516,8 @@ async function render() {
       loadImage(`../${redCutout ? e.cutouts.red : e.cutouts.blue}`),
     ]);
     const cut = cutOf(src.cut);
-    const pos = place(src, cut, layout === "window" ? "window" : "full", effective(r, layout));
+    const corr = effective(r, layout);
+    const pos = place(src, cut, layout === "window" ? "window" : "full", corr);
     const k = canvas.width / FW;
 
     ctx.save();
@@ -553,14 +556,19 @@ async function render() {
         ctx.lineTo(W - side, H * 0.7);
         ctx.stroke();
       }
-      // The safe area the mass box is kept inside (dashed), the mass box
-      // (dotted), the safe area's centre (faint cross), the centre of mass (red).
-      const a = ART_AREA[layout === "window" ? "window" : "full"];
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = "rgba(95,242,208,0.55)";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(a.left * W, a.top * H, (a.right - a.left) * W, (a.bottom - a.top) * H);
+      // The mass box (dotted); what was aimed (red) and where it was aimed at
+      // (faint cross) — for the default fit, the centre of mass in full art
+      // and the body's centre in the window. The safe area
+      // (dashed) only for a species flagged "art_fit": "mass", which uses it.
+      if (corr.fit === "mass") {
+        const a = ART_AREA[layout === "window" ? "window" : "full"];
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "rgba(95,242,208,0.55)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(a.left * W, a.top * H, (a.right - a.left) * W, (a.bottom - a.top) * H);
+      }
       ctx.setLineDash([1, 3]);
+      ctx.lineWidth = 1;
       ctx.strokeStyle = "rgba(255,255,255,0.5)";
       const m = pos.mass;
       ctx.strokeRect(m.left * k, m.top * k, (m.right - m.left) * k, (m.bottom - m.top) * k);
@@ -569,7 +577,11 @@ async function render() {
       cross(ctx, pos.cx * k, pos.cy * k, 12 * (canvas.width / 300), "#ff3b3b", 2.5);
     }
     ctx.restore();
-    canvas.title = pos.feather.length ? `cut side faded out: ${pos.feather.join(", ")}` : "";
+    canvas.title = pos.feather.length
+      ? `cut side faded out: ${pos.feather.join(", ")}`
+      : pos.exposed.length
+        ? `cut side inside the frame, shows as a line: ${pos.exposed.join(", ")}`
+        : "";
   }
 
   /* The figure at canvas scale, with the same fade the compositor applies to a
