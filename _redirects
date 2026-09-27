@@ -22,3 +22,27 @@
 /tools/*           /404.html  302
 /dev/*             /404.html  302
 /_redirects        /404.html  302
+
+# The OLD paths of the docs moved into docs/private/ in v51. The files are gone
+# from the deploy, but an edge cache can keep serving a copy fetched before the
+# move (it did: the campaign dialogue answered 200 from cache after v51 went
+# live). A redirect is evaluated before the cache, so these close that gap.
+/docs/DAGLINGS_CAMPAIGN_DIALOGUE.md          /404.html  302
+/docs/DAGLINGS_CAMPAIGN_CAST.md              /404.html  302
+/docs/CAMPAIGN_SCRIPT.txt                    /404.html  302
+/docs/DAGLINGS_LORE.md                       /404.html  302
+/docs/DAGLINGS_LORE_PAGE.md                  /404.html  302
+/docs/DAGLINGS_BASE_ROSTER.md                /404.html  302
+/docs/DAGLINGS_ART_PROMPT.md                 /404.html  302
+/docs/ROSTER_EXPORT.txt                      /404.html  302
+/docs/AUDIT_2026-09.md                       /404.html  302
+/docs/AUDIT_CUTSCENES.md                     /404.html  302
+/docs/AUDIT_SWEEP_2026-09.md                 /404.html  302
+/docs/DAGLINGS_CARD_SPEC.md                  /404.html  302
+/docs/DAGLINGS_PROJECT_BRIEF.md              /404.html  302
+/docs/DESIGN_DAILY_SIGHTING.md               /404.html  302
+/docs/PACK_ASSET.md                          /404.html  302
+/docs/RESEARCH_CAMPAIGN_WRITING.md           /404.html  302
+/docs/RESEARCH_TCG_RETENTION.md              /404.html  302
+/docs/SESSION_HANDOFF.md                     /404.html  302
+/docs/pack-reference.png                     /404.html  302
