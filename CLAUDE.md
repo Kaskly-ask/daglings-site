@@ -401,6 +401,14 @@ worth lying about.
 - **Progress is `localStorage` today and is editable.** `js/campaign.js` is
   written as a cache of what the server will say. `hasReward()` is a UI
   courtesy, not an enforcement, and must never become one.
+- **Dev tools on the ladder never write.** On `tools/serve.py` only (`isDevServer`), the
+  ladder has **Unlock all** (every duelist, Wren included; a sessionStorage view, not progress),
+  **Ladder complete**, and a **Scenes** menu per tile (intro, each rematch line, win, loss, and a
+  barks preview grouped by trigger). Every scene goes through `playSceneFor` and nothing marks
+  seen, heard, won or rewarded. A duel open only because of Unlock all is a **dev duel**:
+  `finishDuel` plays its scene and records nothing. `scripts/clicks/story-dev.mjs` asserts
+  campaign progress is byte-for-byte unchanged, and was verified failing when the dev-duel
+  guard is removed.
 - **A dialogue trigger reads state, never the log.** `js/campaign-triggers.js`
   compares before with after; matching on log prose means a rewording silently
   costs a line nobody notices missing.

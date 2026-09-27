@@ -64,6 +64,21 @@ let ready = false;
 let devMode = false;    // /__assets.json answered, so this is tools/serve.py
 let seedDeck = null;    // DEV: seed a legal deck and come back
 
+/* DEV ONLY — "Unlock all" and the per-duelist Scenes menu (see the dev tools at
+   the end of this file). Both exist only when devMode is true, which
+   battle-page sets from isDevServer(): /__assets.json, answered by
+   tools/serve.py and nothing in production.
+
+   UNLOCK ALL IS A VIEW, NOT PROGRESS. It changes what the ladder SHOWS and what
+   it lets you start; it never writes to campaign.js. The toggle lives in
+   sessionStorage under a dev key, so it goes with the tab. A duel started on a
+   duelist that is only open because of it is a DEV DUEL: its scenes play, and
+   finishDuel records no win, no loss, no reward and no "heard" bark for it. */
+const DEV_UNLOCK_KEY = "daglings.dev.unlockAll";
+let devUnlockAll = false;
+let devDuel = null;     // id of the duel running only because of Unlock all
+const reallyOpen = (id) => C.isOpen(id, who()) && canPlayReal(id);
+
 /** Shared with the cutscene player so a named species can slide its card in. */
 const sceneCommon = () => ({
   speciesByName,
@@ -140,6 +155,7 @@ export async function mountStory({ mount, onChallenge, dev = false, onSeedDeck =
     await playSceneFor("opening");
   });
   head.append(replay);
+  if (devMode) head.append(...devHeadControls());
 
   host.textContent = "";
   host.append(
@@ -217,9 +233,14 @@ const ladderIndex = (id) => C.duelists().findIndex((d) => d.id === id);
  */
 export const canPlay = (id) => {
   if (wallet.connected) return deckState.ok;
+  if (devUnlockAll && id != null) return true; // DEV: past the loaner's reach
+  return canPlayReal(id);
+};
+function canPlayReal(id) {
+  if (wallet.connected) return deckState.ok;
   // On a loaner: only as far as the Field Guide reaches.
   return id == null ? true : loanerReaches(ladderIndex(id));
-};
+}
 
 /**
  * Is this duelist unlocked on the ladder for whoever is playing?
@@ -239,7 +260,10 @@ export const isOpen = (id) => C.isOpen(id, who());
  * heard. Asked here for the same reason as isOpen — the guest bucket is here.
  */
 export const barkContext = (id) => ({ rotation: C.duelCount(id, who()), heard: C.heardFirst(id, who()) });
-export const noteFirstHeard = (id, trigger) => C.markHeard(id, trigger, who());
+export const noteFirstHeard = (id, trigger) => {
+  if (devDuel === id) return; // a dev duel records nothing, heard lines included
+  C.markHeard(id, trigger, who());
+};
 
 /**
  * The opening cutscene, the first time Story is opened.
@@ -400,7 +424,8 @@ function render() {
 
   const beaten = new Set(C.beatenIds(who()));
   for (const d of C.duelists()) {
-    list.append(tile(d, beaten.has(d.id)));
+    const t = tile(d, beaten.has(d.id));
+    list.append(devMode ? devSlot(d, t) : t);
   }
 
   const done = host.querySelector(".dg-story__done");
@@ -408,14 +433,14 @@ function render() {
 }
 
 function tile(d, isBeaten) {
-  const concealed = C.isConcealed(d.id, who());
+  const concealed = C.isConcealed(d.id, who()) && !devUnlockAll;
   /* TWO GATES NOW, AND THEY ARE DIFFERENT KINDS OF LOCKED.
      `C.isOpen` is the ladder's own rule — beat the one before. `canPlay` is
      whether this player can fight it at all, which on a loaner stops after the
      first two. A tile can be open on the ladder and out of the loaner's reach,
      and it says which: "beat the one before" is a thing to go and do, where "open
      once you are playing a deck you own" is a different sentence entirely. */
-  const onLadder = C.isOpen(d.id, who());
+  const onLadder = C.isOpen(d.id, who()) || devUnlockAll;
   const reachable = canPlay(d.id);
   const open = onLadder && reachable;
 
@@ -506,6 +531,7 @@ function tile(d, isBeaten) {
    ladder shares a page with the battle board now, and a document-level handler
    would be a second thing listening to clicks on it. */
 function onClick(e) {
+  if (devMode && onDevClick(e)) return;
   const tileEl = e.target.closest?.("[data-duelist]");
   if (tileEl) return void start(tileEl.dataset.duelist);
 }
@@ -519,7 +545,7 @@ document.addEventListener("click", (e) => {
 
 async function start(id) {
   const d = C.duelist(id);
-  if (!d || !C.isOpen(id, who())) return;
+  if (!d || !(C.isOpen(id, who()) || devUnlockAll)) return;
   if (!canPlay(id)) {
     host?.querySelector(".dg-story__notice")?.scrollIntoView({ behavior: "smooth", block: "center" });
     return;
@@ -531,6 +557,7 @@ async function start(id) {
   const again = C.rematchLines(d, who());
   await playSceneFor(again.length ? "rematch" : "intro", id, { lines: again.length ? again : d.scenes.intro });
 
+  devDuel = reallyOpen(id) ? null : id;
   challenge?.(id);
 }
 
@@ -546,6 +573,16 @@ async function start(id) {
 export async function finishDuel(result) {
   const d = C.duelist(result.duelist);
   if (!d) return void render();
+
+  /* A DEV DUEL — open only because of Unlock all — records nothing: no win, no
+     loss, no reward, no ladder-complete. It still plays its scene, which is
+     what it is for. */
+  if (devDuel === d.id) {
+    devDuel = null;
+    await playSceneFor(result.won ? "win" : "loss", d.id);
+    render();
+    return;
+  }
 
   if (!result.won) {
     C.recordLoss(d.id, who());
@@ -738,4 +775,142 @@ function reward(d, seed) {
       done.focus();
     });
   });
+}
+
+/* ======================================================================
+   DEV ONLY — Unlock all, and a Scenes menu on every duelist
+   ======================================================================
+   Built only when devMode is true (isDevServer(): /__assets.json, which only
+   tools/serve.py answers), so none of it reaches production.
+
+   EVERY SCENE HERE GOES THROUGH playSceneFor, the same staging the real ladder
+   uses, and NOTHING HERE WRITES: no markSeen, no recordWin/Loss, no markHeard,
+   no reward. Replay intro already works this way; this is the same path with
+   every scene on it. */
+
+try {
+  devUnlockAll = sessionStorage.getItem(DEV_UNLOCK_KEY) === "1";
+} catch {
+  devUnlockAll = false;
+}
+
+function devHeadControls() {
+  const unlock = el("button", "pill dg-story__dev", "Unlock all");
+  unlock.type = "button";
+  unlock.dataset.devAct = "unlock";
+  unlock.setAttribute("aria-pressed", String(devUnlockAll));
+  unlock.title = "DEV: open every duelist, Wren included. Real progress is untouched; duels it opens record nothing.";
+  const complete = el("button", "pill dg-story__dev", "Ladder complete");
+  complete.type = "button";
+  complete.dataset.devAct = "scene";
+  complete.dataset.devKind = "complete";
+  complete.title = "DEV: play the ladder-complete cutscene. Records nothing.";
+  return [unlock, complete];
+}
+
+/** The tile, with its dev Scenes menu beside it (never inside a <button>). */
+function devSlot(d, t) {
+  const slot = el("div", "dg-duelist-slot");
+  const menu = el("details", "dg-scenes");
+  menu.append(el("summary", "dg-scenes__toggle", "Scenes"));
+  const list = el("div", "dg-scenes__list");
+  const item = (label, kind, extra = {}) => {
+    const b = el("button", "dg-scenes__item", label);
+    b.type = "button";
+    b.dataset.devAct = kind === "barks" ? "barks" : "scene";
+    b.dataset.devKind = kind;
+    b.dataset.devId = d.id;
+    for (const [k, v] of Object.entries(extra)) b.dataset[k] = String(v);
+    return b;
+  };
+  list.append(item("Intro", "intro"));
+  (d.scenes?.rematch ?? []).forEach((line, i) =>
+    list.append(item(`Rematch · ${line.state ?? i + 1}`, "rematch", { devLine: i }))
+  );
+  list.append(item("Win", "win"), item("Loss", "loss"), item("Barks", "barks"));
+  menu.append(list);
+  slot.append(t, menu);
+  return slot;
+}
+
+/** @returns {boolean} whether the click was on a dev control */
+function onDevClick(e) {
+  const b = e.target.closest?.("[data-dev-act]");
+  if (!b || !host?.contains(b)) return false;
+  const { devAct, devKind, devId, devLine } = b.dataset;
+  if (devAct === "unlock") {
+    devUnlockAll = !devUnlockAll;
+    try {
+      if (devUnlockAll) sessionStorage.setItem(DEV_UNLOCK_KEY, "1");
+      else sessionStorage.removeItem(DEV_UNLOCK_KEY);
+    } catch {
+      /* the toggle still works for this page */
+    }
+    b.setAttribute("aria-pressed", String(devUnlockAll));
+    render();
+  } else if (devAct === "scene") {
+    b.closest("details")?.removeAttribute("open");
+    if (devKind === "complete" || devKind === "opening") playSceneFor(devKind);
+    else if (devKind === "rematch") {
+      const line = C.duelist(devId)?.scenes?.rematch?.[Number(devLine)];
+      if (line) playSceneFor("rematch", devId, { lines: [line] });
+    } else playSceneFor(devKind, devId);
+  } else if (devAct === "barks") {
+    b.closest("details")?.removeAttribute("open");
+    showBarks(devId);
+  } else if (devAct === "close-barks" && (b === e.target || b.tagName === "BUTTON")) {
+    // The veil closes only when IT is what was clicked (or the Close button) —
+    // decided here, never with stopPropagation (#dg-battle's rule).
+    document.querySelector(".dg-barks")?.remove();
+  }
+  return true;
+}
+
+/**
+ * Every in-duel line a duelist has, grouped by the trigger that fires it, in a
+ * scrolling panel. A preview, not a playback: barks fire one at a time across
+ * a duel, so the useful view is all of them at once with their trigger names.
+ */
+function showBarks(id) {
+  const d = C.duelist(id);
+  if (!d) return;
+  document.querySelector(".dg-barks")?.remove();
+  const name = (w) => (w === "you" ? "You" : d.speakers?.[w] ?? w);
+  const groups = new Map();
+  for (const bark of d.scenes?.during ?? []) {
+    const key = bark.trigger + (bark.flag ? ` · ${bark.flag}` : "");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(bark.lines);
+  }
+  const veil = el("div", "dg-barks");
+  veil.dataset.devAct = "close-barks";
+  veil.setAttribute("role", "dialog");
+  veil.setAttribute("aria-label", `${d.name}: in-duel lines`);
+  const box = el("div", "dg-barks__box framed cut");
+  const inner = el("div", "framed__in cut");
+  const head = el("div", "dg-barks__head");
+  head.append(el("h4", "dg-barks__title", `${d.name} — in-duel lines`));
+  const close = el("button", "pill", "Close");
+  close.type = "button";
+  close.dataset.devAct = "close-barks";
+  head.append(close);
+  const scroll = el("div", "dg-barks__scroll");
+  for (const [trigger, pools] of groups) {
+    const sec = el("section", "dg-barks__group");
+    sec.append(el("p", "dg-barks__trigger", trigger));
+    for (const lines of pools) {
+      const ul = el("ul", "dg-barks__pool");
+      for (const l of lines) {
+        const li = el("li", "dg-barks__line");
+        li.append(el("b", null, `${name(l.who)}: `), document.createTextNode(l.text));
+        ul.append(li);
+      }
+      sec.append(ul);
+    }
+    scroll.append(sec);
+  }
+  inner.append(head, scroll);
+  box.append(inner);
+  veil.append(box);
+  host.append(veil);
 }

@@ -56,6 +56,7 @@ const FLOWS = [
   "story-loaner.mjs",
   "story-reward.mjs",
   "story-loss.mjs",
+  "story-dev.mjs",
   "battle-play-modes.mjs",
   "battle-sheets.mjs",
   "battle-turn.mjs",
