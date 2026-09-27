@@ -320,6 +320,47 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+/* A SET TRAP — the dev-only trap experiment (?traps=1). One look for every
+   set trap on both sides: a neutral hatch that says a trap is there and
+   nothing about which. Nothing here may vary by trap; your own trap's name is
+   a separate line of text, and a rival's cell has none. */
+#dg-battle .dg-trap.is-set {
+  grid-auto-flow: row;
+  align-content: center;
+  gap: 2px;
+  border: 1px solid color-mix(in srgb, var(--teal) 40%, transparent);
+  color: var(--ink);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--teal) 10%, transparent) 0 6px, transparent 6px 12px), var(--panel-2);
+}
+#dg-battle .dg-trap__name {
+  font: 600 9px "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--faint);
+}
+#dg-battle .dg-traphand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 4px;
+}
+#dg-battle .dg-traphand__count {
+  width: 100%;
+  font: 600 10px "Chakra Petch", system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+#dg-battle .dg-traphand__btn {
+  display: grid;
+  text-align: left;
+  font-size: 11px;
+}
+#dg-battle .dg-traphand__btn small {
+  font-size: 9px;
+  color: var(--faint);
+}
 
 /* ==========================================================================
    HUDs

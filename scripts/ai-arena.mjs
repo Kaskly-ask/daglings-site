@@ -1,7 +1,11 @@
 /**
  * DAGLINGS — AI tier arena.
  *
- *   node scripts/ai-arena.mjs [games] [--tiers easy,hard,ultra] [--budget 400]
+ *   node scripts/ai-arena.mjs [games] [--tiers easy,hard,ultra] [--budget 400] [--traps]
+ *
+ * `--traps` deals every game with trap cards (CONFIG.traps, an experiment;
+ * docs/private/ops/DESIGN_TRAPS.md) and adds, per pairing, how many traps each
+ * side set and sprang. Without it the run is exactly what it always was.
  *
  * `--budget` is a count of EVALUATED STATES, not milliseconds — see the note on
  * STATE_BUDGET in js/ai-search.js for why the search is capped in work.
@@ -38,6 +42,7 @@ const flag = (name, fallback) => {
 const TIERS = flag("tiers", "easy,hard,ultra").split(",").filter(Boolean);
 const BUDGET = Number(flag("budget", String(AI.BUDGET)));
 const BASE = "medium";
+const TRAPS = args.includes("--traps");
 
 /* `--reply 0.35` re-weights how much of an Ultra plan's value comes from the
    rival's answer to it. It exists so the weight was chosen by measurement
@@ -58,6 +63,7 @@ function play(tiers, seed) {
     seed,
     names: [tiers[0], tiers[1]],
     decks: [pool.deckFor(seed ^ 0x51ed270b), pool.deckFor(seed ^ 0x9e3779b9)],
+    ...(TRAPS ? { traps: true } : {}),
   });
   let guard = 0;
   let decisions = 0;
@@ -78,7 +84,13 @@ function play(tiers, seed) {
       s = r.state;
     }
   }
-  return { winner: s.draw ? null : s.winner, turns: s.turn, decisions, ms };
+  const traps = s.trapCards
+    ? s.players.map((pl) => ({
+        set: pl.trapSpent.length + pl.trapSlots.filter(Boolean).length,
+        sprung: pl.trapSpent.length,
+      }))
+    : null;
+  return { winner: s.draw ? null : s.winner, turns: s.turn, decisions, ms, traps };
 }
 
 const illegal = {};
@@ -96,6 +108,9 @@ for (const tier of TIERS) {
   let turns = 0;
   let decisions = 0;
   let ms = 0;
+  let firstWins = 0;
+  const tset = { mine: 0, theirs: 0 };
+  const tsprung = { mine: 0, theirs: 0 };
 
   for (let g = 0; g < GAMES; g++) {
     // Even games: the tier goes first. Odd: medium does.
@@ -107,6 +122,11 @@ for (const tier of TIERS) {
     decisions += r.decisions;
     ms += r.ms;
     const mySeat = asFirst ? 0 : 1;
+    if (r.winner === 0) firstWins++;
+    if (r.traps) {
+      tset.mine += r.traps[mySeat].set; tset.theirs += r.traps[1 - mySeat].set;
+      tsprung.mine += r.traps[mySeat].sprung; tsprung.theirs += r.traps[1 - mySeat].sprung;
+    }
     if (r.winner == null) draws++;
     else if (r.winner === mySeat) wins++;
     else losses++;
@@ -121,6 +141,14 @@ for (const tier of TIERS) {
     draws,
     "avg turns": (turns / GAMES).toFixed(1),
     "ms / decision": (ms / decisions).toFixed(2),
+    // Only with --traps, so the table without it is the table it always was.
+    ...(TRAPS
+      ? {
+          "first seat %": ((firstWins / GAMES) * 100).toFixed(1),
+          "traps set/game": `${(tset.mine / GAMES).toFixed(2)} v ${(tset.theirs / GAMES).toFixed(2)}`,
+          "sprung/game": `${(tsprung.mine / GAMES).toFixed(2)} v ${(tsprung.theirs / GAMES).toFixed(2)}`,
+        }
+      : {}),
   });
   console.log(
     `${tier.padEnd(7)} vs ${BASE}: ${String(wins).padStart(4)}W ${String(losses).padStart(4)}L ` +

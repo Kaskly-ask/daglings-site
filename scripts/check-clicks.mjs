@@ -51,6 +51,7 @@ const FLOWS = [
   "journal.mjs",
   "share-images.mjs",
   "battle-turn.mjs",
+  "battle-traps.mjs",
   "story-ladder.mjs",
   "story-loss.mjs",
   "deck-decks.mjs",

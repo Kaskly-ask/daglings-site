@@ -13,6 +13,12 @@
  * `deterministic true`, because the whole engine has to stay replayable from
  * (seed, actions) for the server and for vProgs later. Draws sit near 1% and
  * are deck-outs: CONFIG.deckOut is 'skip', which is still an open decision.
+ *
+ *   node scripts/battle-sim.mjs --traps
+ *
+ * The same run with every game dealt with trap cards (CONFIG.traps, an
+ * experiment; docs/private/ops/DESIGN_TRAPS.md), plus how often each trap was
+ * set and sprang. Without the flag the output is exactly what it always was.
  */
 
 import { readFileSync } from "node:fs";
@@ -22,6 +28,17 @@ import * as AI from "../js/battle-ai.js";
 import { registerRoster } from "../js/battle-pool.js";
 
 const GAMES = 1000;
+const TRAPS = process.argv.includes('--traps');
+/* Trap tallies, per trap: how many games it sprang in, over both players. */
+const trapFired = Object.fromEntries(E.TRAP_SET.map((k) => [k, 0]));
+let trapSets = 0;
+function tallyTraps(s) {
+  if (!s.trapCards) return;
+  for (const pl of s.players) {
+    for (const id of pl.trapSpent) trapFired[s.trapCards[id].trap]++;
+    trapSets += pl.trapSpent.length + pl.trapSlots.filter(Boolean).length;
+  }
+}
 const errs = {};
 const turns = [];
 const wins = [0, 0, 0]; // p0, p1, draw
@@ -34,7 +51,7 @@ const fin = { plain: 0, holo: 0, red: 0, gold: 0, purple: 0 };
 let actions = 0;
 
 for (let g = 0; g < GAMES; g++) {
-  let s = E.newGame({ seed: g * 7919 + 1 });
+  let s = E.newGame({ seed: g * 7919 + 1, ...(TRAPS ? { traps: true } : {}) });
   if (g < 200) for (const id in s.cards) fin[s.cards[id].finish]++;
 
   let guard = 0;
@@ -58,6 +75,7 @@ for (let g = 0; g < GAMES; g++) {
 
   turns.push(s.turn);
   wins[s.draw ? 2 : s.winner]++;
+  tallyTraps(s);
 }
 
 turns.sort((a, b) => a - b);
@@ -73,11 +91,20 @@ console.log({
 
 // Determinism: the same seed must produce the same game, every time.
 const run = (seed) => {
-  let s = E.newGame({ seed });
+  let s = E.newGame({ seed, ...(TRAPS ? { traps: true } : {}) });
   while (!s.over) s = E.dispatch(s, AI.next(s, s.active)).state;
   return JSON.stringify(s.players.map((p) => p.life)) + s.turn;
 };
 console.log('deterministic', run(42) === run(42));
+if (TRAPS) {
+  console.log('traps (placeholder pool):', {
+    setPerGame: +(trapSets / GAMES).toFixed(2),
+    sprungPerGame: +(Object.values(trapFired).reduce((a, b) => a + b, 0) / GAMES).toFixed(2),
+    sprungPer100Games: Object.fromEntries(Object.entries(trapFired).map(([k, n]) => [k, +(n / GAMES * 100).toFixed(1)])),
+  });
+  for (const k in trapFired) trapFired[k] = 0;
+  trapSets = 0;
+}
 
 /* ---------------------------------------------------------------------------
    The same run against the REAL roster.
@@ -105,6 +132,7 @@ console.log('deterministic', run(42) === run(42));
       seed,
       names: ['You', 'Rival'],
       decks: [pool.deckFor(seed ^ 0x51ed270b), pool.deckFor(seed ^ 0x9e3779b9)],
+      ...(TRAPS ? { traps: true } : {}),
     });
     let guard = 0;
     while (!s.over && guard++ < 20000) {
@@ -123,6 +151,7 @@ console.log('deterministic', run(42) === run(42));
     }
     rTurns.push(s.turn);
     rWins[s.draw ? 2 : s.winner]++;
+    tallyTraps(s);
   }
 
   rTurns.sort((a, b) => a - b);
@@ -133,4 +162,11 @@ console.log('deterministic', run(42) === run(42));
     medianTurns: rTurns[Math.floor(ROSTER_GAMES / 2)],
     p90: rTurns[Math.floor(ROSTER_GAMES * 0.9)],
   });
+  if (TRAPS) {
+    console.log('traps (roster pool):', {
+      setPerGame: +(trapSets / ROSTER_GAMES).toFixed(2),
+      sprungPerGame: +(Object.values(trapFired).reduce((a, b) => a + b, 0) / ROSTER_GAMES).toFixed(2),
+      sprungPer100Games: Object.fromEntries(Object.entries(trapFired).map(([k, n]) => [k, +(n / ROSTER_GAMES * 100).toFixed(1)])),
+    });
+  }
 }

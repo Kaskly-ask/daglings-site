@@ -85,11 +85,14 @@
               <div class="dg-hud" data-p="1" id="dg-hud-1"></div>
 
               <div class="dg-field">
-                <div class="dg-traps" aria-label="Rival's trap slots (coming later)">
+                <!-- Trap slots. Empty placeholders unless a game is dealt with
+                     trap cards — a dev-only experiment (?traps=1 on tools/serve.py),
+                     drawn by js/battle-page.js renderTraps(). -->
+                <div class="dg-traps" id="dg-traps-1" aria-label="Rival's trap slots (coming later)">
                   <div class="dg-trap">Trap</div><div class="dg-trap">Trap</div>
                   <div class="dg-trap">Trap</div><div class="dg-trap">Trap</div>
                 </div>
-                <div class="dg-piles-spacer"></div>
+                <div class="dg-piles-spacer" id="dg-traphand-1"></div>
               </div>
 
               <div class="dg-field">
@@ -105,11 +108,11 @@
               </div>
 
               <div class="dg-field">
-                <div class="dg-traps" aria-label="Your trap slots (coming later)">
+                <div class="dg-traps" id="dg-traps-0" aria-label="Your trap slots (coming later)">
                   <div class="dg-trap">Trap</div><div class="dg-trap">Trap</div>
                   <div class="dg-trap">Trap</div><div class="dg-trap">Trap</div>
                 </div>
-                <div class="dg-piles-spacer"></div>
+                <div class="dg-piles-spacer" id="dg-traphand-0"></div>
               </div>
 
               <div class="dg-hud" data-p="0" id="dg-hud-0"></div>
