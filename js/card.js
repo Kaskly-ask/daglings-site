@@ -125,6 +125,11 @@ export function resolveLayout(key) {
 const ART_DIR = "assets/daglings";
 const THUMB_WIDTH = 400;
 
+/* The `sizes` hint for the standard card grid (Daglabs, My cards), measured:
+   ~86vw in one column on a phone, then 248–334px across every other width.
+   Only a hint — a grid card's one candidate is the thumb either way. */
+const GRID_SIZES = "(max-width: 520px) 86vw, (max-width: 1100px) 330px, 270px";
+
 /**
  * Content hashes from assets/daglings/manifest.json, appended as ?v= so a
  * changed image can never be served from a stale cache. Set once at boot;
@@ -522,8 +527,17 @@ function el(tag, className, text) {
 /**
  * The art element plus its missing-art placeholder.
  *
- * Grid cards get a srcset so the browser can take the ~400px WebP instead of
- * a ~2MB PNG; the hero opts out and always loads full resolution.
+ * A CARD IN A GRID NEVER LOADS THE FULL PNG. Its only candidate is the 400px
+ * WebP thumb (~40 KB), and the full-resolution PNG (1.4–2.7 MB) is parked on
+ * `data-full` for the showcase to fetch when the card is opened (see
+ * upgradeArt()). The full PNG used to sit in the srcset as a 1086w
+ * candidate, and every slot wider than 400 device pixels jumped straight to
+ * it: a 265px Daglabs card took a 1.7 MB PNG, and the page 64 MB scrolled.
+ * `sizes` is still set, to the slot's real width, so the browser's density
+ * maths stays honest if a candidate is ever added between the two.
+ *
+ * `eager` cards (the home hero, the record card, a card built to open
+ * straight into a modal) load full resolution from the start.
  */
 function buildArt(species, finish, card, opts) {
   const square = finish.layout === "windowed";
@@ -569,13 +583,16 @@ function buildArt(species, finish, card, opts) {
   img.decoding = "async";
 
   const apply = (urls) => {
-    img.src = urls.full;
     if (eager) {
+      img.src = urls.full;
       img.removeAttribute("srcset");
       img.removeAttribute("sizes");
+      delete img.dataset.full;
     } else {
-      img.srcset = `${urls.thumb} ${THUMB_WIDTH}w, ${urls.full} 1086w`;
-      img.sizes = opts.sizes ?? "(max-width: 700px) 92vw, 420px";
+      img.src = urls.thumb;
+      img.srcset = `${urls.thumb} ${THUMB_WIDTH}w`;
+      img.sizes = opts.sizes ?? GRID_SIZES;
+      img.dataset.full = urls.full;
     }
   };
 
@@ -988,8 +1005,38 @@ function closeShowcase() {
  * The card must be in the document: the fly-in measures where it is now and
  * transforms back to there, so a detached node has nowhere to come from.
  */
+/**
+ * Swap a grid card's thumb for its full-resolution art, for the showcase.
+ *
+ * The full PNG is fetched and DECODED off-screen first and only then swapped
+ * in, so the card never blanks or flashes a half-painted image mid-flight; if
+ * it fails, the thumb simply stays. Once upgraded the card keeps the full art —
+ * it is already downloaded, and going back would be a second request for
+ * worse pixels.
+ */
+function upgradeArt(card) {
+  for (const img of card.querySelectorAll("img.dc-card__art[data-full]")) {
+    const full = img.dataset.full;
+    delete img.dataset.full;
+    const pre = new Image();
+    pre.decoding = "async";
+    pre.src = full;
+    pre.decode().then(
+      () => {
+        img.removeAttribute("srcset");
+        img.removeAttribute("sizes");
+        img.src = full;
+      },
+      () => {
+        img.dataset.full = full; // not fetched; a later open may try again
+      }
+    );
+  }
+}
+
 export function openShowcase(card) {
   if (openCard) return;
+  upgradeArt(card);
 
   // Move the whole tilt unit when there is one, so tilt keeps working while
   // the card is showcased.

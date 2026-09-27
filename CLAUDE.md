@@ -980,8 +980,13 @@ fallback, so don't bother tuning it for a creature whose square already exists.
 - `sq/` is the fallback crop. Crop window = full image width, anchored near the top. Nudge a
   single species with `"crop_y"` in `data/daglings.json`: `0` = flush top, `0.5` = centred,
   default `0.1`. No new art needed.
-- `thumbs/` feeds grid rendering via `srcset` (~400px WebP, 45MB → 1MB across the roster). The
-  hero passes `eager` and keeps full resolution.
+- `thumbs/` is **the only art a card in a grid ever loads** (~400px WebP, ~40 KB). The full
+  PNG (1.4–2.7 MB) is NOT a srcset candidate: it is parked on the img's `data-full` and fetched
+  only when the card is opened in the showcase (`upgradeArt()` in `js/card.js`), decoded
+  off-screen and then swapped in. When it was a 1086w candidate, any slot wider than 400 device
+  pixels took it — Daglabs was 64 MB scrolled. `sizes` is still set to each grid's measured
+  width, so do not re-add a large candidate without re-reading HANDOFF §35. Only `eager` cards
+  (the home hero, the record card, a card built to open straight into a modal) load full art.
 - `manifest.json` maps each art path to a short **content** hash, which `card.js` appends as
   `?v=`. Content hash, not mtime — mtime changes on every clone and checkout, which would bust
   every viewer's cache for files that never changed.

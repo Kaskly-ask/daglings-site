@@ -190,7 +190,7 @@ function mountStoryCard(mountId, speciesId, finish, roll) {
       finish,
       season,
       number: numberOf(speciesId),
-      sizes: "(max-width: 880px) 82vw, 360px",
+      sizes: "(max-width: 420px) 86vw, 340px",
     })
   );
   // One showcased card per section, so each one sways on touch — see js/tilt.js.

@@ -461,7 +461,7 @@ function buildCardNode(c, { states = [], facedown = false, anonymous = false, vi
             finish: c.finish,
             season,
             number: order.indexOf(c.species) + 1,
-            sizes: "180px",
+            sizes: "(max-width: 700px) 45px, 96px", // measured: 41px on a phone, 95px on a desktop
             // The card's own click belongs to the game here.
             showcase: false,
             // Your own face-down card is this card turned over, so its back
