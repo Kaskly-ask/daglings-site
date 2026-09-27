@@ -222,7 +222,7 @@ The chain keeps everything. That is the first thing anyone learns about Kaspa: t
 
 The Rejected came out of one of those.
 
-It was a Terrorbyte, freed from a width-thirteen block that had been coloured red before it finished resolving. The miner nearly didn't work it; red blocks are a bad bet, and the tangle in this one was so dense that the first three attempts to free the creature failed outright. On the fourth it came loose, and the ledger, which had logged every Dagling before it without complaint, refused the record.
+It was a Terrorbyte, freed from a width-thirteen block that had been coloured red before it finished resolving. The miner, Halloran, nearly didn't work it; red blocks are a bad bet, and the tangle in this one was so dense that the first three attempts to free the creature failed outright. On the fourth it came loose, and the ledger, which had logged every Dagling before it without complaint, refused the record.
 
 Then refused it again. Then a third time. The miner's log for that hour is mostly the same line repeated. On the fourth write the record held, and the Rejected has been on the chain since, at the edge of it, in the red.
 

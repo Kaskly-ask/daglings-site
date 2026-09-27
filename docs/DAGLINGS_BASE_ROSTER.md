@@ -1,5 +1,7 @@
 # DAGLINGS — Base Roster v2 (Canonical): Payden's 130 + Extended Picks
 
+> **Before generating from this file: swap the header.** Every prompt here was written under the v5.1 STYLE HEADER, which asks for the dark teal-block void. Backgrounds are composited by the pipeline now, so generations must come on a flat solid colour with no blocks and no void. Paste the **v6** STYLE HEADER from DAGLINGS_ART_PROMPT.md in place of the one these prompts assume, and drop the red-void clause from the red modifier below (v6 has the replacement). The creature blocks themselves are unaffected.
+
 The canonical base roster from the Sep 18 concept draft, written into full v5.1 prompts, followed per type by non-overlapping extended picks from the earlier draft (duplicates eliminated — Payden's concepts won every collision). ALL entries are base-stage, width band 1-4.
 
 Classes are now 12: Beast, Mythic, Aquatic, Insect, Flora, Dinosaur, Humanoid, Ooze, Undead, Tech, Construct, Corrupt. The Cyborg class is RETIRED — tangle-tech is the franchise theme, not a class: nearly every Dagling carries some machine accent, so a half-machine body is no longer a category of its own. Former Cyborgs reclass to their organic base (the machine parts stay — they're the theme exemplars). Class level gates are dropped. Boundaries: Tech = all machine, nothing bleeds. Construct = assembled inanimate material, neither alive nor mechanical. Corrupt = no body at all. Undead = a dead body walking. Carapip stays canon, band re-cut to 1-4. Cindercub carries over with validated art.

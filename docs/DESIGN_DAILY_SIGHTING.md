@@ -13,7 +13,9 @@ Written 2026-09-25 against `docs/RESEARCH_TCG_RETENTION.md` rec 11.
 
 Once a day, **one species surfaces**. It is named and pictured on the home page
 and in Daglabs, free, with no wallet and no purchase. A wallet that holds a
-starter deck may **mine exactly one of that species that day, at mint cost**.
+starter deck may **mine exactly one of that species that day, at mint cost**,
+while the day's supply lasts. The species is always a **base form**, rolled
+plain or holo, never red — the three supply bounds are in §5.
 
 The whole shape in one line: **you know what you are buying before you pay, and
 the only thing left to chance is the individual.**
@@ -67,8 +69,10 @@ round".
 The day's species is **decided by the server and published in advance for the
 current day only**. It is not derived client-side from the date, because a
 client-derived schedule is a schedule anybody can read a year ahead, and a
-readable schedule turns "today's Sighting" into "wait for the day Overvolt comes
-up", which is a different and worse feature.
+readable schedule turns "today's Sighting" into "wait for the day Kiwatt comes
+up", which is a different and worse feature. The server's scheduler also
+enforces the rotation bound (§5): an even rotation through the base forms, never
+the same species two days running.
 
 ```
 GET /api/sighting/today
@@ -85,18 +89,21 @@ GET /api/sighting/today
   // server is on record as having stated them — see §7.
   "odds": {
     "holoRate": 0.1,            // the Sighting rate, not the pack rate
-    "redRate": 0.01,
+    "redRate": 0,               // no red roll on a Sighting. See §5, supply bounds.
     "extremeRate": 0.005,
     "band": { "min": 1, "max": 5 },
     "levelBias": 2.4,
     "perCard": {
-      "plain":  0.89,
+      "plain":  0.90,
       "holo":   0.10,
-      "red":    0.01,
-      "gold":   0,              // Carapip's band stops at 5. See §5.
+      "red":    0,              // no red roll, so no gold or purple either
+      "gold":   0,
       "purple": 0
     }
   },
+
+  // The global cap (§5): today's total, for the panel's "while supply lasts".
+  "supply": { "cap": 1840, "remaining": 1212 },
 
   "mint": {
     "usd": 0.60,                // one card, priced like one card
@@ -205,24 +212,22 @@ rate and not said out loud is a rate that looks like a bug when somebody works i
 out, and a rate that can be quietly lowered later. Both directions are worse than
 printing it.
 
-### Gold and purple are usually impossible, and the panel says so
+### Red, gold and purple are impossible, and the panel says so
 
 Gold and purple have no rates of their own — they are what a red is called when
-the individual underneath it clears a level gate (`RULES` §3b, §3c). The Sighting
-rolls **one known species**, so its level distribution is that species' band and
-nothing else. Which means:
+the individual underneath it clears a level gate (`RULES` §3b, §3c). A Sighting
+has **no red roll at all** (supply bound 1, below), so none of the three can
+come out of one, on any day:
 
 | Species (band) | holo | red | gold | purple |
 | --- | --- | --- | --- | --- |
-| Kindling (1–4) | 10.0% | 1.00% | **impossible** | **impossible** |
-| Carapip (1–5) | 10.0% | 1.00% | **impossible** | **impossible** |
-| Forgekin (10–16) | 10.0% | 1.00% | 0.0047% (about 1 in 21,000) | 0.00031% (about 1 in 320,000) |
-| Overvolt (10–16) | 10.0% | 1.00% | 0.0047% (about 1 in 21,000) | 0.00031% (about 1 in 320,000) |
+| Kindling (1–4) | 10.0% | **impossible** | **impossible** | **impossible** |
+| Carapip (1–5) | 10.0% | **impossible** | **impossible** | **impossible** |
+| Gravern (5–9) | 10.0% | **impossible** | **impossible** | **impossible** |
 
-On most days a gold is not merely unlikely, it **cannot happen**, because the
-species' band stops below level 10. That is not a caveat to bury — it is the
-strongest single thing this feature has to say about itself, and it goes in the
-panel: *"No gold is possible today: Carapip's band stops at 5."*
+That is not a caveat to bury — it is the strongest single thing this feature has
+to say about itself, and it goes in the panel: *"No red, gold or purple is
+possible from a Sighting."* The chase finishes stay where they are earned: packs.
 
 **A pack can never say that.** A pack rolls species uniformly, so its gold rate
 is an average over the roster and the honest statement is a small number. A
@@ -236,6 +241,35 @@ addition to that module — a per-species variant of `packOdds` taking a holo ra
 override — and `scripts/odds.test.mjs`'s drift checks extend to it unchanged.
 **No rate may be written into a page**; that check already exists and already
 fails on one.
+
+### Supply bounds
+
+A Sighting sells a species by name, every day, at mint cost. Unbounded, that is a
+tap on the supply of every species in the catalogue, and it would undercut the
+two things packs exist for: the chase finishes and the high end of each line.
+Three bounds keep it a ritual rather than a faucet, and the server enforces all
+three — the client is never trusted for any of them (§4).
+
+1. **Base forms only, and no red roll.** The day's species is always a base form
+   (a species with no `evolves_from`), and its finish rolls **plain or holo
+   only**. No red, so no gold and no purple. Evolved forms and every red-born
+   finish come from packs and nowhere else, which is what keeps a Sighting from
+   diluting either.
+2. **A global daily cap.** The total number of Sighting mints across all wallets
+   in a day is capped at a fixed fraction of the **previous seven days' booster
+   volume** (cards minted from boosters): `cap = SIGHTING_CAP_FRACTION × that
+   week's booster cards`, computed at the day's open and published with the day
+   (`supply` in §3). When it is reached the Sighting closes for the day and the
+   panel says **"Today's Sighting has all been mined"** — sold out in plain words,
+   never a countdown and never a "hurry". The cap tracks demand for packs rather
+   than being a number somebody typed, so the Sighting can never outgrow the
+   thing it sits beside. `SIGHTING_CAP_FRACTION` is a server constant, set at
+   launch and changed only with a note in this doc.
+3. **Species rotation.** The scheduler **rotates evenly through the base forms,
+   and never picks the same species two days running.** No species is a daily
+   staple, and no species' supply is set by the calendar. There is no per-year
+   number: coverage is trivial once the roster grows, and it is about to grow by
+   more than a hundred species.
 
 ### Supply
 
@@ -304,7 +338,7 @@ than any conventional loot box". The Sighting is designed to fail the middle one
 | **Which** species | random, uniform over 35 | **not random** |
 | What is random | species, level, split, finish | level, split, finish |
 | Odds stated | per-card averages over the roster | **exact, for this species, sometimes zero** |
-| Can it produce a gold | always, at some rate | **usually not at all**, and it says so |
+| Can it produce a red, gold or purple | always, at some rate | **never**, and it says so |
 
 **The species is not chance, and the species is the thing of value.** A buyer who
 pays for today's Carapip receives a Carapip. What varies is which individual —
@@ -408,13 +442,13 @@ One Carapip, mined at cost. You know the species; the individual is rolled.
 
 WHAT THE ROLL DECIDES                 [ the odds panel, the shop's component ]
   Level        1–5, weighted low
-  Blue         89.0%      most cards
+  Blue         90.0%      most cards
   Blue holo    10.0%      about 1 in 10   ← twice the pack rate. Stated.
-  Red           1.00%     about 1 in 100
-  Gold         —          not possible today: Carapip's band stops at 5
-  Purple       —          not possible today
+  Red          —          not possible from a Sighting
+  Gold         —          not possible from a Sighting
+  Purple       —          not possible from a Sighting
 
-One per wallet per day. Today closes at 01:00 your time.
+One per wallet per day, while today's supply lasts. Today closes at 01:00 your time.
 
                                                    [ Mine this Carapip ]
 ```

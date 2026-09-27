@@ -326,6 +326,33 @@ Magnitudes (Burn 2–5, Shift ±1–3, etc.) and activation costs — **OPEN**, 
 
 ---
 
+## Open decisions
+
+### The block economy never reaches the top of a deck
+
+**Finding.** Under the current resource rule (§6: 2 blocks a turn, banked with
+no cap), the median card played is **level 2** and the 90th percentile is
+**level 6**. The top of every deck — the level 10–16 cards that the width bands,
+the finishes and the lore all build towards — is rarely reached before a duel
+ends. The economy caps what gets played well below what the collection is about.
+
+**Candidate fixes**, not yet chosen; each is one or two constants in `CONFIG` at
+the top of `js/battle-engine.js`, so each can be tried with `npm run arena`:
+
+- **3 blocks a turn** instead of 2. The simplest lever; everything arrives a
+  third sooner, the cheap end included.
+- **A ramp.** Blocks per turn climb (for example 2, then 3, then 4) so the early
+  game is unchanged and the late game can afford the wide cards.
+- **Evolution discounts.** Playing an evolved form over its base form costs
+  less, which rewards building a line and pulls the high end into reach along
+  a path the lore already has.
+- **AI banking.** The AI spends as it goes, so duels end before either side
+  saves up. Teaching the tiers to bank for a big play tests whether the ceiling
+  is an economy problem or a behaviour problem before the economy is changed.
+
+Measure before and after on the same numbers: median, p90, and how often a
+level 10+ card is played at all.
+
 ## Open Items (summary)
 
 - ~~Rounding rule for .5~~ — **closed, moot.** 0.33 × n never lands on .5 for
