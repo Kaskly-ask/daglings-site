@@ -191,8 +191,38 @@ function closeShowcase() {
  * The card must be in the document: the fly-in measures where it is now and
  * transforms back to there, so a detached node has nowhere to come from.
  */
+/**
+ * Swap a grid card's thumb for its full-resolution art, for the showcase.
+ *
+ * The full PNG is fetched and DECODED off-screen first and only then swapped
+ * in, so the card never blanks or flashes a half-painted image mid-flight; if
+ * it fails, the thumb simply stays. Once upgraded the card keeps the full art —
+ * it is already downloaded, and going back would be a second request for
+ * worse pixels.
+ */
+function upgradeArt(card) {
+  for (const img of card.querySelectorAll("img.dc-card__art[data-full]")) {
+    const full = img.dataset.full;
+    delete img.dataset.full;
+    const pre = new Image();
+    pre.decoding = "async";
+    pre.src = full;
+    pre.decode().then(
+      () => {
+        img.removeAttribute("srcset");
+        img.removeAttribute("sizes");
+        img.src = full;
+      },
+      () => {
+        img.dataset.full = full; // not fetched; a later open may try again
+      }
+    );
+  }
+}
+
 export function openShowcase(card) {
   if (openCard) return;
+  upgradeArt(card);
 
   // Move the whole tilt unit when there is one, so tilt keeps working while
   // the card is showcased.

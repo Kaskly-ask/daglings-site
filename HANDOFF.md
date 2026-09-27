@@ -114,9 +114,11 @@ DAGLINGS_PORT=8741 npm test    # same, against a server on another port (a workt
 npm run lore                   # docs/DAGLINGS_LORE_PAGE.md    -> data/lore.json
 npm run campaign               # the two CAMPAIGN docs         -> data/campaign.json
 
-# Art. Every derivative is mtime-stale-checked against its source.
+# Art. Every derivative is content-hash-checked against the inputs recorded in
+# the sources.json beside it (§36). Never mtime: a fresh clone is as current as its source.
 npm run assets                 # regenerate ALL stale derivatives + manifest
-npm run assets:check           # list stale, exit non-zero (CI)
+npm run assets:check           # list stale and why, exit non-zero (CI); ~3.5s
+node scripts/assets.mjs --check --json   # the same, as JSON (what serve.py runs)
 npm run assets:force           # rebuild everything, ignore freshness
                                # (the chain starts with composite-cards and
                                # ends with cut-scene-cutouts and make-og)
@@ -1059,7 +1061,7 @@ CLAUDE.md).
 
 ## 16. Where things stand — read this first
 
-### Current state (sw.js v46)
+### Current state (sw.js v50)
 
 All on `main`, all deployed on daglings.com. Newest last.
 
@@ -1107,16 +1109,38 @@ tile, dev server only, writing nothing (`scripts/clicks/story-dev.mjs`).
 silhouette" (Wren, beat 14), "Daglabs interior" — drawn by `js/cutscene.js`.
 **A portrait crosses the stage only when a different duelist speaks**: the Colts'
 shared portrait stays put, the nameplate changes, and a `voice` cue dims the half
-not speaking (Ash left, Ember right, by `speakers` order). Seraphine's gold frame
-is drawn behind her and clear of the figure (it used to cross her head).
+not speaking (Ash left, Ember right, by `speakers` order). Seraphine has no
+frame at all now: a soft gold halo behind her shoulders and a faint gold rim
+light along her silhouette, and Halloran a red glow with no hard shape — on the
+ladder tile, in the cutscene and in the battle HUD ring (`css/story.css`).
+
+**No card loads the full PNG until it is opened (§35, v47).** Every card's
+srcset is a 400px and an 800px WebP, picked by measured `sizes`; the PNG is
+fetched only by the showcase. Daglabs went from 64 MB scrolled to 2.0 MB on a
+desktop and 4.5 MB on a 3x phone.
+
+**Art freshness is content, not mtime (§36, v49).** Every
+derivative has a record in a `sources.json` beside it; `npm run assets:check`,
+the dev server's startup line and its banner are one check
+(`scripts/assets.mjs`). A fresh clone or worktree is now clean.
 
 **Docs.** The art header (ART_PROMPT v6) asks for a flat solid background, since
 the compositor supplies the voids. The Daily Sighting has three supply bounds.
 DAGLINGS_RULES.md has an Open decisions section on the block economy (median
 played level 2, p90 level 6).
 
-`npm test` is **23 gating click flows** (the newest is `story-dev`) plus the
-unit checks.
+**The 2026-09 sweep (v50; `docs/AUDIT_SWEEP_2026-09.md`).** No visible change,
+checked on 62 captures. Dead code and CSS out; one import-free module per
+copied helper (`dom`, `lcg`, `types`, `dev`, `store`) and a purchase/mint seam
+(`mint.js`); `card.js`, `shop-page.js`, `open.js` and `build-campaign.mjs`
+split at real seams; the unlinked gallery deleted and the previews moved to
+`dev/`; the 34 unrequestable `sq/` crops (79 MB) gone; this file cut from 5,374
+lines to the current state and its reasons.
+
+`npm test` is **23 gating click flows**, `battle-turn` included since it was
+seeded, plus the unit checks, in about 1m45s. The intermittent failures were
+orphaned dev servers co-bound to :8731 (§27); the harness now starts its own
+server on a free port.
 
 **Paid packs are not live**, and that is what makes every deploy so far safe:
 the payment is a stub, the starter deck is `available: false`, and the shop
@@ -3687,8 +3711,8 @@ tones the checkerboard alternates between, sampled from that image's own border.
 A white shirt has one tone and survives. That test is doing real work — Odile's
 shirt is white and is still there.
 
-**THE SITE COMPOSITES THE BACKGROUND, NOT THE IMAGE.** Halloran's red void,
-Seraphine's gold frame and everyone else's blue one are CSS on the slot
+**THE SITE COMPOSITES THE BACKGROUND, NOT THE IMAGE.** Halloran's red glow,
+Seraphine's gold halo and everyone else's blue void are CSS on the slot
 (`css/story.css`), so the file is a cut-out figure and nothing else. That is
 what lets one portrait serve the ladder tile, the cutscene and the battle HUD
 without three versions of it.
@@ -4222,10 +4246,11 @@ by more than 3%. A failing card gets a red outline and a FAIL line naming it.
 34/34 pass. An earlier version of the check was confirmed to fail on a
 tampered measurement.
 
-Changing any value marks exactly that species stale. Each composite records
-an **input key** in `composites.json`: the cutout bytes, the master bytes, the
-effective correction, a hash of `placement.mjs` (line endings normalised) and
-`RECIPE`. A key mismatch counts as stale alongside the usual mtime rule. Bump
+Changing any value marks exactly that species stale. Each composite's record
+in the `sources.json` beside it (§36 — this used to be an input key in
+`composites.json`, beside an mtime rule; both are gone) holds the hashes of the
+cutout, the master and `placement.mjs` (line endings normalised), and a recipe
+of the effective correction, layout, auto-red, frame size and `RECIPE`. Bump
 `RECIPE` when the compositing code in the script changes. Editing
 `placement.mjs` restales everything by itself.
 
@@ -4253,11 +4278,15 @@ drops values equal to their default, edits `data/daglings.json` **as text
 inside that species's object** (keys go straight after `"id"`, where the file
 keeps them), re-parses the result and refuses to write if anything else
 changed, then runs `composite-cards.mjs --only <id>`, `make-square`,
-`make-thumbs` and `make-og` (the share cards key off the data file's mtime, so
-any write restales them). The page then reloads that species's real images.
+`make-thumbs` and `make-og` (a share card prints the blue art, so a new
+composite restales that one card). Each skips what is current by content, so
+a Save rebuilds exactly that species's derivatives — verified: `art_scale` 1.05
+on Scalder rebuilt its full and red composites, its crop, three thumbs, the
+manifest and its share card, and nothing else; Save back to default returned
+every byte to the committed file. The page then reloads that species's real images.
 
 `--only <id>` rebuilds that species and leaves every other one exactly as it
-was — files **and** recorded keys — so anything else that is stale stays
+was — files **and** records — so anything else that is stale stays
 reported stale.
 
 #### The contact sheet — `/dev/composites-sheet.html`
@@ -4293,9 +4322,10 @@ replaced by a `_red` cutout**, and the preview filters to them.
 **A hand-made red is never overwritten by auto-red.** A species with a real
 `<id>_red.png` render and only a blue cutout keeps the render on its red card
 (flagged `kept`) — Sapsik and then Weldpeck were each in that state for part
-of this branch, until their red cutouts arrived. Detection: a red portrait that exists with no recorded
-composite key. So **do not delete `composites.json`** — without it every
-auto-red would look hand-made on the next run and be frozen.
+of this branch, until their red cutouts arrived. Detection: a red portrait that exists and that
+this script never composited — no `measured.red` for it in the last `composites.json`. So **do
+not delete `composites.json`** — without it every auto-red would look hand-made on the next run
+and be frozen.
 
 #### The alpha check
 
@@ -4319,7 +4349,169 @@ originals are in git history regardless.
 
 #### The dev server knows too
 
-`tools/serve.py`'s stale list (and so the in-page banner) now includes a
-cutout or master newer than its composite, and a cutout that has never been
-composited. The placement key it leaves to `npm run assets:check`, which has
-the hash.
+`tools/serve.py`'s stale list (and so the in-page banner) is the pipeline's
+own check since §36 — composites, placement edits and all.
+
+---
+
+## 35. No card loads the full PNG until it is opened
+
+**The rule:** every card's srcset is two WebPs, `thumbs/` at 400px (~40 KB)
+and `w800/` at 800px (~100–160 KB), and `sizes` — each slot's measured width —
+picks between them. The full PNG (1.4–2.7 MB) is fetched when, and only when,
+a card is opened in the showcase. That covers the single large cards too (the
+home hero, the record card, the battle play card): `eager` now only means
+loading=eager and high priority.
+
+**Why it was needed.** The full PNG sat in every grid card's srcset as a
+`1086w` candidate beside the `400w` thumb, several grids passed `sizes` hints
+wider than they render (Daglabs: `420px` for a 265px card; the battle board:
+`180px` for a 41px card), and the eager cards skipped srcset altogether. Any
+slot wider than 400 device pixels — every card over ~133 CSS px on a 3x phone —
+took a lossless PNG.
+
+**How.** `buildArt()` in `js/card.js` sets `src` to the 400px WebP and
+`srcset` to both WebPs, and parks the full URL on `data-full`.
+`openShowcase()` calls `upgradeArt()`, which fetches and DECODES the full PNG
+off-screen and swaps it in only then, so the card never blanks mid-flight; on
+failure the WebP stays. `sizes` hints are the widths measured at 360–1920px.
+`make-thumbs.mjs` writes `w800/` beside `thumbs/` (portraits, squares, and the
+one `sq/` crop still requested — Gravern's), and `tools/serve.py`'s stale list
+checks both.
+
+**A first cut shipped only the 400px thumb.** It was right on a desktop and
+visibly soft on a 3x phone (a 334px card is ~1,000 device pixels); the 800px
+size is what fixed that, at a fraction of the PNG.
+
+**Measured** (CDP wire bytes, cache disabled, fresh context, after scrolling to
+the bottom; 1440 is DPR 1, 390 is DPR 3):
+
+| state | 1440 before → after | 390 before → after |
+| --- | --- | --- |
+| Home | 4.4 → 1.2 MB | 10.2 → 1.6 MB |
+| Daglabs (any finish tab, or connected) | 64.3 → 2.0 MB | 64.3 → 4.5 MB |
+| My cards (`?demo=60`) | 53.4 → 1.9 MB | 44.7 → 4.0 MB |
+| Deck builder (`?demo=60&demodeck=50`) | 2.1 → 2.1 MB | 62.7 → 4.6 MB |
+| Trade picker | 7.0 → 0.7 MB | 7.0 → 0.7 MB |
+| Battle | 1.1 → 1.0 MB | 9.9 → 1.0 MB |
+| Lore | 2.3 → 2.3 MB | 69.4 → 5.1 MB |
+| Rules | 1.5 → 1.5 MB | 34.1 → 2.9 MB |
+
+Full-PNG requests on every page went to zero; opening a card in the showcase
+fetches exactly one. On a 1x desktop every grid takes the 400px WebP, and on
+a 3x phone the 800px one.
+
+---
+
+## 36. Art freshness is content, not mtime
+
+Branch `assets/content-hash-freshness`.
+
+### What was wrong
+
+Every art script said a derivative was stale "when its source has a newer
+mtime", and `tools/serve.py` carried its own Python copy of that rule for the
+startup line and the in-page banner. A clone, a new worktree or a CI checkout
+stamps every file with whenever git happened to write it, so on a fresh
+worktree cut from `e4ca331` `npm run assets:check` reported **102 stale
+composites** and stopped (the chain was `&&`); run step by step it was 102
+composites, 5 crops, 6 thumbs, 20 portraits and every share card — all of
+them current. The Python copy had also drifted: it could not see a placement
+edit at all.
+
+### The rule now
+
+**`scripts/lib/freshness.mjs`, and nowhere else.** A derivative is current iff
+the `sources.json` beside it records the content hashes of exactly the inputs
+that produced it, plus its recipe, and those still match — and the derivative
+itself still hashes to what was written. One `sources.json` per output folder,
+one line per derivative:
+
+```
+"scalder_blue.png": {"by":"composite-cards","hash":"…","inputs":{"assets/Daglings_NoBackground/scalder_blue.png":"…",
+  "assets/masterbackgroundimage/cardbackground_3x4_blue.png":"…","scripts/lib/placement.mjs":"…"},
+  "recipe":{"RECIPE":7,"layout":"full","placement":{…},"auto":false,"size":[1086,1448]}}
+```
+
+Hashes are SHA-1, 16 hex (freshness is not adversarial, and SHA-1 is twice
+SHA-256's speed here); text inputs are hashed with CRLF folded to LF, because
+this repo checks out with `core.autocrlf`.
+
+| step | derivative | inputs | recipe |
+| --- | --- | --- | --- |
+| composite-cards | `daglings/<id>_{blue,red}.png`, `square/<id>_blue.png` | cutout, master, `lib/placement.mjs` | RECIPE, layout, effective placement, auto-red, frame size |
+| make-square | `sq/<id>_blue.png` | the portrait | RECIPE, effective `crop_y` |
+| make-thumbs | `thumbs/{,sq/,square/}*.webp` | the PNG | RECIPE, width, quality |
+| cut-pack / cut-deck | the PNG + WebP pair | the `-source` render | RECIPE, delivered size |
+| cut-cardbacks | `brand/cardbacks/*.{png,webp}` | the render | RECIPE, box |
+| cut-portraits | `NpcDuelests/*-{360,720}.webp` | the PNG, `lib/cut-backdrop.mjs` | RECIPE, width, encoder |
+| cut-scene-cutouts | `scene/<kind>/*.webp` | the PNG (+ `lib/cut-backdrop.mjs` where the slot cuts) | RECIPE, slot settings, size |
+| make-og | `og/*.png` | `make-og.mjs` itself, the blue art | the printed fields: name, type, class(es), band, number |
+
+The recipe carries **the data fields that shape an output, not the data
+file**: a flavor edit restales nothing, `art_scale` on one species restales
+that species, and `crop_y` now restales its crop (under mtime it never did).
+**Bump a step's `RECIPE` when you change code that changes its output** — the
+one thing the hashes cannot see. Shared libs are inputs; make-og hashes itself
+because its images are mostly its own drawing code (as its mtime rule did).
+
+Aggregates — `manifest.json`, `composites.json`, `data/cardbacks.json`,
+`data/scene.json` — have no record: the step computes the exact text a build
+would write and compares. `composites.json` lost its `keys` (the sidecars have
+them). The hand-made-red test now reads `measured.red` in the last
+`composites.json`, which is only ever set when this script wrote that red.
+
+### One process, one check
+
+`npm run assets` / `assets:check` / `assets:force` are `node scripts/assets.mjs`,
+which runs the nine steps in order in one process: one hash cache, and in a
+check a derivative built from a stale derivative is reported "upstream stale",
+so the list is what a build will write rather than the first link of it. Each
+step still runs alone. A full check is **~3.5s** (3.0–4.0 measured) over
+~480MB; ~1.1s of that is hashing, most of the rest is the compositor's alpha
+analysis of 45 cutouts, which it always did (now four decodes at a time).
+
+`tools/serve.py` runs `node scripts/assets.mjs --check --json` beside the
+server at startup and caches the answer, re-running only when a path/size/mtime
+scan of `assets/`, `data/` and `scripts/` changes — a cache key for **when** to
+ask, never the answer. A cached `/__assets.json` answers in ~7ms. No node, or a
+check that fails: the answer is `unknown`, the banner stays quiet, the startup
+line says `art check  unknown (…)`. Verified with node off PATH.
+
+A run over a current tree writes nothing — no derivative, no sidecar, no
+aggregate (all go through a write-if-changed).
+
+### The bootstrap, and how it was proved
+
+The committed art was proved current **before** any record was written:
+a scratch clone of `e4ca331` ran the old `npm run assets:force`, and every PNG
+and WebP the pipeline makes came back **byte-identical** — sharp's PNG and
+WebP encoders are deterministic here. Only JSON differed: three by line
+endings alone, and `data/scene.json`, whose `aspect` was read from the trim box
+on a build but from the 400px file on a fresh run — the committed file was a
+mix (26 of 48 entries disagreed with the delivered files). It is now read off
+the largest delivered file on every path, and that one file changed.
+
+Then `node scripts/assets.mjs --adopt` wrote the records (it records an
+existing derivative that has no record, and never overrides one that
+disagrees). After the change, a clone of the branch ran the **new**
+`npm run assets:force`: 180s, and `git status` clean — every derivative, every
+sidecar and every aggregate reproduced exactly.
+
+### Proofs
+
+- **(a)** this worktree, untouched: `==> every derivative is current`.
+- **(b)** `git clone` of the branch: `assets:check` exit 0, first time.
+- **(c)** one byte appended to `Daglings_NoBackground/carapip_blue.png`: exactly
+  10 stale in both `assets:check` and `/__assets.json` — its full and square
+  composites, both scene cutouts, and upstream: its crop, three thumbs, the
+  manifest, its share card (its red, from its own red cutout, stays current).
+  Reverted: clean. `art_scale: 1.05` on Scalder: its full and red composites
+  (not the window — its fit is its own), crop, three thumbs, manifest,
+  `composites.json`, share card; a flavor edit on the same species: nothing.
+- **(d)** every file under `assets/ data/ scripts/` touched, then all 434
+  recorded derivatives back-dated to 2000 (every source newer than every
+  derivative — the old rule's worst case): still current.
+- **(e)** `npm run assets` on the clean clone: zero files with a changed mtime.
+- **(f)** `npm test` against a server from this worktree (`DAGLINGS_PORT=8781`):
+  exit 0, `check-clicks: 23/23 flows ok, 1 not gating`.

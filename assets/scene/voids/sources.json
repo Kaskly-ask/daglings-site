@@ -1,0 +1,8 @@
+{
+  "about": "Written by scripts/lib/freshness.mjs. What each derivative in this folder was built from: the content hashes of its inputs, its recipe, and its own hash. It is current iff all of them still match. Do not edit by hand; run npm run assets.",
+  "files": {
+    "card_background_4x4_blue-1080.webp": {"by":"cut-scene-cutouts","hash":"1cfaffd53d9bf0ad","inputs":{"assets/masterbackgroundimage/card_background_4x4_blue.png":"9d436fe948d2c3a5"},"recipe":{"RECIPE":1,"kind":"voids","trim":false,"cut":false,"opaque":true,"by":"width","size":1080}},
+    "cardbackground_3x4_blue-1080.webp": {"by":"cut-scene-cutouts","hash":"aecc4047f7536900","inputs":{"assets/masterbackgroundimage/cardbackground_3x4_blue.png":"1f6e3ea471d406e0"},"recipe":{"RECIPE":1,"kind":"voids","trim":false,"cut":false,"opaque":true,"by":"width","size":1080}},
+    "cardbackground_3x4_red-1080.webp": {"by":"cut-scene-cutouts","hash":"f0ae509c94b79d69","inputs":{"assets/masterbackgroundimage/cardbackground_3x4_red.png":"2d9c3e819a8ebebe"},"recipe":{"RECIPE":1,"kind":"voids","trim":false,"cut":false,"opaque":true,"by":"width","size":1080}}
+  }
+}

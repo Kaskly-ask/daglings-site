@@ -11,8 +11,8 @@
    set on a card here is a width, through the component's own sizing.
 
    AND THE SITE COMPOSITES THE PORTRAIT'S BACKGROUND. The PNGs and WebPs are
-   cut-out figures with nothing behind them; the blue void, Halloran's red one
-   and Seraphine's gold frame are all drawn by the three `--frame` rules below.
+   cut-out figures with nothing behind them; the blue void, Halloran's red glow
+   and Seraphine's gold halo are all drawn by the three `--frame` rules below.
    That is what lets one portrait file serve the ladder tile, the cutscene and
    the battle HUD.
    ========================================================================== */
@@ -251,17 +251,23 @@
     linear-gradient(180deg, #0a1520, #060a11);
 }
 
+/* RED AND GOLD ARE A GLOW, NOT A BOX. No void of their own and no line round
+   the slot: the tile's panel shows through, and a halo sits behind the figure's
+   shoulders. Each gradient's radii are sized so it reaches zero alpha INSIDE
+   the slot on every side — this box is `overflow: hidden`, so a gradient still
+   above zero at the box edge would be cut off there and draw the very
+   rectangle this replaces. The stops ease out rather than stepping to
+   transparent, so there is no ring where the glow ends either. */
 #dg-battle .dg-duelist--red .dg-duelist__frame {
-  background:
-    radial-gradient(120% 85% at 50% 15%, rgba(255, 90, 90, 0.2), transparent 62%),
-    linear-gradient(180deg, #1a0a0e, #0b0507);
+  background: radial-gradient(48% 28% at 50% 30%,
+    rgba(255, 90, 90, 0.85), rgba(255, 90, 90, 0.62) 25%, rgba(255, 90, 90, 0.32) 50%,
+    rgba(255, 90, 90, 0.10) 75%, rgba(255, 90, 90, 0) 100%);
 }
 
 #dg-battle .dg-duelist--gold .dg-duelist__frame {
-  background:
-    radial-gradient(120% 85% at 50% 15%, rgba(242, 201, 76, 0.18), transparent 62%),
-    linear-gradient(180deg, #14110a, #08070b);
-  box-shadow: inset 0 0 0 2px rgba(242, 201, 76, 0.55);
+  background: radial-gradient(48% 28% at 50% 30%,
+    rgba(242, 201, 76, 0.85), rgba(242, 201, 76, 0.62) 25%, rgba(242, 201, 76, 0.32) 50%,
+    rgba(242, 201, 76, 0.10) 75%, rgba(242, 201, 76, 0) 100%);
 }
 
 #dg-battle .dg-duelist__face {
@@ -285,6 +291,16 @@
    silently loses to the grayscale. Specificity ties are the third form of the
    trap CLAUDE.md records under "A CONDITIONAL AT-RULE ADDS NO SPECIFICITY". */
 #dg-battle .dg-duelist.is-past-loaner .dg-duelist__face { filter: none; }
+
+/* Seraphine's rim light: a faint gold edge that follows her silhouette. A
+   drop-shadow, because it reads the PNG's alpha — a box-shadow would trace the
+   image's rectangle. After the past-loaner rule and at its weight (the :not()
+   counts), so a past-loaner tile keeps the rim; a locked tile does not match
+   and stays grey. Halloran gets no rim: his art already carries a red edge
+   light, and a second one doubles it into an outline. */
+#dg-battle .dg-duelist--gold:not(.is-locked) .dg-duelist__face {
+  filter: drop-shadow(0 0 1px rgba(255, 224, 140, 0.45)) drop-shadow(0 0 4px rgba(242, 201, 76, 0.2));
+}
 
 #dg-battle .dg-duelist__q {
   font-family: "Chakra Petch", system-ui, sans-serif;
@@ -333,8 +349,20 @@
   flex: none;
 }
 
-#dg-battle .dg-who--red .dg-who__face { border-color: rgba(255, 90, 90, 0.55); background: #1a0a0e; }
-#dg-battle .dg-who--gold .dg-who__face { border-color: rgba(242, 201, 76, 0.65); background: #14110a; }
+/* The ring is every duelist's HUD badge, so red and gold keep it — the same
+   neutral hairline as everyone else. What changes is the light: a glow behind
+   the shoulders inside the ring, fading into the blue badge's own fill, and a
+   soft halo outside it. Both are round (the element is a circle), so neither
+   can draw a box. No rim on the figure at 34px: the img paints its own
+   background, so a drop-shadow would trace the circle and be this halo again. */
+#dg-battle .dg-who--red .dg-who__face {
+  background: radial-gradient(circle at 50% 38%, rgba(255, 90, 90, 0.42), rgba(255, 90, 90, 0.14) 42%, #0a1520 72%);
+  box-shadow: 0 0 7px 1px rgba(255, 90, 90, 0.3);
+}
+#dg-battle .dg-who--gold .dg-who__face {
+  background: radial-gradient(circle at 50% 38%, rgba(242, 201, 76, 0.4), rgba(242, 201, 76, 0.13) 42%, #0a1520 72%);
+  box-shadow: 0 0 7px 1px rgba(242, 201, 76, 0.3);
+}
 
 /* The line a duelist says mid-duel. Anchored to the rival's side of the table
    and non-interactive, so it can never sit between a finger and a card. */
@@ -685,30 +713,47 @@ body.dg-cut-open { overflow: hidden; }
   background: radial-gradient(60% 55% at 50% 62%, rgba(73, 224, 192, 0.22), transparent 70%);
   pointer-events: none;
 }
+/* RED AND GOLD: A SPOTLIGHT HALO, NO SHAPE. Seraphine used to stand in a
+   gold frame (a bordered ::after); the owner asked for no rectangle at all.
+   Both now get a halo centred behind the shoulders (about 16% down the figure)
+   with a wider, fainter wash over the torso under it. The pseudo-element is
+   grown past the figure on the top and sides so BOTH ellipses reach zero alpha
+   well inside it: the box's edge is never where the light stops, so it can
+   never show. Box: 120% of the figure tall (20% above it), 150% wide. */
+.dg-cut__portrait--red::before,
+.dg-cut__portrait--gold::before {
+  inset: -20% -25% 0;
+  height: auto;
+}
 .dg-cut__portrait--red::before {
-  background: radial-gradient(60% 55% at 50% 62%, rgba(255, 90, 90, 0.28), transparent 70%);
+  background:
+    radial-gradient(40% 26% at 50% 30%,
+      rgba(255, 90, 90, 0.3), rgba(255, 90, 90, 0.2) 25%, rgba(255, 90, 90, 0.1) 50%,
+      rgba(255, 90, 90, 0.03) 75%, rgba(255, 90, 90, 0) 100%),
+    radial-gradient(46% 40% at 50% 46%,
+      rgba(255, 90, 90, 0.12), rgba(255, 90, 90, 0.06) 45%, rgba(255, 90, 90, 0.015) 75%, rgba(255, 90, 90, 0) 100%);
 }
 .dg-cut__portrait--gold::before {
-  background: radial-gradient(60% 55% at 50% 62%, rgba(242, 201, 76, 0.26), transparent 70%);
+  background:
+    radial-gradient(40% 26% at 50% 30%,
+      rgba(242, 201, 76, 0.3), rgba(242, 201, 76, 0.2) 25%, rgba(242, 201, 76, 0.1) 50%,
+      rgba(242, 201, 76, 0.03) 75%, rgba(242, 201, 76, 0) 100%),
+    radial-gradient(46% 40% at 50% 46%,
+      rgba(242, 201, 76, 0.11), rgba(242, 201, 76, 0.055) 45%, rgba(242, 201, 76, 0.014) 75%, rgba(242, 201, 76, 0) 100%);
 }
-/* A gold frame is Seraphine's, and it is a frame — a line BEHIND the figure
-   and CLEAR of it, not a glow on the artwork. It used to be drawn above the
-   figure and inside its box (inset 4%), so the top edge ran straight through
-   her head. Now: the portrait is its own stacking context, the frame sits
-   under the pose (z-index 0 against the pose's 1), and it stands outside the
-   figure's box on the top and sides, with a soft gold edge glow. */
+/* The glow sits UNDER the figure: the portrait is its own stacking context,
+   the ::before at z-index 0 against the pose's 1. */
 .dg-cut__portrait { isolation: isolate; }
 .dg-cut__portrait::before { z-index: 0; }
 .dg-cut__pose { z-index: 1; }
-.dg-cut__portrait--gold::after {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  inset: -6% -4% 0;
-  border: 2px solid rgba(242, 201, 76, 0.55);
-  border-bottom: 0;
-  box-shadow: 0 0 22px rgba(242, 201, 76, 0.22), inset 0 0 26px rgba(242, 201, 76, 0.1);
-  pointer-events: none;
+/* Seraphine's rim light, on the breath box rather than the img: the img's
+   filter is the speaking/dimmed state and the pose's is the expression fake,
+   and a drop-shadow here composes with both instead of overwriting either. It
+   reads the cut-out's alpha, so it follows her silhouette, not a box. Nothing
+   in this chain is preserve-3d, so a filter flattens nothing. No rim on
+   Halloran — his art carries its own red edge light. */
+.dg-cut__portrait--gold .dg-cut__breath {
+  filter: drop-shadow(0 0 1.5px rgba(255, 224, 140, 0.45)) drop-shadow(0 0 6px rgba(242, 201, 76, 0.18));
 }
 
 .dg-cut__pose {

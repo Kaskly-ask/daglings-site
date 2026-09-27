@@ -346,7 +346,7 @@ function render() {
     if (!standing.discovered) {
       // No roll, no finish, no name: createCardSilhouette is handed the
       // species only so it can resolve the art file to black out.
-      const card = createCardSilhouette(species, { season, number, sizes: "(max-width: 700px) 92vw, 420px" });
+      const card = createCardSilhouette(species, { season, number });
       cell.append(tilted(card));
       cell.append(el("p", "labcell__hint", HINT));
       grid.append(cell);

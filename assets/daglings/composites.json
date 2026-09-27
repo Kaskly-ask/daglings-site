@@ -1,5 +1,5 @@
 {
-  "about": "Written by scripts/composite-cards.mjs. Which species' card art is composited from a cutout, which reds are auto-red, and the input key each composite was built from. Read by dev/composites.html. Do not edit by hand.",
+  "about": "Written by scripts/composite-cards.mjs. Which species' card art is composited from a cutout, which reds are auto-red, and where each body landed. What each composite was built from is in sources.json beside it. Read by dev/composites.html. Do not edit by hand.",
   "recipe": 7,
   "defaults": {
     "area": {
@@ -391,11 +391,6 @@
         "window": "assets/daglings/square/carapip_blue.png",
         "red": "assets/daglings/carapip_red.png"
       },
-      "keys": {
-        "full": "f9f988e839f70069",
-        "window": "94b7bde22c85dc03",
-        "red": "a182942970ebc7a6"
-      },
       "measured": {
         "full": {
           "left": -0.0368,
@@ -528,11 +523,6 @@
         "full": "assets/daglings/carapace_blue.png",
         "window": "assets/daglings/square/carapace_blue.png",
         "red": "assets/daglings/carapace_red.png"
-      },
-      "keys": {
-        "full": "d9a8ac7daa3c23be",
-        "window": "99e3243e599f5459",
-        "red": "f9450060fcf3e3a1"
       },
       "measured": {
         "full": {
@@ -667,11 +657,6 @@
         "window": "assets/daglings/square/carapex_blue.png",
         "red": "assets/daglings/carapex_red.png"
       },
-      "keys": {
-        "full": "e3e800cd1c92aa10",
-        "window": "e5fbb5330d5ef21b",
-        "red": "bd3b1530cab0c148"
-      },
       "measured": {
         "full": {
           "left": 0,
@@ -799,11 +784,6 @@
         "window": "assets/daglings/square/scalder_blue.png",
         "red": "assets/daglings/scalder_red.png"
       },
-      "keys": {
-        "full": "d497ebe076a630a8",
-        "window": "6c01982b5ffe3814",
-        "red": "e5485869e0dcfe02"
-      },
       "measured": {
         "full": {
           "left": 0.0009,
@@ -930,11 +910,6 @@
         "full": "assets/daglings/scaldra_blue.png",
         "window": "assets/daglings/square/scaldra_blue.png",
         "red": "assets/daglings/scaldra_red.png"
-      },
-      "keys": {
-        "full": "7cd4004e8925567b",
-        "window": "6edaf2103c4c9682",
-        "red": "2ab9a3cce5cafb62"
       },
       "measured": {
         "full": {
@@ -1069,11 +1044,6 @@
         "window": "assets/daglings/square/eruptide_blue.png",
         "red": "assets/daglings/eruptide_red.png"
       },
-      "keys": {
-        "full": "4e4b429a164df476",
-        "window": "92cc38fdde3057eb",
-        "red": "d6e1194c47ecdb7d"
-      },
       "measured": {
         "full": {
           "left": 0.0037,
@@ -1201,11 +1171,6 @@
         "window": "assets/daglings/square/megabyte_blue.png",
         "red": "assets/daglings/megabyte_red.png"
       },
-      "keys": {
-        "full": "35e4057290b7f6e1",
-        "window": "e3ab3e911431b76a",
-        "red": "505fb2332ea84e42"
-      },
       "measured": {
         "full": {
           "left": 0,
@@ -1332,11 +1297,6 @@
         "full": "assets/daglings/gigabyte_blue.png",
         "window": "assets/daglings/square/gigabyte_blue.png",
         "red": "assets/daglings/gigabyte_red.png"
-      },
-      "keys": {
-        "full": "12a4e1426ba63cd5",
-        "window": "76493c7abb0678ce",
-        "red": "4bb6dfaac54efc17"
       },
       "measured": {
         "full": {
@@ -1471,11 +1431,6 @@
         "window": "assets/daglings/square/terrorbyte_blue.png",
         "red": "assets/daglings/terrorbyte_red.png"
       },
-      "keys": {
-        "full": "abb839f78467a138",
-        "window": "846e90e393675113",
-        "red": "174d3e45e92466cd"
-      },
       "measured": {
         "full": {
           "left": 0,
@@ -1603,11 +1558,6 @@
         "window": "assets/daglings/square/gloamaw_blue.png",
         "red": "assets/daglings/gloamaw_red.png"
       },
-      "keys": {
-        "full": "eafb29adab5ee88c",
-        "window": "80d11199f57b1dd3",
-        "red": "332a21f05c0b2bb8"
-      },
       "measured": {
         "full": {
           "left": 0.0009,
@@ -1734,11 +1684,6 @@
         "full": "assets/daglings/thumper_blue.png",
         "window": "assets/daglings/square/thumper_blue.png",
         "red": "assets/daglings/thumper_red.png"
-      },
-      "keys": {
-        "full": "55c5e823be5c335e",
-        "window": "d69f9a733e629a29",
-        "red": "8ff6fed3b4f4fcd0"
       },
       "measured": {
         "full": {
@@ -1873,11 +1818,6 @@
         "window": "assets/daglings/square/pinchill_blue.png",
         "red": "assets/daglings/pinchill_red.png"
       },
-      "keys": {
-        "full": "5b7657521418a708",
-        "window": "b61af96d9d047187",
-        "red": "756b0e6159aac7e6"
-      },
       "measured": {
         "full": {
           "left": 0,
@@ -2010,11 +1950,6 @@
         "full": "assets/daglings/barrelice_blue.png",
         "window": "assets/daglings/square/barrelice_blue.png",
         "red": "assets/daglings/barrelice_red.png"
-      },
-      "keys": {
-        "full": "c7c560ae091c54f3",
-        "window": "000610688172f623",
-        "red": "8b6d220a981822ff"
       },
       "measured": {
         "full": {
@@ -2155,11 +2090,6 @@
         "window": "assets/daglings/square/huskrit_blue.png",
         "red": "assets/daglings/huskrit_red.png"
       },
-      "keys": {
-        "full": "8cdf0a43976f8a2a",
-        "window": "ffd36e8c338ef74b",
-        "red": "e85afe058924501a"
-      },
       "measured": {
         "full": {
           "left": 0,
@@ -2286,11 +2216,6 @@
         "full": "assets/daglings/bramblet_blue.png",
         "window": "assets/daglings/square/bramblet_blue.png",
         "red": "assets/daglings/bramblet_red.png"
-      },
-      "keys": {
-        "full": "4b20f29878347c91",
-        "window": "29dcd1104a6406ed",
-        "red": "5147cd728e1eefac"
       },
       "measured": {
         "full": {
@@ -2431,11 +2356,6 @@
         "window": "assets/daglings/square/prismek_blue.png",
         "red": "assets/daglings/prismek_red.png"
       },
-      "keys": {
-        "full": "131de8a70262f2bc",
-        "window": "e4c993bdb8d66c81",
-        "red": "c71e41cb1fcfdba6"
-      },
       "measured": {
         "full": {
           "left": 0,
@@ -2575,11 +2495,6 @@
         "window": "assets/daglings/square/weldpeck_blue.png",
         "red": "assets/daglings/weldpeck_red.png"
       },
-      "keys": {
-        "full": "bbffd82eb772e71e",
-        "window": "e1aca3e7fccc026c",
-        "red": "4dd7ca9f227615a9"
-      },
       "measured": {
         "full": {
           "left": 0.0028,
@@ -2713,11 +2628,6 @@
         "window": "assets/daglings/square/ruckus_blue.png",
         "red": "assets/daglings/ruckus_red.png"
       },
-      "keys": {
-        "full": "7b584e9fe026fdf0",
-        "window": "dbe24b9cb12d2012",
-        "red": "40ba823001da8f79"
-      },
       "measured": {
         "full": {
           "left": 0,
@@ -2844,11 +2754,6 @@
         "full": "assets/daglings/kiwatt_blue.png",
         "window": "assets/daglings/square/kiwatt_blue.png",
         "red": "assets/daglings/kiwatt_red.png"
-      },
-      "keys": {
-        "full": "6f710f4947d861d4",
-        "window": "83b9993e3a3a2f85",
-        "red": "6d8734f082a5601a"
       },
       "measured": {
         "full": {
@@ -2988,11 +2893,6 @@
         "window": "assets/daglings/square/coaxolotl_blue.png",
         "red": "assets/daglings/coaxolotl_red.png"
       },
-      "keys": {
-        "full": "6561181ee460abbb",
-        "window": "0b1b51b4d8d12bcb",
-        "red": "2016b21869f21a8e"
-      },
       "measured": {
         "full": {
           "left": 0.0193,
@@ -3119,11 +3019,6 @@
         "full": "assets/daglings/sapsik_blue.png",
         "window": "assets/daglings/square/sapsik_blue.png",
         "red": "assets/daglings/sapsik_red.png"
-      },
-      "keys": {
-        "full": "f38d83d5c03dbf11",
-        "window": "a5728dad6c875248",
-        "red": "55d4224d0037bc88"
       },
       "measured": {
         "full": {
@@ -3254,11 +3149,6 @@
         "window": "assets/daglings/square/brontle_blue.png",
         "red": "assets/daglings/brontle_red.png"
       },
-      "keys": {
-        "full": "c124c35b45632eed",
-        "window": "de57dc55182832c1",
-        "red": "29102f4cb39507af"
-      },
       "measured": {
         "full": {
           "left": 0.0166,
@@ -3385,11 +3275,6 @@
         "full": "assets/daglings/clatter_blue.png",
         "window": "assets/daglings/square/clatter_blue.png",
         "red": "assets/daglings/clatter_red.png"
-      },
-      "keys": {
-        "full": "c4456bd7fc7ec8b5",
-        "window": "27af87512e443102",
-        "red": "48421944c83381da"
       },
       "measured": {
         "full": {
@@ -3524,11 +3409,6 @@
         "window": "assets/daglings/square/kindling_blue.png",
         "red": "assets/daglings/kindling_red.png"
       },
-      "keys": {
-        "full": "87ef6415b529682e",
-        "window": "041613ea26f64030",
-        "red": "ab28ed9b6f6efd52"
-      },
       "measured": {
         "full": {
           "left": 0,
@@ -3655,11 +3535,6 @@
         "full": "assets/daglings/forgeling_blue.png",
         "window": "assets/daglings/square/forgeling_blue.png",
         "red": "assets/daglings/forgeling_red.png"
-      },
-      "keys": {
-        "full": "8073a6832dcfbab8",
-        "window": "d72f75e46c25dd56",
-        "red": "c51605b5aeb8870e"
       },
       "measured": {
         "full": {
@@ -3788,11 +3663,6 @@
         "window": "assets/daglings/square/forgekin_blue.png",
         "red": "assets/daglings/forgekin_red.png"
       },
-      "keys": {
-        "full": "876618bbbb02d1f0",
-        "window": "da0107ab7c8b0385",
-        "red": "e494853a8a3bf260"
-      },
       "measured": {
         "full": {
           "left": 0,
@@ -3919,11 +3789,6 @@
         "full": "assets/daglings/staticling_blue.png",
         "window": "assets/daglings/square/staticling_blue.png",
         "red": "assets/daglings/staticling_red.png"
-      },
-      "keys": {
-        "full": "552f96962cccdcc9",
-        "window": "16e8e1d318cca852",
-        "red": "b6fe6d01cc3b95aa"
       },
       "measured": {
         "full": {
@@ -4054,11 +3919,6 @@
         "window": "assets/daglings/square/wattson_blue.png",
         "red": "assets/daglings/wattson_red.png"
       },
-      "keys": {
-        "full": "932a64650ec90d51",
-        "window": "dba1e84ae6d45810",
-        "red": "2e4f6d655187e319"
-      },
       "measured": {
         "full": {
           "left": 0,
@@ -4185,11 +4045,6 @@
         "full": "assets/daglings/galvin_blue.png",
         "window": "assets/daglings/square/galvin_blue.png",
         "red": "assets/daglings/galvin_red.png"
-      },
-      "keys": {
-        "full": "db9affb0ea83f7e7",
-        "window": "9f20a2c13da41b44",
-        "red": "7c08feac8c3d1ea9"
       },
       "measured": {
         "full": {
@@ -4333,11 +4188,6 @@
         "window": "assets/daglings/square/overvolt_blue.png",
         "red": "assets/daglings/overvolt_red.png"
       },
-      "keys": {
-        "full": "2d0a85eb00a77d88",
-        "window": "1aec4b08018d7b9a",
-        "red": "b5fd79f9727b4ff6"
-      },
       "measured": {
         "full": {
           "left": 0,
@@ -4464,11 +4314,6 @@
         "full": "assets/daglings/pitchling_blue.png",
         "window": "assets/daglings/square/pitchling_blue.png",
         "red": "assets/daglings/pitchling_red.png"
-      },
-      "keys": {
-        "full": "dfc28a81439a0591",
-        "window": "e2b860e7d673fc8c",
-        "red": "c35a6ff351ab5800"
       },
       "measured": {
         "full": {
@@ -4603,11 +4448,6 @@
         "window": "assets/daglings/square/rublet_blue.png",
         "red": "assets/daglings/rublet_red.png"
       },
-      "keys": {
-        "full": "4225aa2d0ebdd0f6",
-        "window": "a389bff97826256a",
-        "red": "b2f48fdb6d5c31b1"
-      },
       "measured": {
         "full": {
           "left": 0,
@@ -4735,11 +4575,6 @@
         "window": "assets/daglings/square/dredgill_blue.png",
         "red": "assets/daglings/dredgill_red.png"
       },
-      "keys": {
-        "full": "414eec851c7d8c5c",
-        "window": "85a319fce877d708",
-        "red": "fe030a3b56f126e6"
-      },
       "measured": {
         "full": {
           "left": 0,
@@ -4866,11 +4701,6 @@
         "full": "assets/daglings/dredgmaw_blue.png",
         "window": "assets/daglings/square/dredgmaw_blue.png",
         "red": "assets/daglings/dredgmaw_red.png"
-      },
-      "keys": {
-        "full": "e8f80aaaa4f81f43",
-        "window": "96b6a788dc5c7679",
-        "red": "961235647b588db2"
       },
       "measured": {
         "full": {

@@ -1,0 +1,11 @@
+{
+  "about": "Written by scripts/lib/freshness.mjs. What each derivative in this folder was built from: the content hashes of its inputs, its recipe, and its own hash. It is current iff all of them still match. Do not edit by hand; run npm run assets.",
+  "files": {
+    "cardback-1.png": {"by":"cut-cardbacks","hash":"dfd6afa8e80e8e99","inputs":{"assets/brand/cardback-1.png":"1964c694704a9efc"},"recipe":{"RECIPE":1,"OUT_W":880,"OUT_H":1232}},
+    "cardback-1.webp": {"by":"cut-cardbacks","hash":"0512f30a7ee0bdde","inputs":{"assets/brand/cardback-1.png":"1964c694704a9efc"},"recipe":{"RECIPE":1,"OUT_W":880,"OUT_H":1232}},
+    "cardback-2.png": {"by":"cut-cardbacks","hash":"eb5b59106e10b080","inputs":{"assets/brand/cardback-2.png":"4bebca878d52ab6a"},"recipe":{"RECIPE":1,"OUT_W":880,"OUT_H":1232}},
+    "cardback-2.webp": {"by":"cut-cardbacks","hash":"696432f0ce058cad","inputs":{"assets/brand/cardback-2.png":"4bebca878d52ab6a"},"recipe":{"RECIPE":1,"OUT_W":880,"OUT_H":1232}},
+    "cardback-3.png": {"by":"cut-cardbacks","hash":"2d82b500f1b27598","inputs":{"assets/brand/cardback-3.png":"3a70f017b2b9bb14"},"recipe":{"RECIPE":1,"OUT_W":880,"OUT_H":1232}},
+    "cardback-3.webp": {"by":"cut-cardbacks","hash":"c126db9a0c240cc7","inputs":{"assets/brand/cardback-3.png":"3a70f017b2b9bb14"},"recipe":{"RECIPE":1,"OUT_W":880,"OUT_H":1232}}
+  }
+}

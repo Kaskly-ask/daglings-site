@@ -35,9 +35,11 @@
  * bargain assets/daglings/manifest.json makes with the service worker: a
  * changed file is a changed URL, so cache-first can never serve stale art.
  *
- * FRESHNESS is the same one rule as every other cut script: a derivative is
- * stale when its source is newer. The manifest is stale when it is older than
- * any source or lists a different set of sources than the folders hold — so a
+ * FRESHNESS is the same one rule as every other cut script
+ * (scripts/lib/freshness.mjs): a derivative is current when the sources.json
+ * beside it records its source's content hash and its slot's recipe, and both
+ * still match. The manifest is current when it reads exactly as a build would
+ * write it — computed here from the delivered files, compared as data — so a
  * deleted PNG is caught too, not just an edited one.
  */
 
@@ -47,10 +49,15 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { cutBackdrop, hasBakedBackdrop } from "./lib/cut-backdrop.mjs";
+import { SIDECAR, commit, forget, isMain, jsonMatches, jsonText, judge, markStale, rel, save, writeIfChanged } from "./lib/freshness.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "assets/scene");
 const MANIFEST = path.join(ROOT, "data/scene.json");
+const BACKDROP_LIB = path.join(ROOT, "scripts/lib/cut-backdrop.mjs");
+
+/** Bump when the cutting code in this file changes, so every scene file is redone. */
+const RECIPE = 1;
 
 /**
  * The slots. `sizes` are the delivered long-edge-or-height pixels:
@@ -125,31 +132,30 @@ function sourcesOf(slot) {
 
 const stem = (file) => path.basename(file, ".png");
 const outFor = (slot, file, size) => path.join(OUT, slot.kind, `${stem(file)}-${size}.webp`);
-const rel = (p) => path.relative(ROOT, p).split(path.sep).join("/");
+/** What one delivered size is built from (scripts/lib/freshness.mjs). The
+    checker cut is shared code, so it is an input wherever a slot uses it. */
+const specFor = (slot, s, size) => ({
+  by: "cut-scene-cutouts",
+  inputs: [path.join(ROOT, slot.dir, s.file), ...(slot.cut ? [BACKDROP_LIB] : [])],
+  recipe: { RECIPE, kind: slot.kind, trim: slot.trim, cut: !!slot.cut, opaque: !!slot.opaque, by: slot.by, size },
+});
 
-function staleList() {
+/** Every stale delivered file, and the manifest if it would change. Same code
+    path as a build: the manifest is compared against what build() would write. */
+async function staleList() {
   const stale = [];
-  let newest = 0;
-  const listed = new Set();
   for (const slot of SLOTS) {
     for (const s of sourcesOf(slot)) {
-      const src = path.join(ROOT, slot.dir, s.file);
-      const m = fs.statSync(src).mtimeMs;
-      newest = Math.max(newest, m);
-      listed.add(`${slot.kind}/${s.file}`);
       for (const size of slot.sizes) {
         const out = outFor(slot, s.file, size);
-        if (!fs.existsSync(out) || fs.statSync(out).mtimeMs < m) stale.push(rel(out));
+        const v = judge(out, specFor(slot, s, size));
+        if (!v.fresh) stale.push(`${rel(out)}  (${v.reason})`);
       }
     }
   }
-  if (!fs.existsSync(MANIFEST)) {
-    stale.push(rel(MANIFEST));
-  } else {
-    const man = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
-    const had = new Set(man._sources ?? []);
-    const same = had.size === listed.size && [...listed].every((x) => had.has(x));
-    if (!same || fs.statSync(MANIFEST).mtimeMs < newest) stale.push(rel(MANIFEST));
+  if (!jsonMatches(MANIFEST, await manifestFor())) {
+    stale.push(`${rel(MANIFEST)}  (does not match the delivered files)`);
+    markStale(rel(MANIFEST), "does not match the delivered files");
   }
   return stale;
 }
@@ -232,9 +238,16 @@ async function cutOne(slot, s) {
   return { w, h, files };
 }
 
-/** The manifest entry for one cut source: URLs with content hashes, and shape. */
-function entryFor(slot, s, w, h) {
-  const e = { aspect: +(w / h).toFixed(4) };
+/** The manifest entry for one cut source: URLs with content hashes, and shape.
+    The shape is read off the LARGEST DELIVERED file, never the trim box. A
+    fresh run has only the file, so a build that used the box and a run that
+    used the 400px file wrote different aspects for the same art (0.7512 and
+    0.75) — the committed manifest was a mix of both, and a check that compares
+    the manifest as data would have disagreed with the build for ever. */
+async function entryFor(slot, s) {
+  const largest = outFor(slot, s.file, slot.sizes[slot.sizes.length - 1]);
+  const meta = await sharp(largest).metadata();
+  const e = { aspect: +(meta.width / meta.height).toFixed(4) };
   for (const size of slot.sizes) {
     const out = outFor(slot, s.file, size);
     e[`w${size}`] = `${rel(out)}?v=${hash(out)}`;
@@ -244,7 +257,9 @@ function entryFor(slot, s, w, h) {
   return e;
 }
 
-async function build({ force }) {
+/** data/scene.json as it should read for the files delivered now. A source
+    whose files are missing is left out (a check reports the files). */
+async function manifestFor() {
   const man = {
     _comment:
       "GENERATED by scripts/cut-scene-cutouts.mjs. Do not hand-edit. The cutscene " +
@@ -257,81 +272,89 @@ async function build({ force }) {
     stills: {},
     voids: {},
   };
-  let written = 0;
-  let bytes = 0;
   for (const slot of SLOTS) {
     for (const s of sourcesOf(slot)) {
-      const src = path.join(ROOT, slot.dir, s.file);
       man._sources.push(`${slot.kind}/${s.file}`);
-      const m = fs.statSync(src).mtimeMs;
-      const fresh =
-        !force &&
-        slot.sizes.every((size) => {
-          const o = outFor(slot, s.file, size);
-          return fs.existsSync(o) && fs.statSync(o).mtimeMs >= m;
-        });
-      let w, h;
-      if (fresh) {
-        // Shape from the delivered file, so a fresh run need not re-trim.
-        const meta = await sharp(outFor(slot, s.file, slot.sizes[0])).metadata();
-        w = meta.width;
-        h = meta.height;
-      } else {
-        ({ w, h } = await cutOne(slot, s));
-        written += slot.sizes.length;
-        for (const size of slot.sizes) bytes += fs.statSync(outFor(slot, s.file, size)).size;
-        console.log(`  ${slot.kind.padEnd(11)} ${s.file}`);
-      }
-      const entry = entryFor(slot, s, w, h);
+      if (!slot.sizes.every((size) => fs.existsSync(outFor(slot, s.file, size)))) continue;
+      const entry = await entryFor(slot, s);
       const bucket = man[slot.kind];
       if (slot.kind === "stills") bucket[s.key] = entry;
       else (bucket[s.key] ??= {})[s.sub] = entry;
     }
   }
+  return man;
+}
+
+async function build({ force }) {
+  let written = 0;
+  let bytes = 0;
+  for (const slot of SLOTS) {
+    for (const s of sourcesOf(slot)) {
+      const judged = slot.sizes.map((size) => {
+        const out = outFor(slot, s.file, size);
+        return { out, ...judge(out, specFor(slot, s, size)) };
+      });
+      if (!force && judged.every((v) => v.fresh)) continue;
+      await cutOne(slot, s);
+      for (const v of judged) commit(v.out, v.want);
+      written += slot.sizes.length;
+      for (const size of slot.sizes) bytes += fs.statSync(outFor(slot, s.file, size)).size;
+      console.log(`  ${slot.kind.padEnd(11)} ${s.file}`);
+    }
+  }
   /* A source that was deleted leaves its WebPs behind; sweep them, so the
      folder is always exactly what the manifest says and nothing unlisted is
-     deployed. */
+     deployed. The sidecar is the one other file that lives there. */
   for (const slot of SLOTS) {
     const dir = path.join(OUT, slot.kind);
     if (!fs.existsSync(dir)) continue;
     const keep = new Set(sourcesOf(slot).flatMap((s) => slot.sizes.map((n) => path.basename(outFor(slot, s.file, n)))));
+    keep.add(SIDECAR);
     for (const f of fs.readdirSync(dir)) {
       if (!keep.has(f)) {
         fs.rmSync(path.join(dir, f));
+        forget(path.join(dir, f));
         console.log(`  removed     ${slot.kind}/${f} (its source is gone)`);
       }
     }
   }
-  fs.writeFileSync(MANIFEST, JSON.stringify(man, null, 2) + "\n");
+  save();
+  const man = await manifestFor();
+  const wrote = writeIfChanged(MANIFEST, jsonText(man));
   const n = man._sources.length;
   console.log(
     `scene art: ${n} source(s), ${written} file(s) written` +
       (written ? ` (${(bytes / 1024).toFixed(0)}KB)` : "") +
-      ` -> ${rel(MANIFEST)}`
+      (wrote ? ` -> ${rel(MANIFEST)}` : `, ${rel(MANIFEST)} unchanged`)
   );
 }
 
-async function main() {
-  const checkOnly = process.argv.includes("--check");
-  const force = process.argv.includes("--force");
-  if (checkOnly) {
-    const stale = staleList();
+export async function run({ check = false, force = false } = {}) {
+  if (check) {
+    const stale = await staleList();
     console.log(
       stale.length
         ? `scene art  STALE\n${stale.map((s) => `  ${s}`).join("\n")}\n\n` +
             `${stale.length} stale derivative(s). Run: npm run assets`
         : "scene art  up to date"
     );
-    process.exit(stale.length ? 1 : 0);
+    return stale.length ? 1 : 0;
   }
-  if (!force && !staleList().length) {
+  if (!force && !(await staleList()).length) {
     console.log("scene art  up to date (--force to re-cut)");
-    return;
+    return 0;
   }
   await build({ force });
+  return 0;
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+if (isMain(import.meta.url)) {
+  const argv = process.argv;
+  run({ check: argv.includes("--check"), force: argv.includes("--force") }).then(
+    (n) => (process.exitCode = n ? 1 : 0),
+    (e) => {
+      console.error(e);
+      process.exit(1);
+    }
+  );
+}

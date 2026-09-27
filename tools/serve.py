@@ -23,6 +23,7 @@ import contextlib
 import http.server
 import json
 import math
+import os
 import pathlib
 import re
 import shutil
@@ -34,133 +35,105 @@ import threading
 
 DEFAULT_PORT = 8731
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ART = ROOT / "assets" / "daglings"
-PACK = ROOT / "assets" / "pack"
-BRAND = ROOT / "assets" / "brand"
 
 
-def stale_derivatives() -> list[str]:
-    """Art whose generated derivatives are older than their source.
+class ArtStatus:
+    """Which generated art is stale -- answered by the pipeline itself.
 
-    Mirrors the rule in scripts/make-*.mjs: a derivative is stale when its
-    source has been modified more recently. Kept here in Python so the dev
-    server can answer without shelling out to node on every request.
+    The rule is scripts/lib/freshness.mjs (content hashes recorded in a
+    sources.json beside every derivative), and this does NOT reimplement it.
+    It runs `node scripts/assets.mjs --check --json`, the same code path as
+    `npm run assets:check`, so the banner and the check cannot disagree. This
+    file used to carry its own Python copy of an mtime rule; mtimes are
+    whatever git wrote at checkout, so a fresh clone or worktree lit the banner
+    for 100+ files that were current, and the copy had already drifted from
+    the scripts (it could not see a placement edit at all).
 
-    The authority is `npm run assets:check`; this exists to SURFACE the
-    problem at the moment you would otherwise be staring at old art and
-    wondering why.
+    A full check takes a few seconds, so the answer is CACHED, and recomputed
+    only when something it could depend on has changed. "Changed" is judged by
+    a scan of path, size and mtime under assets/, data/ and scripts/ -- that is
+    a cache key, deciding WHEN to ask again, never what the answer is.
+
+    If node is missing, or the check fails or times out, the answer is
+    "unknown" and the banner stays quiet: a dev tool that cannot tell must not
+    raise a false alarm. The startup line says so instead.
     """
-    stale: list[str] = []
 
-    def check(source: pathlib.Path, *outputs: pathlib.Path) -> None:
-        mtime = source.stat().st_mtime
-        for out in outputs:
-            if not out.exists() or out.stat().st_mtime < mtime:
-                stale.append(f"{source.name} -> {out.relative_to(ROOT).as_posix()}")
+    SCAN = ("assets", "data", "scripts")
+    WAIT = 20.0  # seconds a request will wait for a check already running
+    TIMEOUT = 180
 
-    # The pack wrapper. Its derivatives come from scripts/cut-pack.mjs rather
-    # than the make-* pair, but the freshness rule is the same one, and a
-    # half-cut pack is exactly as confusing as half-updated art.
-    pack_src = PACK / "pack-body-source.png"
-    if pack_src.exists():
-        check(pack_src, PACK / "pack-body.png", PACK / "pack-body.webp")
+    def __init__(self) -> None:
+        self._cond = threading.Condition()
+        self._key: tuple | None = None
+        self._result: dict | None = None
+        self._running = False
 
-    # The deck stack, cut by scripts/cut-deck.mjs from the same kind of render
-    # and with the same freshness rule. A stale one is the shop and the battle
-    # board both picturing a deck that no longer matches the card back.
-    deck_src = BRAND / "deck-stack-source.png"
-    if deck_src.exists():
-        check(deck_src, BRAND / "deck-stack.png", BRAND / "deck-stack.webp")
-
-    # The card backs. A SET that grows, so this globs rather than naming them:
-    # the count lives nowhere, here or anywhere else. data/cardbacks.json is a
-    # derivative too -- a back added and not cut leaves the site rendering a
-    # list that does not mention it.
-    for back_src in sorted(BRAND.glob("cardback-*.png")):
-        out = BRAND / "cardbacks"
-        check(back_src, out / f"{back_src.stem}.png", out / f"{back_src.stem}.webp",
-              ROOT / "data" / "cardbacks.json")
-
-    # Story Mode's scene art (scripts/cut-scene-cutouts.mjs). Every slot folder
-    # is a set that grows, so each is globbed; data/scene.json is a derivative
-    # of all of them, the way data/cardbacks.json is of the backs.
-    scene = ROOT / "assets" / "scene"
-    for kind, folder, sizes in (
-        ("creatures", ROOT / "assets" / "Daglings_NoBackground", (400, 800)),
-        ("poses", ROOT / "assets" / "scene-src" / "poses", (400, 800)),
-        ("expressions", ROOT / "assets" / "scene-src" / "expressions", (720,)),
-        ("stills", ROOT / "assets" / "scene-src" / "stills", (1600,)),
-        ("voids", ROOT / "assets" / "masterbackgroundimage", (1080,)),
-    ):
-        # Only names the script would cut (`<key>_<variant>.png`, or any name
-        # for a still), so a stray file is not reported stale for ever.
-        pattern = "*.png" if kind == "stills" else "*_*.png"
-        for src in sorted(folder.glob(pattern)) if folder.is_dir() else []:
-            check(src, *(scene / kind / f"{src.stem}-{n}.webp" for n in sizes),
-                  ROOT / "data" / "scene.json")
-
-    # Composited card art (scripts/composite-cards.mjs). The cutouts are the
-    # source of truth for any species that has one, so a cutout or master newer
-    # than its composite -- or a cutout that has never been composited -- is
-    # stale art. The per-species PLACEMENT key (art_scale / art_offset in
-    # data/daglings.json) is checked by `npm run assets:check`, not here: it
-    # needs the same hash the script computes, and this is a surfacer.
-    cutouts = ROOT / "assets" / "Daglings_NoBackground"
-    masters = ROOT / "assets" / "masterbackgroundimage"
-    if cutouts.is_dir():
-        try:
-            composites = json.loads((ART / "composites.json").read_text("utf-8"))
-        except (OSError, ValueError):
-            composites = {"species": []}
-        done = {e["id"]: e for e in composites.get("species", []) if e.get("status") == "composited"}
-        try:
-            known = {s["id"] for s in json.loads((ROOT / "data" / "daglings.json").read_text("utf-8"))}
-        except (OSError, ValueError, TypeError, KeyError):
-            known = set()
-        for cut in sorted(cutouts.glob("*_blue.png")):
-            sid = cut.name[: -len("_blue.png")]
-            if sid not in known:
-                continue  # an orphan; the script warns about it
-            entry = done.get(sid)
-            if not entry:
-                stale.append(f"{cut.name} -> not composited yet")
-                continue
-            red_cut = cutouts / f"{sid}_red.png"
-            layouts = {
-                "full": (cut, masters / "cardbackground_3x4_blue.png"),
-                "window": (cut, masters / "card_background_4x4_blue.png"),
-                "red": (red_cut if red_cut.exists() else cut, masters / "cardbackground_3x4_red.png"),
-            }
-            for layout, sources in layouts.items():
-                out = entry.get("art", {}).get(layout)
-                if not out or (layout == "red" and entry.get("red") == "kept"):
+    def _scan(self) -> tuple:
+        entries = []
+        for top in self.SCAN:
+            stack = [ROOT / top]
+            while stack:
+                try:
+                    it = os.scandir(stack.pop())
+                except OSError:
                     continue
-                for src in sources:
-                    if src.exists():
-                        check(src, ROOT / out)
+                with it:
+                    for e in it:
+                        if e.name.endswith(".tmp"):
+                            continue
+                        if e.is_dir(follow_symlinks=False):
+                            stack.append(pathlib.Path(e.path))
+                            continue
+                        try:
+                            st = e.stat(follow_symlinks=False)
+                        except OSError:
+                            continue
+                        entries.append((e.path, st.st_size, st.st_mtime_ns))
+        return tuple(sorted(entries))
 
-    if not ART.is_dir():
-        return stale
+    @staticmethod
+    def _unknown(why: str) -> dict:
+        return {"ok": True, "stale": [], "unknown": why}
 
-    for src in sorted(ART.glob("*_[br][le][ud]*.png")):
-        webp = src.stem + ".webp"
-        # The portrait drives its thumb, and — for BLUE art with no generated
-        # square only — the sq/ crop and its thumb. make-square.mjs cuts no red
-        # crops (the windowed layout is only ever blue) and no crop for a species
-        # whose square/ exists (no card can request it), so expect neither.
-        check(src, ART / "thumbs" / webp)
-        if not src.stem.endswith("_blue") or (ART / "square" / src.name).exists():
-            continue
-        check(src, ART / "sq" / src.name)
-        crop = ART / "sq" / src.name
-        if crop.exists():
-            check(crop, ART / "thumbs" / "sq" / webp)
+    def _check(self) -> dict:
+        node = shutil.which("node")
+        if not node:
+            return self._unknown("node is not on PATH")
+        try:
+            r = subprocess.run([node, "scripts/assets.mjs", "--check", "--json"], cwd=ROOT,
+                               capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", timeout=self.TIMEOUT)
+            out = json.loads(r.stdout.strip().splitlines()[-1])
+            if not isinstance(out.get("stale"), list):
+                raise ValueError("no stale list")
+            return {"ok": not out["stale"], "stale": out["stale"], "ms": out.get("ms")}
+        except (OSError, subprocess.SubprocessError, ValueError, IndexError) as e:
+            return self._unknown(f"the check did not run: {e}")
 
-    # A natively generated square is optional; when present it drives its own thumb.
-    for native in sorted((ART / "square").glob("*.png")) if (ART / "square").is_dir() else []:
-        check(native, ART / "thumbs" / "square" / (native.stem + ".webp"))
+    def _run(self, key: tuple) -> None:
+        result = self._check()
+        with self._cond:
+            self._result, self._key, self._running = result, key, False
+            self._cond.notify_all()
 
-    return stale
+    def get(self, wait: float | None = None) -> dict:
+        """The current answer; starts a check if the tree changed since the last one."""
+        key = self._scan()
+        with self._cond:
+            if self._result is not None and key == self._key:
+                return self._result
+            if not self._running:
+                self._running = True
+                threading.Thread(target=self._run, args=(key,), daemon=True).start()
+            self._cond.wait_for(lambda: not self._running, self.WAIT if wait is None else wait)
+            if self._result is not None:
+                return self._result
+            return self._unknown("the check is still running")
+
+
+ART_STATUS = ArtStatus()
+
 
 
 # --------------------------------------------------------------------------
@@ -314,9 +287,9 @@ def write_placement(sid: str, store: dict) -> None:
 
 
 def recomposite(sid: str) -> tuple[bool, str]:
-    """The targeted composite, then the incremental derivative steps (they skip
-    fresh files, so only this species's crops, thumbs and hashes move -- and the
-    share cards, which key off the data file's mtime)."""
+    """The targeted composite, then the incremental derivative steps. Each skips
+    what is current by content (scripts/lib/freshness.mjs), so only this
+    species's composites, crops, thumbs and manifest hashes move."""
     node = shutil.which("node")
     if not node:
         return False, "node is not on PATH"
@@ -325,8 +298,8 @@ def recomposite(sid: str) -> tuple[bool, str]:
         ["scripts/composite-cards.mjs", "--only", sid],
         ["scripts/make-square.mjs"],
         ["scripts/make-thumbs.mjs"],
-        # The share cards read data/daglings.json's mtime, so any write to it
-        # restales every one of them; leaving them for later fails assets:check.
+        # A share card prints the species' art, so a new composite restales
+        # that one card; leaving it for later fails assets:check.
         ["scripts/make-og.mjs"],
     ):
         r = subprocess.run([node, *args], cwd=ROOT, capture_output=True, text=True,
@@ -430,8 +403,9 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         Absent in production, where the fetch simply fails and the banner
         never appears.
         """
-        stale = stale_derivatives()
-        body = json.dumps({"stale": stale, "ok": not stale}).encode("utf-8")
+        status = ART_STATUS.get()
+        body = json.dumps({"stale": status["stale"], "ok": status["ok"],
+                           **({"unknown": status["unknown"]} if "unknown" in status else {})}).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -484,6 +458,23 @@ class Server(socketserver.ThreadingTCPServer):
         super().server_bind()
 
 
+def warn_if_stale() -> None:
+    status = ART_STATUS.get(wait=ArtStatus.TIMEOUT)
+    stale = status["stale"]
+    if "unknown" in status:
+        print(f"  art check  unknown ({status['unknown']}); the stale-art banner is off", flush=True)
+    elif stale:
+        print(flush=True)
+        print(f"  !! {len(stale)} STALE DERIVATIVE(S) — pages will show old art:")
+        for line in stale[:6]:
+            print(f"       {line}")
+        if len(stale) > 6:
+            print(f"       ... and {len(stale) - 6} more")
+        print("     Fix with:  npm run assets", flush=True)
+    else:
+        print(f"  art       every derivative current ({status.get('ms', '?')}ms check)", flush=True)
+
+
 def main() -> int:
     port = DEFAULT_PORT
     if len(sys.argv) > 1:
@@ -507,15 +498,11 @@ def main() -> int:
         print(f"  root      {ROOT}")
         print("  caching   disabled (Cache-Control: no-store)")
         print("  stop      Ctrl+C")
-        stale = stale_derivatives()
-        if stale:
-            print()
-            print(f"  !! {len(stale)} STALE DERIVATIVE(S) — pages will show old art:")
-            for line in stale[:6]:
-                print(f"       {line}")
-            if len(stale) > 6:
-                print(f"       ... and {len(stale) - 6} more")
-            print("     Fix with:  npm run assets")
+        # The art check takes a few seconds, so it runs beside the server rather
+        # than in front of it: pages are served at once, and the warning (if
+        # any) prints when the check lands. The first /__assets.json waits for
+        # that same run rather than starting a second.
+        threading.Thread(target=warn_if_stale, daemon=True).start()
         with contextlib.suppress(KeyboardInterrupt):
             httpd.serve_forever()
     return 0

@@ -79,6 +79,7 @@ import sharp from "sharp";
 import { mkdir, readFile, writeFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { commit, isMain, judge, save } from "./lib/freshness.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ART = path.join(ROOT, "assets", "daglings");
@@ -88,9 +89,6 @@ const DATA = path.join(ROOT, "data", "daglings.json");
 /** The OG standard. Every platform crops to about this. */
 const W = 1200;
 const H = 630;
-
-const force = process.argv.includes("--force");
-const checkOnly = process.argv.includes("--check");
 
 const VOID = "#0a0e16";
 const TEAL = "#49e0c0";
@@ -108,15 +106,6 @@ async function exists(p) {
   try {
     await stat(p);
     return true;
-  } catch {
-    return false;
-  }
-}
-
-async function newerThan(a, b) {
-  try {
-    const [sa, sb] = await Promise.all([stat(a), stat(b)]);
-    return sa.mtimeMs > sb.mtimeMs;
   } catch {
     return false;
   }
@@ -242,58 +231,85 @@ async function build(outFile, svg, artFile) {
 
 /* -------------------------------------------------------------------- run -- */
 
-const species = JSON.parse(await readFile(DATA, "utf8"));
-if (!checkOnly) await mkdir(OUT, { recursive: true });
-
-let made = 0;
-let skipped = 0;
-const stale = [];
-
-/* The site card. Stale when this script changes — it has no other source. */
-const siteOut = path.join(OUT, "daglings.png");
+/* FRESHNESS (scripts/lib/freshness.mjs). These images are mostly this script's
+   own drawing code, so the script's text is an input to every one of them — an
+   edit here redraws all 36, as it always has. Beyond that, a species card is
+   built from its blue art's bytes and the fields it prints: name, type, class,
+   band and collection number. Not the whole data file: a flavor edit or a
+   placement tweak in data/daglings.json changes no share card, so it restales
+   none. */
 const scriptFile = fileURLToPath(import.meta.url);
-if (force || !(await exists(siteOut)) || (await newerThan(scriptFile, siteOut))) {
-  if (checkOnly) stale.push("og/daglings.png");
-  else {
-    await build(siteOut, siteSvg(), null);
+
+const printed = (sp, number) => ({
+  id: sp.id,
+  name: sp.name,
+  type: sp.type,
+  class: sp.class ?? null,
+  classes: sp.classes ?? null,
+  band: sp.band,
+  number,
+});
+
+export async function run({ check = false, force = false } = {}) {
+  const species = JSON.parse(await readFile(DATA, "utf8"));
+  if (!check) await mkdir(OUT, { recursive: true });
+
+  let made = 0;
+  let skipped = 0;
+  const stale = [];
+
+  /* The site card. It has no source but the script. */
+  const siteOut = path.join(OUT, "daglings.png");
+  const site = judge(siteOut, { by: "make-og", inputs: [scriptFile], recipe: { card: "site" } });
+  if (force || !site.fresh) {
+    if (check) stale.push(`og/daglings.png  (${site.reason})`);
+    else {
+      await build(siteOut, siteSvg(), null);
+      commit(siteOut, site.want);
+      made++;
+    }
+  } else skipped++;
+
+  for (let i = 0; i < species.length; i++) {
+    const sp = species[i];
+    const number = i + 1;
+    const out = path.join(OUT, `${sp.id}.png`);
+    const art = path.join(ART, `${sp.id}_blue.png`);
+    const hasArt = await exists(art);
+    const v = judge(out, {
+      by: "make-og",
+      inputs: hasArt ? [scriptFile, art] : [scriptFile],
+      recipe: printed(sp, number),
+    });
+
+    if (!force && v.fresh) {
+      skipped++;
+      continue;
+    }
+    if (check) {
+      stale.push(`og/${sp.id}.png  (${v.reason})`);
+      continue;
+    }
+    await build(out, speciesSvg(sp, number), art);
+    commit(out, v.want);
     made++;
   }
-} else skipped++;
 
-for (let i = 0; i < species.length; i++) {
-  const sp = species[i];
-  const number = i + 1;
-  const out = path.join(OUT, `${sp.id}.png`);
-  const art = path.join(ART, `${sp.id}_blue.png`);
-
-  /* Stale when the art moved, when the roster moved, or when this script did. All
-     three are real sources for these files. */
-  const needs =
-    force ||
-    !(await exists(out)) ||
-    (await newerThan(art, out)) ||
-    (await newerThan(DATA, out)) ||
-    (await newerThan(scriptFile, out));
-
-  if (!needs) {
-    skipped++;
-    continue;
+  if (check) {
+    if (stale.length) {
+      console.log(`make-og: ${stale.length} stale — run \`npm run og\``);
+      for (const s of stale.slice(0, 10)) console.log(`  ${s}`);
+      return stale.length;
+    }
+    console.log(`make-og: ${skipped} up to date`);
+    return 0;
   }
-  if (checkOnly) {
-    stale.push(`og/${sp.id}.png`);
-    continue;
-  }
-  await build(out, speciesSvg(sp, number), art);
-  made++;
+  save();
+  console.log(`make-og: ${made} written, ${skipped} up to date  ->  assets/og/`);
+  return 0;
 }
 
-if (checkOnly) {
-  if (stale.length) {
-    console.log(`make-og: ${stale.length} stale — run \`npm run og\``);
-    for (const s of stale.slice(0, 10)) console.log(`  ${s}`);
-    process.exit(1);
-  }
-  console.log(`make-og: ${skipped} up to date`);
-} else {
-  console.log(`make-og: ${made} written, ${skipped} up to date  ->  assets/og/`);
+if (isMain(import.meta.url)) {
+  const argv = process.argv;
+  process.exitCode = (await run({ check: argv.includes("--check"), force: argv.includes("--force") })) ? 1 : 0;
 }
