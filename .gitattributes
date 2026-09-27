@@ -36,6 +36,7 @@ scripts/titles.test.mjs       -export-ignore
 scripts/responsible.test.mjs  -export-ignore
 scripts/journal.test.mjs      -export-ignore
 scripts/decklists.test.mjs    -export-ignore
+scripts/starters.test.mjs     -export-ignore
 scripts/notes.test.mjs        -export-ignore
 scripts/battle-sim.mjs        -export-ignore
 scripts/ai-arena.mjs          -export-ignore

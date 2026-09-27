@@ -53,6 +53,7 @@ A trailing `/` means every file under that folder.
 
 - `data/daglings.json` — the roster: species only, no individuals.
 - `data/decklists.json`
+- `data/starters.json` — the three fixed starter-deck lists (RULES §2), card for card. Public because a fixed product's contents are something a buyer is owed, not a secret, and every species in them is on the released roster. The product itself is **not enabled** (`data/pricing.json`); the design reasoning and the arena results are PRIVATE-OPS (`docs/private/ops/DESIGN_STARTERS.md`).
 - `data/cardbacks.json`
 - `data/pricing.json` — the price list the shop shows. The reasoning behind it is PRIVATE-OPS (HANDOFF §20, §22).
 - `data/chain.json` — the **public burn address** only. `treasury` and `mint` are `null` placeholders; the day either is filled with a real address, re-decide this line.
@@ -67,6 +68,7 @@ A trailing `/` means every file under that folder.
 - `scripts/responsible.test.mjs`
 - `scripts/journal.test.mjs`
 - `scripts/decklists.test.mjs`
+- `scripts/starters.test.mjs` — every starter is a legal 50-card deck on the curve, and the product stays off.
 - `scripts/notes.test.mjs`
 - `scripts/battle-sim.mjs`
 - `scripts/ai-arena.mjs`
@@ -125,6 +127,8 @@ A trailing `/` means every file under that folder.
 - `docs/private/ops/DAGLINGS_CARD_SPEC.md`
 - `docs/private/ops/DAGLINGS_PROJECT_BRIEF.md`
 - `docs/private/ops/DESIGN_DAILY_SIGHTING.md`
+- `docs/private/ops/DESIGN_STARTERS.md` — the three starter lists: method, arena results, every iteration.
+- `docs/private/ops/REPORT_STARTERS.md` — the overnight run that produced them.
 - `docs/private/ops/DESIGN_ONCHAIN_CARDS.md` — a card as a covenant UTXO on Kaspa L1, and the testnet-10 prototype plan.
 - `docs/private/ops/PACK_ASSET.md`
 - `docs/private/ops/RESEARCH_CAMPAIGN_WRITING.md`
@@ -138,6 +142,7 @@ A trailing `/` means every file under that folder.
 - `dev/`
 - `_redirects` — it names the private paths.
 - `scripts/assets.mjs`
+- `scripts/starter-arena.mjs` — the design tool that balanced the starters; it reads the campaign's decks.
 - `scripts/composite-cards.mjs`
 - `scripts/make-square.mjs`
 - `scripts/make-thumbs.mjs`

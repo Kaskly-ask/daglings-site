@@ -20,7 +20,7 @@
       "blurb": "50 cards, ready to play. A fixed list — every copy of a variant is the same deck.",
       "random": false,
       "available": false,
-      "unavailableWhy": "RULES 2 makes each variant a fixed curated list and those lists do not exist yet, so a starter deck could be bought and not opened. Hidden from the shop until they do. The price stays here because it is decided; only the selling is not."
+      "unavailableWhy": "RULES 2 makes each variant a fixed curated list. The three lists now exist (data/starters.json), but opening a starter deck is not built, so one could be bought and not opened. Hidden from the shop until it is, and switching it on is the owner's decision. The price stays here because it is decided; only the selling is not."
     }
   ],
   "_random": "`random` says whether the product's CONTENTS are rolled. It decides whether the shop prints an odds panel above that product's Buy button, which Apple guideline 3.1.1 and Google Play both require for a random one and which is meaningless for a fixed list. It is a property of the product, so it lives here rather than being inferred from the id.",
