@@ -242,9 +242,9 @@ because their events are.
 | --- | --- | --- | --- | --- |
 | Easy (300) | 44.4% (131–164–5) | 46.3% (136–158–6) | 0.00 v 2.34 | 0.00 v 1.04 |
 | Hard (300) | 67.0% (201–99–0) | 69.3% (208–92–0) | 3.36 v 1.58 | 1.67 v 0.65 |
-| Ultra (200) | 71.0% (142–58–0) | ULTRA_ON | ULTRA_SET | ULTRA_SPRUNG |
+| Ultra (200) | 71.0% (142–58–0) | 75.0% (150–50–0) | 2.66 v 1.25 | 1.23 v 0.51 |
 
-Mean turns: Easy 47.1 → 49.0, Hard 33.5 → 34.7, Ultra 32.1 → ULTRA_TURNS. The
+Mean turns: Easy 47.1 → 49.0, Hard 33.5 → 34.7, Ultra 32.1 → 31.8. The
 ladder keeps its order with traps on; no illegal action at any tier.
 
 ### A block is worth more than a trap
