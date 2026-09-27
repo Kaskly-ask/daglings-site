@@ -51,9 +51,6 @@ const SHELL_FILES = [
   "./roster.html",
   "./rules.html",
   "./lore.html",
-  "./gallery.html",
-  "./card-material-preview.html",
-  "./pack-preview.html",
   /* Story Mode is a view of battle.html; this is the route that redirects to
      it, kept in the shell so the redirect works offline too. */
   "./story.html",
@@ -106,7 +103,6 @@ const SHELL_FILES = [
   "./js/dev-deck.js",
   "./js/discovery.js",
   "./js/dom.js",
-  "./js/gallery.js",
   "./js/home.js",
   "./js/journal.js",
   "./js/lcg.js",

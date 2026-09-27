@@ -555,9 +555,8 @@
 
    0.698 is IBM Plex Sans's cap height, which is what .dc-card sets. The ink
    ratio comes from :root in css/site.css with the measurement repeated here as
-   a fallback, because THIS STYLESHEET HAS TO STAND ON ITS OWN — gallery.html
-   loads card.css without site.css, and a card that only draws correctly
-   alongside the page chrome is not a component.
+   a fallback, because THIS STYLESHEET HAS TO STAND ON ITS OWN — a card that
+   only draws correctly alongside the page chrome is not a component.
 
    That is also why the lockup is spelled out here instead of borrowing
    `.kaspamark` from site.css. js/card.js still builds it with the shared
@@ -1172,7 +1171,7 @@
 /* In the windowed layout the flag belongs over the art window, not the panel. */
 .dc-card--windowed .dc-redflag { top: 30%; }
 
-/* Missing-art placeholder: the gallery still renders, and says what to drop in. */
+/* Missing-art placeholder: the grid still renders, and says what to drop in. */
 .dc-card__missing {
   position: absolute;
   inset: 0;
