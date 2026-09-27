@@ -743,7 +743,12 @@ Real pages with tabbed nav, not one scrolling page:
 - `dev/card-material-preview.html` and `dev/pack-preview.html` — dev previews of the card
   and the pack. They live in `dev/` so the service worker does not precache them into every
   installed reader's app; each carries `<base href="/">` so its paths resolve from the root.
-- `css/site.css` — page chrome. Keep its selectors OFF card internals (see below).
+- `css/site.css` — page chrome that more than one page can match. A rule only one page can
+  match is in that page's file — `css/home.css`, `daglabs.css`, `deck.css`, `trade.css` —
+  linked straight after site.css, in site.css's original order and with its share of the
+  MOBILE PASS. Those files now win every specificity tie against site.css, so read the
+  header of one before moving a rule between them. Keep selectors in all of them OFF card
+  internals (see below).
 - `js/card.js` — `createCard(species, roll, { finish, season, number, eager })`. The back
   (`js/card-back.js`) and the click-to-showcase (`js/card-showcase.js`) are split out and
   re-exported from `card.js`, so pages import all three from there. It renders
