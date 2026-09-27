@@ -875,9 +875,11 @@ red (red is always full-art); gold and purple stay CSS grades over the red.
   blue one by a hue *mirror* (blue ↔ red), lightness kept — never a photo
   negative — flagged `auto-red`. A red portrait somebody made by hand is
   **kept**, not overwritten by a guess. A `_red` cutout replaces either.
-- **Freshness** is mtime **plus an input key** (cutout bytes, master bytes,
-  placement, recipe) recorded in `assets/daglings/composites.json`, so editing
-  one species's `art_scale` marks exactly that species stale.
+- **Freshness** is the pipeline's one content-hash rule (below): each
+  composite's record in `sources.json` beside it holds the hashes of its
+  cutout, its master and `scripts/lib/placement.mjs`, plus its recipe (the
+  species' effective placement among it), so editing one species's
+  `art_scale` marks exactly that species stale — and a flavor edit, nothing.
 - **Tune by eye** at `/dev/composites.html` on the dev server: live canvases
   (full-art, red, windowed) drawn with the compositor's own placement module,
   a crosshair on the centre of mass, a faint one on the safe-area centre, the
@@ -911,9 +913,9 @@ both renders contain near-white artwork of their own — the pack's sashes and
 specular, the deck's DAGLINGS wordmark — which a threshold punches straight out
 and a flood cannot reach, because dark stock encloses it.
 
-Both are under the same freshness guard as the creature art, so a replaced
-source that is not re-cut is reported by `npm run assets:check` and by the dev
-server. The delivered size is **2× the largest placement**; that multiple is
+Both are under the same content-hash freshness rule as the creature art, so a
+replaced source that is not re-cut is reported by `npm run assets:check` and by
+the dev server. The delivered size is **2× the largest placement**; that multiple is
 written down in each script beside the CSS value it is derived from.
 
 ### After ANY art change, run this
@@ -935,16 +937,19 @@ confusing: holo and gold pick up the new art (they use the portrait directly) wh
 windowed layout keeps showing the old one (it uses the `sq/` crop). If art looks half-updated,
 this is why.
 
-Three guards make that hard to miss now:
+Three guards make that hard to miss now, and **all three are the same check**:
 
 | | |
 | --- | --- |
-| `npm run assets:check` | lists stale derivatives, exits non-zero — for CI |
+| `npm run assets:check` | lists stale derivatives and why, exits non-zero — for CI |
 | `python tools/serve.py` | prints a warning at startup if anything is stale |
 | any page, in dev | shows a banner: "N stale art derivative(s) … Run `npm run assets`" |
 
 The banner comes from `/__assets.json`, which only the dev server answers — in production the
-fetch fails and nothing renders.
+fetch fails and nothing renders. The dev server does not judge freshness itself: it runs
+`node scripts/assets.mjs --check --json` and caches the answer until something under
+`assets/`, `data/` or `scripts/` changes. If node is missing or the check fails, the answer is
+"unknown" and the banner stays **quiet** — a dev tool that cannot tell must not cry wolf.
 
 Other commands:
 
@@ -955,8 +960,41 @@ npm run crops         # crop review grid, for tuning crop_y
 npm run serve         # the no-cache dev server
 ```
 
-Freshness is one rule in one place: a derivative is stale when its source has a newer mtime.
-`--check` is the same code path as a real run, so the check can never disagree with the build.
+### Freshness is content, never mtime
+
+**One rule, in one place: `scripts/lib/freshness.mjs`.** A derivative is current **iff** the
+`sources.json` beside it records the content hashes of exactly the inputs that produced it,
+plus its recipe, and those still match — and the derivative still hashes to what was written.
+
+- **Why not mtime.** It used to be "stale when the source is newer". A clone, a new worktree
+  or a CI checkout stamps every file with whenever git wrote it, so a fresh worktree reported
+  100+ current derivatives stale, and the dev server lit its banner for them. Content does
+  not care when git wrote it. **No timestamp is consulted anywhere in the rule** — the dev
+  server's mtime scan only decides *when to re-ask*, never the answer.
+- **The record** (one line per derivative): `by` (the step), `hash` (its own bytes),
+  `inputs` (repo path → hash; text inputs hashed with CRLF folded, because this repo checks
+  out with `core.autocrlf`), and `recipe` — the step's `RECIPE` version, sizes and encoder
+  settings, and **the data fields that shape it, not the data file**: a composite's
+  placement, a crop's `crop_y`, a share card's name/type/class/band/number. So a flavor edit
+  restales nothing and an `art_scale` edit restales one species. Shared code that shapes
+  output is an input (`scripts/lib/placement.mjs`, `scripts/lib/cut-backdrop.mjs`, and
+  `make-og.mjs` itself, whose images are mostly its own drawing code).
+- **Bump a step's `RECIPE`** when you change code in it that changes its output. That is the
+  one thing the hashes cannot see.
+- **Aggregates have no record**: `manifest.json`, `composites.json`, `data/cardbacks.json`
+  and `data/scene.json` are compared with the exact text a build would write.
+- **`npm run assets` = `node scripts/assets.mjs`**: all nine steps in order in one process
+  (one hash cache — a full check is ~3.5s over ~480MB, ~1s of it hashing), and a check marks
+  anything built from a stale derivative "upstream stale", so it lists what a build will
+  write, not just the first link. Each step still runs alone (`node scripts/make-og.mjs --check`).
+- `--check` is the same code path as a real run, so the check can never disagree with the
+  build; a run over a current tree writes **nothing** (not even a sidecar). Records are written
+  after the derivative, atomically, so a crash in between leaves it stale — the safe side.
+- **Never hand-edit a `sources.json`.** `--adopt` (records existing derivatives that have no
+  record as current, never overriding one that disagrees) exists only to bootstrap; it was
+  used once, after a `--force` rebuild in a scratch clone reproduced every committed PNG and
+  WebP byte for byte. HANDOFF §35 has the working.
+
 Run `make-square` **before** `make-thumbs` — thumbs are made from whatever crops exist, which
 `npm run assets` already sequences.
 
