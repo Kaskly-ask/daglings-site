@@ -4628,6 +4628,37 @@ the battle engine, the pack roll, the published odds, the match record, and the
 opponent AI — plus the website that runs them. The art and the story are not
 here.
 
+## 38. The block economy, as switches (`exp/block-economy`)
+
+The RULES open decision "the block economy never reaches the top of a deck" now
+has its four candidate fixes as inputs that **default to today's game**. The
+full measurement and the recommendation (the 2/2/3/3/4 ramp, alone, after an
+Ultra retune) are in `docs/private/ops/REPORT_BLOCK_ECONOMY.md`.
+
+- **Rules are per game, not global.** `newGame({ rules })` takes
+  `blocksPerTurn`, `blockRamp`, `evolveDivisor` (RULE_KEYS in
+  `js/battle-engine.js`), throws on an unknown key, and stores `s.rules` **only
+  when a value differs from CONFIG**. A default game carries no `rules` key, so
+  it is byte-for-byte what it was. `incomeAt` / `incomeNow` / `evolveCost(s, l)`
+  are the reads; CONFIG holds the defaults.
+- **Banking is AI behaviour**, `AI.next(s, p, { banking: true })`, in
+  `js/ai-bank.js`: a reserve that removes plays which would delay a deeper card
+  reachable within two own turns. It reads the redacted view, no randomness, no
+  clock, bounded by hand size. Off, no tier sees it.
+- **The match log carries both.** `newLog({ rules, banking })` writes v2 only
+  when either is present; a default log is still v1, unchanged. Replay refuses
+  an unknown version.
+- **`scripts/battle-economy.test.mjs`** pins the default with fingerprints of
+  whole games taken at `7a67828` before any flag existed, proves each flag, runs
+  the hidden-information tamper test with banking on (verified to fail on a real
+  leak) and replays a flagged match from JSON.
+- `npm run sim` / `npm run arena` take `--blocks N --ramp 2,2,3,3,4
+  --evolve-div D --banking --json out.json` and now print played-level
+  statistics. Arena tier `hard+bank` banks on that seat only.
+- **Finding worth inheriting:** banking alone makes Medium beat plain Medium
+  75.5%, more than Hard does. The AI's habit of spending as it goes was costing
+  it far more than it cost the economy.
+
 ## Verify it
 
     npm run verify
