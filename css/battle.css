@@ -567,11 +567,18 @@
   max-height: calc(100vh - 8vmin);
   overflow: auto;
 }
-#dg-battle .dg-sheet h3 {
+/* THE SHEET'S OWN TEXT, BY CLASS — never `.dg-sheet h3` / `.dg-sheet p`. Those
+   descendant selectors (1,1,1) out-ranked the card's own rules (0,2,0) and
+   reached into the card the play and graveyard sheets show: its name came out
+   at 22px and its type line and text at 14px muted grey. Page CSS must never
+   style card internals (CLAUDE.md), and the card needs nothing here — it is
+   built in cqw, so it prints as the same card at whatever width the sheet
+   gives it. */
+#dg-battle .dg-sheet__title {
   margin: 0 0 6px;
   font: 700 22px "Chakra Petch", system-ui, sans-serif;
 }
-#dg-battle .dg-sheet p { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
+#dg-battle .dg-sheet__text { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
 #dg-battle .dg-note { color: #c9d3ee; }
 #dg-battle .dg-play__card { flex: 0 0 200px; }
 #dg-battle .dg-play__body { flex: 1; min-width: 0; }

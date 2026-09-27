@@ -37,6 +37,7 @@ export const STEPS = [
   "cut-portraits",
   "cut-scene-cutouts",
   "make-og",
+  "make-sfx-manifest",
 ];
 
 export async function runAll({ check = false, force = false, adopt = false } = {}) {

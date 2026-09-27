@@ -23,19 +23,30 @@ const PREF_KEY = "daglings.sound.v1";
 
 /* ------------------------------------------------------------- samples ----
    ANY SYNTHESIZED SOUND HERE CAN BE OVERRIDDEN BY A RECORDING.
-   Drop a file at assets/sfx/<name>.mp3, call preload(name) somewhere ahead of
-   time, and have the exported function try playSample(name) before falling
-   back to its synth. Nothing else changes: the toggle, the levels and the
-   never-before-first-interaction rule all still apply, and a missing or
-   broken file silently uses the synth.
+   Drop a file at assets/sfx/<name>.mp3 (or .wav, .ogg), run `npm run assets`,
+   call preload(name) somewhere ahead of time, and have the exported function
+   try playSample(name) before falling back to its synth. Nothing else
+   changes: the toggle, the levels and the never-before-first-interaction rule
+   all still apply, and a missing or broken file silently uses the synth.
 
    Lowercase the extension. Windows does not care and a real web server does. */
 const SFX_DIR = "assets/sfx/";
-/* Extensions tried in order, so a sample is named WITHOUT one at the call
-   site: `preload("gold-reveal")` finds gold-reveal.wav. A miss costs one 404
-   per extension ahead of the hit, which happens once per sample per session.
-   Lowercase, hyphenated — see the naming note in CLAUDE.md. */
-const SFX_EXT = [".mp3", ".wav", ".ogg"];
+
+/* WHAT EXISTS IS READ, NEVER GUESSED. assets/sfx/manifest.json, written by
+   scripts/make-sfx-manifest.mjs, maps each recorded name to its file (with a
+   content ?v=). It is fetched ONCE, and a name it does not list goes straight
+   to its synth with no request. This used to try .mp3, .wav and .ogg in turn:
+   three 404s for every sample nobody had recorded — twelve on every page that
+   opened a cutscene. A manifest that cannot be read means "no recordings",
+   which is the synth for everything, never an error. */
+let sfxManifest = null;
+function sfxFiles() {
+  sfxManifest ??= fetch(`${SFX_DIR}manifest.json`)
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((m) => (m && typeof m.files === "object" && m.files) || {})
+    .catch(() => ({}));
+  return sfxManifest;
+}
 
 /** name -> { bytes?, buffer?, window?, decoding?, failed? } */
 const samples = new Map();
@@ -133,17 +144,13 @@ function decoder() {
   return decoderCtx;
 }
 
-/** Try each known extension until one answers. */
+/** The recording the manifest lists for this name, or a throw (= the synth). */
 async function fetchSample(name) {
-  for (const ext of SFX_EXT) {
-    try {
-      const res = await fetch(`${SFX_DIR}${name}${ext}`);
-      if (res.ok) return await res.arrayBuffer();
-    } catch {
-      /* network hiccup on this one — try the next extension */
-    }
-  }
-  throw new Error(`no sample found for ${name}`);
+  const file = (await sfxFiles())[name];
+  if (!file) throw new Error(`no recording for ${name}`);
+  const res = await fetch(`${SFX_DIR}${file}`);
+  if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
+  return res.arrayBuffer();
 }
 
 function decodeOne(entry) {

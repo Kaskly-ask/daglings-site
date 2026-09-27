@@ -1319,7 +1319,7 @@ function overSheet() {
   const { back, inner } = sheet("Game over");
   inner.classList.add("dg-over");
   inner.append(
-    el("h3", null, S.draw ? "Draw" : won ? "You win" : `${S.players[1].name} wins`),
+    el("h3", "dg-sheet__title", S.draw ? "Draw" : won ? "You win" : `${S.players[1].name} wins`),
     el(
       "p",
       null,
@@ -1344,7 +1344,7 @@ function graveSheet(p) {
   const pl = S.players[p];
   const { back, inner } = sheet(`${pl.name} graveyard`, { wide: true });
   inner.append(
-    el("h3", null, p === HUMAN ? "Your graveyard" : `${pl.name}'s graveyard`),
+    el("h3", "dg-sheet__title", p === HUMAN ? "Your graveyard" : `${pl.name}'s graveyard`),
     el(
       "p",
       null,
@@ -1393,9 +1393,9 @@ function playSheet() {
 
   const body = el("div", "dg-play__body");
   body.append(
-    el("h3", null, c.name),
-    el("p", null, `Level ${c.level} · ${c.type} · ${E.effAtk(c)}/${E.effDef(c)} · You have ${bank} block${bank === 1 ? "" : "s"}.`),
-    el("p", "dg-note", E.abilityText(ab))
+    el("h3", "dg-sheet__title", c.name),
+    el("p", "dg-sheet__text", `Level ${c.level} · ${c.type} · ${E.effAtk(c)}/${E.effDef(c)} · You have ${bank} block${bank === 1 ? "" : "s"}.`),
+    el("p", "dg-sheet__text dg-note", E.abilityText(ab))
   );
 
   /* Evolution (RULES ADDED §6): sacrifice the form directly before this one
@@ -1430,7 +1430,7 @@ function playSheet() {
     body.append(label);
   } else if (from) {
     body.append(
-      el("p", "dg-note", `Evolves from ${E.SPECIES[from].name} — with one on the board, this costs ${E.CONFIG.evolveCost(c.level)}.`)
+      el("p", "dg-sheet__text dg-note", `Evolves from ${E.SPECIES[from].name} — with one on the board, this costs ${E.CONFIG.evolveCost(c.level)}.`)
     );
   }
 

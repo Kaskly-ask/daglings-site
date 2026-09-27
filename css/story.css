@@ -155,6 +155,11 @@
   flex-wrap: wrap;
 }
 
+/* [hidden] LOSES TO A CLASS THAT SETS display (CLAUDE.md, "three rules that
+   have each bitten"): js/story.js hides this box in the ordinary case, and the
+   `display: flex` above was drawing it anyway — an empty bordered bar at the
+   top of the ladder. Same weight plus the attribute, so it wins. */
+#dg-battle .dg-story__notice[hidden] { display: none; }
 #dg-battle .dg-story__notice strong { color: var(--ink); }
 #dg-battle .dg-story__notice--warn { border-left-color: #f2c94c; }
 

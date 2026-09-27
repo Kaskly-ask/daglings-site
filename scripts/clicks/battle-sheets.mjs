@@ -22,7 +22,7 @@ export const name = "battle: graveyard open/close, forced discard";
 
 const sheetOpen = () => !!document.querySelector("#dg-sheet .dg-sheet-back");
 const heading = () =>
-  document.querySelector("#dg-sheet .dg-sheet-back h3")?.textContent.trim() ?? null;
+  document.querySelector("#dg-sheet .dg-sheet-back .dg-sheet__title")?.textContent.trim() ?? null;
 
 export async function run(page) {
   const r = report(name);
@@ -47,7 +47,7 @@ export async function run(page) {
     return true;
   });
   r.expect(opened, "your graveyard pile is there to tap");
-  await until(page, () => !!document.querySelector("#dg-sheet .dg-sheet-back h3"), { timeout: 4000 });
+  await until(page, () => !!document.querySelector("#dg-sheet .dg-sheet-back .dg-sheet__title"), { timeout: 4000 });
 
   r.expect(await page.evaluate(sheetOpen), "tapping the graveyard opens a sheet");
   const h = await page.evaluate(heading);
@@ -81,7 +81,7 @@ export async function run(page) {
 
   // The rival's graveyard is readable too — it is public information.
   await page.evaluate(() => document.querySelector('#dg-piles-1 [data-act="grave"]')?.click());
-  await until(page, () => !!document.querySelector("#dg-sheet .dg-sheet-back h3"), { timeout: 4000 });
+  await until(page, () => !!document.querySelector("#dg-sheet .dg-sheet-back .dg-sheet__title"), { timeout: 4000 });
   const rivalH = await page.evaluate(heading);
   r.expect(
     /graveyard/i.test(rivalH ?? ""),

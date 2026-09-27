@@ -124,13 +124,13 @@ const OURS = (url) => {
 /* Matched on the console text; only ever about other origins. */
 const THIRD_PARTY_NOISE = /fonts\.gstatic\.com|fonts\.googleapis\.com|coingecko/i;
 
-/* js/sound.js looks a sample up by NAME and tries .mp3, .wav, .ogg in that
-   order, so a sample that ships as .wav 404s on .mp3 first — by design, and
-   documented in CLAUDE.md under Sound. Three of the reveal sounds are WAVs, so
-   opening a pack always probes three misses. Those are not broken links and
-   failing on them would only teach everyone to ignore this suite. Every other
-   same-origin 404 still counts. */
-const EXPECTED_404 = /^\/assets\/sfx\//;
+/* NO SAME-ORIGIN 404 IS EXPECTED. js/sound.js used to guess a sample's file by
+   trying .mp3, .wav and .ogg in turn, and this harness excused every
+   /assets/sfx/ 404 as the cost of that. It now reads assets/sfx/manifest.json
+   and requests only what exists, so an sfx 404 is a real broken link like any
+   other. The one path allowed to 404 is the dev-server probe on a server that
+   is not the dev server — never the case here, but kept explicit. */
+const EXPECTED_404 = /^\/__assets\.json$/;
 
 /* A request the BROWSER cancelled — a navigation away while images were still
    loading, an <img> whose src was replaced — fails with ERR_ABORTED. That is
