@@ -324,7 +324,30 @@ function playReveal(cell, card) {
   setTimeout(() => card.classList.remove("dc-card--revealing"), 1200);
 }
 
-/* ---------------------------------------------------------------- render */
+/* ---------------------------------------------------------------- render
+
+   PAST `LAZY_AFTER` CELLS, A CARD IS BUILT WHEN IT IS ABOUT TO BE SEEN.
+
+   Every cell is still in the grid, in its place, from the first frame — the
+   catalogue's order and its gaps are the information (CLAUDE.md, "every
+   species keeps its cell and its collection number"), so nothing is paged and
+   nothing is left out. What waits is the card INSIDE the cell: the first
+   `EAGER` are built at once, and the rest when an IntersectionObserver sees
+   them come within a screen of the viewport. A waiting cell is empty but holds
+   the height a built one of its kind has, so the page is the right length and
+   nothing below it jumps.
+
+   Measured at 150 species on a 4x-throttled phone (HANDOFF §38): building
+   every card up front was 4.7s to a full grid, 13,800 elements before a single
+   scroll, and 4.2s to clear a filter. At 35 there is nothing worth saving, so
+   up to LAZY_AFTER every card is built at once exactly as it always was, and
+   the page is unchanged. */
+const LAZY_AFTER = 60;
+const EAGER = 24;
+
+/** The observer for the current render's waiting cells; replaced per render. */
+let lazyWatch = null;
+
 function render() {
   const shown = roster.filter(
     (s) =>
@@ -333,33 +356,50 @@ function render() {
   );
 
   foils.disconnect();
+  lazyWatch?.disconnect();
+  lazyWatch = null;
   grid.replaceChildren();
 
   const justRevealed = [];
+  /* This render's copy: a card built later, as it scrolls in, still reveals. */
+  const reveal = new Set(pendingReveal);
+  const lazy = shown.length > LAZY_AFTER;
+  /** Waiting cell -> the function that fills it. */
+  const waiting = new Map();
 
-  for (const species of shown) {
-    const number = roster.indexOf(species) + 1;
-    const standing = standings.get(species.id) ?? UNDISCOVERED;
-
-    const cell = el("div", `labcell${standing.discovered ? "" : " labcell--dark"}`);
-
+  /** Fill one cell. Returns [cell, card] when it is a fresh discovery. */
+  function fill(cell, species, number, standing) {
     if (!standing.discovered) {
       // No roll, no finish, no name: createCardSilhouette is handed the
       // species only so it can resolve the art file to black out.
       const card = createCardSilhouette(species, { season, number });
       cell.append(tilted(card));
       cell.append(el("p", "labcell__hint", HINT));
-      grid.append(cell);
-      continue;
+      return null;
     }
 
     const card = createCard(species, rollFor(species), { finish, season, number });
     cell.append(tilted(card), buildChips(standing), buildScale(species, standing));
-    grid.append(cell);
     foils.observe(card);
-
-    if (pendingReveal.has(species.id)) justRevealed.push([cell, card]);
+    return reveal.has(species.id) ? [cell, card] : null;
   }
+
+  shown.forEach((species, i) => {
+    const number = roster.indexOf(species) + 1;
+    const standing = standings.get(species.id) ?? UNDISCOVERED;
+
+    const cell = el("div", `labcell${standing.discovered ? "" : " labcell--dark"}`);
+    grid.append(cell);
+
+    if (lazy && i >= EAGER) {
+      waiting.set(cell, () => fill(cell, species, number, standing));
+      return;
+    }
+    const r = fill(cell, species, number, standing);
+    if (r) justRevealed.push(r);
+  });
+
+  if (waiting.size) holdCells(waiting);
 
   // Played after the whole grid is in the document, so every reveal starts on
   // the same frame instead of each one triggering a layout as it is appended.
@@ -368,6 +408,50 @@ function render() {
 
   empty.hidden = shown.length > 0;
   syncCount();
+}
+
+/**
+ * Give every waiting cell the height of a built cell of its kind, and build
+ * each one as it nears the viewport.
+ *
+ * @param {Map<HTMLElement, () => ([HTMLElement, HTMLElement] | null)>} waiting
+ */
+function holdCells(waiting) {
+  /* One layout read for the lot. A lit cell carries its chips and scale under
+     the card and a dark one its hint, so the two kinds are measured apart; a
+     kind with no built example borrows the other's height. */
+  const built = [...grid.children].filter((c) => !waiting.has(c));
+  const heightOf = (dark) =>
+    built.find((c) => c.classList.contains("labcell--dark") === dark)?.offsetHeight ?? 0;
+  const lit = heightOf(false);
+  const dark = heightOf(true);
+  for (const cell of waiting.keys()) {
+    const h = cell.classList.contains("labcell--dark") ? dark || lit : lit || dark;
+    if (h) cell.style.minHeight = `${h}px`;
+  }
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      const fresh = [];
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const make = waiting.get(e.target);
+        if (!make) continue;
+        io.unobserve(e.target);
+        waiting.delete(e.target);
+        e.target.style.minHeight = "";
+        const r = make();
+        if (r) fresh.push(r);
+      }
+      for (const [cell, card] of fresh) playReveal(cell, card);
+      if (!waiting.size) io.disconnect();
+    },
+    /* A screen ahead in both directions, so a card is built before it is seen
+       rather than as it arrives. */
+    { rootMargin: "100% 0px" }
+  );
+  for (const cell of waiting.keys()) io.observe(cell);
+  lazyWatch = io;
 }
 
 function syncCount() {
