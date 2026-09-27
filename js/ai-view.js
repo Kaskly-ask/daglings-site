@@ -124,6 +124,29 @@ function redactCard(c) {
   c.ability = null;
 }
 
+/* ---------------------------------------------------------------- traps --
+   TRAPS ARE HIDDEN INFORMATION TOO, and get the same treatment: one identical
+   prior for every trap the viewer cannot see. The opponent's trap pile, its
+   trap hand and its SET traps are hidden; a spent trap has fired in public.
+
+   The prior is `trap: null` — no trap at all. The engine's `fireTrap` matches a
+   trap by its trigger, and null has none, so in the AI's model an opposing trap
+   is inert: a simulated attack into a set trap cannot learn what it does,
+   because in the model it does nothing. What stays readable is what the board
+   shows everyone: HOW MANY traps are set, in which slots, and how many are in
+   the pile and the hand. The searching tiers reason about exactly that
+   (js/ai-search.js, `trapRisk`) and never about which trap it is. */
+
+/** Mirrors the rule the battle page draws a trap slot with. */
+export function isTrapHidden(t, viewer) {
+  return !!t && t.owner !== viewer && t.zone !== "trapSpent";
+}
+
+/** Every trap id the viewer may not read. Empty when the game has no traps. */
+export function hiddenTrapIds(state, viewer) {
+  return Object.keys(state.trapCards ?? {}).filter((id) => isTrapHidden(state.trapCards[id], viewer));
+}
+
 /**
  * The state as `viewer` is entitled to see it.
  *
@@ -141,6 +164,12 @@ export function redact(state, viewer) {
   s.events = [];
   for (const id in s.cards) {
     if (isHidden(s.cards[id], viewer)) redactCard(s.cards[id]);
+  }
+  // Absent unless the game was dealt with traps, so a trap-less state is untouched.
+  if (s.trapCards) {
+    for (const id in s.trapCards) {
+      if (isTrapHidden(s.trapCards[id], viewer)) s.trapCards[id].trap = null;
+    }
   }
   return s;
 }

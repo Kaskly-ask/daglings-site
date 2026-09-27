@@ -584,3 +584,384 @@ for (const [atk, def, expect] of [[3, 5, 'attacker dies'], [5, 5, 'nothing'], [7
 
   console.log(`ai replay ok — 4 tiers, ${totalChecked} AI decisions re-asked and identical`);
 }
+
+/* ---------------------------------------------------------------------------
+   TRAP CARDS — an experiment behind CONFIG.traps, which is OFF.
+
+   Four things are proved here, in this order, because each leans on the last:
+
+   1. OFF IS OFF. With the flag off a game is the game it always was: no trap
+      state anywhere, and `setTrap` refused as the unknown action it used to be.
+   2. THE RULES of placement and of all eight traps, one case each, on boards
+      built by hand — the same way every rule above is tested.
+   3. TRAPS ARE HIDDEN INFORMATION. The hidden-information test again, with every
+      hidden trap rewritten as well as every hidden card, at every tier.
+   4. A DUEL WITH TRAPS STILL REPLAYS, AI included, and the flag is part of the
+      record — the same actions without it are a different game.
+
+   Design: docs/private/ops/DESIGN_TRAPS.md.
+   --------------------------------------------------------------------------- */
+{
+  const AI = await import('../js/battle-ai.js');
+  const { redact, isHidden, hiddenIds, isTrapHidden, hiddenTrapIds } = await import('../js/ai-view.js');
+  const { trapRisk } = await import('../js/ai-search.js');
+  const { newLog, record, replay, replayWithAI } = await import('../js/match-log.js');
+
+  // ---- 1. off is off -------------------------------------------------------
+  assert.equal(E.CONFIG.traps, false, 'CONFIG.traps must ship OFF');
+  {
+    const plain = E.newGame({ seed: 5 });
+    assert.deepEqual(E.newGame({ seed: 5, traps: false }), plain);
+    assert(!('trapCards' in plain), 'a trap-less game carries trap state');
+    for (const pl of plain.players) {
+      assert.deepEqual(Object.keys(pl).sort(), ['bank', 'board', 'deck', 'grave', 'hand', 'life', 'name']);
+    }
+    const st = E.dispatch(plain, { type: 'draw', player: 0 }).state;
+    const r0 = E.dispatch(st, { type: 'setTrap', player: 0, cardId: 'x00' });
+    assert.equal(r0.error, 'Unknown action.', 'with traps off, setTrap must be refused exactly as before');
+    assert(!('trapCards' in redact(st, 1)));
+    for (const tier of AI.TIERS.map((t) => t.id)) assert.notEqual(AI.next(st, 0, { tier }).type, 'setTrap');
+
+    // Turning traps ON deals the same Daglings in the same order: the trap
+    // piles are built after both decks, so the only difference is traps.
+    const on = E.newGame({ seed: 5, traps: true });
+    assert.deepEqual(on.cards, plain.cards);
+    for (const p of [0, 1]) {
+      assert.deepEqual(on.players[p].deck, plain.players[p].deck);
+      assert.deepEqual(on.players[p].hand, plain.players[p].hand);
+      assert.equal(on.players[p].trapHand.length, E.CONFIG.trapHand);
+      assert.equal(on.players[p].trapDeck.length, E.TRAP_SET.length - E.CONFIG.trapHand);
+      assert.deepEqual(on.players[p].trapSlots, [null, null, null, null]);
+      const mine = Object.values(on.trapCards).filter((t) => t.owner === p).map((t) => t.trap).sort();
+      assert.deepEqual(mine, E.TRAP_SET.slice().sort(), 'each pile is the starter set, one of each');
+    }
+    // The starter set: eight traps, every type at least once, every trigger at least once.
+    assert.equal(E.TRAP_SET.length, 8);
+    for (const type of ['Heat', 'Root', 'Ground', 'Surge', 'Coolant']) {
+      assert(E.TRAP_SET.some((k) => E.TRAPS[k].type === type), `no ${type} trap`);
+    }
+    for (const trig of ['attack', 'direct', 'play', 'evolve']) {
+      assert(E.TRAP_SET.some((k) => E.TRAPS[k].trigger === trig), `no ${trig} trap`);
+    }
+    // An id says where a trap sat in the pile, never which trap it is.
+    const trapAt = (seed) => E.newGame({ seed, traps: true }).trapCards.x00.trap;
+    assert(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(trapAt)).size > 1, 'trap id x00 is the same trap in every game — a fingerprint');
+    console.log('traps off is off — and on deals the same Daglings');
+  }
+
+  // ---- 2. placement --------------------------------------------------------
+  {
+    let st = E.newGame({ seed: 31, traps: true });
+    const setT = (s2, p, cardId, slot) => E.dispatch(s2, { type: 'setTrap', player: p, cardId, ...(slot != null ? { slot } : {}) });
+    const t0 = st.players[0].trapHand[0];
+    assert(/draw first/.test(setT(st, 0, t0).error), 'a trap cannot be set in the draw phase');
+    st = E.dispatch(st, { type: 'draw', player: 0 }).state;
+    assert.equal(st.players[0].trapHand.length, 2, 'the draw does not overfill the trap hand');
+    assert(setT(st, 1, st.players[1].trapHand[0]).error, "not on the other player's turn");
+    assert(setT(st, 0, st.players[1].trapHand[0]).error, 'not a trap you do not hold');
+    const bank = st.players[0].bank;
+    const r1 = setT(st, 0, t0, 2);
+    assert(!r1.error, r1.error);
+    assert.equal(r1.state.players[0].bank, bank - E.CONFIG.trapCost);
+    assert.equal(r1.state.players[0].trapSlots[2], t0);
+    assert.equal(r1.state.trapCards[t0].zone, 'set');
+    assert(/set a trap\.$/.test(r1.state.log.at(-1).text));
+    assert(!r1.state.log.at(-1).text.includes(E.TRAPS[st.trapCards[t0].trap].name), 'the log names a set trap');
+    assert(/Already set/.test(setT(r1.state, 0, r1.state.players[0].trapHand[0]).error), 'one trap a turn');
+    // Refill on the next draw, back to the trap hand size.
+    st = E.dispatch(r1.state, { type: 'endTurn', player: 0 }).state;
+    st = E.dispatch(st, { type: 'draw', player: 1 }).state;
+    st = E.dispatch(st, { type: 'endTurn', player: 1 }).state;
+    st = E.dispatch(st, { type: 'draw', player: 0 }).state;
+    assert.equal(st.players[0].trapHand.length, 2, 'the trap hand refills on the draw');
+    assert(/empty trap slot/.test(setT(st, 0, st.players[0].trapHand[0], 2).error), 'an occupied slot is refused');
+    // Four slots, no fifth.
+    st.players[0].trapSlots = ['a', 'b', 'c', 'd'];
+    assert(/All 4 trap slots are full/.test(setT(st, 0, st.players[0].trapHand[0]).error));
+    st.players[0].trapSlots = [null, null, null, null];
+    st.players[0].bank = 0;
+    assert(/Needs 1 block/.test(setT(st, 0, st.players[0].trapHand[0]).error));
+    console.log('trap placement ok — cost, one a turn, four slots, refill');
+  }
+
+  // ---- 2b. the eight traps -------------------------------------------------
+  /** Give a hand-built board trap zones, and set `keys` in `owner`'s slots. */
+  const arm = (st, owner, keys) => {
+    st.trapCards ??= {};
+    for (const pl of st.players) {
+      pl.trapDeck ??= []; pl.trapHand ??= []; pl.trapSpent ??= [];
+      pl.trapSlots ??= [null, null, null, null]; pl.trapSetTurn ??= null; pl.trapSetCount ??= 0;
+    }
+    keys.forEach((key, i) => {
+      const id = `y${owner}${i}`;
+      st.trapCards[id] = { id, owner, trap: key, zone: 'set', setTurn: 0 };
+      st.players[owner].trapSlots[i] = id;
+    });
+    return st;
+  };
+  const spent = (st, p) => st.players[p].trapSpent.map((id) => st.trapCards[id].trap);
+  const handCard = (st, p, sp, lvl) => {
+    const id = 'h' + Object.keys(st.cards).length;
+    const S = E.SPECIES[sp];
+    st.cards[id] = { id, owner: p, species: sp, name: S.name, origin: S.type, type: S.type, level: lvl,
+      atk: lvl, def: lvl, finish: 'plain', ability: null, zone: 'hand', mode: null, faceDown: false,
+      summonedTurn: null, rush: false, attackedTurn: null, modeChangedTurn: null, frozenUntil: null, shifts: [] };
+    st.players[p].hand.push(id);
+    return id;
+  };
+
+  { // Backdraft: the attacker's owner takes 3, and the attack still resolves.
+    const { s: st, a: A, b: B } = setup([['sprigbyte', 7, 1, 'attack']], [['sparkit', 4, 4, 'attack']]);
+    const r2 = attack(arm(st, 1, ['backdraft']), [A[0]], B[0]);
+    assert(!r2.error, r2.error);
+    assert.equal(r2.state.players[0].life, 47);
+    assert.equal(r2.state.players[1].life, 47, 'the attack still resolved');
+    assert.equal(r2.state.cards[B[0]].zone, 'grave');
+    assert.deepEqual(spent(r2.state, 1), ['backdraft']);
+    assert.deepEqual(r2.state.players[1].trapSlots, [null, null, null, null]);
+    assert(r2.state.log.some((l) => /trap springs — Backdraft/.test(l.text)), 'the log names a sprung trap');
+    // A trap's owner cannot spring it: player 0 attacking does not fire player 0's trap.
+    const o = setup([['sprigbyte', 7, 1, 'attack']], [['sparkit', 4, 4, 'attack']]);
+    const r3 = attack(arm(o.s, 0, ['backdraft']), [o.a[0]], o.b[0]);
+    assert.equal(r3.state.players[0].life, 50);
+    assert.deepEqual(spent(r3.state, 0), []);
+  }
+  { // Cinder Wake: a direct attack costs the attacker 5 first — and that can end it.
+    const { s: st, a: A } = setup([['cindercub', 9, 0, 'attack']], []);
+    const r2 = attack(arm(st, 1, ['cinderwake']), [A[0]], 'player');
+    assert.equal(r2.state.players[0].life, 45);
+    assert.equal(r2.state.players[1].life, 41);
+    const { s: s2, a: A2 } = setup([['cindercub', 9, 0, 'attack']], []);
+    s2.players[0].life = 4;
+    const r3 = attack(arm(s2, 1, ['cinderwake']), [A2[0]], 'player');
+    assert.equal(r3.state.winner, 1, 'burned out before the hit lands');
+    assert.equal(r3.state.players[1].life, 50);
+    // Direct and attack are disjoint: Cinder Wake ignores an attack on a Dagling.
+    const o = setup([['sprigbyte', 7, 1, 'attack']], [['sparkit', 4, 4, 'attack']]);
+    const r4 = attack(arm(o.s, 1, ['cinderwake']), [o.a[0]], o.b[0]);
+    assert.deepEqual(spent(r4.state, 1), []);
+  }
+  { // Taproot: steal up to 2 banked blocks from the player who played; +1 if there are none.
+    const { s: st } = setup([], []);
+    const id = handCard(st, 0, 'sparkit', 3);
+    arm(st, 1, ['taproot']);
+    st.players[0].bank = 7; st.players[1].bank = 0;
+    const r2 = E.dispatch(st, { type: 'play', player: 0, cardId: id, mode: 'attack' });
+    assert(!r2.error, r2.error);
+    assert.equal(r2.state.players[0].bank, 2); // 7 − 3 − 2
+    assert.equal(r2.state.players[1].bank, 2);
+    const { s: s2 } = setup([], []);
+    const id2 = handCard(s2, 0, 'sparkit', 3);
+    arm(s2, 1, ['taproot']);
+    s2.players[0].bank = 3; s2.players[1].bank = 0;
+    const r3 = E.dispatch(s2, { type: 'play', player: 0, cardId: id2, mode: 'attack' });
+    assert.equal(r3.state.players[0].bank, 0);
+    assert.equal(r3.state.players[1].bank, 1);
+  }
+  { // Bedrock Brace: +3 to the number the defender fights with, and Guard for this attack.
+    const { s: st, a: A, b: B } = setup([['sprigbyte', 7, 0, 'attack']], [['sparkit', 0, 5, 'defense']]);
+    const r2 = attack(arm(st, 1, ['bedrockbrace']), [A[0]], B[0]);
+    assert.equal(r2.state.cards[A[0]].zone, 'grave', '7 now loses to 5 + 3');
+    assert.equal(r2.state.cards[B[0]].zone, 'board');
+    const { s: s2, a: A2, b: B2 } = setup([['sprigbyte', 5, 0, 'attack'], ['sprigbyte', 5, 0, 'attack']], [['sparkit', 0, 6, 'defense']]);
+    const r3 = attack(arm(s2, 1, ['bedrockbrace']), A2, B2[0]);
+    assert.equal(r3.state.cards[A2[1]].attackedTurn, null, 'the partner is pushed out and keeps its attack');
+    assert.equal(r3.state.cards[A2[1]].zone, 'board');
+    assert.equal(r3.state.cards[A2[0]].zone, 'grave', '5 alone against 6 + 3');
+    // The shift is this turn only.
+    const after = E.dispatch(r3.state, { type: 'endTurn', player: 0 }).state;
+    assert.equal(E.effDef(after.cards[B2[0]]), 6);
+  }
+  { // Tripwire: the first attacker flips to defense; alone, the attack fizzles and reveals nothing.
+    const { s: st, a: A, b: B } = setup([['sprigbyte', 9, 0, 'attack']], [['sparkit', 0, 2, 'defense', true]]);
+    const r2 = attack(arm(st, 1, ['tripwire']), [A[0]], B[0]);
+    assert(!r2.error, r2.error);
+    assert.equal(r2.state.cards[A[0]].mode, 'defense');
+    assert.equal(r2.state.cards[A[0]].attackedTurn, r2.state.turn, 'it has still spent its attack');
+    assert.equal(r2.state.cards[B[0]].faceDown, true, 'a fizzled attack reveals nothing');
+    assert.equal(r2.state.cards[B[0]].zone, 'board');
+    assert(/fizzles/.test(r2.state.log.at(-1).text));
+    // With a partner, the partner fights on alone.
+    const { s: s2, a: A2, b: B2 } = setup([['sprigbyte', 1, 0, 'attack'], ['cindercub', 9, 0, 'attack']], [['sparkit', 0, 5, 'defense']]);
+    const r3 = attack(arm(s2, 1, ['tripwire']), A2, B2[0]);
+    assert.equal(r3.state.cards[A2[0]].mode, 'defense');
+    assert.equal(r3.state.cards[B2[0]].zone, 'grave', 'the 9 alone still breaks the 5');
+  }
+  { // Static Snap: the played Dagling is flipped — face-down turns face-up attack; face-up switches mode.
+    const { s: st } = setup([], []);
+    const id = handCard(st, 0, 'sparkit', 2);
+    arm(st, 1, ['staticsnap']);
+    const r2 = E.dispatch(st, { type: 'play', player: 0, cardId: id, mode: 'defense', faceDown: true });
+    assert.equal(r2.state.cards[id].faceDown, false);
+    assert.equal(r2.state.cards[id].mode, 'attack');
+    const { s: s2 } = setup([], []);
+    const id2 = handCard(s2, 0, 'sparkit', 2);
+    arm(s2, 1, ['staticsnap']);
+    const r3 = E.dispatch(s2, { type: 'play', player: 0, cardId: id2, mode: 'attack', rush: true });
+    assert.equal(r3.state.cards[id2].mode, 'defense');
+    assert(E.attackReason(r3.state, r3.state.cards[id2]), 'a snapped Rush cannot attack');
+  }
+  { // Rime Lock: every attacker frozen; this attack resolves; the next one is skipped.
+    const { s: st, a: A, b: B } = setup([['cindercub', 9, 0, 'attack'], ['sprigbyte', 9, 0, 'attack']], [['sparkit', 0, 2, 'defense']]);
+    const r2 = attack(arm(st, 1, ['rimelock']), A, B[0]);
+    assert.equal(r2.state.cards[B[0]].zone, 'grave', 'this attack still resolves');
+    for (const id of A) assert.equal(r2.state.cards[id].frozenUntil, r2.state.turn + 2);
+    let s3 = E.dispatch(r2.state, { type: 'endTurn', player: 0 }).state;
+    s3 = E.dispatch(s3, { type: 'draw', player: 1 }).state;
+    s3 = E.dispatch(s3, { type: 'endTurn', player: 1 }).state;
+    s3 = E.dispatch(s3, { type: 'draw', player: 0 }).state;
+    assert(/Frozen/.test(E.attackReason(s3, s3.cards[A[0]]) || ''));
+  }
+  { // Cold Snap: an evolution is frozen through its owner's next turn — and only an evolution.
+    const { s: st, a: A } = setup([['sparkit', 1, 1, 'attack']], []);
+    const id = handCard(st, 0, 'voltrahound', 10);
+    arm(st, 1, ['coldsnap', 'taproot']);
+    const r2 = E.dispatch(st, { type: 'play', player: 0, cardId: id, mode: 'attack', sacrifice: A[0] });
+    assert(!r2.error, r2.error);
+    assert.deepEqual(spent(r2.state, 1), ['coldsnap'], 'an evolution is not a play: Taproot stays set');
+    assert.equal(r2.state.cards[id].frozenUntil, r2.state.turn + 2);
+    const { s: s2 } = setup([], []);
+    const id2 = handCard(s2, 0, 'sparkit', 2);
+    arm(s2, 1, ['coldsnap']);
+    const r3 = E.dispatch(s2, { type: 'play', player: 0, cardId: id2, mode: 'attack' });
+    assert.deepEqual(spent(r3.state, 1), [], 'a plain play is not an evolution');
+  }
+  { // One trap per event, first matching slot first. No chains.
+    const { s: st, a: A, b: B } = setup([['sprigbyte', 7, 1, 'attack']], [['sparkit', 4, 4, 'attack']]);
+    arm(st, 1, ['taproot', 'rimelock', 'backdraft']);
+    const r2 = attack(st, [A[0]], B[0]);
+    assert.deepEqual(spent(r2.state, 1), ['rimelock']);
+    assert.equal(r2.state.players[0].life, 50, 'Backdraft did not also fire');
+    // A trap whose identity is unknown — the AI's prior — never fires.
+    const { s: s2, a: A2, b: B2 } = setup([['sprigbyte', 7, 1, 'attack']], [['sparkit', 4, 4, 'attack']]);
+    arm(s2, 1, ['backdraft']);
+    s2.trapCards.y10.trap = null;
+    const r3 = attack(s2, [A2[0]], B2[0]);
+    assert.equal(r3.state.players[0].life, 50);
+    assert.equal(r3.state.players[1].trapSlots[0], 'y10');
+  }
+  console.log('eight traps ok — each trigger, each effect, one per event');
+
+  const roster = JSON.parse(readFileSync(new URL('data/daglings.json', root), 'utf8'));
+  const { registerRoster } = await import('../js/battle-pool.js');
+  const pool = registerRoster(roster);
+
+  // ---- 3. hidden information, traps included -------------------------------
+  {
+    /** Every hidden card AND every hidden trap, rewritten. */
+    const tamper = (s0, viewer) => {
+      const t = structuredClone(s0);
+      const keys = Object.keys(E.SPECIES);
+      let n = 0, nt = 0;
+      for (const id in t.cards) {
+        const c = t.cards[id];
+        if (!isHidden(c, viewer)) continue;
+        const sp = keys[n % keys.length], S = E.SPECIES[sp];
+        Object.assign(c, { species: sp, name: 'Tampered' + n, origin: S.type, type: S.type,
+          level: 1 + ((n * 5) % 16), finish: n % 2 ? 'red' : 'plain', ability: S.ability ? { ...S.ability } : null });
+        c.atk = 2 * c.level; c.def = 0;
+        n++;
+      }
+      for (const id in t.trapCards) {
+        const tc = t.trapCards[id];
+        if (!isTrapHidden(tc, viewer)) continue;
+        tc.trap = E.TRAP_SET[(E.TRAP_SET.indexOf(tc.trap) + 3 + nt) % E.TRAP_SET.length];
+        nt++;
+      }
+      return { state: t, changed: n, trapsChanged: nt };
+    };
+
+    /* SEVERAL probe positions, not one: a trap only changes a decision where an
+       action would spring it, so the more positions, the likelier a leak shows.
+       Each has the rival holding at least one SET trap and a Dagling to attack,
+       in a live main phase. */
+    const wanted = (st, p) =>
+      !st.over && st.discardDue == null && st.phase === 'main' &&
+      st.players[1 - p].trapSlots.some(Boolean) && st.players[1 - p].board.length > 0;
+    const probes = [];
+    for (const seed of [20260927, 8, 101, 4321, 77777, 3, 14]) {
+      let g = E.newGame({ seed, names: ['You', 'Rival'], decks: [pool.deckFor(seed ^ 1), pool.deckFor(seed ^ 2)], traps: true });
+      let found = 0;
+      for (let i = 0; i < 500 && !g.over && found < 2 && probes.length < 10; i++) {
+        const p = g.discardDue != null ? g.discardDue : g.active;
+        if (i % 5 === 0 && wanted(g, g.active)) { probes.push({ s: g, viewer: g.active }); found++; }
+        const r2 = E.dispatch(g, AI.next(g, p, { tier: 'medium' }));
+        if (r2.error) break;
+        g = r2.state;
+      }
+    }
+    assert(probes.length >= 8, `only ${probes.length} probe positions with a set rival trap`);
+
+    let traps = 0, moves = 0;
+    for (const { s: st, viewer } of probes) {
+      const { state: tampered, changed, trapsChanged } = tamper(st, viewer);
+      assert.equal(changed, hiddenIds(st, viewer).length);
+      assert.equal(trapsChanged, hiddenTrapIds(st, viewer).length, 'tamper must rewrite every hidden trap');
+      assert(trapsChanged > 0);
+      for (const id in st.trapCards) {
+        if (!isTrapHidden(st.trapCards[id], viewer)) assert.deepEqual(tampered.trapCards[id], st.trapCards[id], `tamper touched a visible trap: ${id}`);
+      }
+      traps += trapsChanged;
+      for (const tier of AI.TIERS.map((t) => t.id)) {
+        const before = AI.next(st, viewer, { tier });
+        const after = AI.next(tampered, viewer, { tier });
+        if (before.type !== 'draw') moves++;
+        assert.deepEqual(after, before,
+          `${tier} changed its move when hidden cards and traps were altered:\n  before ${JSON.stringify(before)}\n  after  ${JSON.stringify(after)}`);
+      }
+      // The COUNT is read: an attack into set traps is priced above zero — the
+      // searching tiers know the traps are there, just not what they are.
+      const view = redact(st, viewer);
+      const target = view.players[1 - viewer].board[0];
+      assert(trapRisk(view, viewer, { type: 'attack', player: viewer, attackers: ['z'], target }) > 0,
+        'an attack into set traps must carry a risk');
+      assert.equal(trapRisk(tampered, viewer, { type: 'attack', player: viewer, attackers: ['z'], target }),
+        trapRisk(st, viewer, { type: 'attack', player: viewer, attackers: ['z'], target }), 'trap risk read a hidden trap');
+    }
+    assert(moves > probes.length, 'the probes only ever drew — no decision was exercised');
+    console.log(`ai hidden-information with traps ok — ${probes.length} positions, ${traps} hidden traps rewritten, all 4 tiers unmoved`);
+  }
+
+  // ---- 4. a duel with traps replays ----------------------------------------
+  {
+    const playAndLog = (seed, tier) => {
+      const decks = [pool.deckFor(seed ^ 0x51ed270b), pool.deckFor(seed ^ 0x9e3779b9)];
+      const names = ['A', 'B'];
+      const log = newLog({ seed, decks, names, aiPlayer: 1, tier, traps: true });
+      let st = E.newGame({ seed, names, decks, traps: true });
+      let guard = 0;
+      while (!st.over && guard++ < 4000) {
+        const p = st.discardDue != null ? st.discardDue : st.active;
+        const a = AI.next(st, p, { tier: p === 1 ? tier : 'medium' });
+        const r2 = E.dispatch(st, a);
+        if (r2.error) { const pass = { type: 'endTurn', player: st.active }; record(log, pass); st = E.dispatch(st, pass).state; continue; }
+        record(log, a);
+        st = r2.state;
+      }
+      return { log, end: st };
+    };
+    let checkedAll = 0, setAll = 0, sprung = 0;
+    for (const tier of AI.TIERS.map((t) => t.id)) {
+      const { log, end } = playAndLog(4242, tier);
+      assert.equal(log.traps, true, 'the record must say it was dealt with traps');
+      setAll += log.actions.filter((a) => a.type === 'setTrap').length;
+      sprung += end.players.reduce((n, pl) => n + pl.trapSpent.length, 0);
+      const again = replay(log);
+      assert(again.ok, `${tier} (traps): would not replay — ${again.error} at ${again.at}`);
+      assert.equal(again.state.turn, end.turn);
+      assert.equal(again.state.winner, end.winner);
+      assert.deepEqual(again.state.trapCards, end.trapCards, `${tier} (traps): replay sprang different traps`);
+      const checked = replayWithAI(JSON.parse(JSON.stringify(log)), AI);
+      assert(checked.ok, `${tier} (traps): ${checked.error}`);
+      assert(checked.checked > 15);
+      checkedAll += checked.checked;
+      // The flag is an INPUT: the same actions without it are not this game.
+      const { traps: _t, ...stripped } = log;
+      const without = replay(stripped);
+      assert(!without.ok, `${tier}: a trap game's actions replayed without its traps flag`);
+    }
+    assert(setAll > 8, `only ${setAll} traps were set across four logged duels`);
+    assert(sprung > 4, `only ${sprung} traps sprang across four logged duels`);
+    console.log(`ai replay with traps ok — 4 tiers, ${checkedAll} AI decisions re-asked, ${setAll} traps set, ${sprung} sprung`);
+  }
+}

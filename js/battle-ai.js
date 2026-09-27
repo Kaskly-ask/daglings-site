@@ -86,8 +86,14 @@ export const BUDGET = STATE_BUDGET;
 /* Easy's handicaps, as switches the heuristic reads rather than a second copy
    of the heuristic. A separate easy AI would drift from the medium one the
    first time either was touched. */
-const EASY = { doubleTeam: false, rush: false, probe: () => 0, mistakeRate: 0.3 };
+/* TRAPS (only in a game dealt with them — CONFIG.traps). Easy ignores them
+   entirely: it never sets one and never plays around one. Medium follows one
+   simple rule — set a trap with a block it would otherwise end the turn holding
+   — and, like Easy, attacks as if opposing traps were not there. Only Hard and
+   Ultra weigh them (js/ai-search.js, trapRisk), and only by count. */
+const EASY = { doubleTeam: false, rush: false, probe: () => 0, mistakeRate: 0.3, traps: false };
 const MEDIUM = {
+  traps: true,
   doubleTeam: true,
   rush: true,
   // The medium probe: only swing at a face-down card with something big
@@ -253,6 +259,13 @@ export function heuristic(s, p, T = MEDIUM) {
     if (c.mode === 'attack' && E.effAtk(c) < threat && E.effDef(c) > E.effAtk(c)) {
       const a = { type: 'changeMode', player: p, cardId: c.id };
       if (ok(a)) return a;
+    }
+  }
+  // 5. Traps: a block left over at the end of the turn becomes a set trap.
+  if (T.traps && s.trapCards) {
+    for (const cardId of me.trapHand) {
+      const a = { type: 'setTrap', player: p, cardId };
+      if (!E.checkSetTrap(s, a)) return a;
     }
   }
   return { type: 'endTurn', player: p };
