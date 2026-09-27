@@ -11,10 +11,10 @@
 # extensions_map in tools/serve.py). Fix one without the other and the bug
 # comes back in whichever environment you did not test.
 #
-# The rules doc itself is no longer linked from the site -- rules.html is the
-# player-facing page now -- but docs/DAGLINGS_LORE.md still is, and the whole
-# of docs/ is reachable by URL, so this covers the directory rather than the
-# one file that happened to be reported.
+# No doc is linked from the site any more -- rules.html and lore.html are the
+# player-facing pages now -- but the whole of docs/ is still reachable by URL,
+# so this covers the directory rather than the one file that happened to be
+# reported.
 
 /docs/*
   Content-Type: text/markdown; charset=utf-8

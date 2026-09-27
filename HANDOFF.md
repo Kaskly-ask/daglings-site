@@ -1,6 +1,6 @@
 # HANDOFF
 
-Working handoff for `C:\Users\payde\daglings-site`. Written 2026-09-24; §1 and §16 brought up to date 2026-09-27.
+Working handoff for `C:\Users\payde\daglings-site`. Written 2026-09-24; restructured 2026-09-27.
 
 | | |
 | --- | --- |
@@ -11,9 +11,10 @@ Working handoff for `C:\Users\payde\daglings-site`. Written 2026-09-24; §1 and 
 system, the wallet/trade stubs and the asset pipeline. This file covers repo
 layout, current state, and what is in flight — it does not repeat CLAUDE.md.
 
-There is also `docs/SESSION_HANDOFF.md`. It predates this file and parts of it
-are **stale** — see "Corrections to docs/SESSION_HANDOFF.md" below. It is no
-longer untracked; it went into the first commit.
+**§16 is the current state.** Every other section is reference material, kept
+for the reasons it records and numbered stably because code and docs cite the
+numbers. A section that held only history is a one-line tombstone under its old
+number; git has the rest.
 
 ---
 
@@ -33,13 +34,10 @@ longer untracked; it went into the first commit.
 | `story.html` | A redirect to `battle.html?mode=story`. Not a page. |
 | `lore.html` | Lore. **No prose in the markup** — every word comes from `data/lore.json` (CLAUDE.md). |
 | `404.html` | The error page. Needs its `<base href="/">` (§15). |
-| `dev/` | **Dev-only pages**, gated on `/__assets.json`, not in the nav, not precached: `composites.html` (placement tool — nudge, scale, Save through `POST /__placement` on the dev server) and `composites-sheet.html` (every composite on one screen, blue / red / windowed tabs). §34. Deployed as files, but they render one line and fetch nothing in production. |
+| `dev/` | **Dev-only pages**, not in the nav, not precached: `composites.html` (placement tool — nudge, scale, Save through `POST /__placement` on the dev server) and `composites-sheet.html` (every composite on one screen, blue / red / windowed tabs), both gated on `/__assets.json` (§34) — deployed as files, but they render one line and fetch nothing in production; and the two art-direction previews, `card-material-preview.html` and `pack-preview.html`, which carry `<base href="/">` and are ungated. |
 | `rules.html` | **Rules** — the player-facing rules. A rewrite of what `docs/DAGLINGS_RULES.md` settles, not a render of it. See §19. |
 | `data/pricing.json` | **The prices.** A list of products; one edit changes what one costs, on both sides. §20, §22c. |
 | `data/chain.json` | **The addresses.** The burn address, and `TODO`s for treasury / mint / identity. §22d. |
-| `gallery.html` | **Superseded by daglabs.html.** Delete once nothing links to it. |
-| `card-material-preview.html` | Temporary art-direction page. Not in nav. |
-| `pack-preview.html` | Pack art-direction page. Not in nav. |
 | `js/` | ES modules, no bundler. |
 | `css/` | `card.css`, `site.css`, `open.css`, `pack.css`, `shop.css`, `battle.css`, `story.css`, `lore.css`, `rules.css`. |
 | `data/daglings.json` | Species only. 35 entries. Bare JSON array. Also carries per-species composite corrections (`art_*`, `red_*`, `window_*`) — §34. |
@@ -57,10 +55,13 @@ longer untracked; it went into the first commit.
 
 | file | role |
 | --- | --- |
-| `card.js` | `createCard(species, roll, opts)`. The card component. Also `enableShowcase`, `classesOf`, `squareThumbUrl`, `resolveFinish`, `resolveLayout`, `setArtManifest`, `buildEmblem`, `FINISHES`, `OPPOSITE_TYPE`. |
+| `card.js` | `createCard(species, roll, opts)`. The card component. Also `classesOf`, `squareThumbUrl`, `resolveFinish`, `setArtManifest`, `FINISHES`, and — re-exported from the two files below — `buildEmblem`, `setCardBacks`, `enableShowcase`, `openShowcase`. |
+| `card-back.js`, `card-showcase.js` | The card back (and the house emblem it prints), and click-to-showcase. Split out of `card.js`; import them from `card.js`. |
+| `dom.js`, `lcg.js`, `types.js`, `dev.js`, `store.js` | **Import-free shared helpers** a component may use: `el()`; the decoration RNG; the type wheel (`TYPES`, `BEATS` — the printed red card and the engine read the same one); `isDevServer()`; localStorage JSON that never throws. Each replaced copies in up to 24 files. |
+| `mint.js` | The purchase / mint seam: `payForProduct`, `takePack`, `mint` and friends. Re-exports the stub today; pages import it, never `stub-ledger.js` (CLAUDE.md). |
 | `roll.js` | `rollFor`, `validateRoll`, `openPack`, `isGoldRoll`, `isPurpleRoll`, `PULL_RATES`, `GOLD_LEVEL`, `PURPLE_LEVEL`. Pure, DOM-free, node-importable. |
 | `data.js` | `loadRoster()` → `{species, season}`; also fetches `manifest.json` and calls `setArtManifest`. Does **not** return the manifest. |
-| `chrome.js` | Injected nav + footer. `mountChrome(current)`, `isDevServer()`, `VOID_DENSITY`. The nav tab list is the `PAGES` array at the top. |
+| `chrome.js` | Injected nav + footer. `mountChrome(current)`, `VOID_DENSITY`, and `isDevServer()` re-exported from `dev.js`. The nav tab list is the `PAGES` array at the top. |
 | `home.js` | Home page: hero card, story cards, evolution band chips, scroll reveal. |
 | `daglabs.js` | Daglabs grid. `TYPES` (5) and `CLASSES` (12) are hardcoded here. |
 | `discovery.js` | What this wallet has ever held. Holdings ∪ a local per-address record. |
@@ -71,14 +72,14 @@ longer untracked; it went into the first commit.
 | `card-viewer.js` | Showcase a card from a page whose cards are controls. |
 | `tilt.js` | The pointer tilt, **and the idle sway for cursorless devices** (§17b). `addTilt(scene, max, {sway})`, `tilted(card, max, {sway})`. Was four copies; `open.js` and `pack.js` still have their own. |
 | `dag-flow.js` | The animated blockDAG on the home page. Emits `dagwidth`; changes nothing outside its canvas. |
-| `deck.js`, `shop-page.js`, `trade-page.js`, `gallery.js`, `open.js`, `pack.js` | Per-page controllers. |
+| `deck.js`, `shop-page.js`, `trade-page.js`, `open.js`, `pack.js` | Per-page controllers. `pack-tear.js` is the tear's geometry (pure) and `responsible-panel.js` the shop's spend-limit controls, both split out of their page. |
 | `wallet.js`, `trade.js`, `stub-ledger.js` | **Stubs.** See CLAUDE.md. |
 | `sound.js` | Synthesized audio + sample overrides. |
 | `battle-engine.js` | The rules. Pure, DOM-free, node-importable. `newGame`, `dispatch`, the `check*` validators, `CONFIG`, `SPECIES`, `registerSpecies`. |
 | `battle-ai.js` | The opponent. One legal action per call; reads only what its player can see. |
 | `battle-pool.js` | The seam: registers `data/daglings.json` into the engine and builds the 50-card deck. Owns the engine-ability table for the real species. |
 | `battle-page.js` | The battle UI. Renders every Dagling with `createCard()`. Emits the campaign's bark triggers. |
-| `ai-view.js`, `ai-search.js` | What the AI may know (every hidden card replaced by one prior), and the searching tiers, capped in work, never time (§29, §30a). |
+| `ai-view.js`, `ai-search.js` | What the AI may know (every hidden card replaced by one prior), and the searching tiers, capped in work, never time (§29, §31a). |
 | `match-log.js` | Every duel records `{seed, decks, actions[]}` and can be replayed with the AI re-asked (§31a). |
 | `campaign.js` | Story Mode data, progress (a cache: wins, losses, duels, first-ever lines heard) and unlocks. |
 | `campaign-triggers.js` | Which bark triggers a state change fired, and which ONE line is said. Reads state, never the log; never names a face-down card. |
@@ -91,7 +92,7 @@ longer untracked; it went into the first commit.
 | `decklists.js`, `deck-lists-pane.js`, `dev-deck.js`, `deck-stack.js`, `notes.js` | Community decks and the "you own X/50" overlay; the dev deck; the pictured deck; nicknames and field notes. |
 | `share.js` | Share images of a pull and a binder page — never with a price on them. |
 | `lore.js`, `rules.js`, `rules-diagrams.js`, `toc.js` | The lore and rules pages, and their sticky table of contents. |
-| `kaspa-mark.js` | `buildKaspaMark()`. Imports nothing, so components can use it (CLAUDE.md). |
+| `kaspa-mark.js` | `buildKaspaMark()`. Imports only `dom.js`, so components can use it (CLAUDE.md). |
 | `pwa.js` | Service-worker registration — **off on the dev server** unless `?sw=1`. |
 
 ### Commands — type these exactly
@@ -106,7 +107,7 @@ npm test                       # battle rules, the hidden-information and replay
                                # tests, the sw precache check, the lore and
                                # campaign drift checks, the campaign deck and
                                # dialogue-trigger and scene-cue checks, and
-                               # TWENTY-TWO gating click flows in a real browser
+                               # TWENTY-THREE gating click flows in a real browser
 DAGLINGS_PORT=8741 npm test    # same, against a server on another port (a worktree)
 
 # Generated data — edit the doc, run the script, commit both. npm test fails on drift.
@@ -124,6 +125,8 @@ node scripts/composite-cards.mjs --only <id>   # re-composite one species
 npm run portraits              # just the ten campaign duelists
 npm run crops                  # crop review contact sheet
 npm run icons                  # regenerate the PWA icon set from the site emblem
+npm run og                     # just the social preview images (§32)
+npm run scene-art              # just the cutscene cutouts + data/scene.json (§33)
 
 # Simulation and profiling
 npm run sim                    # 1000 AI-vs-AI games; expect errs:{} and deterministic true
@@ -144,10 +147,11 @@ node scripts/check-mobile.mjs  # 390 + 768, real viewport, touch on, plus the
 ```
 
 **Do not assume the dev server is running, and do not assume it is not.** The
-click checks start `tools/serve.py` if nothing is answering on 8731 and stop it
-again **only if they were the one that started it** — so they will not kill a
-server you are using, and they will not leave one behind that you did not ask
-for. Start it yourself with the command above when you want to browse the site.
+click checks **always start their own `tools/serve.py`, on a port the OS picks**,
+and stop it at the end — they never drive a server they did not start (that is
+how the suite spent weeks testing a three-day-old orphan; §27). Set
+`DAGLINGS_PORT` to point them at a particular server on purpose. Start one
+yourself with the command above when you want to browse the site.
 
 **There is no build step for the site** — static files and vanilla ES modules.
 `package.json` and `node_modules` exist only for the offline art pipeline and
@@ -155,9 +159,7 @@ the checks.
 
 **`npm test` NEEDS A BROWSER, and `puppeteer-core` is a real devDependency** —
 5.8MB, and it downloads no browser of its own, it drives the Edge already on
-this machine. A plain `npm install` is enough. (This paragraph used to say
-puppeteer was deliberately *not* a dependency and arrived with lighthouse; that
-stopped being true at §27, when every click-driven flow got a check.)
+this machine. A plain `npm install` is enough.
 
 **What `npm test` actually covers**, because it is no longer "the battle rules
 only":
@@ -167,45 +169,32 @@ only":
 | engine | the rules, the hidden-information rule (§29), and **replay** — a logged match re-asked of the AI move by move (§31a) |
 | data | the lore and campaign docs against their generated JSON, the campaign's placeholder decks played out, and every written dialogue line checked reachable (§31e) |
 | shell | the service-worker precache list against the repo |
-| clicks | **twenty-two gating flows in a real browser** (23 files; `battle-turn` is flaky and excluded) — wallet, the 18+ gate, shop odds and limits, pack purchase and reveal, Daglabs titles, share images, journal, deck builder, decks, community decks, notes, trade picker, battle ×3, story ladder, loaner, reward, loss and staging |
+| clicks | **twenty-three flows in a real browser, all gating** (23 files besides `harness.mjs`) — wallet, the 18+ gate, shop odds and limits, buying and revealing a pack, Daglabs titles, share images, journal, deck builder, decks, community decks, notes, trade picker, battle ×4, story ladder, loaner, reward, loss, staging and dev tools |
 
-No runner; just node, `node:assert` and puppeteer-core. One click flow
-(`battle-turn`) declares itself `flaky` and is excluded from the gate while
-still run by `npm run check:clicks` — see §27 before softening it.
+No runner; just node, `node:assert` and puppeteer-core. The click flows run
+three at a time, each in its own browser context; `npm test` took **about two
+minutes** on 2026-09-27 (it was 9m18s before §27's rework).
 
 **`git` is on PATH** now (`C:\Program Files\Git\cmd\git.exe`), in PowerShell and Git Bash.
 
-**The dev server listens with a backlog of 128.** Python's default of 5 refused
+**The dev server listens with a backlog of 128, speaks HTTP/1.1 keep-alive,
+and binds its port EXCLUSIVELY.** Python's default backlog of 5 refused
 connections under a burst of ES-module imports and made a *different* click
-flow fail each run ("Failed to fetch dynamically imported module"). If that
-error comes back, restart the server before suspecting the code.
+flow fail each run. The fix was right but for weeks it was not the code
+answering: on Windows `SO_REUSEADDR` lets a second process bind a port that is
+already listening, "restarting" the server started a second one beside the old,
+and the oldest kept every connection (§27). A second `serve.py` on a busy port
+now exits with "address already in use" — if you see that, something is still
+running there; stop it rather than picking the same port again.
 
 ---
 
-## 2. Current state
+## 2. Nav tabs
 
-### Git
+The state snapshot that used to open this section is cut (history in git,
+`38c54a6`); §16 is the current state.
 
-> **This section is superseded. Go to §16 — "Where things stand".**
->
-> Everything §2 and §5 describe as an uncommitted batch **has since been
-> committed and pushed.** The working tree is clean and the branches are
-> listed in §16. Both sections are kept because the reasoning in them is
-> still worth reading; their *state* is not.
->
-> Of §5's three blockers: the split (3) went away when the batch was
-> committed whole, and `docs/SESSION_HANDOFF.md` (2) is tracked. The
-> thickness dial (1) is **half done** — the values are baked
-> (`--card-thickness: 1.8667cqw`, `--card-edge-reveal: 0.9cqw`, card.css:23)
-> but `attachThicknessDial()` and the `.dc-dial` rules are still in the tree.
-> Deleting both halves is still open; see §16.
->
-> Current: **one branch, `main`, at `38c54a6`**, clean, pushed and live.
-> `sw.js` is at `v11`.
-
-### Tabs
-
-Nav tabs come from `PAGES` in `js/chrome.js:19`:
+Nav tabs come from `PAGES` in `js/chrome.js`:
 
 ```js
 const PAGES = [
@@ -229,31 +218,6 @@ Adding a tab means adding an entry here — not editing eight HTML files.
 Battle deliberately has **no `VOID_DENSITY` entry**: every other page is read,
 that one is played, and a field of blinking blocks behind the board competes
 with the card the player is trying to track.
-
-### Finished
-
-- Card component: both layouts, 3D thickness with corner walls, foils, showcase.
-- Home page story: six sections, live cards, evolution band chips, scroll reveal.
-- Roster with finish tabs and type/class filters.
-- Pack opening, sound, wallet/trade/ledger stubs.
-- 35 species, 12 evolution links, all back-linked with non-overlapping bands.
-
-### Half-done / in flight
-
-- ~~**Card thickness is not tuned.**~~ **Done** — the values are baked
-  (`--card-thickness: 1.8667cqw`, `--card-edge-reveal: 0.9cqw`, card.css:23).
-  The dev slider `attachThicknessDial()` and the `.dc-dial` rules are still in
-  the tree and should now be deleted; §16 open item 3.
-- **The windowed layout redesign** is built and verified but unreviewed.
-- **Overlay alpha change** on full-art chips is built and unreviewed.
-
-### Known broken / wrong
-
-- `docs/DAGLINGS_PROJECT_BRIEF.md` records **class level gates** the data
-  violates: *Humanoid ≥8* (Kindling is 1–4, Forgeling 5–9) and *Corrupt ≥6*
-  (Staticling is 1–5). Data is authoritative per CLAUDE.md; the brief is stale.
-  Unresolved — ask before "fixing" either side.
-- `gallery.html` is dead weight.
 
 ---
 
@@ -283,8 +247,9 @@ with the card the player is trying to track.
 - A new page: add the HTML file, add a `PAGES` entry in `chrome.js`, call
   `mountChrome("<id>")` from its module.
 - Species data shape: `classes` is an **array** (`["Aquatic","Beast"]`).
-  `card.js:classesOf()` still accepts the legacy singular `class` string during
-  the transition — delete that tolerance once nothing carries the old key.
+  `card.js:classesOf()` still accepts the legacy singular `class` string. No
+  entry in `data/daglings.json` carries the old key any more, so that
+  tolerance can now be deleted.
 
 ### Verifying rendering (headless)
 
@@ -304,8 +269,38 @@ Use the 400px WebP srcset and force `img.loading = "eager"`; do not pass
 that will not decode in time).
 
 Also: headless captures have a **frozen frame clock** — rAF ticks a handful of
-times and CSS transitions never advance. Take rAF/transitions out of the loop
-or capture statically.
+times and CSS transitions never advance off their start value. Two parallax
+verification passes once measured the harness rather than the card because of
+it. If rAF or a transition sits between the input and the thing being
+measured, take it out of the loop (a sync rAF shim installed before the module
+imports, `transition: none`) or capture from a real headed window.
+
+### 3D and transforms
+
+- **`transform-style: preserve-3d` is destroyed by** `filter`, `opacity < 1`,
+  `overflow`, `clip-path`, `mask`, `isolation`, `mix-blend-mode`,
+  `backdrop-filter` and `contain: paint` — **anywhere in the chain.** Any one
+  of them on any ancestor flattens the card to a printed plane. This was the
+  original flat-card bug; `css/card.css` explains the `.dc-card` link, and
+  this is the full list.
+- **A WAAPI transform animation on an element replaces that element's
+  transform list.** The card showcase keeps flip, tilt and scene on three
+  separate elements so the browser composes them instead of one overwriting
+  another — that is what keeps the cursor live mid-spin. The name fan (§10)
+  and the cutscene portrait (§33c) are built the same way for the same reason.
+- **The revealed edge appears on the side lifting toward the viewer, opposite
+  the cursor** — the pointer side is being pressed down. The slab and the
+  back's sheen follow the same rule (§17a).
+- **`clip-path` discards `border` and `box-shadow`; `border-radius` does not.**
+  That is why the card silhouette is radius-based and the slab uses
+  `drop-shadow` (CARD_SPEC §1b).
+
+### Show before commit
+
+**Anything visual or taste-driven is shown before it is committed** — a
+screenshot or the live page first, the owner's yes second, the commit third.
+That was the standing rule in the old session notes; §17c's windowed panel is
+what skipping it costs.
 
 ---
 
@@ -325,10 +320,6 @@ Inscribed (not circumscribed) because inside the arc can only hide the wall,
 while outside would poke past the rounded corner — the original fault. 3 chords
 leaves ~0.89px of arc overhang at the 750px reference; 4 halves it.
 
-**The slow-through-side-on spin easing was reverted.** It was diagnostic — built
-to prove the edge planes were visible, back when the real fault was the CSS
-comment above. `?freeze=` is the permanent diagnostic surface instead.
-
 **Full-art overlay chips went from opaque ink back to translucent** (0.58 body,
 0.65 top) with a backdrop blur and text-shadow lift. This reverses the earlier
 "printed labels, not smoked glass" material decision — deliberately, on request.
@@ -344,14 +335,7 @@ creature's art once already.
 (Overvolt, level 12, 24/0). Its paragraph claims a true extreme, so a seeded
 6/6 would have the card contradicting its own copy.
 
-**Gunkra was renamed to Pitchling** (art + data + derivatives), and
-**Dredghmaw → Dredgmaw** (spelling locked: no `h`). Both are renames, not new
-species.
-
-**Purple is now live.** It was unpullable by construction because no band
-reached 16. Forgekin (10–16) and Overvolt (10–16) ended that. Nothing in the
-roll engine changed — a band moved, the only lever purple was meant to have.
-Measured `P(level = 16)` ≈ 6.2% on those two, so ~1 in 320,000 pulls of them.
+**Dredgmaw's spelling is locked: no `h`.**
 
 **Band chip columns are `4fr / 5fr / 7fr`** on the home page — the bands' own
 spans in blocks, summing to 16 — so they align to the width chart by
@@ -359,70 +343,14 @@ construction rather than by eye.
 
 ---
 
-## 5. Open items / TODO
-
-> **State superseded — see §16 "Open items".** The batch this section blocked
-> was committed whole long ago. Of the three below, only the thickness dial's
-> *deletion* is still outstanding. The reasoning is kept; the status is not.
-
-**Blocking the whole uncommitted batch:**
-
-1. **Two thickness dial values.** `--card-thickness` and `--card-edge-reveal`,
-   in px at the 750px reference. Tune at `?freeze=90` with the dev slider. Once
-   set, bake them and **delete `attachThicknessDial()` in `js/card.js` and the
-   `.dc-dial` rules in `css/card.css`** — both halves.
-2. **`docs/SESSION_HANDOFF.md`** is untracked. Decide: commit, separate commit,
-   or delete (this file supersedes it).
-3. **The commit cannot be split cleanly.** `data/daglings.json` uses the
-   `classes` array; HEAD's `js/card.js` and `js/roster.js` read the old
-   singular `class`. Committing data without that code leaves every class pill
-   dimmed and the roster filter dead. Art, data and the class-reading code are
-   one atomic unit, and that unit reaches into the layout batch. Either commit
-   it all together or hold it all.
-
-**Other:**
-
-- `css/open.css` holo-glow fix is unrelated to the batch and wants its own commit.
-- `addTilt` was duplicated 4×. `js/tilt.js` is the shared one and `home.js`
-  uses it; **`open.js` and `pack.js` still have their own.** The pack's copy is
-  fairly argued (different shape, different pivot); the pack-opening grid's is
-  not. Note the idle sway lives only in the shared module.
-- `gold-reveal.wav` (2.5MB) and `purple-pull.wav` (1.1MB) are still WAV. Dropping
-  MP3s alongside is picked up automatically.
-- Foil band paint animation is a perf watch on the roster grid; the new
-  backdrop-filters (6 per full-art card) land on top of it.
-- `gallery.html` — delete once nothing links to it.
-- Red art exists for only 10 of 35 species; 25 fall back to blue.
-- Native squares exist for 13 of 35; the rest use `sq/` crops.
-
-### Corrections to `docs/SESSION_HANDOFF.md`
-
-- Its purple section is updated, but its spin-easing numbers are wrong: the
-  original spin spends **78ms per pass** within ±8° of side-on, not "74ms out of
-  1800" total.
-- Its "held batch" section describes an older, smaller batch.
+## 5. Cut — open items from the pre-v11 batch; history in git (`38c54a6`). Its live items are in §16.
 
 ---
 
 ## 6. The Battle tab
 
-Built and integrated. `battle-drop/` is gone; everything in it now lives in the
-repo proper.
-
-### Where it went
-
-| was | is |
-| --- | --- |
-| `battle-engine.js` | `js/battle-engine.js` — ES module, named exports |
-| `battle-ai.js` | `js/battle-ai.js` |
-| `battle-ui.js` | `js/battle-page.js` |
-| `battle-tab.html` | `battle.html` + `css/battle.css` |
-| `battle-rules.test.js` | `scripts/battle-rules.test.mjs` (`npm test`) |
-| `battle-sim.js` | `scripts/battle-sim.mjs` (`npm run sim`) |
-| `daglings-battle.html` | dropped — it was the standalone reference build |
-| `BATTLE_HANDOFF.md` | its rules went into `docs/DAGLINGS_RULES.md`; the rest is here |
-
-`window.DaglingsBattle` is gone. Nothing on this site uses globals.
+Nothing on this site uses globals: the standalone battle build was folded into
+the repo's modules (history in git).
 
 ### The three things worth knowing
 
@@ -494,39 +422,20 @@ npm test        # rules + the roster seam
 npm run sim     # 1000 games on the placeholder pool, 250 on the real roster
 ```
 
-Both clean. **These numbers moved when the engine stopped rolling its own
-cards** — see §18 — and the move is expected, not a regression:
-
-| | before (engine's own roll) | now (js/roll.js) |
-| --- | --- | --- |
-| first / second / draw | 545 / 446 / 9 | **545 / 446 / 9** |
-| median turns, p90 | 33, 66 | **34, 67** |
-| holo | 5.2% | **5.05%** (1010 / 20000) |
-| red | 1.0% | **1.15%** (230 / 20000) |
-| gold | a handful | **0** |
-
-`errs: {}` and `deterministic true` throughout; the real roster plays to the
-same shape (median 37, p90 68) with no illegal actions.
+The sim baseline, which §29, §31 and `npm run arena` lean on — 1000 games on
+the placeholder pool: first / second / draw **545 / 446 / 9**, median **34**
+turns, p90 **67**; holo **5.05%**, red **1.15%**, gold **0** in 20,000 sampled
+cards. `errs: {}` and `deterministic true`; the real roster plays to the same
+shape (median 37, p90 68) with no illegal actions.
 
 **Gold at 0 is correct, not a broken roll.** Gold needs red × extreme ×
-level 10–15, and the extreme rate went from the engine's 1/30 to roll.js's
-1/200 — so the expectation over 20,000 sampled cards is about one, times
-P(level 10–15) on a placeholder pool whose bands mostly sit lower. It was only
-ever appearing because the engine's rate was 6.7× too high. Holo and red are
-unchanged in intent; they shift a whisker because roll.js decides both from
-**one** rng draw where the engine used two.
-
-Rendering was checked in headless Edge per §3.
+level 10–15, and the extreme rate is roll.js's 1/200 (the engine's old copy
+had 1/30 — §18) — so the expectation over 20,000 sampled cards is about one,
+times P(level 10–15) on a placeholder pool whose bands mostly sit lower.
 
 ### Known gaps
 
-- **Interaction is not automatically tested.** The engine is covered; clicking
-  through a turn in a browser is not. The rules tests cover what dispatch does,
-  not what the page does with it.
 - **Trap slots are drawn but empty.** Trap cards are not in the game.
-- **The deck is generated, not held.** `newGame({ decks })` already takes a
-  deck spec list, so wiring the wallet is building that list from holdings and
-  passing it — the engine needs no change. See `battle-pool.js`.
 - **Deck-out ends ~1% of games in a draw**, because `CONFIG.deckOut` is
   `'skip'`. That is the largest open rules decision left; it and the rest are
   tabulated at the bottom of `docs/DAGLINGS_RULES.md`.
@@ -543,32 +452,16 @@ string carried across — because there is no build step and `tools/serve.py` is
 a static file server, so a 301 is not available. The nav label, the footer link
 and both home-page CTAs point at the new page.
 
-**A species is a silhouette until the connected wallet has held one.** The
-whole rule lives in `js/discovery.js`; §"Discovery" in CLAUDE.md is the
-explanation. In short: discovery is current holdings ∪ a local per-address
-record, the record exists so a card you traded away stays discovered, and the
-record can only ever add to what the chain says.
-
-Two things worth not undoing:
-
-- **An undiscovered card carries no species data in the DOM.**
-  `createCardSilhouette()` (new, in `card.js`) builds it from the art alone —
-  no name, type, band, stats or flavor. CSS-hiding them would make the
-  catalogue a spoiler with a stylesheet over it.
-- **The silhouette is NOT `filter: brightness(0)`,** which is what the brief
-  assumed. The art is creature *and* void baked into one opaque PNG with no
-  alpha, so blacking it out blacks out the whole rectangle and the shape goes
-  with it — which is what it did on the first attempt. It is thresholded
-  instead (grayscale → brightness → contrast → invert) and multiplied against
-  a lit window, so the creature comes through as a real black shape. The
-  glowing blocks in the void survive the threshold and read as flecks around
-  it, which suits "still tangled in the chain" well enough to keep.
+Discovery, the silhouette that carries no species data, and why the
+silhouette is thresholded rather than `filter: brightness(0)` are CLAUDE.md's
+("Discovery", and the silhouette note under "A card back may never say which
+card it is"). What is only here:
 
 A discovered entry also carries the holder's own record: finish chips (Blue ·
-Holo · Red · Gold, lit for finishes held) and the 1–16 width scale with the
-levels held lit. Widths outside the species' band are drawn differently from
-widths merely not held yet — one is "never", the other is "not yet", and a
-reader counting gaps deserves to know which is which.
+Holo · Red · Gold · Purple, lit for finishes held) and the 1–16 width scale
+with the levels held lit. Widths outside the species' band are drawn
+differently from widths merely not held yet — one is "never", the other is
+"not yet", and a reader counting gaps deserves to know which is which.
 
 The reveal on first discovery reuses the pack opening's vocabulary: the card's
 bloom is `dc-surface` in `card.css`, and the flecks are `labs-fleck` in
@@ -581,29 +474,21 @@ built `dc-card--static` and never get `enableShowcase`.
 
 ## 8. Wallet lists are paged
 
-`js/paginate.js`, 50 a page, on **My Deck** and the **trade picker** — the only
-two lists that grow with the wallet. (`shop.html` renders no wallet cards, so
-it is untouched; the trade board and room show one trade's cards, which cannot
-run away.)
+`js/paginate.js`, 50 a page, on **My cards**, the deck builder's **collection
+pane** and the **trade picker** — the lists that grow with the wallet. The
+rules (only the current page in the DOM, `?page=` in the URL, filter → sort →
+paginate) are CLAUDE.md's. `shop.html` renders no wallet cards, and the trade
+board and room show one trade's cards, which cannot run away.
 
-- Only the current page is in the DOM. Not hidden — absent.
-- `?page=3` in the URL, `pushState` for paging and `replaceState` for a reset,
-  so refresh, shared links and the back button all work.
-- Order is filter → sort → paginate.
+`watchFoils()` pauses the foil of any card scrolled out of view. It was a
+local copy in `roster.js` and moved into `card.js`, because the component owns
+`.dc-card--offscreen`.
 
-`watchFoils()` (new, in `card.js`) pauses the foil animation of any card
-scrolled out of view. That mechanism already existed — it was a local copy in
-`roster.js` and `.dc-card--offscreen` in `card.css` — and has moved into the
-component, because the component owns the class. My Deck and the trade picker
-never had it and now do.
+**`?demo=N` on My Deck** mints N legal cards into the stub ledger so paging can
+be exercised against a deck nobody would collect by hand — dev only (§9).
+Verified at 420 cards: 9 pages, and `?page=99` clamps to 9.
 
-**`?demo=N` on My Deck is DEV ONLY** (`seedDemoHoldings` in `stub-ledger.js`).
-It mints N legal cards into the stub ledger and connects, so paging can be
-exercised against a deck nobody would collect by hand. Gated on the same
-`/__assets.json` check as the stale-art banner. Verified at 420 cards: 9 pages,
-`?page=99` clamps to 9, the readout tracks.
-
-### The page reset now has a user
+### The page reset has a user
 
 When §8 was written, "reset to page 1 when the filter changes" had nothing to
 reset — neither list had a control that changed its contents. The **sort
@@ -621,21 +506,10 @@ mid-order.
 
 ### What a deck is
 
-`js/decks.js`. A decklist is a **named list of card serials** — specific
-physical cards, not species and not counts. CLAUDE.md's "A deck is a list of
-card IDs" is the explanation; two consequences worth repeating:
-
-- One card can be in several decklists. Nothing is moved or locked by being
-  listed, and you cannot play two decks at once.
-- A deck can go stale. Trade a card away and the deck that listed it is
-  flagged and invalid until that card is removed or replaced. **It is not
-  silently dropped** — editing somebody's decklist because the chain moved is
-  worse than telling them.
-
-Ownership is never stored in a decklist. `decks.js` takes holdings as an
-argument, which is what keeps it honest when the wallet goes real.
-
-50 cards exactly (RULES §7). An invalid deck **saves but does not play**.
+CLAUDE.md ("A deck is a list of card IDs") has it: a named list of serials,
+one card in several decklists, a stale deck flagged rather than silently
+edited, ownership never stored in a decklist, exactly 50 to play, and an
+invalid deck that still saves.
 
 ### The battle seam
 
@@ -674,14 +548,6 @@ deck.html?demo=70&demodeck=50   ...and fill the first deck with 50 of them, set 
 
 `demodeck` only ever builds the FIRST deck, so it cannot trample real ones.
 Delete both with the rest of the stub.
-
-### Verified
-
-Builder at 420 held cards; a valid 50/50 (battle plays it, side panel reads
-`playing "Demo deck"`); an invalid 12/50 (battle falls back with the reason);
-missing cards (phantom serials injected from a throwaway same-origin page —
-the deck reported 14/50 and listed both with Remove buttons); phone width
-stacks with the sticky count.
 
 ### Known gaps
 
@@ -772,11 +638,12 @@ Both are off under `prefers-reduced-motion`.
 Three real cards beside *The names*: one blue, one blue holo, one red, so the
 colour split reads without a caption. **The list is fixed in the markup** —
 the point is the split, which has to be the same every load. Kiwatt is the
-blue because the windowed layout wants a native square crop and it has one;
-Weldpeck is the red because it **has red art** — most species do not, and a
-red without it prints a "Red art missing" flag, which is right on the roster
-and wrong in a decoration. Check `assets/daglings/*_red.png` before changing
-it.
+blue because the windowed layout wants a native square and it has one;
+Weldpeck is the red because it has a **red cutout of its own**
+(`assets/Daglings_NoBackground/weldpeck_red.png`), not an auto-red (§34).
+Auto-reds are a first pass, and a species with no red at all prints a "Red art
+missing" flag, which is right on Daglabs and wrong in a decoration. Check the
+`_red` cutouts before changing it.
 
 Three transform layers, and they have to stay separate or the last one wins:
 the slot carries the fan, `.namefan__float` carries the idle drift, `.tilt`
@@ -807,35 +674,25 @@ mined out."** Same words, world-voice. There is a comment beside it saying so.
 puts purple above gold, and the page has never named purple; the link points
 without explaining, which is what keeps the rumor a rumor.
 
-**Related, and still stale:** `FINISH_NOTE.purple` in `js/daglabs.js` says
-*"No species band reaches 16 yet, so purple is unpullable."* Forgekin and
-Overvolt are both band 10–16, so purple has been reachable since that art
-drop. One line, wrong on a different page.
+### Carapip is the "two of the same species" example
 
-### Triblidag is gone
-
-It was used as the "two of the same species are two different Daglings"
-example, but it is not on the roster — a reader could not go and look it up.
-Replaced with **Carapip** everywhere. One consequence worth knowing:
-`carapip` is now also a key in the engine's own placeholder pool, so
-`registerSpecies()` replaces that entry with the real Carapip when the site
-boots. That is what registration is for and the site is unaffected (its
-Coolant traps are barrelice and clatter), but **the rules tests rely on the
-placeholder's on-reveal Freeze**, so the roster-seam block must stay last in
-`scripts/battle-rules.test.mjs`. There is a note on the pool entry saying so.
+The example of two of the same species being two different Daglings is
+**Carapip** everywhere, because a reader can go and look it up. One
+consequence worth knowing: `carapip` is also a key in the engine's own
+placeholder pool, so `registerSpecies()` replaces that entry with the real
+Carapip when the site boots. That is what registration is for and the site is
+unaffected (its Coolant traps are barrelice and clatter), but **the rules
+tests rely on the placeholder's on-reveal Freeze**, so the roster-seam block
+must stay last in `scripts/battle-rules.test.mjs`. There is a note on the pool
+entry saying so.
 
 ### Sections that were dropped, and one that came back
 
 - **The Rumor** — the purple one, `#the-rumor` / `.story--rumor`: violet
   edge-tint, `#b08cf0` kicker, the line about a colour past gold. Dropped in
   the rewrite and since **restored** in its original position between Gold and
-  the close, with its original styling. Its CSS had been left in `site.css`,
-  so restoring it was markup only. Note it was added in an uncommitted
-  session, so `git diff HEAD` does not show it as a deletion — HEAD predates
-  it entirely.
-  **Its copy is out of date:** "None of them can produce the card" was true
-  when purple needed a band nobody had. Forgekin and Overvolt are both band
-  10–16, so purple has been pullable since that art drop.
+  the close, with its original styling. **Its copy is out of date** (§16 open
+  item 7).
 - **The First** (the Carapip prose) is still gone — it was not in the supplied
   set. Its card mount survives: `#card-first` now illustrates *Level and block
   width*, which is where a widths 1–5 specimen belongs anyway.
@@ -929,10 +786,10 @@ negative `body` margin.
 
 ## 12. Mobile pass
 
-Audited with `node scripts/check-mobile.mjs` (needs `npm install --no-save
-lighthouse` first, for puppeteer-core). It opens every page at 390 and 768 in
-a **real viewport with touch emulation** and fails on horizontal overflow,
-tap targets under 44px and text under the floor. Currently **0 issues**.
+Audited with `node scripts/check-mobile.mjs` (puppeteer-core is a
+devDependency). It opens every page at 390 and 768 in a **real viewport with
+touch emulation** and fails on horizontal overflow, tap targets under 44px and
+text under the floor. Currently **0 issues**.
 
 **Use that script, not an iframe.** The first version ran each page in a
 390px-wide iframe and was wrong twice: an iframe cannot report `pointer:
@@ -940,30 +797,21 @@ coarse`, so every rule gated on it was invisible to the audit, and it
 disagreed with a real 390px window about overflow in the nav. Both were real
 bugs it reported as fixed.
 
-### What was wrong, and is not now
+### What was fixed, and where the reasons live
 
-- **The nav had no menu.** Below 720px `.nav__links` was `display: none`, so a
-  phone could not reach any page but the one it was on; between 721 and ~960
-  it overflowed instead (at 768 the row wanted 910px inside a 722px wrap, and
-  daglabs.html genuinely scrolled sideways). The same list is now a panel
-  under a hamburger at ≤960px.
-- **The menu painted under the page.** `.page-head` and `main` are both
-  `z-index: 1` and `main` comes later, so the nav loses on document order.
-  Fixed with a root class that lasts exactly as long as the menu is open —
-  raising the header permanently flips a worse bug, because the battle play
-  sheet is `position: fixed` INSIDE `main` and must cover the nav.
-- **Cards were illegible when small.** On the battle board a card is ~46px and
-  its name rendered at 2.4px. Now handled by container queries in
-  css/card.css — see "Compact card" there. Three tiers: drop the prose, drop
-  the furniture, then drop everything but art and level.
+- **The nav's menu, and the menu painting under the page** — §14, "Three bugs
+  a real phone found".
+- **Cards illegible when small.** On the battle board a card is ~46px and its
+  name rendered at 2.4px. The first fix was container-query tiers that dropped
+  content as the card shrank; they are deleted (CLAUDE.md, "A card is the SAME
+  CARD"), and the board itself is §16 open item 2.
 - **Tap targets and type floors** across every page. Two standing decisions
   are written at the top of the MOBILE PASS block in css/site.css: 44px
   applies on coarse pointers *and* small screens, and uppercase tracked
   micro-labels stop at 12px rather than 14px on purpose.
-- **Hover-only affordances.** The shop's pack "open" hint was revealed on
-  hover, i.e. never on a phone; the deck builder's View button likewise.
-- **Foils** are now paused off-screen on the home page too (eight animated
-  foils on one long page), via the same `watchFoils()` the grids use.
+- **Hover-only affordances** (the shop's pack hint, the deck builder's View
+  button) now show on touch, and the home page's foils pause off-screen via
+  `watchFoils()`.
 
 ### Left alone deliberately
 
@@ -1001,29 +849,13 @@ clock through puppeteer.
 
 ### The worker does not register on the dev server
 
-**This is the fix for a bug that wasted a whole round of "I changed the CSS and
-the page did not change".** `sw.js` is cache-first for css and js and never
-calls `skipWaiting()`, so on localhost it served a stylesheet from a previous
-session's cache and kept serving it through reloads — hard reloads included,
-because the old worker still controlled the page. Meanwhile `tools/serve.py`
-was correctly sending `no-store` and the file on disk was correct. Disk, server
-and rendered page all disagreed, with nothing anywhere to say why. The symptom
-presented as "your fix isn't working"; the real state was a `daglings-shell-v7`
-cache being replayed.
-
-`js/pwa.js` now gates registration on the same `/__assets.json` probe as every
-other dev affordance, so it cannot reach production — only the dev server
-answers that path. It also **tears down any worker and `daglings-*` cache it
-finds on the dev server**, because the gate arrives after the damage and anyone
-who loaded localhost earlier still has one. Note the clean render is **one
-reload away, not zero**: unregistering does not evict a live controller.
-
-**`?sw=1` forces registration back on.** `npm run check:pwa` passes it (see
-`package.json`), which is how the real worker is still exercised — the check has
-to run against a server and the dev one is the only one it has. Verified: plain
-localhost registers nothing and the page is uncontrolled; `?sw=1` registers and
-fills `daglings-shell-v11`; a worker left over from before the gate is gone after
-one plain load; production still registers normally.
+CLAUDE.md ("Running it") has the rule and the reason: a cache-first worker
+with no `skipWaiting` served a previous session's stylesheet through hard
+reloads, and disk, server and page disagreed with nothing to say why.
+`js/pwa.js` gates registration on `/__assets.json` and tears down any worker
+and `daglings-*` cache it finds there; the clean render is one reload away,
+not zero. **`?sw=1` forces registration back on**, which is how
+`npm run check:pwa` still exercises the real worker.
 
 ### Three things worth not undoing
 
@@ -1050,17 +882,10 @@ add the API's prefix to `CHAIN_PATHS` and nothing else changes.
 
 ### The mark
 
-`assets/brand/Kaspa-logo.svg` is the **icon mark alone — no wordmark**.
-`viewBox="0 0 197.05 196.86"` (square), zero `<text>` elements, two shapes: a
-`#1a1a1a` circle and a `#6fc7ba` path. So every use has to supply its own word,
-which is why the three placements below each pair it with text rather than
-letting it stand on its own. `Kaspa-logo.svg.webp` is deleted.
-
-**It is used as shipped.** Never recoloured, never redrawn, never scaled
-non-uniformly. `.kaspamark__logo` sets `flex: none` so a tight row cannot squash
-it out of square, and `.kaspamark`'s `gap: 0.6em` is the mark's clear space —
-it scales with the text it sits beside, so the breathing room holds at every
-size the mark is used at.
+`assets/brand/Kaspa-logo.svg` is the icon mark alone, used as shipped —
+CLAUDE.md ("The Kaspa mark") has the rule and the wording, "Built on Kaspa".
+The file is `viewBox="0 0 197.05 196.86"` (square), zero `<text>` elements, two
+shapes: a `#1a1a1a` circle and a `#6fc7ba` path.
 
 One deliberate deviation, and it is background rather than mark: the logo's
 centre is `#1a1a1a`, which all but vanishes on `#0a0e16`. `.kaspamark__logo`
@@ -1068,12 +893,8 @@ puts `rgba(255,255,255,.06)` *behind* the disc so the core stays readable. Not
 one colour inside the file is touched. The hero lockup and the record panel
 both turn it off, because they sit on lighter grounds already.
 
-### Wording
-
-**"Built on Kaspa".** Kaspa is a community project with no company behind it,
-so there is nobody to be official with or partnered to. Never write either word.
-The hero says "Minted on Kaspa", which is a claim about where the NFT lives and
-is true.
+The hero says **"Minted on Kaspa"**, which is a claim about where the NFT
+lives and is true.
 
 ### Where it is
 
@@ -1083,17 +904,11 @@ is true.
 | `index.html` hero, under the h1 | Minted on Kaspa | 12px, caption-quiet |
 | the record panel's title | ON-CHAIN RECORD | 14px, replaced the generic hex |
 | **card face's footer** | — | **not used** |
-| booster pack footer line | KASPA L1 | cap height of a 2.7cqw line — **§23b** |
-| card back, fine print | KASPA L1 | cap height of a 2.1cqw line — **§23c** |
+| booster pack footer line | KASPA L1 | the mark shows only above the 8px ink gate — **§23g** |
+| card back, fine print | KASPA L1 | the mark shows only above the 8px ink gate — **§23g** |
 
-The footer mark is built by `buildKaspaMark()`, which has since **moved to
-`js/kaspa-mark.js`** so the pack and the card can use it too — see §23a. It
-still lands on every page from one place, the same way the nav does.
-
-**The last two rows are under the ~8px collapse threshold this section is
-about**, at 1.5–5.8px of ink. They were added on request, at cap height, and
-the consequence is measured and unresolved in **§23e**. Nothing else should
-join them until that is settled.
+The footer mark is built by `buildKaspaMark()` in `js/kaspa-mark.js` (§23a),
+so it lands on every page from one place, the same way the nav does.
 
 **Why the card footer prints "KASPA L1" with no mark.** The footer's type is
 7.5px, so the mark would be ~8px. Rendered at 4× and looked at: at that size the
@@ -1158,19 +973,6 @@ A `--cw: 50px` rule I added at ≤768 overrode the existing ≤680 rule and push
 the battle board to 406px inside a 390px viewport. It is gone. If you add a
 width variable at a breakpoint, check what narrower breakpoints already say
 about it.
-
-### Verification
-
-`npm test` (rules + check-sw), `npm run check:pwa` (**24 pass, 0 fail**) and
-`node scripts/check-mobile.mjs` (**0 issues** across six pages at both
-viewports). The branding pass itself introduced two failures that the mobile
-check caught and are now fixed: the footer credit was a 19px-tall tap target,
-and the flip button's 11px label sat under the 12px floor.
-
-`sw.js` `VERSION` is bumped to `v2`. **Bump it on any deploy that changes a
-shell file.** css and js are cache-first and carry no content hash — only art
-does — so without a bump an already-installed reader keeps serving the old
-`chrome.js` and never sees a word of this.
 
 ---
 
@@ -1257,10 +1059,9 @@ CLAUDE.md).
 
 ## 16. Where things stand — read this first
 
-### Since v38 — the current state (sw.js v46)
+### Current state (sw.js v46)
 
-Everything below this block describes the site at `v38`; this block is what
-changed after it, newest last. All on `main`, all deployed.
+All on `main`, all deployed on daglings.com. Newest last.
 
 **Card art (§34 has the detail).** The one-size mass-box fit is retired. A
 cutout is now placed **as the generator framed it**: full art puts the whole
@@ -1314,369 +1115,92 @@ the compositor supplies the voids. The Daily Sighting has three supply bounds.
 DAGLINGS_RULES.md has an Open decisions section on the block economy (median
 played level 2, p90 level 6).
 
-`npm test` is **23 gating click flows** (new: `story-dev`) plus the unit checks.
+`npm test` is **23 gating click flows** (the newest is `story-dev`) plus the
+unit checks.
 
-### Branches
+**Paid packs are not live**, and that is what makes every deploy so far safe:
+the payment is a stub, the starter deck is `available: false`, and the shop
+says plainly that nothing is charged. Read the **"regulatory must-do before
+paid packs go live"** checklist at the end of `docs/AUDIT_2026-09.md` before
+wiring a real payment (§32).
 
-> **Current state. Detail is in §33 (cutscenes), §34 (card compositing) and the
-> Story Mode docs.**
->
-> **One branch, `main`, live on daglings.com.** `sw.js` is at **`v38`**. Two
-> branches were merged into it, in this order, and then **deleted locally and on
-> origin**. Their `*.daglings.pages.dev` previews **still answered 200** after the
-> deletion (checked twice, hours apart) — unlike earlier branches, Cloudflare kept
-> the aliases, so remove them in the Pages dashboard if they should go:
->
-> | branch | what it carried |
-> | --- | --- |
-> | `campaign-cutscenes` | The campaign rewritten against `docs/RESEARCH_CAMPAIGN_WRITING.md`: the ladder reordered (Varga 4 at medium, Tam 6 at hard), a 38×2 box lint and a no-trailing-comma rule that fail `npm run campaign`, 12–24 barks per duelist on new state triggers (`start`, `player-wide`, `lost`, `kill`, `red-enters`, `finishing-blow`, `idle`, low life at 12/50), loss scenes whose button restarts the duel, rematch pools, Wren seeded in eight intros — and **a fix for a leak**: `play:<species>` and `signature` barks used to fire on a face-down play and name the card. Then §33: creatures on stage as cutouts, portraits that move and react, the opening rebuilt, scene sounds, and art slots that drop in by filename. |
-> | `card-compositing` | §34: every card with a cutout in `assets/Daglings_NoBackground/` is composited onto the master voids by `scripts/composite-cards.mjs`, with auto-red where there is no red cutout, an alpha check, and `/dev/composites.html`. **The cutouts are the source of truth: a new species's art is a cutout and `npm run assets`.** No square crops of red art any more (red is always full-art). |
->
-> Also on `main` directly: **the 18+ gate is a centred modal** (it was a panel
-> pinned to the left edge with its chamfer cut off), audited by `check-mobile`
-> at 390/768/1440 and by its click flow; the click harness takes
-> `DAGLINGS_PORT` so a worktree can test its own server; and **`tools/serve.py`
-> listens with a backlog of 128** — the default of 5 refused connections under
-> a burst of module imports, which showed up as a *different* click flow
-> failing each run with "Failed to fetch dynamically imported module".
->
-> `npm test` is **twenty-two gating click flows** (new: `story-loss`,
-> `story-staging`) plus `scene-cues.test`. Kestrel Duane is a woman (cast doc).
->
-> **Then the composites were re-placed, after the merge, on `main`** (§34 has the
-> rule): every creature is sized by its visible mass to one target — 75% of the
-> card's width, inside a safe area clear of the name bar and the chip zone, void
-> on every side — and centred on its alpha-weighted centre of mass. Cutouts cut
-> at a canvas edge shrink like everyone else and **fade out at the cut** instead
-> of bleeding. Only Pinchill (`art_scale 0.85`, it is small) and Kindling
-> (`art_offset [-0.03, 0]`) carry corrections. Tuned by eye on
-> **`/dev/composites-sheet.html`** (full-art blue / red / windowed tabs) and
-> **`/dev/composites.html`** (nudge, scale, Save — Save is `POST /__placement`,
-> which exists only in `tools/serve.py`). Both pages are dev-only, but note they
-> are deployed: in production they render one line and fetch nothing.
->
-> **Still waiting on art:** fresh cutouts with air on every side for Overvolt
-> (cut all four sides), Huskrit, Barrelice and Rublet (the fade crosses the
-> face), Prismek and Weldpeck; and any cutout at all for Gravern, the one
-> full-bleed card left. The cutscene art list is in `docs/AUDIT_CUTSCENES.md` §6.
->
-> **Superseded — this was the state before the two merges above.**
->
-> **One branch, `main`, live on daglings.com.** `sw.js` was at **`v29`**. It
-> carries everything below plus §32 — **the retention and compliance pass**.
->
-> `research-loop` was fast-forward merged into `main` and **deleted, locally and
-> on origin**, so `https://research-loop.daglings.pages.dev` now 404s — the same
-> fate as every branch before it. Nothing was lost; the work is in `main`'s
-> history, and unlike previous branches the reasoning is not only in this file:
-> **`docs/AUDIT_2026-09.md` is the record**, with a before/after score for all 22
-> recommendations, the deferred list and a regulatory checklist.
->
-> ```
-> d2a668b  Nicknames and field notes, and the price that cannot go in one
-> fc61ffd  Community decks with a "you own X/50" overlay
-> 03a2b07  The Field Journal: a daily streak that is hard to lose
-> 9864cb7  Shareable images of a pull and a binder, and a social preview
-> 06e85c4  A spend cap, a purchase statement, self-exclusion, and a cool-down
-> 9e2a245  An 18+ gate on the shop and trading, and on nothing else
-> d68450b  The Field Guide: the first two duelists play with no wallet
-> 2e72a4e  Completing the catalogue grants a name, never a card
-> 1749503  The burn is cost and provenance, not supply
-> ec87457  The pack reveal stops telling you what you have before it shows you
-> 79f51ab  The pack odds are published above the Buy button
-> 90a1814  The confirm panel leads with the dollar price, not the KAS amount
-> 38cb498  HANDOFF audited against the repo, not against memory        <- was main
-> ```
->
-> **THE THREE THINGS THE SITE WAS DOING THAT IT SHOULD NOT HAVE BEEN**, all found
-> by scoring the site against `docs/RESEARCH_TCG_RETENTION.md` rather than by
-> looking for bugs:
->
-> | | |
-> | --- | --- |
-> | the pack reveal **telegraphed rarity before the flip** — and there was no flip: `seatNext()` built the card face-up, the glow flashed `is-${best}` before any card was seen, and only rare cards got an anticipation pause, so the PAUSE said what was coming | fixed in `js/open.js` |
-> | the burn was described as **supply** on the home page ("gone from the supply for good") | fixed in `index.html` |
-> | **Story Mode gated the first match behind a wallet** | fixed by `js/loaner.js` |
->
-> **NINE NEW MODULES, AND SIX RULES THAT NOW FAIL THE BUILD.** The pattern
-> throughout is that a rule which was true and had nothing keeping it true gets a
-> scanner or a derivation, not a comment:
->
-> | rule | enforced by |
-> | --- | --- |
-> | the published odds describe the engine | `scripts/odds.test.mjs` — analytic vs 40,000 rolled packs |
-> | no page writes a pull rate in prose | `odds.test.mjs` check 6 — **this caught a live bug**, `js/daglabs.js`'s "Roughly one in twenty" |
-> | the burn is never framed as supply or value | `odds.test.mjs` check 6b |
-> | catalogue completion mints nothing | `scripts/titles.test.mjs` — kompu gacha |
-> | a share image cannot carry a price | `scripts/share.test.mjs` — imports, strings, call sites, captions |
-> | a streak cannot be bought | `scripts/journal.test.mjs` |
->
-> **`npm test` IS TWENTY GATING CLICK FLOWS NOW**, up from ten, plus eight unit
-> suites. `node scripts/check-mobile.mjs` is 0 issues and `npm run check:pwa` is
-> 24/0. There is a new asset step, `npm run og`, in the `assets` chain.
->
-> **`check-mobile.mjs` now answers the 18+ gate before it audits.** Without that
-> it measured the gate instead of the shop and reported both paid pages clean —
-> a silent loss of coverage on the two pages with the most controls on them.
->
-> **PAID PACKS ARE STILL NOT LIVE** and that is what makes this deploy safe: the
-> payment is a stub, the starter deck is `available: false`, and the shop says
-> plainly that nothing is charged. `docs/AUDIT_2026-09.md` ends with the
-> **"regulatory must-do before paid packs go live"** checklist — age verification
-> that is not self-declared, geo-restriction, server-side enforcement of the
-> spend cap and self-exclusion, per-market counsel, and a rating decision. **Read
-> it before wiring a real payment.**
->
-> **Superseded — this was the state before §32. Detail is in §29, §30 and §31.**
->
-> **One branch, `main`, live on daglings.com.** `sw.js` was at **`v26`**. It
-> carries §29 (the four AI difficulties), §30 (the deck builder — the leak, the
-> phone pass, and Save / My decks / dev deck) and §31 (**Story Mode**).
->
-> `story-mode` was fast-forward merged into `main` and **deleted, locally and on
-> origin**, so `https://story-mode.daglings.pages.dev` now 404s — the same fate
-> as every branch before it, with the same consequence: **the preview links in
-> §31 are dead.** Nothing was lost; the work is in `main`'s history.
->
-> ```
-> 5b5ec4d  Save is authoritative, a dev deck in one tap, and Replay intro
-> 3be54d2  Merge main: the phone perf pass, Save UX, My decks and the dev deck
-> 654c41f  Story Mode: ten duelists, a ladder under the Battle tab, and a card
-> c88ab6a  Deck builder: a visible Save, a My decks panel, and a dev deck   <- was main
-> ```
->
-> **THE SITE HAS A CAMPAIGN NOW.** Ten duelists, a ladder, a cutscene player
-> and a card for a first win — all under the **Battle tab**, not beside it: the
-> nav still has one Battle entry and `battle.html` carries a Quick Duel / Story
-> switch. `story.html` is a redirect to `battle.html?mode=story`.
->
-> **The three rules this work added, all in CLAUDE.md**, because each is the
-> kind that is easy to undo by accident:
->
-> | | |
-> | --- | --- |
-> | §31a | the AI's search is capped in **evaluated states, not milliseconds** — a clock made the opponent's move a function of the machine, so a match played on a phone would not have replayed on the server that validates it |
-> | §30 | a grid of cards must not accumulate; anything attaching to a page-lifetime object on behalf of an element must be able to let go |
-> | §30e | the deck builder's **Save is authoritative** — the builder edits a working copy and the store does not move until it is pressed |
->
-> **`v26` is the bump the campaign needs.** `story-mode` was deliberately kept a
-> version ahead of `main` for exactly this merge: had both said `v25`, the Story
-> Mode deploy would have landed with no cache change at all and every installed
-> reader would have kept the pre-campaign shell.
->
-> **If a fix looks like it has not shipped, check this first.** The worker
-> claims but deliberately does not `skipWaiting`, so a new version takes over
-> only once every tab of the site is closed. A tab left open from before a
-> deploy keeps running the old JS, which is indistinguishable from the fix not
-> working.
->
-> **`npm test` is ten gating click flows now**, plus the campaign drift check,
-> the placeholder-deck check and the dialogue-trigger check. `npm run sim`
-> returns the §6 baseline unchanged, `npm run check:pwa` and
-> `node scripts/check-mobile.mjs` are clean, and `npm run assets:check` includes
-> the ten duelist portraits.
->
-> **The next piece of work starts a new branch off `main`.** Pushing it is the
-> preview, no extra step (§15).
->
-> **Superseded — this was the state before §31. Detail is in §29.**
->
-> **One branch, `main`, live on daglings.com.** `sw.js` was at **`v23`**.
->
-> `ai-difficulty` was fast-forward merged into `main` and **deleted, locally and
-> on origin**, so `https://ai-difficulty.daglings.pages.dev` now 404s — the same
-> fate as every branch before it, with the same consequence: the preview links in
-> §29 are dead. Nothing was lost; the work is in `main`'s history.
->
-> ```
-> d5a51a9  Four AI difficulties, and the hidden-information rule made structural
-> 31e9a6a  The nav under the notch, and the check that would have caught it  <- was main
-> ```
->
-> **The battle page has an opponent picker now** — Easy, Medium, Hard, Ultra,
-> default Medium, remembered across reloads, locked at deal so a game in progress
-> keeps the opponent it was dealt against. Two new modules, `js/ai-view.js` and
-> `js/ai-search.js`, are precached.
->
-> **The rule §29 exists to enforce: the AI reads only what its player can see.**
-> It is enforced structurally — every tier decides on a redacted state — not by
-> discipline at the call sites. CLAUDE.md carries it.
->
-> The suites pass on the merged tip: `npm test` (7/7 gating click flows, the
-> hidden-information test among them), and `npm run sim` returns the §6 baseline
-> unchanged, which is what says Medium still plays exactly as it did.
->
-> **Superseded — this was the state before §29. Detail is in §25–§28.**
->
-> **One branch, `main`, live on daglings.com.** `sw.js` was at **`v22`**.
-> Recent work went straight to main rather than through a branch, because the
-> last four pieces were live breaks or the checks that catch them:
->
-> | | |
-> | --- | --- |
-> | §25 | the play sheet's controls were dead — **had been since it shipped** |
-> | §26 | the trade picker's Post offer and Cancel were dead |
-> | §27 | a click check for every flow, in `npm test` |
-> | §28 | the nav sat under the notch, worst in the installed PWA |
->
-> **Two dead controls on two tabs in two weeks**, both from a click that never
-> reached the thing that would have acted on it, neither throwing, neither
-> logging. §27 is the answer to that and it found the second one.
->
-> **`npm test` needs a browser now.** `puppeteer-core` is a real devDependency
-> (5.8MB, downloads no browser of its own), so a plain `npm install` is enough.
->
-> Everything below about §23 and §24 still stands.
->
-> `lore-page` was fast-forward merged and **deleted, locally and on origin**,
-> so `https://lore-page.daglings.pages.dev` now 404s. Same as every branch
-> before it.
->
-> **The site has eight tabs now.** `lore.html` sits beside Daglabs in `PAGES`,
-> and the footer's "Lore" link points at it instead of at the markdown doc.
->
-> ```
-> 192aeba  Lore page merged: HANDOFF 24, and the CRLF trap in the drift check
-> a656a94  The lore page, built from the doc rather than typed
-> fbc4098  Roster export for lore writing              <- was main
-> ```
->
-> The suites pass on the merged tip: `npm test` (58 shell files, lore in step
-> with the doc), `npm run check:pwa` (24/0), `node scripts/check-mobile.mjs`
-> (0 issues across **nine** pages), `npm run assets:check` clean.
->
-> **The state below this line is older than the paragraph you just read.**
->
-> `pack-footer-kaspa-mark` was **fast-forward merged into `main` and then
-> deleted, locally and on origin** — the same thing that happened to
-> `card-back-kaspa`, `mobile-and-pwa`, `rules-page-and-dag-cubes` and
-> `pricing-and-burn` before it, and with the same consequence: **its preview URL
-> is gone.** `https://pack-footer-kaspa-mark.daglings.pages.dev` now 404s, and
-> every link to it in §23 is dead. Nothing was lost; all eight commits are in
-> `main`'s history.
->
-> The suites that guard a deploy all pass on the merged tip: `npm test` (54
-> shell files), `npm run check:pwa` (24/0), `node scripts/check-mobile.mjs`
-> (0 issues), and `npm run assets:check` clean with 3 card-back variants.
->
-> ```
-> 5eab93b  HANDOFF 23h and the back-fingerprint rule CLAUDE.md has to carry
-> e1278af  Rendered card backs on the battle board, discovered from a list
-> 53fc17f  HANDOFF 23e settled, 23g added, and the two rules CLAUDE.md now has to state
-> 6ac2ad8  The pictured deck: one render wherever a deck is shown as an object
-> 66b7c34  The 8px ink gate: show the Kaspa mark only where it can be read as one
-> 42677cf  HANDOFF 23 and the Kaspa mark rule: what shipped, and the one open call
-> f4342d1  Card back: the house emblem at the centre, KASPA L1 at the foot, a sediment field
-> 0f76c0c  The Kaspa mark on the booster pack's footer line
-> 5bae1de  HANDOFF 16: one branch again, and it is main   <- was main
-> ```
->
-> **THE ASSET PIPELINE GREW TWO STEPS.** `npm run assets` now also runs
-> `cut-deck.mjs` and `cut-cardbacks.mjs`. Three separate renders on this site
-> arrive with a transparency checkerboard baked in as real pixels, and all three
-> are cut the same way — see CLAUDE.md and §23g/§23h before touching any of them.
->
-> **The next piece of work starts a new branch off `main`.** Pushing it is the
-> preview, no extra step (§15).
->
-> **Superseded — this was the state before §23.**
->
-> **There is one branch: `main`, and it is live on daglings.com.** It carries
-> everything in §19–§22: the rules page, the DAG cubes and the round-robin tip
-> rule, product pricing, the mobile performance pass, the two-product shop, the
-> burn counter, and the rules-doc corrections. `sw.js` is at **`v15`**.
->
-> `rules-page-and-dag-cubes` and `pricing-and-burn` were fast-forward merged
-> into `main` and then **deleted, locally and on origin** — the same thing that
-> happened to `card-back-kaspa` and `mobile-and-pwa` below, and with the same
-> consequence: **their preview URLs are gone.** Every
-> `<branch>.daglings.pages.dev` link in §19, §20 and §22 now 404s. Nothing was
-> lost; every commit either carried is in `main`'s history.
->
-> The suites that guard a deploy all pass on the merged tip: `npm test`,
-> `npm run check:pwa` (24/0), `node scripts/check-mobile.mjs` (0 issues across
-> eight pages).
->
-> ```
-> 6bfc505  Withdraw the starter deck until its decklists exist
-> bdde5bf  RULES 3b: the holo-per-booster figure was calibrated against 20 cards
-> d2a7d34  Two products, the burn, and the rules doc caught up with the engine
-> 73bd4f6  Mobile performance: measure first, then change six things
-> 1993da0  A pack costs two dollars, paid in KAS at the market rate
-> b7e1046  Rules page, GHOSTDAG parents, and cubes on the DAG canvas
-> 578a953  One roll engine: roll.js is the single source of truth   <- was main
-> ```
->
-> **The next piece of work starts a new branch off `main`.** Pushing it is the
-> preview, no extra step (§15).
+**A merge that changes the shell lands its `sw.js` bump with it.**
+`story-mode` was kept one `VERSION` ahead of `main` for its whole life for
+exactly this: had both said the same version, the campaign would have
+deployed with no cache change behind it and every installed reader would have
+kept the old shell. And if a fix looks like it has not shipped, read §30g
+before touching the code.
 
-**Historical, from when this section was written — there was one branch,
-`main`, at `38c54a6`:**
+### Open items
 
-| branch | at | state |
-| --- | --- | --- |
-| `main` | `38c54a6` | pushed, **live on daglings.com** |
+Ordered by how likely they are to matter.
 
-`card-back-kaspa` and `mobile-and-pwa` were both fast-forward merged into
-`main` and then **deleted, locally and on origin**. Nothing was lost — every
-commit either carried is in `main`'s history — but two consequences are worth
-knowing:
+1. ~~**`battle-turn` does not gate**~~ — **done 2026-09-27** (§27). No dev hook
+   was needed: the only luck was the deal, `Math.random()` in `newGame()`, and
+   the flow now seeds it before the page loads. Seed 3 reaches the empty rival
+   board every run. Every click-driven flow gates.
+2. **The battle board cannot show type or stats on a phone.** Four slots across
+   a 390px screen, each cell 1.4x the card to allow the defence rotation, puts
+   the ceiling at ~53px — and pushing toward it is what reintroduced horizontal
+   scroll once already (§14). At 46px a type pill renders at about 1.3px.
+   Fixing it means redesigning the board, not retuning a number and not
+   shrinking the card (CLAUDE.md, "A card is the SAME CARD").
+3. **Look at the site on a phone.** §17's changes and the rules page went to
+   production on measurements: every number came from a real browser at a real
+   viewport and every suite passes, but nobody has looked at them on a real
+   device and said yes. The windowed panel in §17c is what that costs — it
+   measured correct, was visibly wrong, and reached `daglings.com` before
+   anyone spotted it.
+4. **The thickness dial is still in the tree.** The values are baked
+   (`--card-thickness`, `--card-edge-reveal`, css/card.css:23), but
+   `attachThicknessDial()` in `js/card-showcase.js` and the `.dc-dial` rules in
+   `css/card.css` still ship. Delete **both** halves.
+5. **The PWA install banner paints over the pack-opening overlay.** Seen at
+   390×844: `.installbar` is fixed and outranks `.opening`'s `z-index: 200`, so
+   it sits on top of a modal and would cover the summary bar too. The prompt
+   was moved out from under it, and the cool-down and the note editor are
+   overlays at `z-index: 210` that clear `.opening` — but nothing clears
+   `.installbar`, which is the actual bug. Not investigated.
+6. **`addTilt` is still duplicated in `js/open.js` and `js/pack.js`.**
+   `js/tilt.js` is the shared one; the pack's copy is fairly argued (a pack is
+   a different shape with a different pivot), the pack-opening grid's is not.
+   The idle sway lives only in the shared module, so open.js's revealed cards
+   do not get it.
+7. **The home page's Rumor copy is out of date.** "None of them can produce
+   the card" (`#the-rumor` in `index.html`) was true when purple needed a band
+   nobody had; Forgekin and Overvolt are both band 10–16, so purple is
+   pullable. The markup carries a NOTE saying so.
+8. **No card prints its ability, and the battle tab does not use the rules
+   diagrams.** No entry in `data/daglings.json` carries the optional printed
+   `ability` prose (§19d), so the rules page describes abilities a player
+   cannot read off a card. `typeWheel()` / `turnOrderStrip()` were built for an
+   in-game help sheet (§19c) and only `rules.html` consumes them.
+9. **Two Cloudflare Pages previews outlived their branches.**
+    `campaign-cutscenes` and `card-compositing` were deleted locally and on
+    origin, and their `*.daglings.pages.dev` aliases still answered 200 hours
+    later, where earlier branches' previews went 404 on deletion. Remove them
+    in the Pages dashboard if they should go.
+10. `carapip` is registered twice in the battle engine — once as the
+    placeholder pool's on-reveal Freeze that the tests depend on, once by the
+    real roster, which overwrites it (§10). It works; it is a collision waiting
+    to confuse someone.
+11. **TODO(chain)**, in three places and all the same cause — the wallet is a
+    stub: `CHAIN_PATHS` in `sw.js` is speculative (§13), and the record panel's
+    MINTED and HOLDER rows are placeholders rendered in a dimmed `is-todo`
+    style so nobody reads them as live data (§10).
+12. **The showcase spin may want reshaping.** It is one `SHOWCASE_EASE` across
+    `SHOWCASE_SPIN_MS` (1800ms), which spends **78ms per pass** within ±8° of
+    side-on, so the card's edge barely registers at profile. An easing that
+    loiters through the profile was built once, as a diagnostic, and reverted;
+    whether it is still wanted has not been asked.
+13. Mobile Lighthouse **Performance is 64**. Never investigated.
 
-- **Their Cloudflare preview URLs are gone.** A preview exists only while its
-  branch does, so `card-back-kaspa.daglings.pages.dev` and
-  `mobile-and-pwa.daglings.pages.dev` now 404. `mobile-and-pwa`'s had been
-  shared around, which is the only reason it had been kept this long.
-- **The next piece of work starts a new branch off `main`.** Pushing it is
-  the preview, no extra step (§15).
+### Two measurement traps
 
-```
-38c54a6  Windowed panel: the same two rows as full-art below 150px
-7e2c11e  Bring HANDOFF back in step with the branch
-1eee051  Packs open on a tap, the nav mark reads, and two empty boxes go
-81c9df9  Idle sway on touch, the Kaspa mark in the nav, and a shorter DAG
-053433e  Kaspa card back, back-face depth, and the compact card tiers
-b1c84c8  404 page, daglings.kas in the footer, an un-clipped wallet button
-```
-
-**None of §17 has been reviewed by eye on a real device.** Every number in it
-came from a measurement and the three suites pass, but it went to production
-on the strength of that rather than on somebody looking at it and saying yes.
-The windowed panel in §17c is what that costs: it measured correct and was
-visibly wrong, and it shipped to `daglings.com` before it was caught. **Look
-at the site on a phone.**
-
-### The deploy flow
-
-See §15 for the whole of it. The two things that bite:
-
-- **A push to `main` deploys `daglings.com`; a push to any other branch gets a
-  preview at `https://<branch>.daglings.pages.dev`.** No build step.
-- **Bump `VERSION` in `sw.js` in the same commit as any css or js change.**
-  Everything but art is cache-first with no content hash, so the cache name is
-  the only thing that tells an installed reader to re-fetch. **It is at `v11`.**
-
-### What is verified, and by what
-
-Every number quoted in §17 came from a real browser at a real viewport
-(puppeteer-core, which arrives with lighthouse), not from an iframe or a narrow
-window — an iframe cannot report `pointer: coarse` and got nav overflow wrong
-twice. The standing suite:
-
-```
-npm test                      # battle rules + check-sw (precache drift)
-npm run check:pwa             # 24 checks, real install criteria
-node scripts/check-mobile.mjs # 7 pages x 2 viewports: overflow, 44px, 12px
-```
-
-All three pass on `main` at `38c54a6`: `npm test` ok, check-pwa
-**24 pass, 0 fail**, check-mobile **0 issues** across seven pages at both
-viewports.
-
-**None of them covers a card's layout, the pack screens, or the nav mark.**
-Everything in §17b and §17c was measured by a throwaway puppeteer script
-against the real pages — `isMobile: true, hasTouch: true` for a genuine
-`pointer: coarse`, since puppeteer's `emulateMediaFeatures` does not accept
-`pointer` at all. Two traps worth inheriting:
+Everything §17 quotes was measured by a throwaway puppeteer script against
+the real pages, with `isMobile: true, hasTouch: true` for a genuine
+`pointer: coarse` (puppeteer's `emulateMediaFeatures` does not accept
+`pointer` at all). Two traps from that work are worth inheriting:
 
 - **The pack reveal is click-driven** ("Click to reveal", one card per click),
   so a script that only waits measures an empty grid and concludes the layout
@@ -1685,55 +1209,38 @@ against the real pages — `isMobile: true, hasTouch: true` for a genuine
   repainted when it closes, so it reads stale during an opening. Assert
   against `packsOf()` in the ledger, not against the DOM.
 
-**Not covered by any of them**, and therefore only ever checked by eye or by a
+**Not covered by any check**, and therefore only ever checked by eye or by a
 throwaway script: how a card looks at a given size, where the record panel's
 connector lines land, whether the pack grid fits on screen, and anything about
-the DAG canvas. If you change a card tier, a grid, or the record layout, you
-are re-opening ground no test guards. §17 says how each was measured.
+the DAG canvas. If you change a grid or the record layout, you are re-opening
+ground no test guards.
 
-### Three rules that now have numbers attached
+### The card rule
 
-**Cards. THE RULE: a compact card is the same card, smaller.**
+**A compact card is the same card, smaller.** CLAUDE.md has the rule and why
+the container-query tiers were deleted; `css/card.css` ends with a block saying
+so. If small text is unreadable, fix the layout that made the card small
+(open item 2).
 
-`.dc-card` is a container and every length on it is in `cqw`, so the whole card
-— band line, type pill, text box and its flavor, ATK/DEF plates, footer —
-scales with the box it is given. **Nothing hides and nothing rearranges at any
-width**, in either layout, on any surface.
+### The DAG canvas
 
-**There are no compact tiers any more.** Three container queries at 150px, 90px
-and 76px used to drop the prose, then the printed furniture, then everything but
-the art and the level. They are deleted, along with the table that used to sit
-here. **Do not reintroduce them**; `css/card.css` ends with a block saying so and
-why. The short version:
-
-- A tier fired on whatever got small **without that layout opting in**, so a grid
-  that was fine yesterday lost its type pill today with nothing in its own CSS to
-  explain it.
-- Hiding parts of one layout and not the equivalent parts of the other made the
-  two **diverge as they shrank**. The windowed card was progressively rebuilt to
-  imitate the full-art one, which is not a smaller card — it is a different card.
-  That is what settled it.
-
-**If small text is unreadable, fix the layout that made the card small** — fewer
-columns, more room — not the card. The battle board is the outstanding case; see
-open item 1.
-
-**The DAG canvas** (`js/dag-flow.js`) derives its own height so the widest
-column always fits — `data-height` is an optional minimum and is not set on the
-page. `METRICS` at the top of the module is the whole dial. Per breakpoint:
+The canvas (`js/dag-flow.js`) derives its own height so the widest column
+always fits — `data-height` is an optional minimum and is not set on the page.
+`METRICS` at the top of the module is the whole dial. Per breakpoint:
 
 | | colGap | rowGap | speed | canvas height |
 | --- | --- | --- | --- | --- |
-| desktop | **190** | 14 | **90 px/s** | 226px |
-| mobile (≤768) | 68 | 14 | 45 px/s | 226px |
+| desktop | **190** | 14 | **90 px/s** | 229px |
+| mobile (≤768) | 68 | 14 | 45 px/s | 229px |
 
 **The height is DERIVED and must stay that way.** `heightFor(rowGap)` is
-`(16 - 1) * rowGap + BLOCK + GLOW * 2`, so a 16-wide column always fits:
-change the row gap and the canvas follows it, with no second number to keep
-in step. That is a bug fix, not a convenience — the height used to be a
-hand-set `data-height="180"` against a row gap of 14, which needs 222, so the
-widest columns (the ones the whole rarity story is about) were clipping off
-the top and bottom at every breakpoint.
+`(16 - 1) * rowGap + BLOCK + DEPTH + GLOW * 2` (`BLOCK` 9, `DEPTH` 2.5, `GLOW`
+4), so a 16-wide column always fits: change the row gap or the cube and the
+canvas follows, with no second number to keep in step. That is a bug fix, not
+a convenience — the height used to be a hand-set `data-height="180"` against a
+row gap of 14, which needs more, so the widest columns (the ones the whole
+rarity story is about) were clipping off the top and bottom at every
+breakpoint.
 
 **The row gap went 14 → 42 → 28 → 14 and is back where it started**, and the
 lesson is in that round trip: the figure never needed height, it needed
@@ -1756,131 +1263,22 @@ unrelated objects. The old rule admitted this by hiding the wires. Under 600px
 the card takes 33% of the row and the panel the rest; the connector lines are
 measured from live geometry, never written down.
 
-### Open items
-
-Ordered by how likely they are to matter.
-
-00. ~~**Nothing else on this site has an interaction check.**~~ **Done — §27.**
-   Every click-driven flow has one now and they run in `npm test`. The
-   suspicion was right: writing them found §26, a second dead control on a
-   second tab, in the trade picker.
-
-   What is left of it: **`battle-turn` does not gate** (§27). It needs a way to
-   set up a board state without playing a whole game against a live AI — a dev
-   hook in the spirit of `?demo=` on My Deck — before its face-attack
-   assertion can be relied on every run.
-
-0. **`assets/daglings/terrorbyte_red.png` does not exist, and the lore page
-   needs it.** "The Rejected" (§24) is a **red Terrorbyte** because the copy
-   names the species and the finish, and Terrorbyte is one of the 25 species
-   with no red art — so that entry currently renders the BLUE art under a red
-   frame. It is the only place on the site where a specific red card is named
-   by prose rather than chosen for having art, which is why this one matters
-   more than the other 24.
-
-   The card would normally print a "Red art missing" flag over itself; the
-   named entries pass `redFlag: false` to suppress it, because a debug label
-   across an in-world article is a worse lie than the stand-in. **That option
-   is not a fix and must not be used to make this item go away** — Daglabs
-   still shows the flag, and the note in `js/card.js` says so. Generating the
-   art is the fix. Afterwards: `npm run assets`, and nothing else changes.
-
-1. **The battle board cannot show type or stats on a phone.** Four slots across
-   a 390px screen, each cell 1.4x the card to allow the defence rotation, puts
-   the ceiling at ~53px — and pushing toward it is what reintroduced horizontal
-   scroll once already (§14). At 46px a type pill renders at about 1.3px. The
-   ≤90 and ≤76 tiers exist for this. Fixing it means redesigning the board, not
-   retuning a number.
-2. **§17 is live and has never been looked at by a human.** See "Branches"
-   above. It is all measured and every suite passes; none of that is the same
-   as someone saying it looks right, and the windowed panel proved it — it
-   measured correct, was visibly wrong, and reached `daglings.com` before
-   anyone spotted it. **Open the site on a phone**; this no longer blocks a
-   merge, it is already out.
-3. **The thickness dial is still in the tree.** The values are baked
-   (`--card-thickness`, `--card-edge-reveal`, css/card.css:23), so the dial
-   has done its job — but `attachThicknessDial()` in `js/card.js` and the
-   `.dc-dial` rules in `css/card.css` are still shipping. Delete **both**
-   halves. This is the last of §5's blockers still standing.
-4. **At 1366x768 the pack deals 147px cards**, three pixels under the flavor
-   threshold, so a common laptop sees no flavor text. Nudging the height term
-   in `--g-w` fixes it but tightens the three-row fit on a 950px screen.
-5. ~~`FINISH_NOTE.purple` in `js/daglabs.js` still reads "No species band reaches
-   16 yet" and is stale against the data.~~ **Done — §32.** It was worse than
-   stale: the holo note also carried a hand-typed "Roughly one in twenty", which
-   was the only pull rate written in prose anywhere on the site and which nothing
-   kept true. Both now derive from `js/odds.js`, and `scripts/odds.test.mjs`
-   check 6 fails the build on a written-out rate. The same hostage on
-   `rules.html` ("only two species reach 16") is generated too.
-6. Mobile Lighthouse **Performance is 64**. Never investigated.
-7. `carapip` is registered twice in the battle engine — once as the placeholder
-   pool's on-reveal Freeze that the tests depend on, once by the real roster,
-   which overwrites it. It works; it is a collision waiting to confuse someone.
-8. **TODO(chain)**, in three places and all the same cause — the wallet is a
-   stub: `CHAIN_PATHS` in `sw.js` is speculative, and the record panel's MINTED
-   and HOLDER rows are placeholders rendered in a dimmed `is-todo` style so
-   nobody reads them as live data.
-9. `gallery.html` is dead weight and **nothing links to it any more** (checked:
-   zero references across the html and js). It can simply be deleted.
-10. **The PWA install banner paints over the pack-opening overlay.** Seen at
-   390×844 while building §17c: `.installbar` is fixed and outranks
-   `.opening`'s `z-index: 200`, so it sits on top of a modal. The prompt was
-   moved out from under it, but the banner is still over the overlay and
-   would cover the summary bar too. Not investigated.
-
-   **§32 made this slightly worse and slightly more findable.** The summary bar
-   now carries three options rather than two, and there is a "Reveal all" control
-   at the stage's top-left. The cool-down and the note editor are new fixed
-   overlays at `z-index: 210`, so they clear `.opening` — but nothing clears
-   `.installbar`, which is the actual bug.
-11. **`addTilt` is still duplicated in `js/open.js` and `js/pack.js`.**
-   `js/tilt.js` is the shared one and `home.js` uses it; the pack's copy is
-   fairly argued (a pack is a different shape with a different pivot), the
-   pack-opening grid's is not. Note the idle sway lives only in the shared
-   module, so open.js's revealed cards do not get it.
-
 ---
 
 ## 17. What shipped from `card-back-kaspa`
 
-> **All of this is on `main` and live.** The branch it was built on is gone —
-> see §16. The section is kept because it is the record of *why* these
-> decisions are what they are, not because anything is still in flight.
-
-Four commits. **`053433e` is §17a**, the card back and the compact tiers;
-**`81c9df9` is §17b**, the idle sway, the nav mark and the shorter DAG;
-**`1eee051` and `38c54a6` are §17c**, the pack screen, the nav mark's real
-size, the card back's new arrangement, and the windowed panel — which took
-both commits, the first of them wrong. No test or doc changes beyond this
-section.
+Four commits, now history: `053433e` is §17a, `81c9df9` §17b, `1eee051` and
+`38c54a6` §17c. Several of the things they built have since been replaced;
+what is kept below is the reasoning that outlived them.
 
 ---
 
 ## 17a. `053433e` — the card back and the tiers
 
-Six changes. Eight files.
+The card back this commit built has since been rebuilt (§23c) and its compact
+tiers deleted (CLAUDE.md). What is kept is what outlived them.
 
-### The card back prints the Kaspa mark
-
-Everything else on it is untouched — background, block field, teal trim,
-DAGLINGS wordmark. Only the centre emblem changed: the Kaspa mark over **TCG**
-in white, Chakra Petch at 0.34em tracking, in the same 46cqw box the house
-emblem had. Clear space is `gap: 4.5cqw`, in `cqw` so it holds at every size
-the card is drawn at.
-
-**The logo is used as supplied** — verified in the browser as `filter: none,
-transform: none, mixBlendMode: normal, opacity: 1`, and square at every size.
-
-`buildBack()` is called by `createCard()`, `createCardSilhouette()` **and**
-`createCardBack()`, so one edit moved all of it. Confirmed on all five
-surfaces: the preview page (19 backs), the hero flip (8), the battle board's
-face-down cards and deck pile (11), Daglabs (35), and the pack.
-
-**The booster pack still prints the house emblem**, and that is deliberate:
-`buildEmblem()` is untouched and `js/pack.js` still calls it. The back is the
-one surface where the chain the cards live on is the thing being stated.
-
-### The flipped back has depth now
+### The flipped back has depth
 
 `slab` and `trim` — the resting thickness, the stock shading and all three drop
 shadows — were appended to `.dc-card__front`. The back was a bare `trim > face`,
@@ -1905,41 +1303,19 @@ Two things not to "fix":
 The four edge planes needed nothing — `backface-visibility: visible`, siblings
 inside the preserve-3d holder, so they were always on both sides.
 
-### DAG canvas: roomier and faster on desktop
-
-Row gap 14 -> 42, speed 26 -> 52. Square at both widths (`scaleX === scaleY`).
-**The row gap was then taken to 28 in `81c9df9` — see §17b.** Current numbers
-are in §16.
-
-**It derives its own height now**, and that fixed a latent bug: `rowY()` spreads
-a column `(w-1)*rowGap` tall, so 16 rows at the old gap of 14 needed 222px
-against a hand-set `data-height="180"`. **The widest columns — the ones the
-whole rarity story is about — had been clipping off the top and bottom at every
-breakpoint since it shipped.** `data-height` is now an optional minimum that
-cannot cause clipping, and it is no longer set on `index.html`.
-
 ### The record panel does not stack
-
-Measured at three phone widths, with the card at 33% of the row throughout:
-
-| | 360 | 390 | 430 |
-| --- | --- | --- | --- |
-| card | 108px | 118px | 131px |
-| panel | 200px | 220px | 247px |
-| wires drawn | 4 | 4 | 4 |
-| off the nearest row | **0px** | **0px** | **0px** |
-| clipped values | none | none | none |
 
 Panel type is **12px**, the top of the 11-12px that was asked for, because
 `check-mobile` enforces a 12px floor. Labels all fit unabbreviated.
 
-Two things the compact layout forced:
+Two things worth knowing:
 
-- **FINISH falls back to the card frame.** A card under 150px hides its footer,
-  and a blue holo prints its finish nowhere else (the HOLOGRAPHIC badge is red
-  and gold only). Anchors are a list now, first one actually boxed wins, with
-  an optional vertical fraction so the frame's wire leaves low rather than
-  through the middle of the art.
+- **FINISH anchors are a list**, first one actually boxed wins, with an
+  optional vertical fraction so the frame's wire leaves low rather than
+  through the middle of the art. It was written for a card that hid its footer
+  under 150px; no card hides anything now, so the footer wins and the frame is
+  a fallback that does not fire. A blue holo prints its finish only in the
+  footer (the HOLOGRAPHIC badge is red and gold only).
 - **MINTED has a short form** (`block #######`). `.record__val` is
   `overflow: hidden`, so the long value was being silently cut to
   `block ####### · Kas`. The dropped suffix was the redundant half — the
@@ -1952,32 +1328,7 @@ the panel reflows when a value swaps, and that fires no `resize`.
 The gap between card and panel is 20px because at 12px the lines landed on the
 right rows but read as four dashes rather than as wiring.
 
-### The compact tiers were wrong, twice — and are now deleted
-
-> **The tiers this describes no longer exist.** See §16 for the rule that
-> replaced them. Kept because the two traps below are real and outlived it.
-
-The pack was dealing ten cards with nothing under the art. Moving the top
-threshold from 168 to 150 was not enough, for two separate reasons:
-
-1. **The prose tier was also hiding `.dc-typeline` and `.dc-textzone`** — and on
-   a *windowed* card the type pill lives in the first and the ATK/DEF plates in
-   the second. So the tier named for flavor text was taking type and stats with
-   it. They are in the ≤90 tier now, and `.dc-textzone` shrinks to the plates
-   rather than holding a column of nothing above them.
-2. **A specificity trap.** `.dc-card--windowed .dc-text.dc-textbox` sets
-   `display: flex` at (0,3,0) and beat the tier's (0,2,0) hide. **A container
-   query adds no weight of its own**, so the rule silently did nothing. The
-   tier now spells the selector out to match. This is the third time this exact
-   trap has cost real time — see the two rules in CLAUDE.md.
-
 ### The pack grid deals readable cards
-
-| viewport | cols x rows | card | prints |
-| --- | --- | --- | --- |
-| 1440x950 | 4 x 3 | **187px** | everything, flavor included |
-| 1366x768 | 4 x 3 | 147px | name, type, stats, level |
-| 390x844 | 3 x 4 | 117px | name, type, stats, level |
 
 Four columns on a phone would divide a 367px stage into 81px cards, under the
 90px floor, so `js/open.js` drops to three under 700px. `--g-w` is capped by
@@ -1988,10 +1339,6 @@ calcs, and the partial top row is centred, since ten cards no longer divide
 evenly.
 
 ### The name fan
-
-115 / 125 / 138px at 360 / 390 / 430. **The tier reasoning that used to be here
-is void** — there are no tiers, so all three print the full card, flavor
-included, scaled down. See §16.
 
 **The fan is FANNED at every width, deliberately.** `-8 / 0 / +8deg` with the
 outer cards riding `+12px` low and the centre `-10px` high, the way a held fan
@@ -2076,7 +1423,9 @@ nothing from the tilt — it never tracked the pointer.)
 **Phases are spread by the golden ratio, not by a fixed step.** 0.618 of a
 cycle apart stays spread for any number of cards; a fixed step lines them up
 again as soon as the count divides the cycle. The name fan's own float keeps
-its hand-picked negative delays — a different layer, so the two compose.
+its hand-picked negative delays — a different layer, so the two compose. On a
+coarse pointer only one card sways at a time now, the one nearest the viewport
+centre (§21).
 
 Three things worth not undoing:
 
@@ -2104,10 +1453,10 @@ handle there, so both halves of the movement stop together.
 ### The nav wordmark prints the Kaspa mark
 
 The teal square before DAGNIGHT is `assets/brand/Kaspa-logo.svg` now, used as
-supplied, in the 13px box the square had, vertically centred on the wordmark.
-The clear space to the text is the mark's own `0.6em` (11.4px at the brand's
-19px) rather than a fixed 12px, so it scales with the wordmark. `· Daglings`
-keeps its alignment and its 560px drop.
+supplied and vertically centred on the wordmark; its box is derived from the
+cap height in §17c. The clear space to the text is the mark's own `0.6em`, so
+it scales with the wordmark. `· Daglings` keeps its alignment and its 560px
+drop.
 
 It is built in `buildNav()` in `js/chrome.js`, so it lands on **every page
 including `404.html`** from one place — and 404.html's `<base href="/">`
@@ -2124,40 +1473,6 @@ one is above the fold on every page.
 document order** — the mark would render at 26px and the rule would silently
 do nothing. (0,2,0) settles it wherever either rule moves to. This is the
 same class of trap as the container-query one in CLAUDE.md.
-
-**One thing to look at in the review:** at 13px the mark is a dark disc with
-a small teal glyph, where the old teal square was a solid bright accent. It
-is well clear of the ~8px at which the glyph collapses (which is why the card
-footer stays plain "KASPA L1" text, §14), but it is quieter in the bar than
-what it replaced. 13px was asked for explicitly; if it reads too faint on a
-real screen, the lever is the box size in `css/site.css`.
-
-### The DAG is shorter
-
-Desktop row gap **42 → 28**, which takes the derived canvas height from 646px
-to **436px** — most of a fold back. Mobile stays at 14 and 226px. Nothing
-else moves: the height has been derived from the gap since `053433e`, so this
-is genuinely the one number. Full table and the reasoning in §16.
-
-### Verified
-
-In a real browser at 390 / 768 / 1440 with touch emulation — **not** an
-iframe, which cannot report `pointer: coarse` (§12). `isMobile: true,
-hasTouch: true` is what makes the browser report coarse; puppeteer's
-`emulateMediaFeatures` does not accept `pointer` at all.
-
-| | |
-| --- | --- |
-| DAG | 436px desktop / 226px mobile, square at both (`scaleX === scaleY`), `data-height` unset |
-| nav mark | loaded, 13×13 from a 150×150 source, square, and unmodified — `filter: none, transform: none, opacity: 1, mixBlendMode: normal` — on index, daglabs, battle **and 404** |
-| sway amplitude | `--ry` exactly −6.00..6.00, `--rx` −3.00..3.00, one cycle per 7s |
-| sway ↔ light | max error 0.002 between `--edge-x`/`--edge-y` and the sway |
-| phases | all 7 swaying cards at distinct angles; the fan's three up to 11.2° apart |
-| excluded | 0 swaying of 35 cards in Daglabs, 0 of 50 in My Deck, 0 of 11 in Battle, 0 on the record card |
-| off switches | 0 swaying under `prefers-reduced-motion`; 0 on a fine pointer; frozen while off-screen; square (`0deg`) during the flip and moving again after |
-
-`npm test` ok, `npm run check:pwa` **24 pass / 0 fail**,
-`node scripts/check-mobile.mjs` **0 issues**. `sw.js` `VERSION` v4 → v5.
 
 ---
 
@@ -2233,31 +1548,15 @@ core is only 41.6% of the viewBox, so that is all it ever needed to lift.
 **If it ever needs resizing, the lever is `--mark-box` in `css/site.css`** —
 and remember that 43%: a box is not the mark.
 
-### The windowed panel below 150px -- SUPERSEDED, and instructively so
+### Three process notes from the windowed-panel tier
 
-> **All of this is gone.** It described two attempts at a compact tier for the
-> windowed layout, and the tiers themselves have since been deleted. Read it
-> as the argument for why, not as current behaviour. **The rule now is in
-> section 16: a compact card is the same card, smaller.**
-
-The short history, because it is the best evidence this file has for the rule
-that replaced it:
-
-1. `053433e` gave the windowed layout its own compact tier.
-2. `1eee051` fixed an empty panel by matching the plates SIZE to the full-art
-   stat bar, and called it fixed on box measurements.
-3. `38c54a6` fixed the plates CONTENTS -- band line hidden, pill dragged left,
-   label beside number -- to make the windowed panel print the same rows as
-   the full-art card.
-
-Each pass moved the windowed card further from being a windowed card. By the
-end it was a full-art stat bar wearing windowed chrome, and the thing it was
-supposed to be a smaller version of was no longer recognisable in it. That is
-the failure mode a per-size tier invites: it does not scale a layout down, it
-substitutes another one, and it does so gradually enough that each individual
-step looks like a fix.
-
-Two process notes worth more than the CSS was:
+The windowed layout had its own compact tier, and three commits (`053433e`,
+`1eee051`, `38c54a6`) each moved it further from being a windowed card —
+first matching the full-art stat bar's size, then its contents — until it was
+a full-art stat bar wearing windowed chrome. That is how a per-size tier
+fails: it does not scale a layout down, it substitutes another one, gradually
+enough that each step looks like a fix. The tiers are deleted (CLAUDE.md, "A
+card is the SAME CARD"). The notes are worth more than the CSS was:
 
 - **Box measurements cannot see this.** Every number agreed with the full-art
   card while the card was visibly wrong. Only a screenshot showed it.
@@ -2273,51 +1572,6 @@ Two process notes worth more than the CSS was:
   a rule that has never once taken effect has never been reviewed either, so
   "make it work" is a design question, not a repair. See the note in
   `css/site.css` and the second half of the specificity rule in CLAUDE.md.
-
-### The card back is relaid out
-
-DAGLINGS across the top inside the trim, the Kaspa mark dead centre, TCG
-directly under it at **60%** of its old size (8cqw → 4.8cqw) with its clear
-space kept. Everything else — block field, teal trim, slab, sheen — is
-untouched.
-
-**The wordmark and the emblem are siblings on the face now**, not a stacked
-column inside `.dc-back__mark` (which is gone). "Centred on the card" has to
-mean the card, and in a shared column the mark could only ever be centred
-within the column.
-
-**The group hangs from the centre pulled up by half the MARK, not half the
-group.** Centring the group would leave the mark high of the middle by half
-of TCG plus the gap, and the mark is what the eye centres on. `--back-mark`
-is the one source for both that offset and the image's box, so the two cannot
-drift apart.
-
-Measured: wordmark **5.0% down the face**, centred to **0.00px**; mark centred
-to **0.00px on both axes**; mark still `filter: none` / `transform: none`.
-One component, so confirmed on every surface that builds a back — **hero flip
-(8), battle face-down and deck pile (11), Daglabs silhouettes (35),
-card-material-preview (19)**. `pack-preview.html` renders packs, not cards,
-and correctly has none.
-
-### The pack grid was checked and NOT changed
-
-Reported as still dealing five columns at ~105px. **It does not, on this
-branch.** Reached the way a player reaches it — `shop.html`, buy, open,
-clicking through the reveal — it deals:
-
-| viewport | cols × rows | card | prints |
-| --- | --- | --- | --- |
-| 1440×950 | 4 × 3 | 187px | name, type, stats, flavor |
-| 1366×768 | 4 × 3 | 147px | name, type, stats |
-| 390×844 | 3 × 4 | 116.6px | name, type, stats |
-
-`shop.html` and `pack-preview.html` do **not** share grid code, but that is
-not the explanation either: `js/shop-page.js` imports `PackOpening` from
-`js/open.js`, which is the code `053433e` fixed, and `pack-preview.html` does
-not load `css/open.css` at all. **Five across at ~105px is what `main` still
-does** — `main` is three commits behind and does not have `053433e`. If the
-old layout appears again, check `--g-cols` on `.opening__stage` in devtools:
-4 (or 3 under 700px) is this branch, 5 is a build without it.
 
 ---
 
@@ -2390,30 +1644,24 @@ All three fixed. **If you add a finish, grep for the other tables.**
 
 ## 19. `rules-page-and-dag-cubes` — the rules page and the DAG cubes
 
-Branch off `main` at `578a953`. Preview: `https://rules-page-and-dag-cubes.daglings.pages.dev`.
-`sw.js` `VERSION` is at **`v12`**.
-
 Three pieces. The first two are `js/dag-flow.js` only; the third is a new page.
 
 ### 19a. The DAG canvas follows GHOSTDAG's parent rule
 
-**A new column references every TIP — every block nothing has built on yet.**
-That is what a miner actually does, and it is also what makes the picture
-tidy: the moment a column lands, every block behind it has a child and every
-block in it has a parent. **There are no loose ends on screen because the rule
-that draws the edges is the rule that says there cannot be any.** The old
-version sampled one to three parents out of a pool of the previous column plus
-two of the one before, so blocks were routinely left with no child at all.
+**Every tip — every block nothing has built on yet — gets a child when the
+next column lands**, so the moment a column arrives every block behind it has a
+child and every block in it has a parent. **There are no loose ends on screen
+because the rule that draws the edges is the rule that says there cannot be
+any.** This commit had every block reference every tip, which is quadratic;
+§22a deals the tips out round-robin instead and keeps the invariant. The
+sampler before either routinely left blocks with no child at all.
 
-Three details carry the invariant and none of them is decoration:
+Details that carry the invariant, none of them decoration:
 
 - **Tips are computed, not assumed to be the previous column.** In a chain
   that consumes every tip each column those are the same set — but a red takes
   a subset, so the invariant has to hold without that assumption. It walks the
   live blocks, a few hundred cheap reads once per column.
-- **One block per column is the ANCHOR and always takes the full tip set.** A
-  column that rolled all-red would otherwise reference a subset and strand the
-  rest. Rare, and therefore exactly the kind of thing that ships.
 - **A red references one or two OLDER blocks instead.** Not "reds are odd": a
   block is red in GHOSTDAG because it was built without seeing what everyone
   else had, so its parents are from further back. It always has at least one.
@@ -2427,10 +1675,6 @@ thing on screen at mount — a genesis column of loose ends fading in at the
 edge the reader looks at first. Two columns out, it is recycled before it is
 ever visible.
 
-Cost: edges per column pair is `w_prev × w_new`, so a 16-wide run against a
-16-wide run is 256 beziers. Measured fine; the average column is about 5 wide
-because `pickTarget` is biased low.
-
 ### 19b. Blocks are paper cubes
 
 A front square, a top face pushed up-right by `DEPTH`, a right face. Front in
@@ -2439,7 +1683,7 @@ faces are derived from one colour by a multiplier** (`FACE` + `shade()`), not
 written out, so teal and red are lit by the same lamp — a second hardcoded
 palette is how the two would end up disagreeing about where the light is.
 
-- **`BLOCK` 8 → 10, `DEPTH` 3.** A bit larger so the faces read.
+- **Sizes today are `BLOCK` 9 and `DEPTH` 2.5** (§21 took them down from 10 and 3).
 - **The outline is LIGHTER than the front, not darker.** A dark outline on the
   void erases the cube's edge into the background.
 - **Drawn silhouette-first:** one hexagon carries the glow for the whole cube,
@@ -2453,16 +1697,16 @@ palette is how the two would end up disagreeing about where the light is.
 **`heightFor` now adds `DEPTH`.** A cube's lid stands above its front square,
 so the outermost row needs that much more room. Adding the cube without this
 term would have clipped the top row's lid and the bottom row's right face —
-the same clipping bug §17a fixed, one term later.
+the same clipping bug §16 records, one term later.
 
-**Row gap 14 → 16, on both breakpoints, and it is not taste.** `BLOCK + DEPTH`
-is 13 against a 14 gap, so a wide column was sixteen cubes with one pixel
-between them and read as a striped slab. The canvas follows on its own,
-226 → 261px, because the height is derived. Column gaps and speeds are
-unchanged.
+**The row gap must clear `BLOCK + DEPTH`, and it is not taste.** With a cube
+of 10 + 3 against a gap of 14, a wide column was sixteen cubes with one pixel
+between them and read as a striped slab, so the gap went to 16. §21 shrank the
+cube to 9 + 2.5 and put the gap back to 14, which leaves 2.5px of daylight.
+The canvas follows on its own, because the height is derived (§16).
 
 Verified by eye at 1440 and 390 on the real home page (puppeteer, scrolled so
-the section's observer fires — see the trap in §19d).
+the section's observer fires — see the trap in §19f).
 
 ### 19c. `rules.html` — a real rules page
 
@@ -2527,11 +1771,13 @@ into an auto-fit track leave an orphan, and the empty cells beside it show the
 grid's own hairline background as a grey slab that reads as a cell that failed
 to render.
 
-### 19d. Where the docs and the ENGINE disagree — you asked for this list
+### 19d. Where the docs and the ENGINE disagreed — the "Rules page" list
 
-**The engine won every one of these on the page, because the engine is what a
-player actually meets.** Each is commented at the place it lands, in
-`rules.html` or `js/rules.js`. None of the docs were edited.
+**All seven are closed, in the doc (§22b).** The engine was right in every one
+and none of it changed. The page took the engine's side, because the engine is
+what a player actually meets, and each point is commented where it lands, in
+`rules.html` or `js/rules.js`. The table is the record of what was found and
+why each went the way it did.
 
 | # | The doc says | The code does | Page says |
 | --- | --- | --- | --- |
@@ -2543,11 +1789,6 @@ player actually meets.** Each is commented at the place it lands, in
 | 6 | RULES §9: abilities cost blocks. Silent on an empty bank at the moment of reveal | `doAttack` checks the bank and **skips the ability** if it cannot be paid | a trap is only armed while you have the blocks |
 | 7 | RULES §7: a mode change is not allowed "after it has attacked this turn" | `checkChangeMode` only blocks it while the card is **still in attack mode** | identical in practice; noted only because it is a narrower guard than the doc |
 
-> **ALL SEVEN ARE CLOSED — see §22b.** They were fixed **in the doc**, on the
-> `pricing-and-burn` branch, on your instruction. The engine was right in every
-> one and none of it changed. The table is kept as the record of what was
-> found and why each went the way it did.
-
 **And one real gap, which is not a disagreement:** **no entry in
 `data/daglings.json` carries the optional printed `ability` prose.** Every card
 on the site prints flavour where its ability would go. The engine's abilities
@@ -2558,7 +1799,7 @@ than pretending otherwise. Filling that field is a data change, not a code one.
 
 ### 19e. The mojibake, and the trap under it
 
-**The docs were never wrong.** All nine files in `docs/` are valid UTF-8 with
+**The docs were never wrong.** Every file in `docs/` was valid UTF-8, with
 no BOM, checked byte by byte. **Nothing was telling the browser how to read
 them**: Python's `SimpleHTTPRequestHandler` attaches no charset, and neither
 did Cloudflare Pages, so the browser fell back to its locale default —
@@ -2575,37 +1816,18 @@ Fixed in **both** places, and they are separate fixes:
 **Fix one without the other and the bug comes back in whichever environment
 you did not test.** Verified on the dev server:
 `Content-Type: text/markdown; charset=utf-8`. The whole of `docs/` is covered,
-not just the file that was reported — `docs/DAGLINGS_LORE.md` is still linked
-from the footer and had the same fault.
+not just the file that was reported, because the whole directory is reachable
+by URL.
 
-> **A trap this turn fell into, worth inheriting.** `Get-Content -Raw` piped
-> into `Set-Content -Encoding utf8` **corrupts a repo file twice over**:
-> Windows PowerShell 5.1 reads a BOM-less UTF-8 file as the system ANSI
-> codepage (so every em dash becomes mojibake — the exact bug being fixed),
-> then writes a BOM and CRLF line endings. It turned a 74-line append to
-> `site.css` into "142 insertions, 62 deletions" and had to be reverted. **Use
-> the editor tools or node for repo text, never PowerShell redirection.**
+The PowerShell `Get-Content | Set-Content` trap that bit during this fix is
+written up once, in §23g.
 
-### 19f. Verification
+### 19f. Two capture lessons
 
-```
-npm test                      # rules + check-sw:  ok, 50 shell files precached
-npm run check:pwa             # 24 pass, 0 fail, daglings-shell-v12, 60 entries
-node scripts/check-mobile.mjs # 0 issues across EIGHT pages at both viewports
-```
-
-`rules.html` was **added to `scripts/check-mobile.mjs`'s page list** — it is a
-long read with a sticky TOC, a rotated card and two diagrams, so it has more
-small type and more fixed-width figures than any other page. It failed on
-first run with 9 issues (a 43px summary, two 36px TOC links, and two 11px
-labels) and all nine are closed: 44px tap targets on coarse pointers and small
-screens, and the 12px floor, both following the standing decisions in the
-MOBILE PASS block of `css/site.css`. **`.diag__mid--sub` was fixed at source in
-`site.css`, not overridden from `rules.css`** — the battle tab's help sheet
-would otherwise still render an 11px label.
-
-Console is clean on `rules.html`, `index.html` and `battle.html` (no errors,
-warnings or failed requests).
+**`.diag__mid--sub` was fixed at source in `site.css`, not overridden from
+`rules.css`** — the battle tab's help sheet would otherwise still render an
+11px label. `rules.html` is in `scripts/check-mobile.mjs`'s page list because
+it carries more small type and fixed-width figures than any other page.
 
 **A capture trap that cost real time here.** `msedge --headless=new
 --window-size=390,1800` does **not** give a 390px viewport on Windows — it
@@ -2617,33 +1839,24 @@ viewport width is the thing being tested, drive puppeteer-core and call
 canvas: it needs a real clock (headless's frame clock is frozen) and a real
 scroll (the section's IntersectionObserver never fires otherwise).
 
-### 19g. Still open after this branch
-
-- **Nothing about the rules page has been looked at on a real device**, only at
-  a real 390px viewport in puppeteer. §16 open item 2's warning applies.
-- ~~The three doc edits in §19d and the 20-vs-10 pack-size decision.~~
-  **Done — §22b.**
-- `data/daglings.json` carries no printed `ability` prose on any species.
-- The battle tab does not yet use `typeWheel()` / `turnOrderStrip()`. They were
-  built to be reused there and nothing consumes them but `rules.html`.
+### 19g. Cut — its open items (printed ability prose, the diagrams in battle, a real-device look) are in §16.
 
 ---
 
-## 20. Pack pricing — two dollars, paid in KAS
+## 20. Pack pricing — a dollar price, paid in KAS
 
-Same branch. `sw.js` `VERSION` is now **`v13`**.
-
-**A pack costs `$2.00`. The KAS amount moves with the market; the dollar price
-does not.** That ordering is the whole design and everything else follows from
-it. What was there before was `const PRICE_KAS = 12` with a note saying it was
-decorative — **a fixed KAS price is not a price, it is a dollar figure that
-drifts.**
+**A product costs dollars. The KAS amount moves with the market; the dollar
+price does not.** That ordering is the whole design and everything else
+follows from it. What was there before was `const PRICE_KAS = 12` with a note
+saying it was decorative — **a fixed KAS price is not a price, it is a dollar
+figure that drifts.** The prices themselves are a product list (§22c; a
+booster is $4.00).
 
 | file | what |
 | --- | --- |
-| `data/pricing.json` | **The single place the price lives.** `packUsd: 2.00`. |
+| `data/pricing.json` | **The single place prices live.** A list of products (§22c). |
 | `js/pricing.js` | Rates, quotes, and the arithmetic. No DOM. |
-| `js/stub-ledger.js` | `payForPack(address, quote)` — the payment seam. Still a stub. |
+| `js/stub-ledger.js` | `payForProduct(address, quote)` — the payment seam. Still a stub. |
 | `js/shop-page.js` | The live price line and the confirm panel. |
 
 ### A RATE and a QUOTE are different things
@@ -2667,6 +1880,8 @@ and charging one are different promises.
 
 ### What it looks like
 
+The line, as it read when a pack was $2.00:
+
 ```
 $2.00 · ≈ 51.29 KAS · 25.65 KAS burned          the line, repainted every 60s
 $2.00 · ≈ 51.29 KAS · 25.65 KAS burned · last known rate     market unreachable
@@ -2685,7 +1900,7 @@ most one sompi. The confirm panel prints **both** — `51.29 KAS` as the
 headline and `Exactly 51.29255969 KAS` under it — so nobody pays a number they
 were not shown.
 
-**The burn share is `0.5` and I inferred it from your example** (`41.3 KAS ·
+**The burn share is `0.5`, inferred from an example in the brief** (`41.3 KAS ·
 20.65 KAS burned` is exactly half). It is `burnShare` in `data/pricing.json`,
 one edit, **and it is the one number in this feature nobody has confirmed.**
 
@@ -2755,7 +1970,7 @@ say — `readProgress()` is the one function that changes.
 
 ### The stub, and what is left
 
-`payForPack()` in `js/stub-ledger.js` **moves no KAS and checks no balance.**
+`payForProduct()` in `js/stub-ledger.js` **moves no KAS and checks no balance.**
 It is in the ledger, not in `wallet.js`, for the reason at the top of that
 file: a real wallet API is read-only, and paying is a chain write. Its doc
 comment lists the four things a real one must do — ask the SERVER for the
@@ -2777,23 +1992,6 @@ that point vanished — *"Price unavailable — try again"* silently came back a
 this page awaits anything that can change wallet state, it cannot hold on to
 a DOM node across the await.**
 
-### Verified
-
-Driven in a real browser (puppeteer), four paths:
-
-| | result |
-| --- | --- |
-| Market reachable | `$2.00 · ≈ 51.29 KAS · 25.65 KAS burned`, Buy enabled |
-| Buy → quote | `Pay 51.29 KAS`, `$2.00 at $0.03899 / KAS`, `Exactly 51.29255969 KAS`, `Good for 9:58` |
-| Confirm and pay | packs `0 sealed → 1 sealed`, panel gone, Buy restored |
-| Quote expires (TTL forced to 4s) | panel goes `is-expired`, the exact line is dropped, *"That quote expired. KAS moves; the price has to be taken again."* + **Get a new price** |
-| Market down, rate seen before | line falls back and says `· last known rate`, Buy still offered |
-| ...then press Buy | refuses: *"Price unavailable — try again"*, **no quote panel** |
-| Market down, never seen | `$2.00 · KAS price unavailable [Try again]`, Buy **disabled** |
-
-`npm test` ok (51 shell files precached), `check:pwa` 24/0, `check-mobile`
-0 issues. Console clean.
-
 **The quote panel and the retry button are not reachable by `check-mobile`** —
 both only exist after a click — so their 44px minimums are set by hand in
 `css/shop.css` against the same standing decision, and have not been measured.
@@ -2802,10 +2000,9 @@ both only exist after a click — so their 44px minimums are set by hand in
 
 ## 21. The mobile performance pass — and what the profile actually said
 
-Same branch. New: **`scripts/perf-mobile.mjs`** / `npm run perf:mobile`.
+New: **`scripts/perf-mobile.mjs`** / `npm run perf:mobile`.
 
 ```
-npm install --no-save lighthouse     # for puppeteer-core, as with check-mobile
 npm run perf:mobile                  # index, daglabs, shop at 390x844, 4x CPU
 node scripts/perf-mobile.mjs index.html --suspects   # attribution
 ```
@@ -2819,44 +2016,22 @@ paint is expensive".
 
 ### The headline: two of the three pages were never slow
 
-| page | before (median of 3) | after | |
-| --- | --- | --- | --- |
-| **index.html** | mean **53.4ms**, p95 **116.7ms**, 18.3 fps | mean **47.2ms**, p95 **100ms**, 21.3 fps | |
-| **daglabs.html** | mean 16.8ms, p95 16.8ms, **59.6 fps** | mean 17.0ms, p95 16.8ms, 58.9 fps | already fine |
-| **shop.html** | mean 16.7ms, p95 16.8ms, **60.1 fps** | mean 16.7ms, p95 16.7ms, 60.1 fps | already fine |
-
-**Daglabs and Shop hold 60fps at 4x CPU on a 390px viewport**, with 35 cards
-and 2371 elements on Daglabs. Whatever "laggy on a real phone" is about, it is
-not those two pages in this harness. The main-thread work on both came down a
-long way anyway (below) — it just was not what was costing frames.
-
-**The whole of the problem is index.html, and the whole of index.html is the
-DAG canvas.** From `--suspects`, with every other suspect switched off one at
-a time:
-
-```
-  suspect off                 mean    p50     p95    raster   style
-  baseline                    46.0   33.3  100.1    4914    1593
-  foil animation off          44.0   33.3  100.0    3982    1690
-  backdrop-filter off         44.9   33.3  100.0    4976    1684
-  blend modes off             50.5   33.4  116.7    4499    1468
-  card filters off            44.3   33.3  116.6    1693    1587
-  void field static           48.0   33.4  100.1    4953    1644
-  tilt/sway transform off     47.2   33.3  116.6    4744    1458
-  DAG canvas hidden           23.9   16.7   33.4    6196    2687   <--
-  all of the above            23.2   16.7   50.0    5369    2940
-```
-
-Everything but the canvas is inside the run-to-run spread. **Hiding the canvas
-halves the frame time and doubles the frame count.** Note the two rows that
-came out *worse* than baseline — blend modes off, void field static — which is
-what noise at this scale looks like and is the reason nothing here is quoted
+**Daglabs and Shop held 60fps at 4x CPU on a 390px viewport**, with 35 cards
+and 2371 elements on Daglabs. Whatever "laggy on a real phone" is about, it was
+not those two pages in this harness. **The whole of the problem was
+index.html, and the whole of index.html was the DAG canvas**: with every other
+suspect switched off one at a time by `--suspects` — foil animation,
+`backdrop-filter`, blend modes, card filters, the void field, the tilt/sway
+transform — the mean frame moved inside the run-to-run spread, and **hiding the
+canvas halved the frame time and doubled the frame count** (mean 46.0 → 23.9ms,
+p95 100 → 33ms). Two of the subtractions came out *worse* than baseline, which
+is what noise at this scale looks like and is the reason nothing here is quoted
 off a single run.
 
 ### Three of your suspects measured as free, and one of them I did not change
 
 **`backdrop-filter` and `mix-blend-mode` on grid cards cost nothing** — the
-rows above are unambiguous, and `card filters off` cut raster by 65% while
+subtractions above are unambiguous, and `card filters off` cut raster by 65% while
 moving the mean by 1.7ms, which says raster was never the bottleneck on this
 page; the main thread was.
 
@@ -2900,13 +2075,8 @@ instead of 60 — same sweep, same speed, same endpoints, half the repaints. The
 step count is derived from the duration and has to move with it; there is a
 comment saying so.
 
-**Inventory, before → after:**
-
-| | index | daglabs | shop |
-| --- | --- | --- | --- |
-| running animations | 37 → **7** | 16 → **0** | 13 → **1** |
-| `will-change` elements | 46 → **10** | 51 → **35** | 13 → **1** |
-| style+layout over a 7s scroll | 2425 → **1591ms** | 578 → **5.3ms** | 603 → **145ms** |
+Across the three pages, running animations went 37 → 7, 16 → 0 and 13 → 1,
+and style+layout over a 7s scroll on index went 2425 → 1591ms.
 
 ### Two experiments that failed, kept as comments rather than as code
 
@@ -2927,11 +2097,6 @@ canvas is not what is drawn into it.** It is the surface — clearing, rastering
 and compositing a full-width canvas. Only two levers have ever moved it: how
 often it draws, and how big it is.
 
-> **§21's "index is ~10% behind main" is SUPERSEDED — see §22.** The tip rule
-> was made cheap on the `pricing-and-burn` branch and index is now *ahead* of
-> main: mean **35ms** against 42.7, p95 **66.6ms** against 83.3, **28.5 fps**
-> against 23.6. Everything else in this section still stands.
-
 ### THE CAVEAT, AND IT IS A BIG ONE
 
 **`--disable-gpu` forces software rasterisation, and headless Edge on this
@@ -2941,7 +2106,7 @@ anyone whose machine can.
 
 A phone has a GPU. So **every raster figure above is inflated, and inflated
 unevenly**: canvas, `mix-blend-mode` and `filter` are precisely what a GPU is
-for. Treat the raster column as a ranking, not as milliseconds anyone
+for. Treat every raster figure as a ranking, not as milliseconds anyone
 experiences. The frame deltas, style+layout and long-task figures are
 main-thread work and are not affected.
 
@@ -2951,40 +2116,17 @@ a software-raster artefact takes. **A profile on a real device is the
 outstanding check**, and it is the one that decides whether the canvas needs
 anything further.
 
-### One thing I have to own
+### The tip rule's cost, since paid back
 
-**§19a's tip rule made index.html measurably slower and it is still slower
-than `main`.**
-
-```
-main (578a953)        mean 42.7ms   p95 83.3ms    23.6 fps
-this branch, before   mean 53.4ms   p95 116.7ms   18.3 fps
-this branch, after    mean 47.2ms   p95 100.0ms   21.3 fps
-```
-
-Referencing every tip makes the edge count `w_prev × w_new` per column pair
-instead of one to three per block — up to 256 edges between two 16-wide
-columns. Batching the strokes and halving the frames recovered most of it; the
-canvas being 3px taller than it was recovers the rest on paper and did not in
-practice. **Index is ~10% behind where it started, and that is the price of the
-"no dangling blocks" rule.** If it is not worth it, the lever is `addColumn()`
-in `js/dag-flow.js` and the fix is to cap how many tips a non-anchor block
-takes — which weakens the guarantee rather than breaking it. Your call, and I
-did not make it for you.
-
-### Verified
-
-`npm test` ok, `node scripts/check-mobile.mjs` **0 issues across eight pages**,
-console clean. The canvas was re-checked by eye at 1440 and 390 after the cube
-shrank: the 2.5px of daylight between cubes in a 16-wide column is still there,
-and the mesh still has no loose ends.
+§19a's every-tip rule made index.html about 10% slower than `main` (mean
+42.7ms against 47.2ms after this pass's fixes), because referencing every tip
+makes the edge count `w_prev × w_new` per column pair. §22a deals the tips out
+round-robin instead, and index came out ahead of where it started (mean
+35.2ms, p95 66.6ms, 28.5 fps).
 
 ---
 
 ## 22. `pricing-and-burn` — two products, the burn, and the doc caught up
-
-Branch off `rules-page-and-dag-cubes`. Preview:
-`https://pricing-and-burn.daglings.pages.dev`. `sw.js` `VERSION` is at **`v14`**.
 
 ### 22a. The tip rule got cheap, and index is now FASTER than main
 
@@ -3016,31 +2158,16 @@ arguably better for it — the edges read as individual references rather than
 as a wash. If this ever becomes a diagram OF consensus rather than a figure
 beside one, the quadratic version is three lines away and the comment says so.
 
-### 22b. The rules doc is no longer behind the engine
+### 22b. The rules doc caught up with the engine
 
-**Every discrepancy in §19d's table is closed, in the DOC.** The engine was
-right in all of them and none of it changed:
-
-- **§2** — booster is **10 cards**, with a note saying it changed from 20 and
-  that 10 was always the built and printed answer.
-- **§3b** — gold is **10–15**, and says where the ceiling comes from.
-- **§3c** — **exists now**, as a real section. Both the doc and `js/roll.js`
-  had been citing a §3c that was not in the file; purple's rule lived only in
-  a code comment. It covers the gate, the rate (it has none), the fact that
-  reachability is a *band* decision and only two species have one, the display,
-  and **the foil as the one genuinely open thing** — the violet recipe in
-  `css/card.css` reuses gold's locked geometry and swaps the stops, and the
-  spectrum has never been specified. Marked as a placeholder rather than left
-  to look decided.
-- **Open-items table** — extreme rate is **1/200**, with a line on where the
-  stale 1/30 came from (the engine's old second copy).
-- **§8** — gained two paragraphs the doc never had: **a direct attack gets no
-  type bonus** (a player has no type to be strong or weak against), and **an
-  on-reveal ability the defender cannot pay for does not fire**.
-
-`js/roll.js`, `js/stub-ledger.js` and the three `ENGINE WINS` comment blocks in
-`rules.html` were updated to match — the page now says the doc and the engine
-*agree* here, rather than that it is reinterpreting one.
+Every discrepancy in §19d's table was closed **in the doc**; the engine was
+right in all of them and did not change. RULES §3c (purple) exists now — both
+the doc and `js/roll.js` had been citing a §3c that was not in the file — and
+marks purple's foil as the one genuinely open thing. RULES §2 says a booster is 10
+cards, §3b that gold is 10–15, the open-items table that the extreme rate is
+1/200, and §8 that a direct attack gets no type bonus and an on-reveal ability
+the defender cannot pay for does not fire. `rules.html`'s `ENGINE WINS`
+comments now say the doc and the engine agree.
 
 ### 22c. Two products
 
@@ -3103,10 +2230,8 @@ It was on sale for exactly one commit — flagged at the time as a call not to
 make silently — and taken off the shelf in the next. The price stays recorded
 because the price is decided; only the selling is not.
 
-**The deck's shot is three of the site's own card backs, stacked.** There is no
-box render. That placeholder is at least true — a starter deck really is fifty
-of those — and it is built from `createCardBack()` rather than drawn for the
-page, so it cannot drift from what a card back looks like.
+**The deck's shot is the pictured deck** (`js/deck-stack.js`, §23g), the same
+object the battle board's pile uses.
 
 ### 22d. The burn counter
 
@@ -3185,27 +2310,7 @@ to), the **mint** address, and **identity** — nothing currently proves any of
 these addresses belongs to Daglings, and the site must not imply otherwise
 until there is a signature to point at.
 
-### 22f. Verified
-
-```
-npm test                      # rules + check-sw: ok, 52 shell files precached
-npm run check:pwa             # 24 pass, 0 fail, daglings-shell-v14
-node scripts/check-mobile.mjs # 0 issues across eight pages, both viewports
-npm run perf:mobile           # index mean 35ms / p95 66.6ms — ahead of main
-```
-
-Driven in a real browser, while both products were still on sale: both price
-lines correct at the live rate (`$4.00 · ≈ 102.07 KAS · 51.04 KAS burned` and
-`$10.00 · ≈ 255.18 KAS · 127.59 KAS burned`), the deck's quote panel landing in
-the deck's own product row and naming it, Confirm crediting the deck to the
-inventory with its "Opening not built yet" slot, the burn panel showing a real
-balance, and the home page's counter showing the same figure with a working
-explorer link. Console clean on both pages.
-
-After the withdrawal, driven again against a wallet seeded with one
-already-held deck: **one** product on sale (`Season 1 Booster`,
-`$4.00 · ≈ 101.84 KAS · 50.92 KAS burned`), **one** Buy button, the held deck
-still in the inventory with its locked slot, burn panel intact, console clean.
+### 22f. The Burned section's anchor
 
 **The home page has no in-page anchor nav** — only the skip link and the one
 `#the-rumor` story link — so there was nothing for the Burned section to be
@@ -3214,16 +2319,6 @@ added to. It has `id="burned"` and is linkable.
 ---
 
 ## 23. `pack-footer-kaspa-mark` — the mark on the pack, and the card back rebuilt
-
-Two commits on a branch off `main`.
-
-```
-f4342d1  Card back: the house emblem at the centre, KASPA L1 at the foot, a sediment field
-0f76c0c  The Kaspa mark on the booster pack's footer line
-```
-
-`sw.js` is at **`v16`**. `npm test` ok (53 shell files), `npm run check:pwa`
-**24 pass, 0 fail**, `node scripts/check-mobile.mjs` **0 issues**.
 
 ### 23a. The shared mark builder
 
@@ -3244,17 +2339,15 @@ changes.
 running text rather than in a lockup of its own:
 
 ```
-box = 1em * cap-height-ratio / ink-ratio
+box = 1em * cap-ratio * cap-scale / ink-ratio
 ```
 
-so that the **ink**, not the box, stands one cap tall. The caller supplies
+so that at `--mark-cap-scale: 1` the **ink**, not the box, stands one cap
+tall; the pack and the card back set 1.5 (§23g). The caller supplies
 `--mark-cap-ratio` because cap height belongs to the font: **Chakra Petch
-0.7368, IBM Plex Sans 0.698**. The box is then dropped onto the baseline with a
-negative `margin-bottom` of `(cap - box) / 2` — the ink is centred in the box,
-so left alone the mark rides high over the caps by half the padding.
-**`vertical-align` is not the lever and would be silently ignored**: these are
-flex items, and a flex item aligns on its bottom margin edge under
-`align-items: baseline`.
+0.7368, IBM Plex Sans 0.698**. How the box is then seated on the line —
+`align-items: center`, never a baseline and a negative margin — is §23g's
+alignment trap.
 
 ### 23b. The pack's footer line
 
@@ -3282,23 +2375,11 @@ inside the zone's 64%.
 long line fit — it makes one that does not fit spill sideways instead of quietly
 becoming a second row, which would sit off the black zone and onto the film.
 
-Measured in a real browser at 1440 and 390:
-
-| surface | pack | type | mark ink | line / zone |
-| --- | --- | --- | --- | --- |
-| shop card | 260px | 7.02px | **5.01px** | 154 / 166 |
-| sealed pack, open screen | 300px | 8.10px | **5.80px** | 178 / 192 |
-| inventory thumbnail | 140px | 3.78px | **2.66px** | 83 / 90 |
-| shop card @390 | 180px | 4.86px | **3.43px** | 106 / 115 |
-| sealed pack @390 | 256px | 6.84px | **4.89px** | 150 / 162 |
-| inventory @390 | 104px | 2.81px | **1.97px** | 61 / 67 |
-
-One line on every surface with 7–9% slack, mark ink on cap height to within a
-hundredth of a pixel, box square, clear space 0.60em.
+Where the mark shows on each surface, and at what ink, is §23g's table.
 
 ### 23c. The card back
 
-`buildBack()` in `js/card.js`. One function, so the hero flip, the battle
+`buildBack()` in `js/card-back.js`. One function, so the hero flip, the battle
 board's face-down cards, the battle deck piles and
 `card-material-preview.html` all changed at once — **all four were confirmed**,
 not inferred. (`shop.html`'s starter-deck packshot builds backs too, but the
@@ -3318,15 +2399,15 @@ put the mark anyway. Measured at 50.0% on every surface.
 
 **`css/card.css` spells the fine-print lockup out rather than borrowing
 `.kaspamark` from `css/site.css`**, and repeats the ink ratio as a fallback to
-`:root`'s. `gallery.html` loads `card.css` **without** `site.css`, and a card
-that only draws correctly alongside the page chrome is not a component.
+`:root`'s, because a card that only draws correctly alongside the page chrome
+is not a component.
 `js/card.js` still builds it with the shared `buildKaspaMark()`, so the asset,
 the alt text and the wording rule stay in one place; only the presentation is
 local.
 
 ### 23d. The block field is generated now, not typed
 
-Thirteen hand-placed triples became `BACK_BLOCKS` in `js/card.js`: densest
+Thirteen hand-placed triples became `BACK_BLOCKS` in `js/card-back.js`: densest
 along the bottom, thinning as it rises, **size and opacity both falling off
 with height**, so the field reads as sediment rather than as a scatter. A
 squared draw piles the count onto the floor; the size and alpha ramps make the
@@ -3358,44 +2439,17 @@ Blocks are anchored by their **bottom** edge, not their top, because the field
 sits on a floor — anchoring by top lets a big block hang into the print and a
 small one leave a gap.
 
-Measured: 34 blocks, field 62.8–92.3%, density 15/14/5 across the lower, middle
-and upper thirds of its band, opacity 0.94 down to 0.00, clear of both the
-emblem and the print on every surface.
+### 23e. The 8px ink gate — how it was decided
 
-### 23e. The 8px ink gate — SETTLED
+§14 records that below **~8px of actual ink** the glyph inside the Kaspa disc
+collapses and the mark reads as a teal bullet. Sized to cap height, as first
+asked, the mark landed under that on every surface it had just been added to —
+1.5px on a battle-board card back, 5.8px on the open screen's pack. **The
+geometry was right and the outcome was the thing §14 forbids**; cap height is
+simply small on a line of pack micro-type.
 
-> **Resolved.** The mark is now **hidden wherever it would render under 8px of
-> ink** and shown where it clears it, and where it shows it stands at **1.5x
-> the cap height**, centred on the text. The words never change. What follows
-> is the record of the problem; the rule and its two breakpoints are §23g.
-
-**This was the one thing in §23 that wanted a decision.**
-
-§14 and the `.brand` comment in `css/site.css` both record that below **~8px of
-actual ink** the glyph inside the Kaspa disc collapses and the mark reads as a
-teal bullet. That is the whole reason the mark is kept off the card face's
-footer. Sized to cap height, as asked, it lands under that on every surface it
-was just added to:
-
-| | mark ink | verdict |
-| --- | --- | --- |
-| sealed pack, open screen | 5.80px | a dot |
-| shop card | 5.01px | a dot |
-| card back, preview page (287px card) | 4.25px | a dot |
-| shop card @390 | 3.43px | a dot |
-| inventory thumbnail | 2.66px | a dot |
-| card back, battle board (103px card) | 1.52px | a dot |
-| inventory @390 | 1.97px | a dot |
-
-At 4x it is plainly the Kaspa mark and the lockup is correct — cap height,
-baseline, clear space, unmodified. At 1x on the real surfaces it is a teal dot
-beside the words. **The geometry is right and the outcome is the thing §14
-forbids**; the two are not in conflict, because cap height is simply small on a
-line of pack micro-type.
-
-Three ways out were on the table, and **the answer was 1 and 3 together**:
-grow the mark to 1.5 caps where it shows, and drop it where even that cannot
-reach 8px. See §23g.
+Three ways out were on the table, and **the answer was 1 and 3 together**. The
+rule, its two breakpoints and where it lands are §23g.
 
 1. **Break cap height** — size the mark above the caps. Taken, as 1.5x.
 2. **Grow the line** — bigger footer type, moving the cap and the mark with it.
@@ -3406,26 +2460,11 @@ reach 8px. See §23g.
    the honest trade: the words are on every surface, the mark is on the ones
    that can print it.
 
-### 23f. Also worth knowing
-
-- **The starter deck box does not exist.** `data/pricing.json` marks the
-  starter `available: false` (its decklists do not exist yet, §22), and
-  `productShot()` in `js/shop-page.js` renders `art: "deck"` as **three of the
-  site's own card backs, stacked** — the honest placeholder. So "the same on
-  the starter deck box" landed on it anyway, through §23c: those backs are the
-  component. When a real box render arrives it takes the footer line from
-  `buildMeta()`'s pattern; the mark builder is already shared.
-- The card back's upper half — between DAGLINGS and the emblem — is emptier
-  than it was, because TCG used to sit below the mark. That is the brief, not a
-  regression, but it is the first thing anyone will notice.
-- `.dc-back__kaspa` and `.dc-back__tcg` are gone from both `js/card.js` and
-  `css/card.css`, with no references left anywhere.
+### 23f. Cut — the starter box as three stacked backs was replaced by the pictured deck (§23g); history in git.
 
 ---
 
 ## 23g. The 8px ink gate, and the pictured deck
-
-Three more commits on `pack-footer-kaspa-mark`. `sw.js` is at **`v17`**.
 
 ### The gate
 
@@ -3555,25 +2594,6 @@ stale banner. `assets:check` reports **`deck     up to date`**.
 WebP, so the PNG fallback can never run for an installed reader and precaching
 both would double the cost for a path that cannot be taken.
 
-### Verified
-
-| | |
-| --- | --- |
-| battle draw pile | 104px slot, image 104x135.7, WebP served, aspect kept, no overflow |
-| — count badge | reads 45 |
-| — `is-empty` | `.dg-stack` opacity 0.25, unchanged |
-| — `is-draw` | `dg-pulse-warm` 1.2s, label `rgb(255,210,63)`, image intact |
-| shop product shot | 190x248 — **exactly half the delivered 380x496**, so 2x holds |
-| inventory held deck | 108x141, WebP, alt "Starter Deck, sealed" |
-| leftover `.dc-back` | **0** on every deck surface |
-
-The starter deck is still withdrawn (`available: false`), so its product shot
-does not render on the real page — it was checked by serving a patched
-`pricing.json` to one browser instance.
-
-`npm test` ok (54 shell files), `npm run check:pwa` **24 pass, 0 fail**,
-`node scripts/check-mobile.mjs` **0 issues**.
-
 ### One trap for the next person on this machine
 
 **Do not rewrite a repo file with `Get-Content -Raw | Set-Content`.** In Windows
@@ -3587,8 +2607,6 @@ write bytes explicitly.
 
 ## 23h. Rendered card backs — battle board only
 
-One commit, `e1278af`. `sw.js` is at **`v18`**.
-
 ### What changed, and what did not
 
 **The battle board's face-down cards are rendered images.** Everything else on
@@ -3596,10 +2614,6 @@ the site — the hero flip, the home page's name fan, Daglabs, My Deck, the trad
 picker, the preview pages — still shows the **drawn** back from §23c: the house
 emblem, DAGLINGS across the top, KASPA L1 in fine print, the block field.
 Unchanged.
-
-> The first cut of this put the image on *every* back and retired the drawn one
-> to a bare fallback. That was wrong scope and is reverted; the drawn back is
-> the default again and the block field and emblem are back in it.
 
 ### THE COUNT IS NEVER WRITTEN DOWN
 
@@ -3620,29 +2634,23 @@ because a literal list there would be the one place the count got written down
 and the one place it would silently drift. WebP only, same reasoning as the
 deck stack.
 
-### THE VARIANT MAY NEVER DERIVE FROM THE CARD
+### The variant may never derive from the card
 
-Not its species, finish, roll, id or serial. **A back that varied with any of
-those would be a fingerprint on a face-down card** — readable off the page by
-anyone who learned the mapping — and `createCardBack()` exists precisely so a
-rival's card carries nothing to read (§6, CLAUDE.md).
-
-This is the single easiest thing in `js/card.js` to "improve" by seeding from
-the card id, which is why `pickBack()` argues it at length. The one permitted
-input is the **board slot index**: position is already public — everyone can
-see which slot a card is in — so keying off it leaks nothing, and it stops the
-board reshuffling its backs on every re-render. Both players' boards index the
-same set, so slot 2 is the same back on either side of the table.
+The rule, and why, is CLAUDE.md's ("A card back may never say which card it
+is"): not the species, finish, roll, id or serial — that would be a fingerprint
+on a face-down card. This is the single easiest thing in `js/card.js` to
+"improve" by seeding from the card id, which is why `pickBack()` argues it at
+length. The one permitted input is the **board slot index**: position is
+already public, and it stops the board reshuffling its backs on every
+re-render. Both players' boards index the same set, so slot 2 is the same back
+on either side of the table.
 
 **That index is also the opt-in.** `pickBack()` returns art only for an integer
-slot, so battle-board-only is true *by construction* rather than by convention:
-`js/battle-page.js` passes the slot for a card on the board and nothing for a
-card in the hand, and a hand card therefore draws like every other card on the
-site without that file having to know the rule.
-
-Both backs are built either way and the image simply covers the drawing. That
-is what makes the failure path free — if the image 404s or will not decode,
-`buildBackArt` removes itself and a complete drawn back is already underneath.
+slot, so battle-board-only is true *by construction*: `js/battle-page.js` passes
+the slot for a card on the board and nothing for a card in the hand. Both
+backs are built either way and the image simply covers the drawing — if it
+404s or will not decode, `buildBackArt` removes itself and a complete drawn
+back is already underneath.
 
 ### The cut, and the 5:7 box
 
@@ -3675,45 +2683,18 @@ That is the difference from the pack and the deck stack, which are single files
 and use a `-source` suffix — this is a set that grows, and a new member should
 not need a rename.
 
-### Verified
-
-| | |
-| --- | --- |
-| board slots 0–3 | cardback 1, 2, 3, 1 — and stable across repeat calls |
-| battle hand card | no art, drawn back |
-| hero flip, name fan, Daglabs, preview | no art, 34 blocks, emblem, DAGLINGS, Kaspa L1 |
-| fit | 290px card → 290×406 image, both at 0.71428 |
-| radius | `.dc-back__over` carries the card's own `--radius` at every size |
-| defense rotation | a back in `.dg-slot.is-def` paints 145.6×104 where the same back attacking paints 104×145.6, same variant both modes |
-
-`npm test` ok (54 shell files), `check:pwa` **24/0**, `check-mobile` **0
-issues**, `assets:check` clean (3 variants).
-
 ---
 
 ## 24. The lore page
 
-One commit, `a656a94`, plus the merge fix. `sw.js` is at **`v19`**.
+### The copy is data
 
-### THE COPY IS DATA. There is no prose in lore.html.
-
-Every word on the page comes from `data/lore.json`, which
-`scripts/build-lore.mjs` generates from **`docs/DAGLINGS_LORE_PAGE.md`**. The
-markdown is the copy. The JSON is a conversion of it and nothing else.
-
-```
-npm run lore        rebuild data/lore.json from the doc
-npm test            ... and fail if the two have drifted
-```
-
-**Do not type prose into `lore.html` or `js/lore.js`.** The drift check
-compares the doc to the JSON and this page to neither, so a sentence added to
-the markup would be a second source of copy that nothing guards. Edit the doc,
-rebuild, commit both.
-
-Verified in both directions before anything was built on it: **all 87 prose
-lines of the doc appear verbatim in the JSON, and no paragraph in the JSON is
-absent from the doc.** Blocks carry exactly `{ id, title, text, audio }`.
+CLAUDE.md ("The lore page's copy lives in a doc") has the rule: every word
+comes from `data/lore.json`, generated by `npm run lore` from
+`docs/DAGLINGS_LORE_PAGE.md`, and `npm test` fails on drift. It was verified in
+both directions before anything was built on it: **all 87 prose lines of the
+doc appear verbatim in the JSON, and no paragraph in the JSON is absent from
+the doc.** Blocks carry exactly `{ id, title, text, audio }`.
 
 **Ids are the doc's.** Catalogue entries use the roster id — `001`–`035` — so
 the block, the card render and a future audio clip all key off one string,
@@ -3760,22 +2741,19 @@ Catalogue cards are the **canonical blue example** with the roll seeded from
 the species id, like every other example on the site — so this page and Daglabs
 show the same individual.
 
-**The Rejected has no red art.** See open item 0; `redFlag: false` suppresses
-the "Red art missing" label on the named entries only, and is not a fix.
+**The Rejected is a red Terrorbyte, and Terrorbyte's red is an auto-red**
+(§34) — a first pass until a `_red` cutout lands. `redFlag: false` on the
+named entries suppresses the "Red art missing" label, which only a species
+with no red at all would print; it is not a fix for missing art.
 
 ### Audio is a seam, not a feature
 
-Every block carries `audio: null` and **the play button is built only for a
-block whose `audio` is set** — so there are none today. Setting one path in
-`data/lore.json` makes one button appear, beside that entry's card.
-
-`build-lore.mjs` **carries existing audio paths across a rebuild**, because the
-doc has no audio in it and a plain regeneration would otherwise null out
-everything anyone had filled in.
-
-A control that does nothing is worse than no control, which is why the button
-is absent rather than disabled: half a season's narration should not leave dead
-buttons on the other half.
+Every block carries `audio: null` and the play button is built only for a
+block whose `audio` is set (CLAUDE.md). `build-lore.mjs` **carries existing
+audio paths across a rebuild**, because the doc has no audio in it and a plain
+regeneration would otherwise null out everything anyone had filled in. A
+control that does nothing is worse than no control, which is why the button is
+absent rather than disabled.
 
 ### The TOC is shared now
 
@@ -3784,9 +2762,6 @@ when this one wanted the same rail. The scrollspy's `-45% 0px -50%` margins are
 the part that is easy to get subtly wrong, so it moved rather than being
 copied. What stayed with each page is only what is about that page's own grid —
 both turn the rail into a bar at their own breakpoint.
-
-**rules.html was re-verified after the move**: sticky, static above the
-breakpoint, summary hidden, 8 links, 21 cards, no console errors.
 
 ### Three flavor edits
 
@@ -3815,27 +2790,11 @@ The same trap is the reason §23g warns against rewriting repo files with
 PowerShell's `Get-Content | Set-Content`. Windows line endings have now cost
 two separate things on this project.
 
-### Verified
-
-| | |
-| --- | --- |
-| sections / blocks | 5 / 42, in the doc's order |
-| TOC | 5 items, sticky and static ≥901px, collapsed below |
-| catalogue | 35 rows, each card's species matching its heading |
-| named | 4, each with the card and roll above |
-| questions | 6, numbered, with the closing line set off |
-| play buttons | **0** — every block's `audio` is null |
-| 390px | single column, card above text, 190px card, no overflow |
-| console | clean on lore.html and rules.html |
-
-`npm test` ok (58 shell files), `check:pwa` **24/0**, `check-mobile` **0
-issues across nine pages**, `assets:check` clean.
-
 ---
 
 ## 25. The play sheet was dead, and had been since it shipped
 
-**Live break, fixed directly on `main`.** `sw.js` is at **`v20`**.
+**Live break, fixed directly on `main`.**
 
 You could draw. You could not play a card, in any mode.
 
@@ -3860,7 +2819,7 @@ so the console was clean and no unit test could see it.
 `git log -- js/battle-page.js` has three commits and **the line is in the first
 of them**. The battle tab has never been playable through the sheet.
 
-§6 already said *"Interaction is not automatically tested … clicking through a
+§6 said at the time *"Interaction is not automatically tested … clicking through a
 turn in a browser is not"*, and §16 said none of §17 had been looked at on a
 real device. **This is what that gap was hiding**, for the whole life of the
 feature, on a tab that is one of six in the nav.
@@ -3900,11 +2859,12 @@ backdrop closes, Cancel closes.
 
 ### `npm run check:battle` — the check that should have existed
 
-`scripts/check-battle.mjs` drives the real page the way a player does: load, tap
-**your own** deck, tap a hand card, pick a mode. It asserts the card left the
-hand and arrived on the board with the slot's `is-def` and the card's `dg-fd`
-matching the mode. **One fresh game per mode**, so a failure names one mode
-rather than one sequence.
+It is `check-clicks.mjs battle` now: the battle flows in `scripts/clicks/`,
+which gate in `npm test` (all of them since `battle-turn` was seeded, §27). `battle-play-modes`
+drives the real page the way a player does: load, tap **your own** deck, tap a
+hand card, pick a mode. It asserts the card left the hand and arrived on the
+board with the slot's `is-def` and the card's `dg-fd` matching the mode. **One
+fresh game per mode**, so a failure names one mode rather than one sequence.
 
 Two things it had to get right to be worth having:
 
@@ -3919,10 +2879,6 @@ Two things it had to get right to be worth having:
 four modes as `THE CARD WAS NOT PLAYED. Board 0 -> 0, hand 6 -> 6, sheet still
 open`. With the fix, 0 failures.
 
-Like `check:pwa` and `check-mobile` it needs a running dev server and
-puppeteer-core (`npm install --no-save lighthouse`), so it is **not** in
-`npm test`, which stays browser-free.
-
 ### The standing lesson
 
 **A delegated handler and a `stopPropagation` in the same subtree is a silent
@@ -3931,9 +2887,6 @@ If a control inside a panel on this page stops working, look for an ancestor
 that stops the event before `#dg-battle` sees it — that is the second time this
 codebase has been bitten by an event that never arrives (the first being the
 CSS comment in §4 that deleted a rule).
-
-`npm test` ok, `npm run sim` clean (median 37, p90 68), `check:battle` 4/4,
-`check:pwa` 24/0, `check-mobile` 0 issues.
 
 ---
 
@@ -3975,9 +2928,10 @@ threw. Neither showed in a console. Both were on a tab in the nav.
 `scripts/clicks/*.mjs` is one file per flow.
 
 ```
-npm test                  the gating flows
-npm run check:clicks      all of them, including the one that does not gate
+npm test                  the unit checks, then every flow (--gate)
+npm run check:clicks      every flow
 npm run check:clicks -- battle wallet     just the flows whose names match
+npm run check:clicks -- --jobs=1          one at a time (default 3; or DAGLINGS_JOBS)
 npm run check:battle      the battle ones
 npm run check:clicks -- story             the campaign ones
 npm run check:clicks -- deck              the builder ones
@@ -4004,16 +2958,32 @@ no exception, no console, every suite green.
 | flow | what it actually asserts |
 | --- | --- |
 | wallet | connect shows a truncated address and the full one on `title`, the button disables while connecting, the session survives a navigation, disconnect restores the button and sticks |
-| pack purchase | Buy enables once priced → quote names a KAS amount → **Cancel dismisses it** → Confirm credits a pack → open → **all ten cards revealed one click at a time** → summary tallies → the pack is consumed |
+| pack (`pack-reveal`, which absorbed `pack-purchase`) | Buy enables once priced → quote names a KAS amount → **Cancel dismisses it** → Confirm credits a pack → open → **all ten cards revealed one click at a time** → summary tallies → the pack is consumed; and the reveal rows below |
 | deck builder | three taps add three cards and badge them `.is-in`, the count reads 3/50, tapping a card in the deck removes it, **and it is all still there after a reload** |
 | trade picker | two taps select two, the tally follows a deselection, Post offer opens the **trade room** with the new id and no `?page=` riding along, and the offer is on the board |
 | battle play modes | one card in each of the four modes, slot orientation and facing checked |
-| battle sheets | graveyard opens (and says "empty" when it is), closes, rival's opens; then **plays turns until the hand goes over `maxHand`** and asserts the discard moves a card from hand to graveyard |
-| battle turn | draw → play → attack a Dagling → attack the face → end turn *(does not gate — see below)* |
-| battle difficulty | four tiers in order, Medium default, the pick sticks across a reload, **a game in progress keeps the opponent it was dealt against**, and the Ultra opponent actually takes its turn (§29) |
-| deck builder ▸ save & decks | the dev deck button gives a legal 50 in one tap; Save is disabled, then dirty with a dot, then confirms; **an edit is NOT in the store until Save is pressed**; the My decks panel's per-row count, active marker and open/duplicate/delete; and the draft is mirrored, offered back on reopen, and **never written to the stored deck on its own** (§30e) |
-| story ladder | the Quick Duel / Story switch, the opening playing **once**, ten rungs with only the first open and the tenth a nameless silhouette, Replay intro, the seen flag **per wallet**, the no-deck notice and its dev escape hatch, and an intro that deals a duel **against that duelist** — their deck, their tier, no difficulty picker (§31f) |
-| story reward | the win scene, the ladder updating before it is read out, "Take one." with five face-down cards, the flip, **the card really arriving in the wallet** tagged `source: "campaign:<id>"`, a rematch paying nothing, and the lore page's unlocks opening for that duelist only (§31f) |
+| battle sheets | graveyard opens (and says "empty" when it is), closes, rival's opens **and its backdrop closes it**; then **plays turns until the hand goes over `maxHand`** and asserts the discard moves a card from hand to graveyard |
+| battle turn | draw → play → attack a Dagling → attack the face → end turn — **seeded, gating** (see below) |
+| battle difficulty | four tiers in order, Medium default, the pick sticks across a reload, **a game in progress keeps the opponent it was dealt against**, and the Ultra opponent actually takes its turn: the draw moves to main, **End turn goes away**, the rival writes to the log, the turn comes back in the draw phase (§29) |
+| deck builder ▸ save & decks | the dev deck button gives a legal 50 in one tap; Save is disabled, then dirty with a dot, then confirms; **an edit is NOT in the store until Save is pressed**; the My decks panel's per-row count, active marker and open/duplicate/delete; **Set active pressed on the copy moves the marker, and back**; and the draft is mirrored, offered back on reopen, and **never written to the stored deck on its own** (§30e) |
+| story ladder | the Quick Duel / Story switch, the opening playing **once**, ten rungs with only the first open and the tenth a nameless silhouette, Replay intro, the seen flag **per wallet**, the no-deck notice and its dev escape hatch **leaving a legal active 50**, and an intro that deals a duel **against that duelist** — their deck, their tier, no difficulty picker (§31f) |
+| story reward | the win scene, the ladder updating before it is read out, "Take one." with five face-down cards, the flip, **the card really arriving in the wallet** tagged `source: "campaign:<id>"`, **the win recorded against this wallet and not another**, a rematch that plays its scene and **returns to the ladder without a reward**, and the lore page's unlocks opening for that duelist only (§31f) |
+| 18+ gate (`shop-agegate`) | shop and trading show the gate, build nothing behind it and remember either answer; Battle, Story, Daglabs, Lore, Rules, My Deck and Home all work with no answer stored |
+| odds (`shop-odds`) | the odds panel is visible above Buy with no interaction, and its figures match the full table on `rules.html#odds` |
+| limits (`shop-limits`) | a spend cap refuses a purchase with a reason, raising it does not take effect at once, the cool-down arrives between packs, and self-exclusion closes the shop and trading but not the free game |
+| pack reveal (`pack-reveal`) | every card seated face-down, one identical wind-up for every card, no glow that names the contents, Reveal all from the first card, and no "Open another" on the reveal screen |
+| Daglabs titles (`daglabs-titles`) | the completion panel appears only with a wallet, renders the "completion mints nothing" sentence, and offers no claim control |
+| share images (`share-images`) | the pull and binder images draw non-blank canvases with no price on them, through the download fallback |
+| journal (`journal`) | absent until it holds something; **a duel played to a real game over on the page** (seeded, AI pacing removed) logs a day with no wallet; shown on Home and Battle; no countdown; nothing to buy |
+| community decks (`deck-lists`) | the "you own X/50" overlay matches the wallet, starting a list builds a real deck, and nothing on the pane points at the shop |
+| notes (`deck-notes`) | a nickname shows with the serial still under it, a note shows on the cell, a typed price is refused and said so, and both survive a reload |
+| story loaner (`story-loaner`) | with no wallet the first duelist plays on the Field Guide, a loaner win opens the next and **mints nothing into any bucket of the stub ledger** (counted, guest bucket included), and duelist 3 stays out of reach |
+| story loss (`story-loss`) | the loss scene in the duelist's voice, "Again." puts the player back in front of them with the rematch line, **every later loss plays its scene too**, and the warmer line after three losses |
+| story staging (`story-staging`) | the opening's block cracks and a cutout rises as a silhouette; a creature stands beside a duelist as its cutout, or as its card with none; the Colts' portrait stays put while the nameplate changes and the speaking half is lit; faces react; a tap during a hold shows the line; reduced motion keeps everything (§33e) |
+| story dev (`story-dev`) | Unlock all opens all ten and reverts, every Scenes item plays its scene, and campaign progress is byte-for-byte unchanged afterwards — **read through `CAMPAIGN_STORAGE_KEY`, with a real write afterwards proving the reader sees one** |
+
+Every file in `scripts/clicks/` except `harness.mjs` is a flow — 23 of them,
+all gating — and each file's header says what it asserts and why.
 
 ### Three things that made the difference between a check and a decoration
 
@@ -4033,47 +3003,108 @@ End turn does not exist until you have drawn — waiting for it before drawing i
 a deadlock, which two flows did on their first version. `waitForMyTurn` returns
 which of draw / main / discard / selecting / over it found.
 
-### Only our own faults count
+### Only our own faults count — and every one of them does
 
-Third-party noise is dropped (the font CDN is not this repo) and same-origin
-404s are kept and named. **`/assets/sfx/` is exempt**: `js/sound.js` looks a
-sample up by name and tries `.mp3`, `.wav`, `.ogg` in that order, so the three
-reveal sounds that ship as WAVs 404 on `.mp3` first, by design (CLAUDE.md,
-Sound). Failing on those would only teach everyone to ignore the suite.
+Third-party noise is dropped (Google Fonts is aborted on every page; the font
+CDN is not this repo) and same-origin failures are kept and named: a 4xx/5xx
+as `HTTP 404 /path`, and **a request that got no response at all as
+`request failed: net::ERR_CONNECTION_REFUSED /js/decks.js`**. The first version
+dropped any console line saying "Failed to load resource" whatever its origin
+and had no `requestfailed` listener, so a refused module import — the whole
+intermittent-failure story below — was invisible. **`/assets/sfx/` is
+exempt**: `js/sound.js` looks a sample up by name and tries `.mp3`, `.wav`,
+`.ogg` in that order, so the three reveal sounds that ship as WAVs 404 on
+`.mp3` first, by design (CLAUDE.md, Sound). A request the browser itself
+cancelled (`ERR_ABORTED`, a navigation away mid-load) is not a fault either.
 
-### `npm test` needs a browser now, and that is the trade
+### Why flows "passed alone and failed in a full run" (fixed 2026-09-27)
 
-`puppeteer-core` is a real devDependency — **5.8MB, and it downloads no browser
-of its own**; it drives the Edge already on the machine. So `npm test` works
-after a plain `npm install`, with no `--no-save lighthouse` step. The runner
-starts `tools/serve.py` if nothing is answering and stops it again only if it
-was the one that started it, so it will not kill a server you are using.
+**Four `tools/serve.py` processes were listening on 127.0.0.1:8731 at once**,
+orphans of earlier sessions. On Windows `allow_reuse_address` means
+SO_REUSEADDR, which lets a second process bind a port that is already
+LISTENING; the OLDEST listener then gets every connection. That one predated
+the backlog fix (§1) — backlog 5 — and `ensureServer()` reused whatever
+answered on 8731. Under CPU load its accept queue overflowed, module imports
+were refused, the page never built, and the flow read `0` / `undefined` with
+no error logged. A side-by-side run under identical load, one gate against the
+orphan and one against a fresh server, went 12/23 against 23/23.
 
-`check:pwa` and `check-mobile` stay separate: they answer questions about a
-deploy. These answer whether the site still works, and a check you have to
-remember to run finds the bug after it ships.
+Fixed in four places, so it cannot come back quietly:
 
-### THE ONE FLOW THAT DOES NOT GATE
+- **`tools/serve.py` binds exclusively** (no SO_REUSEADDR on Windows,
+  SO_EXCLUSIVEADDRUSE), so a second server on a busy port fails loudly, and
+  speaks HTTP/1.1 so a page reuses six connections instead of opening one per
+  module.
+- **The harness starts its own server on a free port** and stops it at the end.
+  `DAGLINGS_PORT` is the only way to point it elsewhere.
+- **`open()` proves the page booted** — the nav is injected by each page's entry
+  module, so its presence means the static import graph loaded — and throws
+  `page did not boot: <url> — <what failed>` if it did not. It then polls for
+  the network to go quiet instead of sleeping 2.2–3.6s.
+- **Each flow gets its own browser context**, so a service worker one flow's
+  page registered (which a failed `/__assets.json` probe can cause) cannot
+  control the next flow's page.
 
-**`battle-turn` is excluded from `npm test`** and declares it itself, by
-exporting `flaky = true`. The runner prints a `skip` line for it, so nobody
-discovers later that it quietly stopped being part of the gate.
+### Assertions that could not fail, and now can
 
-Every assertion in it is real and it passes about two runs in three. The one
-that does not hold is **attacking the face**: the engine only offers the face
-as a target when the rival board is EMPTY, and the AI replays what it loses
-before your next turn — so it needs a turn where you clear the board and still
-hold an unspent attacker. It already tries three fresh games and plays out a
-bench of attackers; it still misses sometimes.
+The 2026-09 audit found fifteen checks that would pass with the feature broken
+— negatives read after a click that may not have landed, `if (x) { expect }`
+blocks that vanished when `x` did, a tautology, a reader pointed at the wrong
+key. Each was fixed and **each fix was proved to bite** by breaking the site in
+the browser only (a response rewritten through `page.__routes` — never on
+disk) and watching the new assertion fail: a loaner win minting into the guest
+bucket; End turn swallowed; `noteJournal` removed; campaign progress shared
+between wallets; trade.html built nothing behind a yes; Stop for now
+disconnected; Buy ignored while a raise is pending; the reward fan arriving
+at 1.5s on a rematch, or the rematch's scene not playing; later losses playing
+no scene; no two-voice duelist; Set active doing nothing; the sheet backdrop
+not closing; the binder panel missing; progress written under a different key;
+a module import refused (`request failed: net::ERR_CONNECTION_REFUSED`).
 
-It is excluded rather than softened. Loosening it to "if we got there" would
-let it pass having never exercised the path, which is the exact failure mode
-this suite exists to prevent.
+### Faster without dropping anything
 
-**To make it gate-worthy the page needs a way to set up a board state without
-playing a whole game against a live opponent** — a dev hook in the spirit of
-`?demo=` on My Deck. That is the open item; it is not a reason to weaken the
-assertion.
+`npm test` went from 9m18s to about two minutes. Where it came from: the fixed
+sleeps (≈240s of the old gate) became polls on the knowable end of each action;
+flows that assert no motion declare `reducedMotion` (the pack wind-up and
+`story-staging`'s holds and typewriter stay at full motion); battle flows are
+seeded and `seedAndHurry` takes out AI_DELAY; `pack-purchase` was merged into
+`pack-reveal` (the same ten-card reveal was walked twice — every assertion
+moved across); `battle-play-modes` deals each mode with New game instead of a
+page load; and flows run three at a time. The audit's other merges (the shop
+trio, titles + share, notes + lists, loss + reward, the three story flows,
+difficulty + sheets) were NOT made: once the sleeps were gone each would save
+a second or two, and a merged flow names its failure less precisely and lengthens
+the critical path of a parallel run.
+
+### Why these gate and check:pwa / check-mobile do not
+
+`check:pwa` and `check-mobile` answer questions about a deploy. These answer
+whether the site still works, and a check you have to remember to run finds
+the bug after it ships. (The runner starts `tools/serve.py` if nothing is
+answering, as §1 says.)
+
+### `battle-turn` gates now, because the game is seeded
+
+**It used to be excluded from `npm test`** (`flaky = true`): attacking the face
+needs an EMPTY rival board with an attacker spare, the AI replays what it loses
+before your next turn, and whether that happened depended on the deal — about
+two runs in three.
+
+The deal was the only luck. `newGame()` in js/battle-page.js seeds each game
+from `Math.random()`, and from the seed the engine and the AI are deterministic
+(no Math.random, no clock, the search capped in work — §29, §30a). So
+`seedAndHurry(page, seed)` in the harness replaces Math.random with a seeded
+generator before the page loads, and the flow plays **the same game every
+run**. Seed 3 reaches the face in the first game: 10/10 runs, and 5/5 under 14
+busy-loop workers on a 12-thread machine, identical each time (face hit for 2).
+Seeds 2, 4, 5 and 8 never reach it in three games; seed 1 has no affordable
+card on turn 1.
+
+The assertion was not softened. If a rules or AI change moves the goalposts
+the flow still fails, with the rival board's low-water mark; try another seed
+with `BATTLE_TURN_SEED=n node scripts/check-clicks.mjs battle-turn` rather than
+loosening it. `battle-sheets`, `battle-play-modes`, `battle-difficulty` and
+`journal` are seeded the same way, so "took N turns" is the same N every run.
 
 ---
 
@@ -4147,8 +3178,6 @@ in browser and standalone. `check-mobile` 0 issues, `check:pwa` 24/0.
 ---
 
 ## 29. Four AI difficulties, and the hidden-information rule made structural
-
-Branch `ai-difficulty`. `sw.js` at **`v23`**.
 
 The battle page's opponent is selectable: **Easy, Medium, Hard, Ultra**,
 default Medium, remembered in `localStorage` under `daglings.ai.tier`.
@@ -4279,10 +3308,10 @@ first.
 
 ### Cost
 
-Ultra's budget is 150ms per decision and it does not get near it — the rollout
-finishes in about 20ms, so the Web Worker the brief allowed for is not needed
-and would only add a message hop and a second copy of the state. The cap stays
-as a guard.
+**Ultra is capped in evaluated states, never in time** — `STATE_BUDGET`, and
+the reason a clock had to go, are §31a. The rollout finishes in about 20ms on
+a desktop, so the Web Worker the brief allowed for is not needed and would only
+add a message hop and a second copy of the state.
 
 ### The numbers
 
@@ -4316,10 +3345,6 @@ anything structural.
 
 
 ## 30. The deck builder got slower with every click, and why
-
-Straight to `main`. No `sw.js` bump is needed for a JS/CSS change that ships no
-new file — but `v23`'s cache is what an installed reader is holding, so **bump it
-before the next deploy that anyone has to see today.**
 
 ### 30a. The profile, because the guess would have been wrong
 
@@ -4367,7 +3392,7 @@ grid of fifty does not have to have kept fifty handles.
 **The builder's cards are still.** `staticScene()` instead of `tilted()`, and
 `createCard(…, { animate: false })` → `.dc-card--still`, which is `animation:
 none` rather than `paused` (a paused animation is still an animation, still in
-`getAnimations()`). **The flag is on the card component, not in `css/deck.css`** —
+`getAnimations()`). **The flag is on the card component, not in a page stylesheet** —
 a page stylesheet reaching in to stop `.dc-foil__glare` is exactly the rule
 CLAUDE.md holds. Fifty running foils is fifty compositor layers animating behind
 a page whose whole job is to answer taps.
@@ -4421,16 +3446,9 @@ the reading that tells the truth: 390x844 at DPR 3 with **4x CPU throttling**,
 and **ms/tap in buckets of ten** rather than as one mean, because "it gets worse
 as the deck fills" is a question a mean cannot answer.
 
-**Before, on the phone preset, 40 cards added:**
-
-| cards | script | on-screen |
-| --- | --- | --- |
-| 1–10 | — | 105ms (median) |
-| 11–20 | — | 104ms |
-| 21–30 | — | 116ms |
-| 31–40 | — | 127ms |
-
-and **122.7 DOM nodes per card added.**
+**Before**, on the phone preset, the on-screen cost of a tap climbed from a
+105ms median over the first ten cards added to 127ms over cards 31–40, at
+**122.7 DOM nodes per card added.**
 
 **Where they went.** One deck-builder card was 113 nodes inside `.dc-card`, and
 the profiler now prints the breakdown (`one card:` in its output). Sixty-one of
@@ -4470,15 +3488,9 @@ Two more, both about the work not escaping its own box:
 - The **summary is rebuilt a frame later and coalesced**, so ten quick taps
   rebuild it once and none of them wait for it.
 
-**After, same preset, 50 cards added:**
-
-| cards | script | on-screen |
-| --- | --- | --- |
-| 1–10 | 3ms | 34ms |
-| 11–20 | 3ms | 34ms |
-| 21–30 | 3ms | 44ms |
-| 31–40 | 2ms | 44ms |
-| 41–50 | 3ms | 42ms |
+**After**, same preset, 50 cards added: script is 2–3ms per tap throughout,
+and on-screen is 34ms for the first twenty cards and 42–44ms from there to
+fifty.
 
 **48.0 nodes per card added**, heap 1.7 → 2.0MB, and the **idle frame is 16.7ms
 at every deck size** — a flat 60fps whether the deck holds one card or fifty.
@@ -4510,22 +3522,13 @@ with the driver's round trips excluded.
 **Save now writes the deck; nothing else does.** The builder holds a working
 copy in memory, and `js/decks.js` does not move until the button is pressed —
 so "Unsaved" means the edit exists only in that tab, which is what the word is
-for. The rules are in CLAUDE.md; the parts worth knowing here:
-
-- **A draft is crash protection and is never the deck.** The working copy is
-  mirrored to `daglings.decks.draft.v1:` on every change and **offered back** on
-  reopen rather than applied — silently restoring would show a deck that differs
-  from the saved one with nothing to say why, and the reader may have abandoned
-  it on purpose. `commitDeck` clears it.
-- **Leaving is three answers, so it is two prompts.** Save / discard / stay.
-  `confirm()` has two buttons and collapsing "discard" into "cancel" is how
-  somebody loses work by pressing the thing that looked like no.
-- **No `beforeunload`.** The draft already covers a closed tab, so the dialog
-  would warn about a risk that no longer exists — and it blocks every
-  navigation, which is how it was found: it hung the click checks on a protocol
-  timeout that said nothing about what had asked.
-- **`commitDeck` is one call, not a rename plus fifty adds.** A save is one
-  event, and a half-applied one is a deck nobody asked for.
+for. The rules — a draft that is offered back and never applied, three answers
+to leaving and so two prompts, no `beforeunload` — are CLAUDE.md's ("The deck
+builder's Save is authoritative"). Two things only here: **`commitDeck` is one
+call, not a rename plus fifty adds**, because a save is one event and a
+half-applied one is a deck nobody asked for; and `beforeunload` was found the
+hard way — it hung the click checks on a protocol timeout that said nothing
+about what had asked.
 
 **Two bugs the checks found on the way.** `button()` only attached its click
 listener when the button did not start disabled — which was doing nothing the
@@ -4542,11 +3545,6 @@ builder — placed ABOVE the connected check, because a cold browser is the stat
 you want it from — and as **Use a dev deck** on the Story ladder's blocked
 notice, on both the no-wallet and no-deck states. The campaign refuses to deal
 without a legal deck, and that made looking at the ladder a five-minute errand.
-
-**The click checks now answer dialogs.** `newPage` dismisses any native dialog
-and records it on `page.__dialogs`; flows that want a yes set `window.confirm`
-in the page. An unanswered `confirm()` does not fail a check — it HANGS it, and
-the run dies on a protocol timeout that names nothing.
 
 ### 30f. What was NOT done, and why
 
@@ -4588,12 +3586,6 @@ during a run of deploys where `deck-build.js` changed three times.
 
 
 ## 31. Story Mode
-
-Built on `story-mode`, **merged into `main` and the branch deleted** (§16). It
-was deliberately kept one `sw.js` version ahead of `main` all the way through,
-so that merging it down could not land a campaign with no cache change behind
-it; `main` is at **`v26`** because of that. Its preview URL is gone with the
-branch, so the `story-mode.daglings.pages.dev` links below are dead.
 
 Ten duelists, a ladder, a cutscene player, and a card for a first win. The copy
 is `docs/DAGLINGS_CAMPAIGN_DIALOGUE.md` and the register is
@@ -4729,9 +3721,9 @@ Two decisions worth knowing:
   level 9 on the board and Tam would be the one rung that cannot fight back.
   Ground is what Root beats (RULES §4), so walls to stall behind while the drain
   works is the natural second colour rather than an arbitrary one.
-- **Wren plays Coolant only**, even though her signature Forgekin is Heat. Her
+- **Wren plays Coolant only**, even though his signature Forgekin is Heat. His
   theme is "walls that never move, one hammer" — *one*. Letting Heat into the
-  filler pool gave her twenty Heat cards and turned the last duel on the ladder
+  filler pool gave him twenty Heat cards and turned the last duel on the ladder
   into generic aggro.
 
 **The fill is round-robin, not random.** A uniform draw gave Brother Tam
@@ -4779,21 +3771,12 @@ most once per duel".
 
 ### 31f. What is checked by a click
 
-Two gating flows, both in `npm test`:
-
-- **`story-ladder.mjs`** — the switch offers both modes, the opening plays *the
-  first time Story is opened* (not on page load, which would ambush someone who
-  came for a quick duel), the ladder shows ten with only the first open and the
-  tenth a silhouette that does not carry Wren's name, the intro plays with a
-  named speaker and a portrait, the player's own line is a **choice button**, and
-  answering it deals a duel **against them** — their name on the HUD, their
-  portrait, their tier in the panel, and **no difficulty picker**, because in a
-  campaign duel the tier is theirs and offering the control would be offering
-  one that does nothing.
-- **`story-reward.mjs`** — the win scene, the ladder updating *before* the scene
-  is read out, "Take one." with five face-down cards, the flip, **the card really
-  arriving in the wallet tagged `source: "campaign:pell"`**, a rematch paying
-  nothing, and Pell's three lore entries unlocking while Marrow Vey's stay shut.
+`story-ladder` and `story-reward` gate in `npm test`; §27's table says what
+each asserts. Two details worth knowing: the opening plays *the first time
+Story is opened*, not on page load, which would ambush someone who came for a
+quick duel; and a campaign duel shows **no difficulty picker**, because the
+tier is the duelist's and offering the control would be offering one that
+does nothing.
 
 `story-reward` calls `finishDuel` directly rather than playing a duel out. That
 is stated in its header along with what it leaves uncovered — one line in
@@ -4858,40 +3841,23 @@ every one that was in scope reached 3 of 3; eight are deferred with reasons.
 
 ### The three things the site was doing that it should not have been
 
-None of these was a bug. All three were reasonable decisions that the research
-names as harmful, which is why scoring against a document found them and reading
-the code had not.
+None was a bug; all three were reasonable decisions the research names as
+harmful, which is why scoring against a document found them and reading the
+code had not. `docs/AUDIT_2026-09.md` has the full account.
 
-**1. The pack reveal telegraphed rarity three ways, and had no flip at all.**
-
-`seatNext()` built the card **face-up**, so the finish was on screen from the
-moment it came off the deck — the "reveal" was an already-revealed card moving
-sideways. On top of that the glow beat added `is-${best}` to the bloom and played
-`sound.bloom(best)` *before any card was seen*, and the anticipation hold fired
-only for rare cards: 0ms for a blue, 520ms for a holo, 900ms for a red or better.
-So the **pause** said what was coming, and a player who has opened a dozen packs
-reads that instantly.
-
-The old comment defended the coloured bloom as honesty — it "told the truth" about
-what was inside so a player could learn to trust it. That reasoning is exactly
-backwards: a pre-reveal signal players learn to trust is a pre-reveal signal that
-*works*. It is the colour-coded rarity tell Larche et al. (2021) used to measure
-higher arousal and urge to continue.
-
-Now: cards are seated `dc-card--flipped`, there is one identical 420ms wind-up
-with no reference to `card.finish` anywhere between the click and the flip landing,
-and sound, haptics and the settle hold all escalate **after** the card is face-up.
-`this.best` was deleted from the class rather than merely unused — the cheapest way
-to keep a pre-reveal beat honest is to give it nothing to be dishonest with.
-
-**2. The burn was framed as supply.** "Gone from the supply for good" and "a burn
-is the only subtraction Kaspa knows" — both true, both one step from deflation and
-two from a reason to expect a price to rise.
-
-**3. Story Mode gated the first match behind a wallet**, which is the last line of
-the research's not-to-do list. Quick Duel had always dealt a generated deck to a
-wallet-less player; it just called it "a generated deck", which sounds like a
-placeholder.
+1. **The pack reveal telegraphed rarity, and had no flip at all.** Cards were
+   seated face-up, the glow took the best card's colour before any card was
+   seen, and only rare cards got an anticipation pause — so the **pause** said
+   what was coming. Now cards are seated `dc-card--flipped`, one identical
+   420ms wind-up runs with no reference to `card.finish` between the click and
+   the flip landing, and sound, haptics and the settle hold escalate only
+   **after** the card is face-up. `this.best` was deleted from the class
+   rather than merely unused — the cheapest way to keep a pre-reveal beat
+   honest is to give it nothing to be dishonest with.
+2. **The burn was framed as supply** — both true and one step from deflation,
+   two from a reason to expect a price to rise.
+3. **Story Mode gated the first match behind a wallet**, the last line of the
+   research's not-to-do list. `js/loaner.js` fixed it.
 
 ### Nine new modules
 
@@ -4937,7 +3903,7 @@ was **already wrong**: the purple note said "No species band reaches 16 yet, so
 purple is unpullable" months after Forgekin and Overvolt shipped at band 10–16.
 `rules.html` had the same hostage ("only two species reach 16").
 
-All three derive now. §16 open item 5 is closed.
+All three derive now.
 
 ### Three things that are load-bearing and look optional
 
@@ -5016,7 +3982,7 @@ and the shop says so.
 
 ## 33. Cutscene staging — creatures on stage, faces that react, the opening rebuilt
 
-Built on `campaign-cutscenes`. `docs/AUDIT_CUTSCENES.md` is the record — inventory,
+`docs/AUDIT_CUTSCENES.md` is the record — inventory,
 the before/after audit at 390 and 1440, the cue vocabulary, the asset slots and the
 ranked art asks with paste-ready prompts. This section is what a maintainer needs.
 
@@ -5072,7 +4038,7 @@ neither may write the other's output.
   board.
 - **Position, pose and breath are three nested elements** (`.dg-cut__portrait` >
   `.dg-cut__pose` > `.dg-cut__breath`). One element would have its transforms
-  overwrite each other (§5).
+  overwrite each other (§3, "3D and transforms").
 - **A concealed duelist is never shown by a mention.** `duelistIndex` skips
   `hidden: true`, and the test asserts it.
 - **"The First" is derived**: the first species the opening names. The
@@ -5101,8 +4067,9 @@ excludes `/assets/sfx/` for exactly that reason.
 - `scripts/clicks/story-staging.mjs` (gating): the opening's block goes wrong, cracks,
   a silhouette rises and is lit **as a cutout**; an intro's signature stands as a
   cutout, and one with no cutout stands as its **card** (both picked from the
-  manifest, not by name); twins take two sides and the portrait visibly moves; the
-  player's line takes the right; a win scene's face is drawn differently from
+  manifest, not by name); the Colts' shared portrait stays put while the
+  nameplate changes and the speaking half is lit; the player's line takes the
+  right; a win scene's face is drawn differently from
   neutral; a tap during a hold shows the line; reduced motion keeps everything on
   stage. **Verified against a real break** — forcing every creature to its card
   fails six assertions.
@@ -5110,14 +4077,11 @@ excludes `/assets/sfx/` for exactly that reason.
 ### 33f. Open
 
 - The art asks in `docs/AUDIT_CUTSCENES.md` §6, ranked. Every slot is wired.
-- The twins cross the stage on every change of voice; if it tires, `side` cues pin it.
 - No sample files yet for the four scene sounds.
 
 ---
 
 ## 34. Card art is composited from cutouts
-
-_Moved here from `docs/SESSION_HANDOFF.md` §6, where the `card-compositing` branch first wrote it; the numbered sections live in this file._
 
 **The cutouts are the source of truth now.** Adding a species's art is: drop
 `<id>_blue.png` (and `<id>_red.png` if there is a red render) into
@@ -5277,15 +4241,8 @@ centre of mass, for reference. The dashed safe area and the cut-edge fade are
 drawn only for a species flagged `art_fit: "mass"` (or `art_feather`). An auto-red is drawn from
 the blue cutout (placement exact, colours not); the real composite is beside it.
 
-- **Per canvas:** drag to move, ◀▲▼▶ nudges (0.005 of the frame; Shift ×4), a
-  scale slider, **Centre horizontally** (zero that layout's x correction), and
-  on red/window **Same as full art** (drop the layout's own keys). Arrow keys
-  and +/− work on the last canvas touched while its row has focus. Window and
-  red follow full art until you change them.
-- **Per species:** **Reset to default** (clear every correction) and **Save**.
-- **Page:** search, filters (auto-red, cut, has corrections, unsaved…),
-  **Auto-centre all (clear x)** — zeroes every x correction *on the page only*
-  and filters to the changed rows — and **Save all unsaved**.
+Drag, nudge, scale, centre horizontally and reset per layout; red and window
+follow full art until changed; Save one species or every unsaved row.
 
 **Save** posts to `POST /__placement`, which exists **only in
 `tools/serve.py`** (production is static Pages). It accepts `id` plus the six
@@ -5302,12 +4259,6 @@ any write restales them). The page then reloads that species's real images.
 `--only <id>` rebuilds that species and leaves every other one exactly as it
 was — files **and** recorded keys — so anything else that is stale stays
 reported stale.
-
-Verified by driving it in Edge: nudge + scale + window drag + a keyboard nudge
-on Scalder, Save → `data/daglings.json` changed on Scalder's line only, all
-three Scalder composites changed, `assets:check` clean; Reset + Save → the file
-byte-identical to before and the three composites byte-identical to the
-originals.
 
 #### The contact sheet — `/dev/composites-sheet.html`
 

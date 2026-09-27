@@ -10,6 +10,10 @@ The code is `js/cutscene.js` (draws), `js/scene-cues.js` (decides) and
 `scripts/cut-scene-cutouts.mjs` (the art pipeline). HANDOFF §33 is the maintainer's
 summary.
 
+**What is kept current here:** §1's inventory, §3's staging, the cue vocabulary
+(§4), the asset slots (§5) and the art asks (§6) — `js/scene-cues.js` and
+`js/story.js` point at them. §2 is the record of the "before" and does not change.
+
 ---
 
 ## 1. Inventory — what a scene can be built from
@@ -26,28 +30,32 @@ summary.
 | **Card component** | `js/card.js` `createCard(…, { animate: false })` | the full card | the **fallback** for a creature with no cutout yet, and the reward (unchanged) |
 | **Sound** | `assets/sfx/` | `blue-holo-reveal.wav`, `crinkle.mp3`, `gold-reveal.wav`, `purple-pull.wav`, `red-reveal.mp3` — all pack-reveal stingers | none suit a scene. Four new **synth** hooks were added (§3), each overridable by a file |
 
-### Which species have cutouts (26 of 35)
+### Which species have cutouts (34 of 35)
 
 | species | blue | red | | species | blue | red |
 | --- | --- | --- | --- | --- | --- | --- |
-| Carapip | ✓ | ✓ | | Kiwatt | ✓ | |
-| Carapace | ✓ | | | Coaxolotl | ✓ | ✓ |
-| Carapex | ✓ | | | Brontle | ✓ | ✓ |
-| Eruptide | ✓ | | | Clatter | ✓ | ✓ |
-| Megabyte | ✓ | | | Kindling | ✓ | |
-| Gigabyte | ✓ | | | Forgeling | ✓ | |
-| Gloamaw | ✓ | | | Forgekin | ✓ | |
-| Pinchill | ✓ | | | Galvin | ✓ | ✓ |
-| Barrelice | ✓ | | | Overvolt | ✓ | ✓ |
-| Huskrit | ✓ | | | Pitchling | ✓ | ✓ |
-| Bramblet | ✓ | | | Rublet | ✓ | |
-| Prismek | ✓ | | | Dredgill | ✓ | |
-| Ruckus | ✓ | | | Dredgmaw | ✓ | |
+| Carapip | ✓ | ✓ | | Ruckus | ✓ |  |
+| Carapace | ✓ |  | | Kiwatt | ✓ |  |
+| Carapex | ✓ |  | | Coaxolotl | ✓ | ✓ |
+| Scalder | ✓ |  | | Sapsik | ✓ | ✓ |
+| Scaldra | ✓ |  | | Brontle | ✓ | ✓ |
+| Eruptide | ✓ |  | | Clatter | ✓ | ✓ |
+| Megabyte | ✓ |  | | Kindling | ✓ |  |
+| Gigabyte | ✓ |  | | Forgeling | ✓ |  |
+| Terrorbyte | ✓ |  | | Forgekin | ✓ |  |
+| Gloamaw | ✓ |  | | Staticling | ✓ | ✓ |
+| Thumper | ✓ |  | | Wattson | ✓ | ✓ |
+| Pinchill | ✓ |  | | Galvin | ✓ | ✓ |
+| Barrelice | ✓ |  | | Overvolt | ✓ | ✓ |
+| Huskrit | ✓ |  | | Pitchling | ✓ | ✓ |
+| Bramblet | ✓ |  | | Rublet | ✓ |  |
+| Prismek | ✓ |  | | Dredgill | ✓ |  |
+| Weldpeck | ✓ | ✓ | | Dredgmaw | ✓ |  |
 
-**No cutout yet (9):** Scalder, Scaldra, Terrorbyte, Thumper, Weldpeck, Gravern,
-Sapsik, Staticling, Wattson. Two of these are signatures — **Thumper** (Marrow Vey)
-and **Terrorbyte** (Halloran) — so those two intros show the creature's **card**,
-which is the fallback working, not a bug.
+**No cutout yet (1): Gravern.** No duelist's signature is Gravern, so every intro
+stands its creature on stage as a cutout; the card fallback fires only for a line
+that names Gravern. Checked against `assets/Daglings_NoBackground/` and
+`data/scene.json` (34 creatures).
 
 **The set is treated as growing.** Nothing lists species. `scripts/cut-scene-cutouts.mjs`
 globs the folder and writes `data/scene.json`; the player reads that. A cutout that
@@ -56,7 +64,7 @@ scenes currently use the **blue** cutout (a red is used only if no blue exists).
 
 ---
 
-## 2. What was weak — scene by scene (before)
+## 2. What was weak — scene by scene (the "before" record)
 
 Captured on `main`'s player before any change. Contact sheets were read beat by beat.
 
@@ -122,9 +130,15 @@ a 10–16 Forgekin. Names match plurals and possessives now.
 line; a one-shot **shake** (with a hit sound) on a rattled line; three nested boxes
 so position, pose and breath compose instead of overwriting each other.
 
-**Position swaps.** Speakers in order of appearance take left then right, so the
-twins' portrait crosses the stage when the voice changes; the box's accent and the
-name follow the speaker; the player's line moves to the right and the duelist yields.
+**Sides.** A portrait crosses the stage only when a **different duelist** speaks,
+never for a different voice from the same portrait — and a duelist scene has one
+duelist, so every spoken line stands on the left. The Colt twins share one
+portrait: it stays put, the nameplate changes, and the `voice` cue dims the half
+that is not speaking (Ash left, Ember right, by the duelist's `speakers` order,
+whoever opens the scene). The box's accent and the name follow the speaker; the
+player's line moves to the right and the duelist yields. (The first build swung
+the twins' portrait across the stage on every change of voice; campaign v3.3
+replaced that.)
 
 **Faked expressions.** `pleased`, `rattled`, `defeated` are a brightness/saturation
 and tilt on the portrait's pose box — used only while no expression file exists for
@@ -143,7 +157,10 @@ and the middle block **pulses wrong** (held beat) → it **cracks** (flash, crac
 sound), light comes out of the seam, and the **Carapip cutout rises as a silhouette**
 → it is **lit as itself** and settles, breathing, waiting → the chain **runs wide and
 fast** and silhouettes of other cutouts **flicker in the tangle** → **cut to black,
-DAGNIGHT resolves** → the overlay thins and the **ladder shows through**.
+DAGNIGHT resolves** → the overlay thins and the **ladder shows through**. The
+v3.2 opening (fourteen beats) is staged by the same reader plus four more
+stage-direction cues — the stage clearing, the nine ladder portraits, Wren's
+silhouette and the Daglabs interior (§4).
 
 **Ladder complete.** "The First" resolves to the opening's subject (derived: the first
 species the opening names), so the Carapip stands alone on black and the push lands
@@ -176,7 +193,8 @@ table, so a typo in the doc is loud.
 
 | key | values | default when absent |
 | --- | --- | --- |
-| `side` | `left` \| `right` | first voice left, second right; the player's line right |
+| `side` | `left` \| `right` | every spoken line of a duelist scene left (one duelist, one portrait); the player's line right |
+| `voice` | `left` \| `right` | which half of a **shared** portrait is speaking — set only when the duelist has more than one `speakers` entry (the Colts): the first `speakers` entry lights the left half, any other the right, whoever speaks first |
 | `expression` | `neutral` `pleased` `rattled` `defeated` `ready`, or any name a file exists for | loss → `pleased`; a win's first line → `rattled` (`defeated` if it opens on "…"); "Ha!/Oh good" → `pleased`; an intro's last spoken line → `ready`; else `neutral` |
 | `motion` | `breathe` `lean` `shake` `still` | `shake` when rattled; `lean` on "!" or ≤4 words; else `breathe` |
 | `beat` | ms before the line types, 0–4000 | 500 on a line opening "…"; 650 on a reveal; 350 on the opening's wrong block |
@@ -187,12 +205,24 @@ table, so a typo in the doc is loud.
 | `pose` | a pose slot name | a pose whose name's words appear in the line (`shell-down` ← "shell down") |
 | `mention` | a duelist id | the first other, non-hidden duelist the line names |
 | `bg` | `dag` `void` `black` `through` | captions: from the direction ("cut to black", "ladder … behind"); duelists: `void` |
-| `still` | a still slot name | `<scene>-rig` on the quiet opening beats, `<scene>-notebook` on a title beat |
+| `still` | a still slot name | `<scene>-rig` on the quiet opening beats, `<scene>-notebook` on a title beat, `daglabs-interior` on a "Daglabs interior" direction |
 | `dag` | 1–16, the chain's width | "one block wide"/"narrow" → 1; "widens to 10, 16" → 16 |
 | `block` | `wrong` `crack` | "pulses, wrong" → wrong; "cracks" → crack |
 | `flicker` | true/false | "silhouettes flicker" |
 | `title` | a word | "the word DAGNIGHT" → `DAGNIGHT` |
 | `sound` | `advance` `reveal` `crack` `hit` `none` | from the above |
+| `cast` | `ladder` | "portraits" in a caption's direction → the nine ladder duelists in a row (the stage clears for them) |
+| `figure` | a duelist id | "<Name>'s silhouette" in a caption's direction → that duelist stood alone, blacked out (the stage clears for them) |
+
+**The caption scenes' stage directions** are read for a handful of plain-English
+cues and nothing else (`stageCaptions` in `js/scene-cues.js`): "one block wide" /
+"narrow", "widens to 10, 16", "pulses, wrong", "cracks" / "breaks open",
+"silhouette lifts out" (or rises, climbs), "silhouettes flicker", "cut to black",
+"fades in behind" / "ladder", "push", "the word DAGNIGHT", "the First", and the
+four added for the v3.2 opening — **"stage clears"** (the creature leaves),
+**"portraits"** (`cast`), **"<Name>'s silhouette"** (`figure`) and **"Daglabs
+interior"** (that still). A direction that matches nothing plays with less
+staging, never the wrong staging.
 
 Scene types handled: `opening`, `complete` (captions) and `intro`, `rematch`, `win`,
 `loss` (speech). A rematch or loss pool is staged the same way — `playSceneFor(kind,
@@ -214,7 +244,7 @@ manifest is shell). Absent, everything falls back as listed. Names are lowercase
 | void | `assets/masterbackgroundimage/*_<blue\|red>.png` | 1080w | the CSS gradient |
 
 Named still slots wired today: **`opening-rig`**, **`opening-notebook`**,
-**`daglabs-interior`** (the ladder's backdrop). Duelist ids: `pell`, `marrow-vey`,
+**`daglabs-interior`** (the ladder's backdrop, and the opening's "Daglabs interior" beat). Duelist ids: `pell`, `marrow-vey`,
 `odile-rask`, `brother-tam`, `halloran`, `ilse-varga`, `colt-twins`,
 `seraphine-okoro`, `kestrel-duane`, `wren-achterberg`.
 
@@ -245,7 +275,7 @@ with a dotted line across it. One image turns "a diagram" into "a place, at nigh
 where this happened".
 
 **STILL STYLE HEADER (paste verbatim before every still block)**
-> Create a background illustration in the following locked style. Flat 2D illustration in a hybrid of 90s Digimon anime style and classic Yu-Gi-Oh trading card art: bold confident outlines with sharp angular ink linework, flat cel shading with hard dramatic shadow shapes, vibrant colors with a dark edge. Large simple color shapes, minimal interior detail, designed to read clearly behind text on a phone screen. Strictly 2D, no 3D rendering, no realistic lighting, flat color fills only. Wide 16:9 landscape, the important content kept in the middle third so it survives a tall crop. Mostly dark, low contrast, no characters, no text, no lettering, no numbers, no logos. Official 2D trading card game scene background. The scene to illustrate:
+> Create a background illustration in the following locked style. Flat 2D illustration in a hybrid of 1990s Japanese monster-taming anime and dark video-game monster card art: thick confident ink outlines with sharp angular linework, hard cel shadow shapes, vibrant colors with dark edge. Large simple color shapes, minimal interior detail, designed to read clearly behind text on a phone screen. Strictly 2D, no 3D rendering, no realistic lighting, flat color fills only. Wide 16:9 landscape, the important content kept in the middle third so it survives a tall crop. Mostly dark, low contrast, no characters, no text, no lettering, no numbers, no logos. Official 2D trading card game scene background. The scene to illustrate:
 
 > A lone mining rig at night in a cramped server shed, one tall dark cabinet in the centre with a single column of small teal status lights, a folding chair and a desk lamp switched off, a window behind showing a black sky, cables coiled on the floor. Palette: near-black blue, deep slate, one teal glow from the status lights. Focal detail in the column of lights.
 
@@ -303,7 +333,7 @@ Kestrel Duane). **Why last:** the fake (dimmed, lowered, slightly smaller) alrea
 reads as "the fight went out of them"; a real one is better, not transformative.
 > [PORTRAIT STYLE HEADER] Use the attached portrait of this character as the reference: identical outfit, framing, scale and pose from the chest down, same position in the frame, transparent background. Change only the face, head and shoulders to: beaten and conceding, eyes lowered and to one side, shoulders dropped, a long exhale. Focal detail in the face.
 
-**Deliberately not asked for:** per-twin portraits (the side swap already reads, and
+**Deliberately not asked for:** per-twin portraits (the shared portrait's `voice` cue already reads, and
 two new figures is a lot of art for one rung), a deck-dealing animation (nothing in
 the dialogue deals on screen), and new card backs in scenes (a back is a battle-board
 object with its own rule).
@@ -315,9 +345,8 @@ object with its own rule).
 Contact sheets were re-read at both widths after the build. What still wants an eye
 on the preview:
 
-- **The twins' side swap** crosses the stage on every change of voice. It is what was
-  asked for and it reads, but in the seven-line win scene it is a lot of crossing —
-  if it tires, a `side` cue on those lines pins them.
+- **The twins' side swap** is gone: since v3.3 their shared portrait stays on the
+  left and the `voice` cue lights the speaking half (§3).
 - **Pell's and Brother Tam's creatures** stand close to the portrait's feet at 1440;
   the creature is placed from the portrait's width, so a different portrait framing
   would want the 0.84 factor in `css/story.css` revisited.

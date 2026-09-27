@@ -313,4 +313,78 @@ out of scope for a no-visible-change sweep. They are listed for a decision.
 
 ## Outcome
 
-*Added when Phase 2 finished.*
+Phase 2 landed as seven commits on `sweep/2026-09`, each built from this
+sweep's final tree and each green on the full `npm test` before it was
+committed (the report commit, which touches no code, excepted). The finished
+tree was checked equal to the sweep file for file.
+
+**Nothing a player sees changed.** 62 captures (31 page states, each at
+390×844 and 1440×900) of every rendered element's text, attributes, computed
+styles and layout box are identical to `main`. The only differences are which
+JS modules a page loads, the two previews' new URLs, and the deleted gallery.
+
+### Before and after
+
+| | before (`main` e4ca331) | after |
+| --- | --- | --- |
+| tracked files | 775 | 713 |
+| text lines (tracked, excluding lockfile and images) | 82,247 | 81,565 |
+| tracked bytes | 481.8 MB | 402.2 MB |
+| HANDOFF.md | 5,374 lines | 4,325 |
+| `npm test` | 9m18s, **failing** (21/23; 22 gating flows of 24) | **~1m45s, green** (23/23 gating, `battle-turn` included), and green under a 12-worker CPU load |
+| largest JS file | `card.js` 1,621 | `open.js` 1,232 |
+
+Shipped bytes, first load at 1440 (KB):
+
+| page | JS | CSS | JS modules |
+| --- | --- | --- | --- |
+| index | 264 → 264 | 214 → 205 | 15 → 22 |
+| daglabs | 221 → 221 | 214 → 205 | 14 → 20 |
+| deck | 290 → 288 | 214 → 205 | 19 → 26 |
+| battle | 353 → 350 | 280 → 271 | 22 → 29 |
+| story view | 520 → 524 | 280 → 271 | 29 → 38 |
+| shop | 367 → 367 | 287 → 276 | 18 → 28 |
+| trade | 224 → 223 | 214 → 205 | 14 → 21 |
+| rules | 249 → 249 | 235 → 226 | 14 → 20 |
+| lore | 198 → 200 | 227 → 217 | 12 → 19 |
+
+CSS is 9–11 KB lighter on every page. JS bytes are flat: the removed copies
+are small, and each page now loads 6–10 more small modules (the shared
+helpers are files of their own). Image weight did not move here, by design:
+that is finding #2, handled on its own branch.
+
+### Deleted
+
+- **Code:** the dead exports and branches in §1, the dead CSS in §1, `check:odds`.
+- **Pages:** `gallery.html`, `js/gallery.js`.
+- **Assets (79 MB):** 34 `assets/daglings/sq/*.png`, 34 `assets/daglings/thumbs/sq/*.webp`, three `.gitkeep`.
+- **Docs:** `docs/SESSION_HANDOFF.md` (its two unique traps moved into HANDOFF §3), `docs/.gitkeep`.
+- **Tests:** `scripts/clicks/pack-purchase.mjs`, folded into `pack-reveal.mjs` with every assertion.
+
+### Moved
+
+- `card-material-preview.html`, `pack-preview.html` → `dev/`, out of the precache.
+- `card.js` → `card-back.js`, `card-showcase.js`; `open.js` → `pack-tear.js`; `shop-page.js` → `responsible-panel.js`; `build-campaign.mjs` → `scripts/lib/campaign-{box,decks,script}.mjs`.
+- Copied helpers → `js/dom.js`, `lcg.js`, `types.js`, `dev.js`, `store.js`; purchase and mint → the `js/mint.js` seam.
+
+### Archived
+
+**Nothing.** Everything that was unsure is either a pipeline output (the
+per-species OG images, `pack-body.png`, the red scene cutouts), which the next
+`npm run assets` would simply write back, or something that still reads it
+(`precomposite/`, which the dev comparison view fetches). Archiving them would
+have been a decision about the pipeline, not a tidy-up, so they are listed in
+§4 for the owner instead. Note that Cloudflare Pages has no way to exclude a
+folder from a no-build deploy (`_redirects` supports only 301–308), so an
+`archive/` folder would still have been uploaded.
+
+### Left, with reasons
+
+- **`battle-page.js` (1,564), `open.js` (1,232), `deck-build.js` (1,159), `story.js` (916)** are not split. Each is one stateful unit: a module-level game state read everywhere, a 979-line state-machine class, a 1,053-line closure, and a dev block that shares mutable state with the ladder. A split would need a context object threaded through every function, which adds code rather than removing it.
+- **`css/site.css` (3,982) is not split.** Its sections are interleaved, and a late MOBILE PASS block overrides earlier page sections by source order. Moving page rules into later-loaded files would reorder that cascade and change which rule wins on phones. It wants a per-page split that carries each page's mobile overrides with it, verified with the snapshot tool.
+- The `forget()` functions, the dev thickness dial, the reduced-motion copies and `open.js`'s local tilt (see §1 and §2), and everything in *Found, and deliberately not fixed*.
+
+### Found during Phase 2
+
+- **The first cut of the faster suite had a race of its own.** `pack-reveal` clicked the shop's first inventory slot the moment the page booted; under a parallel run the inventory draws later, the click hit nothing, and the flow failed on the first full run of the staged commits. It now waits for the slot and asserts it.
+- **Asset freshness is mtime-based**, so every fresh checkout reported stale art. That is being replaced on its own branch.

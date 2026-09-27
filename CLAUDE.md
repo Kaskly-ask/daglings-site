@@ -51,9 +51,16 @@ keeps a tight row from squashing it out of square.
 and neither word may appear anywhere on the site.
 
 `buildKaspaMark()` in **`js/kaspa-mark.js`** builds every mark-plus-word lockup
-on the site. It imports nothing, which is what lets a component use it — the
-booster pack and the card back both do, and neither could import `chrome.js`,
-where it used to live, because that imports the wallet.
+on the site. It imports only `js/dom.js`, which imports nothing, and that is
+what lets a component use it — the booster pack and the card back both do, and
+neither could import `chrome.js`, where it used to live, because that imports
+the wallet.
+
+**A component may import only import-free modules.** Those are `js/dom.js`
+(`el()`), `js/lcg.js` (the decoration RNG), `js/types.js` (the type wheel),
+`js/dev.js` (`isDevServer()`), `js/store.js` (localStorage JSON) and
+`js/kaspa-mark.js`. Each exists because the same helper had been copied into
+up to 24 files; add to them rather than copying again.
 
 **Cap-height placements** use `.kaspamark--cap`: the box is derived as
 `1em * cap-height-ratio / ink-ratio` so the mark's **ink**, not its box, stands
@@ -101,9 +108,11 @@ item at all.
 
 ## Project layout
 
-- `assets/daglings/` — creature art, named `creature_finish.png`
-- `assets/cards/` — card assets
-- `assets/brand/` — brand assets
+- `assets/Daglings_NoBackground/` — creature cutouts, **the source of truth for card art**
+- `assets/daglings/` — composited creature art (`<id>_<finish>.png`) and its derivatives
+- `assets/brand/` — brand assets, card backs, icons
+- `assets/NpcDuelests/`, `assets/scene/` — Story Mode portraits and scene art
+- `dev/` — dev-only tools and previews, never precached
 - `docs/` — game docs
 
 ## The lore page's copy lives in a doc, not in the page
@@ -127,8 +136,9 @@ markdown is the copy; the JSON is a conversion of it.
 
 `docs/DAGLINGS_TYPES_AND_CLASSES.md` carries the current 12 classes and overrides anything
 older in RULES/LORE. **Width bands are a live design decision, not a doc lookup** — they are
-set in `data/daglings.json` and the docs lag them (Carapip is band **1–5**; the BASE_ROSTER
-header still says every base species is 1–4). Take the data file as current.
+set in `data/daglings.json` and the docs lag them (Carapip is band **1–5**, though BASE_ROSTER
+was written with every base species at 1–4; its header now says the data overrides it). Take
+the data file as current.
 
 ## The deck builder's Save is authoritative
 
@@ -325,14 +335,23 @@ Neither showed in a console.
 ## Every click-driven flow has a check, and `npm test` runs it
 
 `scripts/check-clicks.mjs`, one file per flow under `scripts/clicks/`. Wallet,
-pack purchase through to revealing all ten cards, deck builder, trade picker,
-and the battle page's play modes, sheets and turn.
+buying a pack through to revealing all ten cards, deck builder, trade picker,
+the story ladder, and the battle page's play modes, sheets and turn. **All of
+them gate** — there is no longer a flow `npm test` skips.
 
 > **ASSERT THE STATE A PLAYER WOULD EXPECT, NEVER "it did not throw".** A flow
 > that clicks a button and checks the button still exists is worse than no
 > flow, because it makes the gap look covered.
 
-Three things to know before writing one:
+And its corollary, which the 2026-09 audit found broken in fifteen places:
+**an assertion has to be able to fail.** A negative ("no reward", "no scene",
+"stays disconnected") read after a click or a navigation passes just as well
+when the click did nothing or the page never built — so pair it with the
+positive that proves the thing happened (the scene played, the duel's promise
+resolved, the page booted). Prove a new assertion bites by breaking the site
+IN THE BROWSER (a rewritten response via `page.__routes`), never on disk.
+
+Things to know before writing one:
 
 - **Tap what the page marks affordable** (`.is-playable`); a play costs the
   card's level and turn 1 banks two blocks.
@@ -340,14 +359,33 @@ Three things to know before writing one:
   both ignore a click while `busy`. Use `clickUntil` from the harness.
 - **A turn arrives in the DRAW phase**, so End turn does not exist yet. Use
   `waitForMyTurn`.
+- **Poll for the knowable end of an action (`until`), never sleep for it.**
+  `open()` already proves the page booted (the nav is injected by each page's
+  entry module) and waits for the network to go quiet; a fixed `wait()` is
+  only for a negative that needs a window to show itself in.
+- **A battle is seeded** with `seedAndHurry(page, seed)` — the page's only
+  randomness is `Math.random()` at the deal, and the engine and AI are
+  deterministic from there, so a seeded flow plays the same game every run.
+- **`export const reducedMotion = true`** when a flow asserts nothing about
+  motion; the runner emulates `prefers-reduced-motion`. `pack-reveal` (the
+  wind-up) and `story-staging` (holds, typewriter) run at full motion.
+
+**The harness never tests a server it did not start.** Unless `DAGLINGS_PORT`
+is set, it starts its own `tools/serve.py` on a port the OS picks and stops it
+at the end; every flow gets its own browser context (no localStorage, service
+worker or cache crosses between flows); flows run three at a time
+(`--jobs=N` / `DAGLINGS_JOBS`). A same-origin request that fails is a failed
+assertion, named — which is what finally explained months of "passes alone,
+fails in a full run" (HANDOFF §27: four orphaned servers co-bound to 8731).
 
 `puppeteer-core` is a devDependency now (5.8MB, downloads no browser), so
-`npm test` works after a plain `npm install`. The runner starts the dev server
-if nothing is answering.
+`npm test` works after a plain `npm install`.
 
-**One flow does not gate**: `battle-turn` exports `flaky = true` and is skipped
-by `npm test`, because its face-attack assertion needs a board state the AI has
-to concede. `npm run check:clicks` runs it. See HANDOFF §27 before softening it.
+**`battle-turn` gates since it was seeded.** Its face attack needs an empty
+rival board with an attacker spare — a state the AI has to concede — and it
+used to be excluded as flaky. Seed 3 reaches it every run (10/10, and under
+CPU load). If a rules or AI change moves that, pick another seed; see HANDOFF
+§27 before softening the assertion.
 
 ## The AI reads only what its player can see
 
@@ -376,7 +414,7 @@ running `dispatch` on cloned states.
   is a count of evaluated states, and a wall clock must never come back. A clock
   makes the move a function of the machine: the same position on a slower phone
   searches less and picks differently, so a match played there would not replay
-  on the server that has to validate it (HANDOFF §30a). `Date.now()` in a
+  on the server that has to validate it (HANDOFF §31a). `Date.now()` in a
   decision path is a bug however fast it is.
 
 `npm run arena` plays each tier against Medium and reports win rates. See
@@ -415,7 +453,7 @@ worth lying about.
   campaign progress is byte-for-byte unchanged, and was verified failing when the dev-duel
   guard is removed.
 - **The campaign's box lint is three lines of 38** (`BOX_LINES` in
-  `scripts/build-campaign.mjs`; the dialogue doc's box rule says the same), plus no
+  `scripts/lib/campaign-box.mjs`; the dialogue doc's box rule says the same), plus no
   box ends on a comma and a button is six words or fewer. `npm run campaign` fails a
   box over the limit. Split an over-long box at a sentence boundary without changing a
   word; never trim a bark to fit. The cutscene box and the bark bubble are sized for
@@ -500,7 +538,7 @@ DAGLINGS, KASPA L1, block field).
 > read.
 
 The one permitted input is the **board slot index**, because position is already public.
-`pickBack()` in `js/card.js` takes nothing else, and that is also what makes the art
+`pickBack()` in `js/card-back.js` takes nothing else, and that is also what makes the art
 battle-board-only by construction: it returns art for an integer slot and null otherwise, so
 `js/battle-page.js` passing the slot for a board card and nothing for a hand card is the
 whole of the rule. The drawn back is built underneath either way, so a failed image needs no
@@ -584,8 +622,6 @@ So `data/daglings.json` holds species only. Never add `level`, `atk` or `def` to
 base form can't roll strong because its ceiling is low. The band is the only gate —
 `evolves_from` / `evolves_to` are lineage metadata, not rules.
 
-## Card system
-
 ## The wallet is a STUB
 
 `js/wallet.js` is **fake**. There is no chain behind it. It exists so the UI
@@ -638,6 +674,12 @@ promise no real wallet can keep. So the ledger is modelled as what it is — sha
 wallet reads and a settlement layer moves entries within. When both go real, `stub-ledger.js`
 is deleted and neither of the other two changes shape.
 
+**Purchase and mint have the same seam: `js/mint.js`.** Paying for a product, holding and
+opening sealed packs, and minting cards (a pack's contents, a Story reward) are imported from
+there, never from `stub-ledger.js`. Today it only re-exports the stub; when those writes go to
+a server it is the file that changes, and `shop-page.js` and `story.js` do not. Only the
+dev-only demo seeding (`deck.js`, `dev-deck.js`) still reaches into the stub directly.
+
 **The safety property, which is the one rule not to soften:**
 
 > Any change to either side's cards voids **both** signatures.
@@ -675,7 +717,7 @@ Real pages with tabbed nav, not one scrolling page:
 
 - `index.html` + `js/home.js` — Home: hero, the Tangling, the DAGnight strip.
 - `daglabs.html` + `js/daglabs.js` — **Daglabs**, the in-world catalogue: the full grid, with
-  its own finish tab row (Blue · Holo · Red · Gold) and type/class filters. `?finish=`
+  its own finish tab row (Blue · Holo · Red · Gold · Purple) and type/class filters. `?finish=`
   deep-links a finish and the tab row keeps the URL in step. This was the Roster;
   `roster.html` is kept as a redirect to it (see below).
 - `battle.html` + `js/battle-page.js` — Battle: a duel against the house AI. The rules are
@@ -694,11 +736,13 @@ Real pages with tabbed nav, not one scrolling page:
   and no server config (`tools/serve.py` is a static file server), so a 301 is not available;
   it carries the query string across and declares `daglabs.html` canonical. Keep it: the
   footer linked there for the whole first build, and the docs still reference it.
-- `gallery.html` + `js/gallery.js` — the original single-page grid. **Superseded by
-  `daglabs.html`**, which does the same thing plus tabs and filters. Kept for now; delete it
-  once nothing links to it.
+- `dev/card-material-preview.html` and `dev/pack-preview.html` — dev previews of the card
+  and the pack. They live in `dev/` so the service worker does not precache them into every
+  installed reader's app; each carries `<base href="/">` so its paths resolve from the root.
 - `css/site.css` — page chrome. Keep its selectors OFF card internals (see below).
-- `js/card.js` — `createCard(species, roll, { finish, season, number, eager })`. It renders
+- `js/card.js` — `createCard(species, roll, { finish, season, number, eager })`. The back
+  (`js/card-back.js`) and the click-to-showcase (`js/card-showcase.js`) are split out and
+  re-exported from `card.js`, so pages import all three from there. It renders
   whatever roll it is handed; it does not generate or correct one.
 - `js/roll.js` — `rollFor(species, seed)` produces an individual. Pure, seedable and
   isolated, because **this becomes the real booster roll logic**. Keep it free of DOM and
@@ -900,11 +944,13 @@ red (red is always full-art); gold and purple stay CSS grades over the red.
 HANDOFF §34 has the rule, every value set by eye and why, and the cutouts
 that need regenerating rather than nudging.
 
-### Two renders arrive with a checkerboard baked in
+### Renders that arrive with a checkerboard baked in
 
 `assets/pack/pack-body-source.png` and `assets/brand/deck-stack-source.png` are
 approved renders that ship a transparency **checkerboard as real pixels** — it
-is not alpha. `scripts/cut-pack.mjs` and `scripts/cut-deck.mjs` flood it off
+is not alpha. (So do the card backs and some portraits and scene cutouts:
+`cut-cardbacks.mjs`, `cut-portraits.mjs` and `cut-scene-cutouts.mjs` handle theirs
+the same way.) `scripts/cut-pack.mjs` and `scripts/cut-deck.mjs` flood it off
 from the image border and write each one's delivered pair (a lossless PNG and
 the WebP the browser loads). **A flood, never a global brightness threshold**:
 both renders contain near-white artwork of their own — the pack's sashes and
@@ -955,7 +1001,8 @@ npm run crops         # crop review grid, for tuning crop_y
 npm run serve         # the no-cache dev server
 ```
 
-Freshness is one rule in one place: a derivative is stale when its source has a newer mtime.
+Freshness is one rule in one place: a derivative is stale when its source has a newer mtime
+(and a composite also when its input key — cutout, master, placement, recipe — changed).
 `--check` is the same code path as a real run, so the check can never disagree with the build.
 Run `make-square` **before** `make-thumbs` — thumbs are made from whatever crops exist, which
 `npm run assets` already sequences.
@@ -974,8 +1021,10 @@ before the generated square exists. The card prefers `square/` and falls back to
 decided from the manifest rather than by trying a URL and catching the 404.
 
 **Crops are temporary.** As each generated square lands in `square/`, that creature stops
-using its crop automatically — no code or data change. `crop_y` only ever affects the
-fallback, so don't bother tuning it for a creature whose square already exists.
+using its crop automatically — no code or data change — and `make-square` stops writing it,
+because a crop beside a real square is one no card can request. Today that leaves one crop:
+Gravern, the species with no cutout. `crop_y` only ever affects the fallback, so don't bother
+tuning it for a creature whose square already exists.
 
 - `sq/` is the fallback crop. Crop window = full image width, anchored near the top. Nudge a
   single species with `"crop_y"` in `data/daglings.json`: `0` = flush top, `0.5` = centred,
@@ -995,8 +1044,8 @@ fallback, so don't bother tuning it for a creature whose square already exists.
 2. Add a species entry to `data/daglings.json` (a bare array of species):
 
 ```json
-{ "id": "pinchill", "name": "Pinchill", "type": "Coolant", "class": "Insect",
-  "band": { "min": 1, "max": 4 }, "art": "pinchill_blue.png", "flavor": "..." }
+{ "id": "pinchill", "name": "Pinchill", "type": "Coolant", "classes": ["Insect"],
+  "band": { "min": 1, "max": 2 }, "art": "pinchill_blue.png", "flavor": "..." }
 ```
 
 `art` is the **blue variant's filename**. Other finishes come from swapping the variant token,

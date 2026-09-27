@@ -119,6 +119,8 @@ Game-client note: reproduce as shader (bands + glare, additive over art); tilt/p
 
 ## 5. The card back
 
+> **The back as built has moved on from the layout below** — the house emblem at the centre, DAGLINGS across the top, KASPA L1 fine print at the foot and a seeded block field (HANDOFF §23c, §23d), and rendered back art on the battle board only (HANDOFF §23h). The uniformity rule here still holds.
+
 **LOCKED — one uniform back for every card.** It carries no species, no finish, no roll, no collection number. The moment a back encodes anything card-specific it stops being a back: backs exist so a face-down card is anonymous, and so a stack reads as one product.
 
 Drawn in CSS and inline SVG at the same 750×1050 proportions and the same 26px corner radius as the face — not an image, so it stays sharp at any size and costs nothing to ship.

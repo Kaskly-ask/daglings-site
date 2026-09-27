@@ -104,7 +104,7 @@
      Type: Ground   Classes: Dinosaur
      Width band: 5-9
      Line: STANDALONE (no evolution line)
-     Flavor: The tail ball is molten rock in a cage of spikes, and it swings it like it's proud of the name. Nothing near it stays standing, including sometimes it.
+     Flavor: The tail is molten rock in a cage of spikes, and it swings it like it is proud of the name. Nothing near it stays standing. Sometimes that includes Ruckus.
 
 019  Kiwatt
      Type: Surge   Classes: Beast
@@ -134,7 +134,7 @@
      Type: Coolant   Classes: Aquatic, Beast
      Width band: 2-6
      Line: STANDALONE (no evolution line)
-     Flavor: Its antlers are live coral, and the barnacles came with them. The vent in its flank breathes cold in a slow, patient rhythm.
+     Flavor: Live coral for antlers, and the barnacles came with them. The vent in its flank breathes out cold in a slow, patient rhythm, like something asleep under ice that has not decided whether to wake.
 
 024  Clatter
      Type: Coolant   Classes: Aquatic, Beast
@@ -176,7 +176,7 @@
      Type: Surge   Classes: Tech
      Width band: 5-9
      Line: MID  <- from Wattson  -> into Overvolt
-     Flavor: The gauges appeared at this stage, and it checks them constantly. It has started running hotter than it needs to, on purpose.
+     Flavor: The gauges appeared at this stage, and it checks them constantly. It has started running hotter than it needs to. On purpose.
 
 031  Overvolt
      Type: Surge   Classes: Tech
