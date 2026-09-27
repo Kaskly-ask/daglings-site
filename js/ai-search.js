@@ -136,7 +136,7 @@ let TRAP_WORTH = 2;
  * worth more than the block it costs gets set every turn — and measured, that
  * loses: Hard setting ~7 traps a game won 57–59% against Medium, against 67%
  * with traps off. The same surplus rule that was the best of four for Medium
- * (docs/private/ops/REPORT_TRAPS.md) is applied here as a gate on enumeration.
+ * (docs/private/ops/DESIGN_TRAPS.md §9) is applied here as a gate on enumeration.
  */
 let TRAP_SURPLUS = 4;
 

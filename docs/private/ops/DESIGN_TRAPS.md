@@ -9,7 +9,7 @@ ships `false`.** With the flag off the game is byte-for-byte what it was — see
 "Off is off" below. Nothing here is a rule of the game yet; `docs/DAGLINGS_RULES.md`
 still says the trap slots are empty, and for every player they are.
 
-Sim numbers are in `REPORT_TRAPS.md` beside this file.
+Sim and arena numbers are in §9.
 
 ---
 
@@ -112,8 +112,8 @@ duel contract). Recorded, not solved here.
 | tier | traps |
 | --- | --- |
 | **Easy** | Ignores them completely: never sets one, never plays around one. |
-| **Medium** | One simple rule: *with 4 or more blocks banked when it would end its turn, it sets a trap* — the first trap in its trap hand, first empty slot. Attacks as if opposing traps were not there. Measured (REPORT_TRAPS.md): setting with any leftover block was a net loss for Medium (42.6% against a Medium that never sets one); 4+ banked was the best of four rules tried (52.5%), so that is the rule. |
-| **Hard** | Enumerates `setTrap` as a move like any other. Scores a position with `TRAP_WORTH` (2 score units, a block is 0.5) per set trap, both sides. Prices every action with `trapRisk`: the chance that at least one of the opponent's k set traps answers that action's trigger, times `TRAP_COST` for that trigger. |
+| **Medium** | One simple rule: *with 4 or more blocks banked when it would end its turn, it sets a trap* — the first trap in its trap hand, first empty slot. Attacks as if opposing traps were not there. Measured (§9): setting with any leftover block was a net loss for Medium (42.6% against a Medium that never sets one); 4+ banked was the best of four rules tried (52.5%), so that is the rule. |
+| **Hard** | Enumerates `setTrap` as a move like any other — but only with **4+ blocks banked** (`TRAP_SURPLUS`). Scores a position with `TRAP_WORTH` (2 score units; a block is 0.5) per set trap, both sides. Prices every action with `trapRisk`: the chance that at least one of the opponent's k set traps answers that action's trigger, times `TRAP_COST` for that trigger. The gate is measured: a one-ply score cannot see what a banked block buys next turn, so ungated it set ~7 traps a game and fell from 67% to 59% against Medium; gated, 71.5%. |
 | **Ultra** | Hard's scoring and risk, with the risk of every move in a rolled-out plan charged, not only the first. Its own traps are real in its model, so the rival's simulated reply walks into them. |
 
 **`trapRisk` reads only public facts:** k, the number of set opposing slots, and
@@ -178,7 +178,7 @@ them — a campaign win mints a card, and its rules are not an experiment.
 ## 8. Open questions
 
 1. **Are traps worth a block?** The Medium measurement says a trap set with a
-   leftover block costs more than it returns (REPORT_TRAPS.md). Either the
+   leftover block costs more than it returns (§9). Either the
    effects are too small for the price, or any block not spent on a Dagling is
    too dear in an economy where the median play is level 2. Try `trapCost: 0`
    with one a turn, or bigger effects, before deciding.
@@ -194,3 +194,80 @@ them — a campaign win mints a card, and its rules are not an experiment.
    Destroy that targets a trap slot is the obvious counterplay primitive.
 6. **The seed in the AI's view** (§3). Shared with cards; a server issue.
 7. **Numbers.** Every magnitude (3, 5, 2, +3) is a first guess.
+
+## 9. Measurements (2026-09-28)
+
+`npm run sim` / `npm run sim -- --traps`; `npm run arena -- N --tiers T [--traps]`.
+Fixed seeds, so every row is comparable with its neighbour.
+
+### Off is off
+
+A SHA-256 over every action and final state of 28 AI-vs-AI games (all four
+tiers, both pools), computed on `main` and on this branch: identical. `npm run
+sim` without `--traps` prints what `main` printed, number for number.
+
+### 1000-game sim (Medium mirror, placeholder pool) and 250 on the real roster
+
+| | traps off | traps on |
+| --- | --- | --- |
+| first / second / draw (placeholder, 1000) | 545 / 446 / 9 | 550 / 440 / 10 |
+| first player's share of decided games | 55.0% | 55.6% |
+| median turns / p90 | 34 / 67 | 34 / 70 |
+| roster first / second / draw (250) | 135 / 112 / 3 | 141 / 107 / 2 |
+| roster median / p90 | 37 / 68 | 36 / 68 |
+| illegal actions / deterministic | none / true | none / true |
+| traps set per game, both players | — | 3.53 (roster 3.92) |
+| traps sprung per game | — | 1.48 (roster 1.74) |
+
+How often each trap springs, per 100 games, both players:
+
+| trap | trigger | placeholder | roster |
+| --- | --- | --- | --- |
+| Taproot | play | 40.3 | 42.0 |
+| Static Snap | play | 38.8 | 42.0 |
+| Backdraft | attack | 14.7 | 18.4 |
+| Bedrock Brace | attack | 13.8 | 18.0 |
+| Tripwire | attack | 13.7 | 18.0 |
+| Rime Lock | attack | 11.5 | 20.4 |
+| Cold Snap | evolve | 11.2 | 6.8 |
+| Cinder Wake | direct | 3.7 | 8.0 |
+
+On-play traps fire about three times as often as on-attack ones (a play happens
+most turns; an attack into a set trap does not). Direct and evolve are rare
+because their events are.
+
+### Arena, each tier against Medium, sides swapped, real roster
+
+| tier | traps off | traps on | on: set / game (tier v Medium) | on: sprung / game |
+| --- | --- | --- | --- | --- |
+| Easy (300) | 44.4% (131–164–5) | 46.3% (136–158–6) | 0.00 v 2.34 | 0.00 v 1.04 |
+| Hard (300) | 67.0% (201–99–0) | 69.3% (208–92–0) | 3.36 v 1.58 | 1.67 v 0.65 |
+| Ultra (200) | 71.0% (142–58–0) | ULTRA_ON | ULTRA_SET | ULTRA_SPRUNG |
+
+Mean turns: Easy 47.1 → 49.0, Hard 33.5 → 34.7, Ultra 32.1 → ULTRA_TURNS. The
+ladder keeps its order with traps on; no illegal action at any tier.
+
+### A block is worth more than a trap
+
+Medium with a trap rule against a Medium that never sets one, traps on, roster
+pool, 300 games, sides swapped (scratch harness, not committed):
+
+| Medium's rule | trapCost 1 | trapCost 0 |
+| --- | --- | --- |
+| set whenever a block is left at end of turn | 42.6% | **78.3%** |
+| set only with 3+ banked | 48.3% | — |
+| set only with 4+ banked | **52.5%** | 55.5% |
+| set only when not saving for a card within 2 blocks | 46.3% | — |
+
+Hard, traps on, 200 games against Medium: ungated with TRAP_WORTH 1 / 1.5 / 2 it
+set ~7 traps a game and won 57.5 / 59.0 / 59.3%; TRAP_WORTH 0.5 set none and won
+73.0%; gated on 3 / 4 / 6 banked it won 65.0 / 71.5 / 71.0%.
+
+**The traps are strong; the price is what is wrong.** Free, a Medium that sets
+one every turn wins 78%. At one block, setting with any spare block is a clear
+loss and the best rule found is only break-even — the two-blocks-a-turn economy
+(RULES, "The block economy never reaches the top of a deck") makes a block not
+spent on a Dagling dear. Both Medium and the searching tiers therefore set
+traps only out of a 4-block surplus, which is also why traps barely move game
+length or first-player advantage. **Next pass:** `trapCost: 0` with one a turn,
+or cost 1 with roughly doubled effects; re-measure with the rows above.

@@ -96,7 +96,7 @@ export const BUDGET = STATE_BUDGET;
    The 4 is measured, not chosen (300 games each, Medium with a rule against
    Medium that never sets one, traps on, roster pool): setting a trap with ANY
    leftover block won 42.6%; with 3+ banked 48.3%; with 4+ banked 52.5%. A
-   block not spent on a Dagling is dear — docs/private/ops/REPORT_TRAPS.md. */
+   block not spent on a Dagling is dear — docs/private/ops/DESIGN_TRAPS.md §9. */
 const EASY = { doubleTeam: false, rush: false, probe: () => 0, mistakeRate: 0.3, traps: false };
 const MEDIUM = {
   traps: true,
