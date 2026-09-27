@@ -20,21 +20,28 @@ import { open, resetState, until, wait, report, cutBeat, readScene } from "./har
 
 export const name = "story: loss scene, Again, and the rematch line";
 
+/* Nothing here asserts motion; story-staging.mjs is the flow that runs the
+   cutscenes at full motion. */
+export const reducedMotion = true;
+
 export async function run(page) {
   const r = report(name);
   await resetState(page);
 
-  await open(page, "deck.html?demo=60&demodeck=50", { settle: 3600 });
-  await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 10000 });
+  await open(page, "deck.html?demo=60&demodeck=50");
+  r.expect(
+    !!(await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 10000 })),
+    "?demo= connects a wallet"
+  );
 
-  await open(page, "battle.html?mode=story", { settle: 3200 });
+  await open(page, "battle.html?mode=story");
   const ok = await until(page, () => document.querySelectorAll(".dg-duelist[data-duelist]").length > 0, {
     timeout: 25000,
   });
   r.expect(!!ok, "the ladder loaded");
   if (!ok) return r;
   await page.evaluate(() => document.querySelector(".dg-cut__skip")?.click());
-  await wait(600);
+  await until(page, () => !document.querySelector(".dg-cut"), { timeout: 6000 });
 
   const pell = await page.evaluate(async () => {
     const C = await import("./js/campaign.js");
@@ -100,27 +107,42 @@ export async function run(page) {
 
   // --- leave, lose twice more, and the line warms --------------------------
   await page.evaluate(() => document.querySelector('[data-act="story-leave"]')?.click());
-  await wait(800);
+  r.expect(
+    !!(await until(page, () => document.getElementById("dg-duel")?.hidden && document.querySelectorAll(".dg-duelist[data-duelist]").length > 0, { timeout: 8000 })),
+    "leaving the duel goes back to the ladder"
+  );
+  /* EACH LOSS IS ASSERTED TO PLAY ITS SCENE. The old loop skipped whatever was
+     there and then asserted no scene was up — which is also exactly what a loss
+     that played no scene at all looks like. */
   for (let i = 0; i < 2; i++) {
     await page.evaluate(async () => {
       const Story = await import("./js/story.js");
-      window.__storyDone = Story.finishDuel({ duelist: "pell", won: false, seed: 8 });
+      window.__lossDone = false;
+      Story.finishDuel({ duelist: "pell", won: false, seed: 8 }).then(() => { window.__lossDone = true; });
     });
-    await cutBeat(page);
+    const b = await cutBeat(page);
+    r.expect(
+      b?.who === pell.name && b?.text === pell.loss[0],
+      `loss ${i + 2} plays the loss scene`,
+      `read ${JSON.stringify(b)}`
+    );
     // Skip is the way back to the ladder: no rematch is started.
     await page.evaluate(() => document.querySelector(".dg-cut__skip")?.click());
-    await wait(700);
+    r.expect(
+      !!(await until(page, () => (window.__lossDone && !document.querySelector(".dg-cut")) || null, { timeout: 8000 })),
+      `skipping loss ${i + 2}'s scene closes it`
+    );
   }
-  const noRematch = await page.evaluate(() => !document.querySelector(".dg-cut"));
-  r.expect(noRematch, "skipping the loss scene goes back to the ladder, not into a rematch");
+  /* A rematch, if one were wrongly started, is queued with setTimeout(…, 0)
+     after the scene closes — so give it a moment to show itself. */
+  const rematchStarted = await until(page, () => !!document.querySelector(".dg-cut") || null, { timeout: 700 });
+  r.expect(!rematchStarted, "skipping the loss scene goes back to the ladder, not into a rematch");
 
   await page.evaluate(() => document.querySelector('[data-duelist="pell"]')?.click());
   const warm = await cutBeat(page);
   r.eq(warm?.text ?? null, pell.rematch["lost-3"], "after three losses the rematch line is the warmer one");
   await page.evaluate(() => document.querySelector(".dg-cut__skip")?.click());
-  await wait(900);
-  await page.evaluate(() => document.querySelector('[data-act="story-leave"]')?.click());
-  await wait(500);
+  await until(page, () => !document.querySelector(".dg-cut"), { timeout: 6000 });
 
   return r;
 }

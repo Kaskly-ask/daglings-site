@@ -13,9 +13,9 @@
  * not actually reaching the board — which is the whole join between the story
  * and the game.
  *
- * Seeded with ?demo= and ?demodeck=, the dev hooks deck.html already carries.
- * The campaign refuses to start without a legal 50-card deck of owned cards,
- * and collecting one by hand is fifty clicks.
+ * Seeded by the ladder's own "Use a dev deck" link (dev server only): the
+ * campaign refuses to start without a legal 50-card deck of owned cards, and
+ * collecting one by hand is fifty clicks. That link is itself under test here.
  */
 import { readFileSync } from "node:fs";
 import { open, resetState, until, wait, report, cutBeat } from "./harness.mjs";
@@ -26,6 +26,10 @@ import { open, resetState, until, wait, report, cutBeat } from "./harness.mjs";
 const PELL = JSON.parse(readFileSync(new URL("../../data/campaign.json", import.meta.url), "utf8")).duelists[0];
 
 export const name = "story: ladder, opening, and starting a duel";
+
+/* Nothing here asserts motion; story-staging.mjs is the flow that runs the
+   cutscenes at full motion. */
+export const reducedMotion = true;
 
 const ladderState = () => ({
   modes: [...document.querySelectorAll("#dg-modes .pill")].map((b) => b.textContent.trim()),
@@ -64,7 +68,7 @@ export async function run(page) {
      the first thing the ladder has to do well is say so and offer a way out.
      Checked before seeding anything, because after seeding this state is
      unreachable. */
-  await open(page, "battle.html?mode=story", { settle: 3200 });
+  await open(page, "battle.html?mode=story");
   await until(page, () => document.querySelectorAll("#dg-modes .pill").length > 0, { timeout: 12000 });
   const noDeck = await until(
     page,
@@ -114,12 +118,21 @@ export async function run(page) {
   );
   r.expect(!!playable, "the dev deck link clears the way to play");
 
-  // A wallet with a legal 50-card active deck, which the campaign requires.
-  await open(page, "deck.html?demo=60&demodeck=50", { settle: 3600 });
-  await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 10000 });
+  /* AND WHAT IT LEFT IS WHAT THE CAMPAIGN NEEDS: a connected wallet whose
+     ACTIVE deck is a legal fifty. This used to be followed by a second seeding
+     through deck.html?demo=60&demodeck=50 "to be sure", which would have hidden
+     a dev deck that looked playable and was not. */
+  const active = await page.evaluate(async () => {
+    const { activeDeckSpecs } = await import("./js/decks.js");
+    const { getAddress, getHoldings } = await import("./js/wallet.js");
+    const res = activeDeckSpecs(getAddress(), await getHoldings());
+    return { connected: !!getAddress(), ok: res.ok, n: res.specs?.length ?? 0, reason: res.reason ?? null };
+  });
+  r.expect(active.connected, "the dev deck connects a wallet");
+  r.expect(active.ok && active.n === 50, "and makes a legal 50-card deck the active one", active.reason ?? `${active.n} cards`);
 
   // --- the mode switch -----------------------------------------------------
-  await open(page, "battle.html", { settle: 3000 });
+  await open(page, "battle.html");
   let s = await until(page, () => {
     const pills = document.querySelectorAll("#dg-modes .pill");
     return pills.length ? true : null;
@@ -152,10 +165,9 @@ export async function run(page) {
     );
     r.note(`opening line: ${JSON.stringify(opening.text.slice(0, 60))}`);
     await page.evaluate(() => document.querySelector(".dg-cut__skip")?.click());
-    await wait(700);
   }
   r.expect(
-    await page.evaluate(() => !document.querySelector(".dg-cut")),
+    !!(await until(page, () => !document.querySelector(".dg-cut"), { timeout: 4000 })),
     "Skip closes the scene"
   );
 
@@ -213,7 +225,7 @@ export async function run(page) {
     `text read ${JSON.stringify(again?.text)}`
   );
   await page.evaluate(() => document.querySelector(".dg-cut__skip")?.click());
-  await wait(700);
+  await until(page, () => !document.querySelector(".dg-cut"), { timeout: 4000 });
   const seenAfter = await page.evaluate(async () => {
     const C = await import("./js/campaign.js");
     return C.hasSeen("opening");
@@ -233,16 +245,14 @@ export async function run(page) {
     return {
       mine: C.hasSeen("opening", mine),
       other: C.hasSeen("opening", other),
-      beatenMine: C.hasBeaten("pell", mine),
-      beatenOther: C.hasBeaten("pell", other),
     };
   });
   r.expect(perWallet.mine, "this wallet has seen the opening");
   r.expect(!perWallet.other, "a different wallet on the same browser has not");
-  r.expect(
-    perWallet.beatenMine === perWallet.beatenOther || !perWallet.beatenOther,
-    "and progress does not leak between wallets either"
-  );
+  /* "Progress does not leak between wallets" used to be asserted here, as
+     `beatenMine === beatenOther || !beatenOther` — true whenever nobody has
+     beaten anyone, which on this ladder is always. It moved to story-reward.mjs,
+     right after a real win, where there is finally something to leak. */
 
   // --- the intro scene -----------------------------------------------------
   await page.evaluate(() => document.querySelector('[data-duelist="pell"]')?.click());
@@ -319,17 +329,18 @@ export async function run(page) {
   }
 
   // --- the mode is remembered ---------------------------------------------
-  await open(page, "battle.html", { settle: 3000 });
-  await until(page, () => document.querySelectorAll("#dg-modes .pill").length > 0, { timeout: 12000 });
-  // The opening has been seen, so nothing should be playing this time.
-  await wait(1200);
+  await open(page, "battle.html");
+  r.expect(
+    !!(await until(page, () => document.querySelectorAll(".dg-duelist").length > 0, { timeout: 12000 })),
+    "the ladder is rebuilt after a reload"
+  );
   const back = await page.evaluate(ladderState);
   r.eq(back.on[0], "Story", "the chosen mode is remembered across a reload");
-  r.expect(
-    await page.evaluate(() => !document.querySelector(".dg-cut")),
-    "and the opening does not play a second time"
-  );
   r.expect(back.storyShown, "it comes back to the ladder");
+  /* The opening has been seen, so nothing should START playing — a negative,
+     so it needs a window to show itself in. */
+  const replayedAnyway = await until(page, () => !!document.querySelector(".dg-cut") || null, { timeout: 1200 });
+  r.expect(!replayedAnyway, "and the opening does not play a second time");
 
   return r;
 }

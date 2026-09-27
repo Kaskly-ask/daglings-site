@@ -1,19 +1,20 @@
 /**
  * The deck builder's Save button, the My decks panel, and the dev deck.
  *
- * THE SAVE BUTTON IS AN HONESTY PROBLEM BEFORE IT IS A UI ONE, and that is what
- * this checks. js/decks.js writes on every mutation, so nothing here can ever
- * be lost — which means "Unsaved" cannot mean "at risk" and the button must not
- * imply it does. What it means is CHANGED SINCE YOU OPENED THIS DECK, so the
- * assertions are: nothing to save on a freshly opened deck, something to save
- * after a tap, and nothing to save again once it has been pressed.
+ * SAVE IS AUTHORITATIVE (CLAUDE.md, "The deck builder's Save is
+ * authoritative"): the builder edits a working copy in memory and js/decks.js
+ * does not move until Save is pressed. So "Unsaved" means exactly that — the
+ * edit exists only in this tab — and the assertions are: nothing to save on a
+ * freshly opened deck, something to save after a tap, nothing to save again
+ * once it has been pressed, and an unsaved edit mirrored to a draft that is
+ * offered back on reopen and never written to the stored deck on its own.
  *
  * The panel is checked for the things a list of decks has to get right and can
  * silently get wrong: the right count and valid state per row, the active
  * marker on the active one, and — the one worth having — that opening a deck
  * from it actually changes what the builder is editing.
  */
-import { open, resetState, until, wait, report } from "./harness.mjs";
+import { open, resetState, until, report } from "./harness.mjs";
 
 export const name = "deck builder: save state, my decks panel, dev deck";
 
@@ -44,7 +45,7 @@ const panelState = () => ({
 export async function run(page) {
   const r = report(name);
   await resetState(page);
-  await open(page, "deck.html?tab=build", { settle: 3400 });
+  await open(page, "deck.html?tab=build");
 
   // --- the dev deck button -------------------------------------------------
   /* Dev-gated on /__assets.json, which only tools/serve.py answers — so it IS
@@ -91,19 +92,26 @@ export async function run(page) {
   await page.evaluate(() =>
     document.querySelector(".pane--deck .dkcard .dc-card[role='button']")?.click()
   );
-  await wait(900);
+  await until(page, () => !!document.querySelector(".dksave.is-dirty"), { timeout: 4000 });
   s = await page.evaluate(saveState);
   r.expect(s.dirty, "changing the deck marks it unsaved");
   r.expect(s.dot, "and shows the dot");
   r.expect(!s.disabled, "and the button becomes pressable");
 
   await page.evaluate(() => document.querySelector(".dksave")?.click());
-  await wait(400);
+  await until(page, () => !!document.querySelector(".dksave.is-saved"), { timeout: 3000, step: 40 });
   s = await page.evaluate(saveState);
   r.expect(/saved/i.test(s.label ?? ""), "pressing it confirms", `label ${JSON.stringify(s.label)}`);
   r.expect(s.saved, "with the saved state on the button");
 
-  await wait(1900);
+  await until(
+    page,
+    () => {
+      const b = document.querySelector(".dksave");
+      return b && !b.classList.contains("is-saved") && !b.classList.contains("is-dirty") ? true : null;
+    },
+    { timeout: 6000 }
+  );
   s = await page.evaluate(saveState);
   r.expect(!s.dirty && !s.dot, "and the confirmation clears back to nothing to save", `label ${JSON.stringify(s.label)}`);
 
@@ -114,7 +122,7 @@ export async function run(page) {
   await page.evaluate(() =>
     [...document.querySelectorAll("button")].find((b) => /^my decks$/i.test(b.textContent.trim()))?.click()
   );
-  await wait(700);
+  await until(page, () => document.querySelectorAll(".dkdecks__row").length > 0, { timeout: 4000 });
   p = await page.evaluate(panelState);
   r.expect(p.open, "My decks opens it");
   r.expect(p.rows.length >= 1, "and it lists the wallet's decks", `rows: ${p.rows.length}`);
@@ -132,13 +140,47 @@ export async function run(page) {
       ?.querySelectorAll(".dkdecks__acts button")[1]
       ?.click()
   );
-  await wait(1000);
+  await until(page, () => document.querySelectorAll(".dkdecks__row").length === 2, { timeout: 4000 });
   p = await page.evaluate(panelState);
   r.eq(p.rows.length, 2, "duplicating adds a deck");
   const copy = p.rows.find((x) => /copy/i.test(x.name));
   r.expect(!!copy, "named as a copy", `names: ${p.rows.map((x) => x.name).join(" | ")}`);
   r.expect(copy?.isOpen, "and the copy is what the builder opens");
   r.expect(!copy?.active, "without stealing active from the original");
+
+  /* --- SET ACTIVE, actually pressed ---------------------------------------
+     Every other check of the active marker only ever saw the first deck, which
+     is active from birth — so the control that MOVES it had never been pressed
+     by any flow. Press it on the copy, see the marker move, and move it back. */
+  const setActive = (nm) =>
+    page.evaluate((nm) => {
+      const b = [...document.querySelectorAll(".dkdecks__row")]
+        .find((r2) => r2.querySelector(".dkdecks__name")?.textContent.trim() === nm)
+        ?.querySelectorAll(".dkdecks__acts button")[0];
+      if (!b || b.disabled) return false;
+      b.click();
+      return true;
+    }, nm);
+  const activeIs = (nm) =>
+    until(
+      page,
+      (nm) =>
+        [...document.querySelectorAll(".dkdecks__row")]
+          .find((r2) => r2.querySelector(".dkdecks__active"))
+          ?.querySelector(".dkdecks__name")?.textContent.trim() === nm || null,
+      { timeout: 4000, arg: nm }
+    );
+  const origName = p.rows.find((x) => !/copy/i.test(x.name))?.name;
+  r.expect(await setActive(copy?.name), "a deck that is not active offers Set active");
+  r.expect(!!(await activeIs(copy?.name)), "pressing it moves the active marker to that deck");
+  r.eq(
+    (await page.evaluate(panelState)).rows.filter((x) => x.active).length,
+    1,
+    "and exactly one deck is active"
+  );
+  r.expect(await setActive(origName), "the original offers Set active in turn");
+  r.expect(!!(await activeIs(origName)), "and pressing it moves the marker back");
+  p = await page.evaluate(panelState);
 
   // --- opening a deck from the panel --------------------------------------
   const original = p.rows.find((x) => !/copy/i.test(x.name));
@@ -148,7 +190,12 @@ export async function run(page) {
       ?.querySelector(".dkdecks__name")
       ?.click();
   }, original.name);
-  await wait(900);
+  await until(
+    page,
+    (nm) =>
+      [...document.querySelectorAll(".dkdecks__row.is-open .dkdecks__name")].some((n) => n.textContent.trim() === nm) || null,
+    { timeout: 4000, arg: original.name }
+  );
   p = await page.evaluate(panelState);
   r.expect(
     p.rows.find((x) => x.name === original.name)?.isOpen,
@@ -172,7 +219,7 @@ export async function run(page) {
   await page.evaluate(() =>
     document.querySelector(".pane--collection .dkcard:not(.is-in) .dc-card[role='button']")?.click()
   );
-  await wait(800);
+  await until(page, () => !!document.querySelector(".dksave.is-dirty"), { timeout: 4000 });
   const draftState = await page.evaluate(async () => {
     const { PLAYER_ADDRESS } = await import("./js/stub-ledger.js");
     const d = await import("./js/decks.js");
@@ -198,8 +245,11 @@ export async function run(page) {
   await page.evaluateOnNewDocument(() => {
     window.confirm = () => true;
   });
-  await open(page, "deck.html?tab=build", { settle: 3400 });
-  await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, { timeout: 12000 });
+  await open(page, "deck.html?tab=build");
+  r.expect(
+    !!(await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, { timeout: 12000 })),
+    "the builder re-renders its deck after a reload"
+  );
   const restored = await page.evaluate(() => document.querySelectorAll(".pane--deck .dkcard").length);
   r.eq(restored, draftState.draftCards, "saying yes restores the unsaved edit");
 
@@ -218,9 +268,12 @@ export async function run(page) {
   await page.evaluate(() =>
     document.querySelector(".pane--collection .dkcard:not(.is-in) .dc-card[role='button']")?.click()
   );
-  await wait(700);
-  await open(page, "deck.html?tab=build", { settle: 3400 });
-  await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, { timeout: 12000 });
+  await until(page, () => !!document.querySelector(".dksave.is-dirty"), { timeout: 4000 });
+  await open(page, "deck.html?tab=build");
+  r.expect(
+    !!(await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, { timeout: 12000 })),
+    "the builder re-renders its deck after a second reload"
+  );
   const declined = await page.evaluate(async () => {
     const { PLAYER_ADDRESS } = await import("./js/stub-ledger.js");
     const d = await import("./js/decks.js");
@@ -250,7 +303,7 @@ export async function run(page) {
       ?.querySelectorAll(".dkdecks__acts button")[2]
       ?.click()
   );
-  await wait(900);
+  await until(page, () => document.querySelectorAll(".dkdecks__row").length === 1, { timeout: 4000 });
   p = await page.evaluate(panelState);
   r.eq(p.rows.length, 1, "deleting removes it from the list");
 

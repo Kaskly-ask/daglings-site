@@ -22,7 +22,7 @@ export const name = "daglabs: completion tracker, cosmetic titles, no claim";
 export async function run(page) {
   const r = report(name);
   await resetState(page);
-  await open(page, "daglabs.html", { settle: 2600 });
+  await open(page, "daglabs.html");
 
   /* --- (1) nothing before a wallet ---------------------------------------- */
   const cold = await page.evaluate(() => {

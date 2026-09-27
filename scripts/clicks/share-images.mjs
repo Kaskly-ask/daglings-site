@@ -20,7 +20,7 @@
  * under test is the download fallback — which is the one that has to work
  * everywhere anyway.
  */
-import { acceptAgeGate, open, resetState, stubRate, until, wait, report } from "./harness.mjs";
+import { acceptAgeGate, open, resetState, stubRate, until, report } from "./harness.mjs";
 
 export const name = "share images: a pull and a binder draw, with no price on them";
 
@@ -66,7 +66,7 @@ export async function run(page) {
 
   /* Daglabs, because it has the roster and the art manifest loaded — the images
      draw from the same `?v=` thumbs the page has already fetched. */
-  await open(page, "daglabs.html", { settle: 2800 });
+  await open(page, "daglabs.html");
 
   /* --- (1) the pull image -------------------------------------------------- */
   const pull = await inspect(page, async (share) => {
@@ -138,7 +138,7 @@ export async function run(page) {
 
   /* --- (3) the button on Daglabs ------------------------------------------ */
   await page.evaluate(() => document.querySelector(".wallet__btn")?.click());
-  await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 8000 });
+  r.expect(!!(await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 8000 })), "the wallet connects");
 
   const btn = await until(
     page,
@@ -171,16 +171,16 @@ export async function run(page) {
   /* Belt and braces over the unit test: read the rendered button and its panel
      and check nothing money-shaped crept into the copy around it. */
   const around = await page.evaluate(
-    () => document.getElementById("responsible") ? null :
-      document.getElementById("daglabs-titles")?.textContent.replace(/\s+/g, " ").trim() ?? null
+    () => document.getElementById("daglabs-titles")?.textContent.replace(/\s+/g, " ").trim() || null
   );
-  if (around) {
-    r.expect(
-      !/\$\d|\bKAS\b|\bworth\b/i.test(around),
-      "the binder panel's copy mentions no price",
-      `read: ${around.slice(0, 160)}`
-    );
-  }
+  /* ASSERTED PRESENT FIRST. This used to be `if (around) { … }`, so a panel
+     that was missing altogether skipped the price check and passed it. */
+  r.expect(!!around, "the binder panel is on the page to be read");
+  r.expect(
+    !!around && !/\$\d|\bKAS\b|\bworth\b/i.test(around),
+    "the binder panel's copy mentions no price",
+    `read: ${(around ?? "").slice(0, 160)}`
+  );
 
   return r;
 }

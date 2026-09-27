@@ -27,10 +27,11 @@ export const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msed
 /* 127.0.0.1, not localhost: node resolves localhost to ::1 first and
    tools/serve.py listens on IPv4 only. */
 export const HOST = "127.0.0.1";
-/* DAGLINGS_PORT lets a second checkout (a git worktree) run the suite against
-   its own server instead of silently testing whichever tree owns 8731. */
-export const PORT = Number(process.env.DAGLINGS_PORT) || 8731;
-export const BASE = `http://${HOST}:${PORT}`;
+/* LIVE BINDINGS. With DAGLINGS_PORT unset, `ensureServer()` starts a server on
+   a port the OS picks and sets these; every reader imports them and reads them
+   after that call (`export let` is a live binding, so they see the update). */
+export let PORT = Number(process.env.DAGLINGS_PORT) || 0;
+export let BASE = `http://${HOST}:${PORT}`;
 
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -45,27 +46,56 @@ function portAnswers(port) {
 }
 
 /**
- * Use the dev server that is already running, or start one and own it.
- * `npm test` has to work from a clean shell, so this cannot assume a server —
- * but it must not kill one somebody is using either.
+ * START OUR OWN SERVER, ON A PORT NOBODY ELSE IS USING, AND STOP IT AFTER.
+ *
+ * This used to reuse whatever answered on 8731, and that is how the suite
+ * spent weeks failing at random: four orphaned `serve.py` processes were
+ * co-bound to 8731 (Windows SO_REUSEADDR, fixed in tools/serve.py), the OLDEST
+ * got every connection, and it was running code from before the backlog fix.
+ * Under load it refused module imports, pages never booted, and every flow
+ * read 0 / undefined with no error logged (HANDOFF §27). A test that talks to
+ * a server it did not start is testing that server, not this checkout.
+ *
+ * So: port 0 — the OS picks a free one, serve.py prints the port it bound,
+ * and we read it back. Nothing can be listening there already.
+ *
+ * DAGLINGS_PORT is the explicit opt-out: set it and the suite drives that port,
+ * using a server already there or starting one on it. That is a choice made on
+ * purpose by the person running it, never a fallback.
  */
 export async function ensureServer() {
-  if (await portAnswers(PORT)) return { started: false, stop() {} };
+  const explicit = Number(process.env.DAGLINGS_PORT) || 0;
+  if (explicit && (await portAnswers(explicit))) {
+    PORT = explicit;
+    BASE = `http://${HOST}:${PORT}`;
+    return { started: false, stop() {} };
+  }
 
-  const proc = spawn("python", ["tools/serve.py", String(PORT)], {
-    stdio: "ignore",
+  const proc = spawn("python", ["-u", "tools/serve.py", String(explicit)], {
+    stdio: ["ignore", "pipe", "pipe"],
     detached: false,
   });
-  for (let i = 0; i < 40; i++) {
-    await wait(250);
-    if (await portAnswers(PORT)) {
-      return { started: true, stop() { try { proc.kill(); } catch {} } };
+  let out = "";
+  proc.stdout.on("data", (b) => { out += b; });
+  proc.stderr.on("data", (b) => { out += b; });
+  const kill = () => { try { proc.kill(); } catch {} };
+  /* A crash or a Ctrl+C must not leave a server behind — that is exactly the
+     orphan this function exists to stop creating. */
+  process.once("exit", kill);
+
+  for (let i = 0; i < 80; i++) {
+    await wait(125);
+    const m = out.match(/http:\/\/localhost:(\d+)\//);
+    if (m && (await portAnswers(Number(m[1])))) {
+      PORT = Number(m[1]);
+      BASE = `http://${HOST}:${PORT}`;
+      return { started: true, stop: kill };
     }
+    if (proc.exitCode != null) break;
   }
-  proc.kill();
-  throw new Error(
-    `could not start tools/serve.py on ${BASE}. Start it yourself and re-run.`
-  );
+  kill();
+  throw new Error(`could not start tools/serve.py${explicit ? ` on ${explicit}` : ""}:
+${out.trim()}`);
 }
 
 /* --------------------------------------------------------------- the page */
@@ -74,17 +104,25 @@ export async function ensureServer() {
  * A page that remembers what went wrong. A flow that leaves an uncaught error
  * behind has not passed, whatever else it asserted.
  *
- * ONLY OUR OWN FAULTS COUNT. Google's font CDN is not this repo, and a check
- * that goes red because fonts.gstatic.com was slow teaches everyone to ignore
- * it. So third-party noise is dropped and SAME-ORIGIN failures are kept and
- * sharpened: a 404 from 127.0.0.1 is a real missing file and is reported with
- * its URL, which "Failed to load resource" on its own never tells you.
+ * ONLY OUR OWN FAULTS COUNT — AND EVERY ONE OF OURS DOES. Google's font CDN is
+ * not this repo, and a check that goes red because fonts.gstatic.com was slow
+ * teaches everyone to ignore it. But the filter that dropped that noise used to
+ * match on TEXT alone ("Failed to load resource"), so it also swallowed
+ * `127.0.0.1 … net::ERR_CONNECTION_REFUSED` on our own modules — a page whose
+ * module graph never loaded, logged nothing, and let the flow read 0 / undefined
+ * and fail for a reason nobody could see (HANDOFF §27). Now:
+ *
+ *   - a same-origin request that FAILS (no response at all) is an error, named;
+ *   - a same-origin 4xx/5xx is an error, named;
+ *   - the console's own "Failed to load resource" line is dropped only because
+ *     one of those two listeners has already named the same failure better, or
+ *     because it is for another origin.
  */
 const OURS = (url) => {
   try { return new URL(url).host === `${HOST}:${PORT}`; } catch { return false; }
 };
-const THIRD_PARTY_NOISE =
-  /fonts\.gstatic\.com|fonts\.googleapis\.com|coingecko|net::ERR_FAILED|Failed to load resource/i;
+/* Matched on the console text; only ever about other origins. */
+const THIRD_PARTY_NOISE = /fonts\.gstatic\.com|fonts\.googleapis\.com|coingecko/i;
 
 /* js/sound.js looks a sample up by NAME and tries .mp3, .wav, .ogg in that
    order, so a sample that ships as .wav 404s on .mp3 first — by design, and
@@ -94,8 +132,19 @@ const THIRD_PARTY_NOISE =
    same-origin 404 still counts. */
 const EXPECTED_404 = /^\/assets\/sfx\//;
 
-export async function newPage(browser, { width = 1440, height = 1300 } = {}) {
-  const page = await browser.newPage();
+/* A request the BROWSER cancelled — a navigation away while images were still
+   loading, an <img> whose src was replaced — fails with ERR_ABORTED. That is
+   the page moving on, not the server refusing. Everything else (REFUSED, RESET,
+   EMPTY_RESPONSE, TIMED_OUT …) is a request that should have been answered. */
+const CANCELLED = /^net::ERR_ABORTED$/;
+
+/**
+ * @param target a Browser or, better, a BrowserContext — check-clicks.mjs gives
+ *   every flow its own context, so localStorage, a service worker, Cache
+ *   Storage and the HTTP cache cannot leak from one flow into the next.
+ */
+export async function newPage(target, { width = 1440, height = 1300 } = {}) {
+  const page = await target.newPage();
   await page.setViewport({ width, height, deviceScaleFactor: 1 });
   page.__errors = [];
 
@@ -122,11 +171,61 @@ export async function newPage(browser, { width = 1440, height = 1300 } = {}) {
   // A thrown exception is always ours.
   page.on("pageerror", (e) => page.__errors.push(`pageerror: ${e.message}`));
 
+  /* ONE REQUEST HANDLER PER PAGE, with a list of routes flows can add to
+     (`stubRate` is one). Puppeteer allows exactly one answer per intercepted
+     request, so two independent handlers would fight over the same request;
+     a route list cannot.
+
+     GOOGLE FONTS ARE ABORTED ON EVERY PAGE. Not this repo, not worth the wall
+     clock — and in a fresh browser context some faces never leave "loading"
+     at all, which left `document.fonts.ready` pending forever and hung the
+     first version of the per-flow-context runner. Nothing here asserts a
+     glyph; every layout check is on boxes the fallback font draws the same. */
+  page.__routes = [];
+  await page.setRequestInterception(true);
+  page.on("request", (req) => {
+    const url = req.url();
+    for (const route of page.__routes) {
+      if (route.match(url, req)) return route.handle(req);
+    }
+    if (url.includes("fonts.googleapis.com") || url.includes("fonts.gstatic.com")) {
+      return req.abort();
+    }
+    return req.continue();
+  });
+
+  /* IN-FLIGHT REQUESTS, for `quiet()`. Counted from the request to its
+     RESPONSE (or failure), not to `requestfinished`: js/dev.js reads only
+     `res.ok` from /__assets.json and never its body, so that request never
+     "finishes" as far as the protocol is concerned, and puppeteer's own
+     waitForNetworkIdle waits on it forever. */
+  page.__inflight = new Map();
+  page.__lastNet = Date.now();
+  const settleReq = (req) => { page.__inflight.delete(req); page.__lastNet = Date.now(); };
+  page.on("request", (req) => {
+    /* Two same-origin requests never report a response under interception:
+       the unread /__assets.json above, and the favicon, which the browser
+       fetches outside the page. Neither is anything a page waits on. */
+    const p = new URL(req.url()).pathname;
+    if (p === "/__assets.json" || p === "/assets/brand/icon.svg") return;
+    page.__inflight.set(req, Date.now());
+    page.__lastNet = Date.now();
+  });
+  page.on("response", (res) => settleReq(res.request()));
+  page.on("requestfailed", settleReq);
+  page.on("requestfinished", settleReq);
+
   page.on("console", (m) => {
     if (m.type() !== "error") return;
     const text = m.text();
-    if (THIRD_PARTY_NOISE.test(text)) return;
-    page.__errors.push(`console error: ${text}`);
+    const src = m.location()?.url ?? "";
+    if (/Failed to load resource/i.test(text) && src) {
+      /* Ours: `requestfailed` / `response` below name it (and apply the
+         expected-probe list). Theirs: not this repo. Either way not twice. */
+      return;
+    }
+    if (THIRD_PARTY_NOISE.test(text) && !OURS(src)) return;
+    page.__errors.push(`console error: ${text}${src ? ` (${src})` : ""}`);
   });
 
   // Same-origin 404s, named. These are ours and they are worth failing on.
@@ -135,6 +234,18 @@ export async function newPage(browser, { width = 1440, height = 1300 } = {}) {
     const p = new URL(res.url()).pathname;
     if (EXPECTED_404.test(p)) return;
     page.__errors.push(`HTTP ${res.status()} ${p}`);
+  });
+
+  /* And same-origin requests that got NO response. This listener is the one
+     that would have named the whole intermittent-failure saga in one line:
+     `request failed: net::ERR_CONNECTION_REFUSED /js/decks.js`. */
+  page.on("requestfailed", (req) => {
+    if (!OURS(req.url())) return;
+    const p = new URL(req.url()).pathname;
+    if (EXPECTED_404.test(p)) return;
+    const why = req.failure()?.errorText ?? "unknown";
+    if (CANCELLED.test(why)) return;
+    page.__errors.push(`request failed: ${why} ${p}`);
   });
 
   return page;
@@ -180,39 +291,113 @@ export function waitForMyTurn(page, timeout = 30000) {
 }
 
 /**
+ * THE SAME DUEL EVERY RUN. Installed before any page script runs.
+ *
+ * js/battle-page.js seeds each deal from `Math.random()`, and from that seed
+ * the engine and the AI are deterministic — no Math.random and no clock in the
+ * decision path (CLAUDE.md, "The AI reads only what its player can see"). So
+ * replacing Math.random with a seeded generator pins the whole game: every
+ * deal, every AI move, every "took N turns". A battle flow that fails can be
+ * re-run and fail the same way, and a flow that needs a particular board state
+ * (battle-turn's empty rival board) can pick a seed that reaches it rather
+ * than hoping.
+ *
+ * `hurry` also takes out AI_DELAY (750ms in js/battle-page.js — only that
+ * exact delay is touched), for the flows that play many turns and assert
+ * nothing about pacing. If AI_DELAY changes the flow gets slower, not wrong.
+ */
+export async function seedAndHurry(page, seed, { hurry = true } = {}) {
+  await page.evaluateOnNewDocument(
+    (seed, hurry) => {
+      let x = seed >>> 0;
+      Math.random = () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+      if (!hurry) return;
+      const st = window.setTimeout;
+      window.setTimeout = function (f, ms, ...a) {
+        return st.call(this, f, ms === 750 ? 0 : ms, ...a);
+      };
+    },
+    seed,
+    hurry
+  );
+}
+
+/**
  * The KAS rate comes from CoinGecko. A check that needs the internet is a
  * check that goes red for reasons nobody on this repo can fix, so the rate is
  * served locally — which also makes every quote figure deterministic. This
  * tests OUR pricing code, which is the part that can break.
  */
 export async function stubRate(page, usdPerKas = 0.04) {
-  await page.setRequestInterception(true);
-  page.on("request", (req) => {
-    const url = req.url();
-    if (url.includes("api.coingecko.com")) {
-      return req.respond({
+  page.__routes.push({
+    match: (url) => url.includes("api.coingecko.com"),
+    handle: (req) =>
+      req.respond({
         status: 200,
         contentType: "application/json",
         headers: { "Access-Control-Allow-Origin": "*" },
         body: JSON.stringify({ kaspa: { usd: usdPerKas } }),
-      });
-    }
-    /* Fonts are not worth the wall-clock here. ABORTED, not answered with an
-       empty body: answering a cross-origin font request without the CORS
-       header the browser wants produces a console error of our own making,
-       which is noise this suite then has to learn to ignore. */
-    if (url.includes("fonts.googleapis.com") || url.includes("fonts.gstatic.com")) {
-      return req.abort();
-    }
-    req.continue();
+      }),
   });
 }
 
-/** Load a page and let its async modules build. */
-export async function open(page, path, { settle = 2200 } = {}) {
+/**
+ * Wait until the page has had no request in flight for `idle` ms.
+ * See `page.__inflight` in newPage for why this is not waitForNetworkIdle.
+ */
+export async function quiet(page, { idle = 200, timeout = 10000 } = {}) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    /* A request in flight for over 3s is long-lived (a stream, a probe
+       nobody reads) rather than something the page is waiting on to build. */
+    const now = Date.now();
+    const live = [...page.__inflight.values()].filter((t) => now - t < 3000).length;
+    if (live === 0 && now - page.__lastNet >= idle) return true;
+    await wait(40);
+  }
+  return false;
+}
+
+/**
+ * Load a page, PROVE IT BOOTED, and let its async modules build.
+ *
+ * PROOF, NOT A SLEEP. This used to be `goto` then a flat 2.2–3.6s wait, which
+ * was both slow (≈240s of the gate's wall clock was these sleeps) and blind: a
+ * page whose module graph failed to load sat there empty for the whole wait
+ * and the flow then read 0 / undefined, logged nothing and failed with a
+ * message about something else entirely (HANDOFF §27).
+ *
+ * The sentinel is the nav. js/chrome.js injects it, and it is called by each
+ * page's ENTRY module (`mountChrome("deck")` in js/deck.js, …), so a nav on the
+ * page means that page's whole static import graph loaded and ran. Every page
+ * a flow opens carries one. If it never appears, this throws — "page did not
+ * boot" plus whatever the page's own error listeners saw — and the flow fails
+ * on the real reason.
+ *
+ * Then the network goes quiet (the data fetches and dynamic imports a page
+ * does after boot), which is what the old sleep was standing in for. `ready`
+ * is a page predicate for anything a flow knows it needs beyond that, polled
+ * rather than slept on; `settle` is still accepted as an explicit floor but
+ * no flow should need one.
+ */
+export async function open(page, path, { settle = 0, ready = null, timeout = 20000 } = {}) {
   await page.goto(`${BASE}/${path}`, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await page.evaluate(() => document.fonts.ready.then(() => {}).catch(() => {}));
-  await wait(settle);
+  const booted = await until(page, () => !!document.querySelector(".nav__link"), { timeout, step: 40 });
+  if (!booted) {
+    const seen = (page.__errors ?? []).slice(-4).join(" | ");
+    throw new Error(`page did not boot: ${path}${seen ? ` — ${seen}` : ""}`);
+  }
+  /* Capped: fonts are aborted (see newPage), so this is normally instant, and
+     a font that never settles must not be able to hang a flow again. */
+  await page.evaluate(() =>
+    Promise.race([document.fonts.ready.catch(() => {}), new Promise((r) => setTimeout(r, 2000))]).then(() => {})
+  );
+  await quiet(page);
+  if (ready) {
+    const ok = await until(page, ready, { timeout, step: 50 });
+    if (!ok) throw new Error(`page booted but never became ready: ${path}`);
+  }
+  if (settle) await wait(settle);
 }
 
 /**
@@ -256,16 +441,6 @@ export async function acceptAgeGate(page) {
 }
 
 /**
- * Click by a predicate run in the page, not by coordinates. These pages are
- * long and controls sit below the fold; an in-page click dispatches a real
- * bubbling event on exactly the element meant, with no dependence on scroll.
- * Returns what the predicate returned, so a flow can assert it found the thing.
- */
-export function clickIn(page, fn, ...args) {
-  return page.evaluate(fn, ...args);
-}
-
-/**
  * Click something until it has an effect, or give up.
  *
  * THIS EXISTS BECAUSE CLICKS ON THIS SITE CAN BE SWALLOWED ON PURPOSE. The
@@ -278,12 +453,20 @@ export function clickIn(page, fn, ...args) {
  * A player re-taps. So does this. `done` is evaluated in the page and its
  * truthy value is returned.
  */
-export async function clickUntil(page, selector, done, { tries = 16, gap = 450, arg } = {}) {
+export async function clickUntil(page, selector, done, { tries = 16, gap = 450, arg, poll = 60 } = {}) {
+  /* `gap` is how long to leave between RE-CLICKS; `done` is checked every
+     `poll` ms inside it, so an effect that lands in 150ms is seen in 150ms and
+     not at the end of the gap. */
   for (let i = 0; i < tries; i++) {
     await page.evaluate((s) => document.querySelector(s)?.click(), selector);
-    await wait(gap);
-    const now = await page.evaluate(done, arg);
-    if (now) return now;
+    const end = Date.now() + gap;
+    for (;;) {
+      await wait(Math.min(poll, gap));
+      let now = null;
+      try { now = await page.evaluate(done, arg); } catch { /* navigating */ }
+      if (now) return now;
+      if (Date.now() >= end) break;
+    }
   }
   return null;
 }

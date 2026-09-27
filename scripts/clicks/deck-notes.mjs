@@ -15,7 +15,7 @@
  *      published.
  *   4. It survives a reload, because it is a record rather than a session.
  */
-import { open, resetState, until, wait, report } from "./harness.mjs";
+import { open, resetState, until, report } from "./harness.mjs";
 
 export const name = "my deck: nicknames and field notes, with no price in them";
 
@@ -36,8 +36,8 @@ export async function run(page) {
   const r = report(name);
   await resetState(page);
 
-  await open(page, "deck.html?demo=8", { settle: 3400 });
-  await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 10000 });
+  await open(page, "deck.html?demo=8");
+  r.expect(!!(await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 10000 })), "?demo= connects a wallet");
   await until(page, () => !!document.querySelector(".deck-cell"), { timeout: 10000 });
 
   /* --- (1) before: a serial and an offer ---------------------------------- */
@@ -80,7 +80,7 @@ export async function run(page) {
     d.querySelector("textarea").value = "Selling for 200 kas, chews wires";
     d.querySelector("form").requestSubmit();
   });
-  await wait(600);
+  await until(page, () => !!document.querySelector(".noteedit__said")?.textContent.trim() || !document.querySelector(".noteedit"), { timeout: 4000 });
 
   const refused = await page.evaluate(() => {
     const d = document.querySelector(".noteedit");
@@ -120,7 +120,7 @@ export async function run(page) {
     d.querySelector("form").requestSubmit();
   });
   await until(page, () => !document.querySelector(".noteedit"), { timeout: 8000 });
-  await wait(400);
+  await until(page, () => document.querySelector(".deck-cell .deck-cell__nick")?.textContent.trim() === "Pip" || null, { timeout: 4000 });
 
   cell = await readCell(page);
   r.eq(cell.nick, "Pip", "the nickname is on the card");
@@ -132,8 +132,11 @@ export async function run(page) {
   r.eq(cell.button, "Edit note", "and the control now offers to edit");
 
   /* --- (4) it survives a reload ------------------------------------------- */
-  await open(page, "deck.html", { settle: 3000 });
-  await until(page, () => !!document.querySelector(".deck-cell"), { timeout: 10000 });
+  await open(page, "deck.html");
+  r.expect(
+    !!(await until(page, () => !!document.querySelector(".deck-cell"), { timeout: 10000 })),
+    "My cards re-renders after a reload"
+  );
   cell = await readCell(page);
   r.eq(cell.nick, "Pip", "the name is still there after a reload");
   r.eq(cell.note, "My first ever", "and so is the note");
@@ -148,7 +151,7 @@ export async function run(page) {
     d.querySelector("form").requestSubmit();
   });
   await until(page, () => !document.querySelector(".noteedit"), { timeout: 8000 });
-  await wait(400);
+  await until(page, () => !document.querySelector(".deck-cell .deck-cell__nick") || null, { timeout: 4000 });
 
   cell = await readCell(page);
   r.eq(cell.nick, null, "clearing the name puts the card back to its serial");

@@ -12,7 +12,11 @@
  * over CONFIG.maxHand. There is no shortcut and there should not be one: the
  * point is that the state a player can get into is a state that works.
  */
-import { open, resetState, until, wait, report, waitForMyTurn } from "./harness.mjs";
+import { open, resetState, until, report, waitForMyTurn, clickUntil, seedAndHurry } from "./harness.mjs";
+
+
+/* Nothing here is about motion; the hit animations are wall clock. */
+export const reducedMotion = true;
 
 export const name = "battle: graveyard open/close, forced discard";
 
@@ -28,9 +32,11 @@ export async function run(page) {
      waits for a wallet answer before it deals — so the board's first render is
      slower here than it is when this flow runs alone, which is how it has
      twice failed in sequence and passed on its own. */
-  await open(page, "battle.html", { settle: 2800 });
-  await until(page, () => !!document.querySelector('#dg-piles-0 [data-act="grave"]'), {
-    timeout: 20000,
+  /* SEEDED, so "took N of your turns" is the same N every run and a failure
+     can be replayed. See seedAndHurry in harness.mjs. */
+  await seedAndHurry(page, 7);
+  await open(page, "battle.html", {
+    ready: () => !!document.querySelector('#dg-piles-0 [data-act="grave"]'),
   });
 
   // --- the graveyard opens, even empty -------------------------------------
@@ -41,7 +47,7 @@ export async function run(page) {
     return true;
   });
   r.expect(opened, "your graveyard pile is there to tap");
-  await wait(700);
+  await until(page, () => !!document.querySelector("#dg-sheet .dg-sheet-back h3"), { timeout: 4000 });
 
   r.expect(await page.evaluate(sheetOpen), "tapping the graveyard opens a sheet");
   const h = await page.evaluate(heading);
@@ -68,20 +74,29 @@ export async function run(page) {
     return true;
   });
   r.expect(closed, "the graveyard sheet offers a Close button");
-  await wait(600);
-  r.expect(!(await page.evaluate(sheetOpen)), "Close dismisses the graveyard sheet");
+  r.expect(
+    !!(await until(page, () => !document.querySelector("#dg-sheet .dg-sheet-back"), { timeout: 4000 })),
+    "Close dismisses the graveyard sheet"
+  );
 
   // The rival's graveyard is readable too — it is public information.
   await page.evaluate(() => document.querySelector('#dg-piles-1 [data-act="grave"]')?.click());
-  await wait(600);
+  await until(page, () => !!document.querySelector("#dg-sheet .dg-sheet-back h3"), { timeout: 4000 });
   const rivalH = await page.evaluate(heading);
   r.expect(
     /graveyard/i.test(rivalH ?? ""),
     "the rival's graveyard opens as well",
     `heading read ${JSON.stringify(rivalH)}`
   );
+  /* CLOSED BY THE BACKDROP — the worked example in CLAUDE.md of deciding "not
+     for an ancestor" inside the delegated handler instead of stopping the
+     click. A click on the backdrop itself must close; it used to be clicked
+     here and never checked. */
   await page.evaluate(() => document.querySelector("#dg-sheet .dg-sheet-back")?.click());
-  await wait(500);
+  r.expect(
+    !!(await until(page, () => !document.querySelector("#dg-sheet .dg-sheet-back"), { timeout: 4000 })),
+    "a tap on the backdrop closes the rival's graveyard"
+  );
 
   // --- the forced discard --------------------------------------------------
   /* maxHand is 7 and a draw that takes the hand over it forces a discard. The
@@ -104,8 +119,10 @@ export async function run(page) {
 
     if (mine === "discard") { discardDue = true; break; }
     if (mine === "draw") {
-      await page.evaluate(() => document.querySelector("#dg-piles-0 .dg-pile--deck")?.click());
-      await wait(1000);
+      await clickUntil(page, "#dg-piles-0 .dg-pile--deck", () => !document.querySelector("#dg-piles-0 .dg-pile--deck.is-draw"), {
+        tries: 10,
+        gap: 150,
+      });
     }
 
     discardDue = await page.evaluate(
@@ -115,14 +132,11 @@ export async function run(page) {
     if (discardDue) break;
 
     // End the turn WITHOUT playing anything, so the hand keeps growing.
-    const ended = await page.evaluate(() => {
-      const b = document.querySelector('[data-act="end"]');
-      if (!b) return false;
-      b.click();
-      return true;
+    const ended = await clickUntil(page, '[data-act="end"]', () => !document.querySelector('[data-act="end"]'), {
+      tries: 10,
+      gap: 150,
     });
     if (!ended) break;
-    await wait(1400);
   }
   r.note(`took ${rounds} of your turns to go over the hand limit`);
 
@@ -146,7 +160,7 @@ export async function run(page) {
 
   // Tapping a hand card picks it; the confirm button only then appears.
   await page.evaluate(() => document.querySelector("#dg-hand .dc-card")?.click());
-  await wait(600);
+  await until(page, () => !!document.querySelector('[data-act="discard-confirm"]'), { timeout: 4000 });
 
   const confirmable = await page.evaluate(() => {
     const b = document.querySelector('[data-act="discard-confirm"]');
@@ -164,7 +178,10 @@ export async function run(page) {
   if (!confirmable) return r;
 
   await page.evaluate(() => document.querySelector('[data-act="discard-confirm"]')?.click());
-  await wait(1200);
+  await until(page, (n) => document.querySelectorAll("#dg-hand .dc-card").length < n, {
+    timeout: 4000,
+    arg: beforeDiscard.hand,
+  });
 
   const afterDiscard = await page.evaluate(() => ({
     hand: document.querySelectorAll("#dg-hand .dc-card").length,

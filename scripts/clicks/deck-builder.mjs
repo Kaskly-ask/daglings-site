@@ -1,17 +1,20 @@
 /**
- * The deck builder: add, remove, persist, set active.
+ * The deck builder: add, remove, save, persist, and the active marker.
  *
- * "Save" is not a button here and that is deliberate — js/decks.js writes on
- * every mutation. So the thing to assert is not that a Save control works, it
- * is that THE DECK IS STILL THERE AFTER A RELOAD, which is what a player means
- * by saved. A builder that looked right and forgot everything on refresh would
- * pass any check that only counted rows.
+ * SAVE IS AUTHORITATIVE (CLAUDE.md): a tap edits a working copy in memory and
+ * js/decks.js does not move until Save is pressed. So this asserts both halves
+ * — an edit is on screen but NOT in the store, and Save puts it there — and
+ * then that THE DECK IS STILL THERE AFTER A RELOAD, which is what a player
+ * means by saved. A builder that looked right and forgot everything on refresh
+ * would pass any check that only counted rows. (Pressing Set active on a deck
+ * that is not already active is deck-decks.mjs's job; the first deck here is
+ * active from birth.)
  *
  * Seeded with ?demo=, the dev hook that mints legal holdings into the stub
  * ledger and connects — building a deck by hand is 50 clicks and this is a
  * check, not an endurance test.
  */
-import { open, resetState, until, wait, report } from "./harness.mjs";
+import { open, resetState, until, report } from "./harness.mjs";
 
 export const name = "deck builder add / remove / persist / set active";
 
@@ -27,14 +30,22 @@ const paneState = () => ({
   deckCount: document.querySelector(".pane--deck .pane__count")?.textContent.trim() ?? null,
 });
 
+/* Wait for the deck pane to hold `n` cards — the knowable end of a tap, where a
+   fixed sleep was only a guess at it. Returns the pane state either way, so the
+   assertions below still say what was actually there. */
+const deckHolds = (page, n) =>
+  until(page, (n) => document.querySelectorAll(".pane--deck .dkcard").length === n || null, { timeout: 4000, arg: n });
+
 export async function run(page) {
   const r = report(name);
   await resetState(page);
 
   // 40 holdings is enough to add and remove from without paging into it.
-  await open(page, "deck.html?tab=build&demo=40", { settle: 3200 });
-
-  await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 8000 });
+  await open(page, "deck.html?tab=build&demo=40");
+  r.expect(
+    !!(await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 8000 })),
+    "?demo= connects a wallet"
+  );
 
   /* The builder opens with no decks and a "Start a deck" button, or with one
      already made. Either way, get to a deck. */
@@ -46,7 +57,6 @@ export async function run(page) {
     return "already had one";
   });
   r.note(`deck: ${started}`);
-  await wait(1200);
 
   const haveBuilder = await until(
     page,
@@ -73,7 +83,7 @@ export async function run(page) {
     return cards.length;
   });
   r.eq(picked, 3, "the collection offers cards as controls to tap");
-  await wait(1200);
+  await deckHolds(page, 3);
 
   const afterAdd = await page.evaluate(paneState);
   r.eq(afterAdd.inDeck, 3, "three taps put three cards in the deck");
@@ -95,7 +105,7 @@ export async function run(page) {
     return true;
   });
   r.expect(removed, "a card in the deck is a control too");
-  await wait(900);
+  await deckHolds(page, 2);
 
   const afterRemove = await page.evaluate(paneState);
   r.eq(afterRemove.inDeck, 2, "tapping a card in the deck takes it back out");
@@ -115,7 +125,7 @@ export async function run(page) {
   });
   r.expect(activeState !== "no active control at all", "the bar carries an active-deck control", activeState);
   r.note(`active: ${activeState}`);
-  await wait(800);
+  await until(page, () => [...document.querySelectorAll(".builder__bar button")].some((b) => /^active deck$/i.test(b.textContent.trim())) || null, { timeout: 3000 });
 
   const isActive = await page.evaluate(
     () => !![...document.querySelectorAll(".builder__bar button")].find((b) => /^active deck$/i.test(b.textContent.trim()))
@@ -142,7 +152,7 @@ export async function run(page) {
       .slice(0, 2)
       .forEach((c) => c.click());
   });
-  await wait(900);
+  await deckHolds(page, 4);
   let d = await page.evaluate(deckPaneState);
   r.eq(d.inDeck, 4, "two more taps put two more cards in the deck");
   r.expect(/4\s*\/\s*50/.test(d.count ?? ""), "the deck count follows a patched add", `count read ${JSON.stringify(d.count)}`);
@@ -160,7 +170,13 @@ export async function run(page) {
     return btn.textContent.trim();
   });
   r.expect(!!sorted, "the deck pane offers another sort order to pick");
-  await wait(900);
+  await until(
+    page,
+    (want) =>
+      [...document.querySelectorAll(".pane--deck .sortbar__group button")].find((b) => b.getAttribute("aria-pressed") === "true")
+        ?.textContent.trim() === want || null,
+    { timeout: 3000, arg: sorted }
+  );
   const nowSorted = await page.evaluate(
     () =>
       [...document.querySelectorAll(".pane--deck .sortbar__group button")]
@@ -182,7 +198,7 @@ export async function run(page) {
     return true;
   });
   r.expect(groupedOn, "the deck pane offers group by type");
-  await wait(900);
+  await until(page, () => document.querySelectorAll(".dkgroup").length > 0 || null, { timeout: 3000 });
   d = await page.evaluate(deckPaneState);
   r.eq(d.inDeck, 4, "grouping keeps all four cards");
   r.expect(d.groups > 0, "and shows them under type headings", `groups: ${d.groups}`);
@@ -192,7 +208,7 @@ export async function run(page) {
       .querySelector(".pane--collection .dkcard:not(.is-in) .dc-card[role='button']")
       ?.click();
   });
-  await wait(900);
+  await deckHolds(page, 5);
   d = await page.evaluate(deckPaneState);
   r.eq(d.inDeck, 5, "adding while grouped still adds (the fallback path)");
   r.expect(d.groups > 0, "and the grouping survives it");
@@ -204,9 +220,9 @@ export async function run(page) {
       .find((x) => /group by type/i.test(x.textContent.trim()))
       ?.click();
   });
-  await wait(700);
+  await until(page, () => document.querySelectorAll(".dkgroup").length === 0 || null, { timeout: 3000 });
   await page.evaluate(() => document.querySelector(".pane--deck .dkcard .dc-card[role='button']")?.click());
-  await wait(900);
+  await deckHolds(page, 4);
   d = await page.evaluate(deckPaneState);
   r.eq(d.inDeck, 4, "tapping a card in the deck pane removes it");
   r.expect(/4\s*\/\s*50/.test(d.count ?? ""), "and the count follows a patched remove", `count read ${JSON.stringify(d.count)}`);
@@ -252,15 +268,18 @@ export async function run(page) {
       have.add(h.serial);
     }
   });
-  await open(page, "deck.html?tab=build", { settle: 3200 });
-  await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, { timeout: 12000 });
+  await open(page, "deck.html?tab=build");
+  r.expect(
+    !!(await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, { timeout: 12000 })),
+    "the builder re-renders the topped-up deck after a reload"
+  );
 
   let cs = await page.evaluate(countState);
   r.eq(cs.text, "51/50", "a deck over the limit says so");
   r.expect(cs.bad, "and is marked invalid");
 
   await page.evaluate(() => document.querySelector(".pane--deck .dkcard .dc-card[role='button']")?.click());
-  await wait(900);
+  await deckHolds(page, 50);
   cs = await page.evaluate(countState);
   r.eq(cs.text, "50/50", "removing from 51 updates the count immediately");
   r.expect(cs.ok, "and flips it to valid");
@@ -270,7 +289,7 @@ export async function run(page) {
   await page.evaluate(() =>
     document.querySelector(".pane--collection .dkcard.is-in .dc-card[role='button']")?.click()
   );
-  await wait(900);
+  await deckHolds(page, 49);
   cs = await page.evaluate(countState);
   r.eq(cs.text, "49/50", "removing from the collection pane updates it too");
   r.expect(cs.bad, "and flips it back to invalid");
@@ -283,8 +302,11 @@ export async function run(page) {
     const deck = state.decks.find((x) => x.id === state.activeId) ?? state.decks[0];
     d.commitDeck(PLAYER_ADDRESS, deck.id, { name: deck.name, cards: deck.cards.slice(0, 2) });
   });
-  await open(page, "deck.html?tab=build", { settle: 3200 });
-  await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, { timeout: 12000 });
+  await open(page, "deck.html?tab=build");
+  r.expect(
+    !!(await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, { timeout: 12000 })),
+    "the builder re-renders the saved two after a reload"
+  );
 
   d = await page.evaluate(deckPaneState);
   r.eq(d.inDeck, 2, "and back down to two");
@@ -308,32 +330,33 @@ export async function run(page) {
   await page.evaluate(() =>
     document.querySelector(".pane--collection .dkcard:not(.is-in) .dc-card[role='button']")?.click()
   );
-  await wait(800);
+  await deckHolds(page, 3);
   d = await page.evaluate(deckPaneState);
   r.eq(d.inDeck, 3, "adding shows three on screen");
   r.eq((await stored()).cards, 2, "but the STORED deck is untouched until Save");
 
   await page.evaluate(() => document.querySelector(".dksave")?.click());
-  await wait(700);
+  await until(page, () => !document.querySelector(".dksave.is-dirty") || null, { timeout: 3000 });
   r.eq((await stored()).cards, 3, "pressing Save writes it");
 
   // Put it back to two, saved, so the reload check below reads as it always has.
   await page.evaluate(() =>
     document.querySelector(".pane--deck .dkcard .dc-card[role='button']")?.click()
   );
-  await wait(700);
+  await deckHolds(page, 2);
   await page.evaluate(() => document.querySelector(".dksave")?.click());
-  await wait(700);
+  await until(page, () => !document.querySelector(".dksave.is-dirty") || null, { timeout: 3000 });
   r.eq((await stored()).cards, 2, "and removing, saved, writes that too");
 
   // --- PERSIST: the real test of "save" ------------------------------------
   /* No ?demo= this time. The holdings and the decklist both have to come back
      out of storage on their own — which is what a player means by saved, and
      what a check that only counted rows would never notice going wrong. */
-  await open(page, "deck.html?tab=build", { settle: 3200 });
-  await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, {
-    timeout: 8000,
-  });
+  await open(page, "deck.html?tab=build");
+  r.expect(
+    !!(await until(page, () => document.querySelectorAll(".pane--deck .dkcard").length > 0, { timeout: 12000 })),
+    "the builder re-renders the deck after the final reload"
+  );
   const afterReload = await page.evaluate(paneState);
 
   r.eq(afterReload.inDeck, 2, "the deck still holds its cards after a reload");

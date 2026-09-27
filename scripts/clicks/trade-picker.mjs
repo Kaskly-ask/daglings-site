@@ -7,7 +7,7 @@
  * `aria-pressed` must keep telling the truth about it, because the whole grid
  * is a set of toggle buttons and nothing else says which are on.
  */
-import { acceptAgeGate, open, resetState, until, wait, report } from "./harness.mjs";
+import { acceptAgeGate, open, resetState, until, report } from "./harness.mjs";
 
 export const name = "trade picker select / tally / post";
 
@@ -29,7 +29,7 @@ export async function run(page) {
      answered. This flow is about the picker behind it;
      scripts/clicks/shop-agegate.mjs tests the gate itself. */
   await acceptAgeGate(page);
-  await open(page, "trade.html?view=create", { settle: 2600 });
+  await open(page, "trade.html?view=create");
 
   // --- connect, or the picker shows the empty state ------------------------
   await page.evaluate(() => {
@@ -37,8 +37,7 @@ export async function run(page) {
     if (inNav) return inNav.click();
     [...document.querySelectorAll("button")].find((b) => /connect wallet/i.test(b.textContent))?.click();
   });
-  await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 8000 });
-  await wait(1200);
+  r.expect(!!(await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 8000 })), "the wallet connects");
 
   const have = await until(page, () => document.querySelectorAll(".picker [aria-pressed]").length > 0, {
     timeout: 8000,
@@ -59,7 +58,7 @@ export async function run(page) {
     nodes.forEach((n) => n.click());
     return nodes.map((n) => n.querySelector(".mini__serial")?.textContent ?? "?");
   });
-  await wait(700);
+  await until(page, () => /2 selected/i.test(document.querySelector(".picker__tally")?.textContent ?? "") || null, { timeout: 4000 });
 
   let s = await page.evaluate(pickerState);
   r.eq(s.pressed, 2, "two taps select two cards");
@@ -77,7 +76,7 @@ export async function run(page) {
   await page.evaluate(() => {
     [...document.querySelectorAll(".picker [aria-pressed='true']")][0]?.click();
   });
-  await wait(700);
+  await until(page, () => /1 selected/i.test(document.querySelector(".picker__tally")?.textContent ?? "") || null, { timeout: 4000 });
   s = await page.evaluate(pickerState);
   r.eq(s.pressed, 1, "tapping a selected card deselects it");
   r.expect(
@@ -94,7 +93,6 @@ export async function run(page) {
     return true;
   });
   r.expect(posted, "Post offer is clickable with a selection");
-  await wait(1400);
 
   /* POSTING OPENS THE TRADE ROOM — `go({ view: "room", id })`. This is the
      assertion that caught the shadowed `go` (HANDOFF §26): the trade was being
@@ -137,8 +135,8 @@ export async function run(page) {
   r.note(`after posting: view=${landed.view}, id=${landed.id}, heading "${landed.heading}"`);
 
   // And the trade is real: it shows up as one of yours on the board.
-  await open(page, "trade.html?view=board", { settle: 2200 });
-  const onBoard = await page.evaluate(() => document.querySelectorAll(".listing").length);
+  await open(page, "trade.html?view=board");
+  const onBoard = (await until(page, () => document.querySelectorAll(".listing").length || null, { timeout: 6000 })) ?? 0;
   r.expect(onBoard > 0, "the posted offer is listed on the board", `found ${onBoard} listings`);
 
   return r;

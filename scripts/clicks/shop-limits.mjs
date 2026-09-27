@@ -24,8 +24,6 @@ import { acceptAgeGate, open, resetState, stubRate, until, wait, report } from "
 
 export const name = "shop: spend cap, cool-down and self-exclusion";
 
-const PACK_USD = 4;
-
 /** Connect the stub wallet and take some packs, without going through checkout. */
 async function connectAndStock(page) {
   await page.evaluate(() => document.querySelector(".wallet__btn")?.click());
@@ -40,16 +38,40 @@ async function connectAndStock(page) {
   return ok;
 }
 
-/** Press Buy and read what happened. */
+/**
+ * Press Buy and read what happened.
+ *
+ * THE REFUSAL MUST BE FRESH. `.shop__blocked` survives a repaint once a limit
+ * has bound, so reading it after a click proves nothing about the click — a
+ * Buy that did nothing at all would still "show the refusal" from last time.
+ * So the old one is taken out first, and this waits for either a quote or a
+ * refusal to be drawn again BY this press.
+ */
 async function tryBuy(page) {
-  await page.evaluate(() => {
-    [...document.querySelectorAll(".shop__cta")].find((x) => /buy/i.test(x.textContent))?.click();
+  const pressed = await page.evaluate(() => {
+    document.querySelector(".shop__blocked")?.remove();
+    const b = [...document.querySelectorAll(".shop__cta")].find((x) => /buy/i.test(x.textContent));
+    if (!b) return false;
+    b.click();
+    return true;
   });
-  await wait(900);
-  return page.evaluate(() => ({
+  await until(page, () => !!document.querySelector(".quote, .shop__blocked"), { timeout: 4000 });
+  return page.evaluate((pressed) => ({
+    pressed,
     blocked: document.querySelector(".shop__blocked")?.textContent.trim() ?? null,
     quote: !!document.querySelector(".quote"),
-  }));
+  }), pressed);
+}
+
+/** Submit the cap form with a value, as a player would, and wait for the panel to answer. */
+async function setCap(page, value) {
+  await page.evaluate((v) => {
+    document.querySelector(".care__said")?.remove();
+    const input = document.querySelector(".care__input");
+    input.value = v;
+    input.closest("form").requestSubmit();
+  }, value);
+  await until(page, () => !!document.querySelector(".care__said, .care__pending"), { timeout: 4000 });
 }
 
 export async function run(page) {
@@ -57,7 +79,7 @@ export async function run(page) {
   await resetState(page);
   await acceptAgeGate(page);
   await stubRate(page, 0.04);
-  await open(page, "shop.html", { settle: 2600 });
+  await open(page, "shop.html");
 
   const stocked = await connectAndStock(page);
   r.expect(stocked, "the dev server can stock some packs", "is /__assets.json answering?");
@@ -101,12 +123,7 @@ export async function run(page) {
 
   /* --- (2) a cap refuses a purchase --------------------------------------- */
   /* $1, which is under the $4 pack. Set through the form, as a player would. */
-  await page.evaluate(() => {
-    const input = document.querySelector(".care__input");
-    input.value = "1";
-    input.closest("form").requestSubmit();
-  });
-  await wait(700);
+  await setCap(page, "1");
 
   const capped = await page.evaluate(() => ({
     now: document.querySelector(".care__now")?.textContent.trim() ?? null,
@@ -139,12 +156,7 @@ export async function run(page) {
   r.note(`blocked: ${buy.blocked}`);
 
   /* --- (3) raising it waits ----------------------------------------------- */
-  await page.evaluate(() => {
-    const input = document.querySelector(".care__input");
-    input.value = "500";
-    input.closest("form").requestSubmit();
-  });
-  await wait(700);
+  await setCap(page, "500");
 
   const raised = await page.evaluate(() => ({
     now: document.querySelector(".care__now")?.textContent.trim() ?? null,
@@ -170,14 +182,27 @@ export async function run(page) {
   );
 
   buy = await tryBuy(page);
+  r.expect(buy.pressed, "Buy is still there to press while the raise is pending");
   r.eq(buy.quote, false, "and the purchase is still refused while the raise is pending");
+  /* NOT JUST "no quote": a Buy that ignored the press would also show no quote.
+     The refusal has to be drawn again, and still name the cap that binds. */
+  r.expect(
+    /cap/i.test(buy.blocked ?? "") && /\$1\.00/.test(buy.blocked ?? ""),
+    "…with the refusal said again, naming the $1.00 cap that still binds",
+    `read: ${buy.blocked}`
+  );
 
   /* Cancelling a raise is immediate — backing out is never delayed. */
-  await page.evaluate(() => document.querySelector(".care__undo")?.click());
-  await wait(600);
-  r.eq(
-    await page.evaluate(() => !!document.querySelector(".care__pending")),
-    false,
+  r.expect(
+    await page.evaluate(() => {
+      const b = document.querySelector(".care__undo");
+      b?.click();
+      return !!b;
+    }),
+    "a pending raise offers a way to cancel it"
+  );
+  r.expect(
+    !!(await until(page, () => !document.querySelector(".care__pending"), { timeout: 4000 })),
     "cancelling the raise is immediate"
   );
 
@@ -188,9 +213,8 @@ export async function run(page) {
       .find((b) => /remove cap/i.test(b.textContent))
       ?.click();
   });
-  await wait(600);
   r.expect(
-    await page.evaluate(() => !!document.querySelector(".care__pending")),
+    !!(await until(page, () => !!document.querySelector(".care__pending"), { timeout: 4000 })),
     "REMOVING a cap waits too — it is a raise"
   );
 
@@ -270,17 +294,23 @@ export async function run(page) {
     );
     r.note(`cool-down: ${cool.title} | ${cool.values.join(" · ")}`);
 
-    // Stop, and nothing opens.
-    await page.evaluate(() => {
-      [...document.querySelectorAll(".cooldown button")]
-        .find((b) => /stop/i.test(b.textContent))
-        ?.click();
+    /* Stop, and nothing opens. ASSERTED AS A CLOSE: "no pack opened" alone is
+       also what a Stop button that did nothing looks like — or one that was
+       not there to press. */
+    const stopped = await page.evaluate(() => {
+      const b = [...document.querySelectorAll(".cooldown button")].find((x) => /stop/i.test(x.textContent));
+      b?.click();
+      return !!b;
     });
-    await wait(600);
+    r.expect(stopped, "'Stop for now' is there to press");
+    r.expect(
+      !!(await until(page, () => !document.querySelector(".cooldown"), { timeout: 4000 })),
+      "'Stop for now' closes the cool-down"
+    );
     r.eq(
       await page.evaluate(() => !!document.querySelector(".opening")),
       false,
-      "'Stop for now' closes it without opening the pack"
+      "…without opening the pack"
     );
   }
 
@@ -349,7 +379,7 @@ export async function run(page) {
   r.note(`closed: ${closed?.text}`);
 
   /* AND TRADING, because the panel promises it. */
-  await open(page, "trade.html", { settle: 2600 });
+  await open(page, "trade.html");
   await page.evaluate(() => document.querySelector(".wallet__btn")?.click());
   const tradeShut = await until(
     page,
@@ -363,7 +393,7 @@ export async function run(page) {
   );
 
   /* AND THE FREE GAME IS UNTOUCHED. */
-  await open(page, "battle.html", { settle: 2600 });
+  await open(page, "battle.html");
   r.eq(
     await page.evaluate(() => !!document.querySelector("#dg-battle .dg-table")),
     true,

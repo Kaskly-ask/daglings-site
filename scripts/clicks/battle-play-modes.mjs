@@ -9,9 +9,14 @@
  * ONE FRESH GAME PER MODE, each played on TURN 1: turn 1 banks two blocks, so
  * three plays do not fit in one turn and chaining them would be testing the
  * bank rather than the board. A new game per mode also means a failure names
- * one mode instead of one sequence.
+ * one mode instead of one sequence. The first game is the page's own deal; each
+ * one after it comes from the board's New game control — the same fresh deal a
+ * player gets, without a page load per mode.
+ *
+ * SEEDED (seedAndHurry in harness.mjs), so which deals have an affordable card
+ * is the same every run and a failure replays.
  */
-import { open, resetState, until, wait, report } from "./harness.mjs";
+import { open, resetState, until, report, seedAndHurry } from "./harness.mjs";
 
 export const name = "battle: play a card in every mode";
 
@@ -24,6 +29,9 @@ const MODES = [
 ];
 
 const MAX_DEALS = 8;
+
+/* Nothing here asserts an animation. */
+export const reducedMotion = true;
 
 function readTable() {
   const board = [...document.querySelectorAll("#dg-board-0 .dg-slot")];
@@ -40,19 +48,30 @@ function readTable() {
   };
 }
 
-async function oneMode(page, mode, r) {
-  await open(page, "battle.html", { settle: 1200 });
+/* A fresh deal: turn 1, draw phase, an empty board on our side. */
+const freshDeal = () =>
+  !!document.querySelector("#dg-piles-0 .dg-pile--deck.is-draw") &&
+  document.querySelectorAll("#dg-hand .dc-card").length > 0 &&
+  document.querySelectorAll("#dg-board-0 .dg-slot").length === 0 &&
+  !document.querySelector("#dg-sheet .dg-sheet-back");
 
+async function deal(page, first) {
+  if (first) {
+    await open(page, "battle.html");
+  } else {
+    await page.evaluate(() => {
+      document.querySelector('[data-act="new"]')?.click();
+    });
+  }
   /* WAIT FOR THE TABLE, do not guess at it with a sleep. js/battle-page.js
      loads the roster and builds the board asynchronously, and a fixed settle
      reported "no deck pile on screen" about one run in eight — a flaky check
      is one people learn to re-run rather than read. */
-  const ready = await until(
-    page,
-    () => !!document.querySelector("#dg-piles-0 .dg-pile--deck") &&
-          document.querySelectorAll("#dg-hand .dc-card").length > 0,
-    { timeout: 15000 }
-  );
+  return until(page, freshDeal, { timeout: 15000 });
+}
+
+async function oneMode(page, mode, r, first) {
+  const ready = await deal(page, first);
   if (!ready) { r.expect(false, `${mode.label}: the battle table never finished dealing`); return "done"; }
 
   const drew = await page.evaluate(() => {
@@ -64,7 +83,7 @@ async function oneMode(page, mode, r) {
     return { before };
   });
   if (typeof drew === "string") { r.expect(false, `${mode.label}: ${drew}`); return "done"; }
-  await wait(1100);
+  await until(page, (n) => document.querySelectorAll("#dg-hand .dc-card").length > n || null, { timeout: 4000, arg: drew.before });
 
   const afterDraw = await page.evaluate(readTable);
   if (afterDraw.hand !== drew.before + 1) {
@@ -87,7 +106,7 @@ async function oneMode(page, mode, r) {
   });
   if (typeof opened === "string") { r.expect(false, `${mode.label}: ${opened}`); return "done"; }
   if (opened.unaffordable) return "redeal";
-  await wait(850);
+  await until(page, () => !!document.querySelector("#dg-sheet .dg-sheet-back .dg-opt"), { timeout: 4000 });
 
   const sheet = await page.evaluate(() => {
     const back = document.querySelector("#dg-sheet .dg-sheet-back");
@@ -113,7 +132,11 @@ async function oneMode(page, mode, r) {
   await page.evaluate((o) => {
     [...document.querySelectorAll("#dg-sheet .dg-opt")].find((x) => x.dataset.opt === o)?.click();
   }, mode.opt);
-  await wait(1300);
+  await until(
+    page,
+    (n) => (document.querySelectorAll("#dg-board-0 .dg-slot").length > n && !document.querySelector("#dg-sheet .dg-sheet-back")) || null,
+    { timeout: 4000, arg: before.board }
+  );
   const after = await page.evaluate(readTable);
 
   if (after.board !== before.board + 1) {
@@ -139,12 +162,15 @@ async function oneMode(page, mode, r) {
 export async function run(page) {
   const r = report(name);
   await resetState(page);
+  await seedAndHurry(page, 11);
 
+  let first = true;
   for (const mode of MODES) {
     let outcome = "redeal";
     let deals = 0;
     while (outcome === "redeal" && deals < MAX_DEALS) {
-      outcome = await oneMode(page, mode, r);
+      outcome = await oneMode(page, mode, r, first);
+      first = false;
       deals++;
     }
     /* A deal with nothing affordable is a deal, not a defect — but never

@@ -1,9 +1,18 @@
 /**
- * THE REVEAL DOES NOT TELEGRAPH WHAT IS IN THE PACK.
+ * BUY A PACK, AND THE REVEAL DOES NOT TELEGRAPH WHAT IS IN IT.
  *
- * `pack-purchase.mjs` already proves the reveal WORKS — ten cards, one click
- * each, a summary at the end. This proves the different and much easier thing to
- * lose: that it is honest. Every assertion here corresponds to a pattern in
+ * Two flows in one browser session, because they were the same ten-card
+ * reveal walked twice (this file absorbed pack-purchase.mjs; HANDOFF §27):
+ *
+ * THE PURCHASE — the longest click chain on the site. Buy enables once a
+ * price is on screen, the quote names a KAS amount, Cancel dismisses it,
+ * Confirm credits a pack, and opening a pack consumes it. The rate is served
+ * locally (`stubRate`): a check that needs the internet goes red for reasons
+ * nobody here can fix, and a fixed rate makes every quote figure deterministic.
+ *
+ * THE REVEAL WORKS — ten cards, one click each (HANDOFF §16 warns that a script
+ * which only waits measures an empty grid), a summary at the end — AND IS
+ * HONEST. Every assertion below corresponds to a pattern in
  * docs/RESEARCH_TCG_RETENTION.md §2 that the sequence used to exhibit.
  *
  *   1. EVERY CARD IS SEATED FACE-DOWN. It used to be seated face-up, so the
@@ -27,9 +36,9 @@
  * accident — which for a check about a manipulative pattern is worse than not
  * having one.
  */
-import { acceptAgeGate, open, resetState, stubRate, until, wait, report, clickUntil } from "./harness.mjs";
+import { acceptAgeGate, open, resetState, stubRate, until, report, clickUntil } from "./harness.mjs";
 
-export const name = "pack reveal: face-down, identical wind-up, no pre-reveal tell";
+export const name = "pack: buy → quote → confirm, then a face-down reveal with no tell";
 
 /** Recorded in the page. Kept here so the shape has one definition. */
 async function instrument(page) {
@@ -109,13 +118,87 @@ export async function run(page) {
      gate; scripts/clicks/shop-agegate.mjs tests the gate itself. */
   await acceptAgeGate(page);
   await stubRate(page, 0.04);
-  await open(page, "shop.html", { settle: 2600 });
+  await open(page, "shop.html");
 
-  /* Packs via the dev button rather than the quote flow — pack-purchase.mjs
-     covers buying, and this flow is about what happens after. It needs several
-     packs so the single-card path and Reveal all can both be walked. */
+  // --- connect, because everything here needs a wallet ---------------------
   await page.evaluate(() => document.querySelector(".wallet__btn")?.click());
-  await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 6000 });
+  r.expect(
+    !!(await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 6000 })),
+    "the wallet connects"
+  );
+
+  /* ======================================================================
+     THE PURCHASE (was pack-purchase.mjs)
+     ====================================================================== */
+
+  // --- the price has to land before Buy is offered -------------------------
+  const priced = await until(
+    page,
+    () => {
+      const b = [...document.querySelectorAll(".shop__cta")].find((x) => /buy/i.test(x.textContent));
+      return b && !b.disabled ? b.textContent.trim() : null;
+    },
+    { timeout: 12000 }
+  );
+  r.expect(!!priced, "the Buy button enables once a price is on screen");
+  if (!priced) return r;
+
+  const packsBefore = await page.evaluate(() => document.querySelectorAll(".inv__slot").length);
+
+  // --- Buy → a quote panel -------------------------------------------------
+  const pressBuy = () =>
+    page.evaluate(() => {
+      [...document.querySelectorAll(".shop__cta")].find((x) => /buy/i.test(x.textContent))?.click();
+    });
+  await pressBuy();
+  const quote = await until(
+    page,
+    () => {
+      const panel = document.querySelector(".quote");
+      if (!panel) return null;
+      const confirm = [...panel.querySelectorAll("button")].find((b) => /confirm/i.test(b.textContent));
+      return confirm
+        ? {
+            amount: panel.querySelector(".quote__amount")?.textContent.trim() ?? null,
+            hasCancel: !!panel.querySelector(".quote__cancel"),
+          }
+        : null;
+    },
+    { timeout: 8000 }
+  );
+  r.expect(!!quote, "Buy opens a quote panel with a Confirm button");
+  if (!quote) return r;
+  r.expect(/\d/.test(quote.amount ?? ""), "the quote names a KAS amount", `amount read ${JSON.stringify(quote.amount)}`);
+  r.expect(quote.hasCancel, "the quote offers Cancel as well as Confirm");
+
+  /* Cancel first, and assert it actually dismisses — a quote you cannot back
+     out of is a worse bug than one that will not open, because by then the
+     reader has committed to nothing and cannot say so. */
+  await page.evaluate(() => document.querySelector(".quote__cancel")?.click());
+  r.expect(!!(await until(page, () => !document.querySelector(".quote"), { timeout: 4000 })), "Cancel dismisses the quote");
+
+  // --- buy again and go through with it ------------------------------------
+  await pressBuy();
+  await until(page, () => !!document.querySelector(".quote button"), { timeout: 8000 });
+  await page.evaluate(() => {
+    const panel = document.querySelector(".quote");
+    [...panel.querySelectorAll("button")].find((b) => /confirm/i.test(b.textContent))?.click();
+  });
+  const bought = await until(page, (n) => document.querySelectorAll(".inv__slot").length > n, {
+    timeout: 10000,
+    arg: packsBefore,
+  });
+  r.expect(!!bought, "confirming credits a pack to the inventory", `slots stayed at ${packsBefore}`);
+  if (!bought) return r;
+  r.expect(!!(await until(page, () => !document.querySelector(".quote"), { timeout: 4000 })), "the quote panel closes once paid");
+  const packsBought = await page.evaluate(() => document.querySelectorAll(".inv__slot").length);
+
+  /* ======================================================================
+     THE REVEAL
+     ====================================================================== */
+
+  /* Five more packs from the dev button, so the single-card path and Reveal
+     all can both be walked without buying each one. */
   const dev = await page.evaluate(() => {
     const b = [...document.querySelectorAll(".shop__dev")].find((x) => /booster/i.test(x.textContent));
     if (!b) return false;
@@ -124,7 +207,12 @@ export async function run(page) {
   });
   r.expect(dev, "the dev server offers the +5 packs button", "is /__assets.json answering?");
   if (!dev) return r;
-  await until(page, () => document.querySelectorAll(".inv__slot").length > 0, { timeout: 6000 });
+  await until(page, (n) => document.querySelectorAll(".inv__slot").length === n + 5 || null, {
+    timeout: 6000,
+    arg: packsBought,
+  });
+  const stocked = await page.evaluate(() => document.querySelectorAll(".inv__slot").length);
+  r.eq(stocked, packsBought + 5, "the dev button adds five packs to the one bought");
 
   /* --- (5b) the shop carries "Open another" ------------------------------- */
   const again = await page.evaluate(() => {
@@ -149,10 +237,16 @@ export async function run(page) {
      the gold is certainly in the sample whichever slot it landed in, and the
      comparison is across a real spread of finishes. The dev packs live in
      localStorage and survive the reload. */
-  await open(page, "shop.html?force=gold", { settle: 2400 });
+  await open(page, "shop.html?force=gold");
 
   // --- open one, watching everything ---------------------------------------
   await instrument(page);
+  /* WAIT FOR THE SLOT. open() proves the page booted, not that the shop has
+     read the wallet and drawn its inventory — under a parallel run that comes
+     later, and a `?.click()` on a slot not drawn yet clicks nothing, so the
+     overlay never opened and this read as "not sealed". */
+  const slot = await until(page, () => !!document.querySelector(".inv__slot"), { timeout: 10000 });
+  r.expect(!!slot, "the sealed pack is in the inventory to open");
   await page.evaluate(() => document.querySelector(".inv__slot")?.click());
   const sealed = await until(page, () => !!document.querySelector(".opening__unopened"), { timeout: 8000 });
   r.expect(!!sealed, "the overlay arrives sealed");
@@ -204,7 +298,10 @@ export async function run(page) {
   const countUp = () =>
     page.evaluate(() => document.querySelectorAll(".opening__landed, .opening__slot .dc-card").length);
 
+  /* PACK_SIZE is read from the page rather than typed here, so this cannot
+     quietly stop covering the whole pack if the pack size changes. */
   const packSize = await page.evaluate(async () => (await import("/js/roll.js")).PACK_SIZE);
+  r.expect(packSize > 0, "PACK_SIZE is readable from the roll engine");
 
   /* EVERY card by hand, so the forced gold is certainly among the wind-ups. */
   let landed = await countUp();
@@ -221,7 +318,7 @@ export async function run(page) {
     if (grew == null) break;
     landed = grew;
   }
-  r.eq(landed, packSize, "every card reveals one click at a time");
+  r.eq(landed, packSize, `all ${packSize} cards reveal, one click at a time`);
 
   /* --- (2) THE WIND-UP WAS THE SAME LENGTH EVERY TIME ---------------------
      This is the assertion the whole flow is built around. Before the rewrite the
@@ -340,13 +437,14 @@ export async function run(page) {
     "Add to deck and View in Daglabs go where they say",
     `hrefs: ${opts.hrefs.join(", ")}`
   );
+  r.expect(!!opts.tally, "the summary says what was in the pack", `tally was ${JSON.stringify(opts.tally)}`);
   r.note(`tally: ${opts.tally}`);
 
   /* --- back on the shop, the pack is spent ------------------------------- */
   await page.evaluate(() => document.querySelector(".opening__done")?.click());
-  await wait(900);
+  await until(page, (n) => document.querySelectorAll(".inv__slot").length < n || null, { timeout: 6000, arg: stocked });
   const left = await page.evaluate(() => document.querySelectorAll(".inv__slot").length);
-  r.expect(left === 4, "opening consumed one of the five packs", `${left} left`);
+  r.eq(left, stocked - 1, "opening consumes the pack");
 
   /* --- (4) REVEAL ALL, on a second pack ----------------------------------
      It needs its own pack because the first one was revealed card by card, to
@@ -396,9 +494,9 @@ export async function run(page) {
   r.eq(bulk.bars, 1, "the summary bar is built exactly once");
 
   await page.evaluate(() => document.querySelector(".opening__done")?.click());
-  await wait(900);
+  await until(page, (n) => document.querySelectorAll(".inv__slot").length < n || null, { timeout: 6000, arg: left });
   const left2 = await page.evaluate(() => document.querySelectorAll(".inv__slot").length);
-  r.expect(left2 === 3, "and that pack is spent too", `${left2} left`);
+  r.eq(left2, stocked - 2, "and that pack is spent too");
 
   return r;
 }

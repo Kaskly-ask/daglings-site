@@ -99,12 +99,40 @@ const beatReady = (page, timeout = 8000) =>
     return cut.querySelector(".dg-cut__choice:not([hidden])") || (more && !more.hidden) ? true : null;
   }, { timeout });
 
+/**
+ * Wait for the stage to stop moving: no FINITE animation or transition still
+ * running inside the scene (idle loops run forever and are ignored). This is
+ * what the old fixed 700ms per beat stood in for — the portrait sliding to its
+ * side, a creature rising, a filter easing in — and it reads positions and
+ * filters only once they have landed, however long that took on this machine.
+ * `floor` keeps a small minimum for cues started by a timer rather than by CSS.
+ */
+async function stageSettled(page, { floor = 120 } = {}) {
+  await wait(floor);
+  return until(
+    page,
+    () => {
+      const cut = document.querySelector(".dg-cut:not(.is-leaving)");
+      if (!cut) return true;
+      const moving = document.getAnimations().filter((a) => {
+        if (a.playState !== "running") return false;
+        const target = a.effect?.target;
+        if (target && !cut.contains(target)) return false;
+        const end = a.effect?.getComputedTiming?.().endTime;
+        return Number.isFinite(end);
+      });
+      return moving.length === 0 ? true : null;
+    },
+    { timeout: 4000, step: 50 }
+  );
+}
+
 /** Read every beat of the scene now playing, tapping through it. */
-async function readAll(page, { settle = 700, max = 20 } = {}) {
+async function readAll(page, { settle = true, max = 20 } = {}) {
   const beats = [];
   for (let n = 0; n < max; n++) {
     if (!(await beatReady(page))) break;
-    await wait(settle); // let the stage transitions land
+    if (settle) await stageSettled(page); // let the stage transitions land
     beats.push(await page.evaluate(readBeat));
     await page.evaluate(() => {
       const c = document.querySelector(".dg-cut__choice:not([hidden])");
@@ -125,7 +153,7 @@ const skipScene = async (page) => {
 export async function run(page) {
   const r = report(name);
   await resetState(page);
-  await open(page, "battle.html?mode=story", { settle: 3000 });
+  await open(page, "battle.html?mode=story");
   const ready = await until(
     page,
     () => (document.querySelector(".dg-cut") || document.querySelector(".dg-duelist") ? true : null),
@@ -183,7 +211,7 @@ export async function run(page) {
   if (withCut) {
     await play(page, "intro", withCut.id);
     await beatReady(page);
-    await wait(700);
+    await stageSettled(page);
     const b = await page.evaluate(readBeat);
     r.expect(!!b?.portrait, `${withCut.id}'s intro has their portrait`);
     r.eq(b?.actor?.species, withCut.signature, `and their signature creature beside them`);
@@ -196,7 +224,7 @@ export async function run(page) {
   if (withoutCut) {
     await play(page, "intro", withoutCut.id);
     await beatReady(page);
-    await wait(700);
+    await stageSettled(page);
     const b = await page.evaluate(readBeat);
     r.eq(b?.actor?.species, withoutCut.signature, `${withoutCut.id}'s signature has no cutout yet`);
     r.eq(b?.actor?.as, "card", "so it stands as its card");
@@ -211,6 +239,10 @@ export async function run(page) {
      Colts share one portrait, so Ash handing to Ember changes the nameplate and
      which half of the portrait is lit — never where the portrait stands. */
   const pair = data.duelists.find((d) => d.speakers >= 2);
+  /* ASSERTED, not assumed. This block used to be `if (pair)` alone, so a
+     campaign that lost its `speakers` data silently skipped every Colt check
+     below and still passed. */
+  r.expect(!!pair, "a duelist with two voices (the Colts) is there to stage", "no duelist has 2+ speakers");
   if (pair) {
     await play(page, "intro", pair.id);
     const beats = await readAll(page);
@@ -230,12 +262,12 @@ export async function run(page) {
   const pell = data.duelists[0];
   await play(page, "intro", pell.id);
   await beatReady(page);
-  await wait(700);
+  await stageSettled(page);
   const neutral = await page.evaluate(readBeat);
   await skipScene(page);
   await play(page, "win", pell.id);
   await beatReady(page);
-  await wait(900);
+  await stageSettled(page);
   const hit = await page.evaluate(readBeat);
   r.expect(
     hit?.portrait && hit.portrait.expression !== "neutral",
@@ -279,7 +311,7 @@ export async function run(page) {
   // --- 6. reduced motion: nothing held, everything present -------------------
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   await play(page, "opening");
-  const still = await readAll(page, { settle: 150 });
+  const still = await readAll(page);
   r.expect(still.length >= 3, "under reduced motion the opening still plays", `read ${still.length}`);
   r.expect(still.some((b) => b.actor?.visible), "and its creature is still on stage");
   r.expect(still.some((b) => b.cast === 9), "and the nine duelists still appear");

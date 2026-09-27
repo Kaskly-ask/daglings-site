@@ -36,7 +36,7 @@ export async function run(page) {
      the gate; scripts/clicks/shop-agegate.mjs tests the gate itself. */
   await acceptAgeGate(page);
   await stubRate(page, 0.04);
-  await open(page, "shop.html", { settle: 2600 });
+  await open(page, "shop.html");
 
   /* --- (1) the panel, with no interaction at all ------------------------- */
 
@@ -129,7 +129,7 @@ export async function run(page) {
 
   /* --- (2) the same numbers on rules.html -------------------------------- */
 
-  await open(page, "rules.html#odds", { settle: 2600 });
+  await open(page, "rules.html#odds");
 
   const table = await until(
     page,

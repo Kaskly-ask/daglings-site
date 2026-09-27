@@ -14,7 +14,7 @@
  *   4. NOTHING ON THE PANE POINTS AT THE SHOP. "You own 34/50" is one step from
  *      "buy the other 16" and that step is what rec 9 exists to remove.
  */
-import { open, resetState, until, wait, report } from "./harness.mjs";
+import { open, resetState, until, report } from "./harness.mjs";
 
 export const name = "community decks: the X/50 overlay, and starting one";
 
@@ -24,8 +24,8 @@ export async function run(page) {
 
   /* A demo wallet, so the overlay has something real to be about. ?demo=60 mints
      60 legal cards into the stub ledger and connects (dev-gated). */
-  await open(page, "deck.html?demo=60", { settle: 3600 });
-  await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 10000 });
+  await open(page, "deck.html?demo=60");
+  r.expect(!!(await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 10000 })), "?demo= connects a wallet");
 
   /* --- (1) the tab --------------------------------------------------------- */
   const tabs = await page.evaluate(() =>
@@ -82,7 +82,12 @@ export async function run(page) {
   }
   r.note(pane.cards.map((d) => `${d.name}: ${d.count}`).join(" | "));
 
-  /* --- (2) the overlay matches the wallet --------------------------------- */
+  /* --- (2) the overlay matches the wallet ---------------------------------
+     A RENDER CHECK, NOT A LOGIC CHECK. The expected numbers come from the same
+     `ownedAgainst` the page calls, so a counting bug in it would agree with
+     itself here. What this proves is that the page prints what the function
+     says, for this wallet; that the function counts COPIES correctly is
+     scripts/decklists.test.mjs's job, against hand-built holdings. */
   const truth = await page.evaluate(async () => {
     const { loadDecklists, ownedAgainst } = await import("./js/decklists.js");
     const { getHoldings } = await import("./js/wallet.js");

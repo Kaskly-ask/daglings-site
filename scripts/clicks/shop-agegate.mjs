@@ -21,7 +21,7 @@
  * constructed, it flashes on a slow connection, and it has made its network
  * requests on behalf of somebody who should not be seeing it.
  */
-import { open, resetState, until, wait, report } from "./harness.mjs";
+import { open, resetState, until, report } from "./harness.mjs";
 
 export const name = "18+ gate: shop and trading only, never the game";
 
@@ -57,7 +57,11 @@ const readGate = (page) =>
       gatedSections: document.querySelectorAll("[data-gated-hide]").length,
       /* Things that only exist if the page built itself anyway. */
       builtShop: !!document.querySelector(".shop__product, .odds, .burnpanel"),
-      builtTrade: !!document.querySelector(".picker, .board"),
+      /* Anything at all in the trade page's body: the board, the picker, the
+         connect-first panel, the closed notice. Every ungated state of
+         trade.html puts SOMETHING there, so this is also the positive proof
+         that the page built when the gate is not in the way. */
+      builtTrade: !!document.querySelector("#trade-body > *, .picker"),
       /* The nav and footer are chrome and SHOULD still be there — a gated page is
          still a page, and stranding somebody on it with no way out would be
          worse than the gate. */
@@ -70,7 +74,7 @@ export async function run(page) {
   await resetState(page);
 
   /* --- (1) the shop is gated --------------------------------------------- */
-  await open(page, "shop.html", { settle: 2400 });
+  await open(page, "shop.html");
   let s = await readGate(page);
 
   r.expect(!!s.gate, "the shop shows the 18+ gate with no answer stored");
@@ -155,7 +159,7 @@ export async function run(page) {
       .find((b) => /under 18/i.test(b.textContent))
       ?.click();
   });
-  await wait(500);
+  await until(page, () => !!document.querySelector(".agegate__said"), { timeout: 4000 });
   s = await readGate(page);
   r.expect(!!s.gate?.said, "saying no is acknowledged in place");
   r.eq(
@@ -171,13 +175,13 @@ export async function run(page) {
   r.eq(s.builtShop, false, "and the shop is still not built");
 
   /* It survives a reload, because it is remembered. */
-  await open(page, "shop.html", { settle: 2000 });
+  await open(page, "shop.html");
   s = await readGate(page);
   r.expect(!!s.gate?.said, "the no is remembered across a reload");
 
   /* --- trading is gated too, and says its own thing ----------------------- */
   await resetState(page);
-  await open(page, "trade.html", { settle: 2400 });
+  await open(page, "trade.html");
   const t = await readGate(page);
   r.expect(!!t.gate, "trading shows the gate too");
   r.eq(t.rootFlag, "trade", "and marks itself as the trade surface");
@@ -192,7 +196,7 @@ export async function run(page) {
 
   /* --- saying yes opens it ------------------------------------------------ */
   await resetState(page);
-  await open(page, "shop.html", { settle: 2400 });
+  await open(page, "shop.html");
   await page.evaluate(() => {
     [...document.querySelectorAll(".agegate button")]
       .find((b) => /18 or over/i.test(b.textContent))
@@ -213,13 +217,14 @@ export async function run(page) {
     "and the root flag is cleared, so the sections come back"
   );
 
-  /* And it is remembered, which is the point of storing it. */
-  await open(page, "trade.html", { settle: 2400 });
-  r.eq(
-    await page.evaluate(() => !!document.querySelector(".agegate")),
-    false,
-    "one answer covers both paid surfaces"
-  );
+  /* And it is remembered, which is the point of storing it. NOT just "no gate
+     on trade.html": a trade page that never built shows no gate either, so the
+     page's own body has to be there too. */
+  await open(page, "trade.html");
+  const tradeOpen = await until(page, () => !document.querySelector(".agegate") && !!document.querySelector("#trade-body > *"), { timeout: 8000 });
+  const tr = await readGate(page);
+  r.eq(tr.gate, null, "one answer covers both paid surfaces");
+  r.expect(!!tradeOpen && tr.builtTrade, "and trading builds behind it", "trade.html's body is empty");
 
   /* ======================================================================
      (2) THE FREE GAME, WITH NO ANSWER STORED AT ALL.
@@ -227,7 +232,7 @@ export async function run(page) {
   await resetState(page);
 
   for (const [path, marker] of FREE_PAGES) {
-    await open(page, path, { settle: 2400 });
+    await open(page, path);
     const free = await page.evaluate((sel) => ({
       gated: !!document.querySelector(".agegate"),
       rootFlag: document.documentElement.dataset.agegated ?? null,

@@ -16,36 +16,42 @@
  * scenario it never reached — a check that can quietly test nothing is worse
  * than no check.
  */
-import { open, resetState, until, wait, report, waitForMyTurn, clickUntil } from "./harness.mjs";
+import { open, resetState, until, wait, report, waitForMyTurn, clickUntil, seedAndHurry } from "./harness.mjs";
 
 export const name = "battle: draw, play, attack a card, attack the face, end turn";
 
 /**
- * NOT IN `npm test`. Run by `npm run check:clicks`.
+ * GATING SINCE THE GAME WAS SEEDED (HANDOFF §27).
  *
- * Every assertion here is real and the flow passes most runs — but ONE of them
- * depends on a board state the AI has to concede. The engine only offers the
- * face as a target when the rival board is EMPTY, and the AI replays what it
- * loses before your next turn, so hitting the face needs a turn where you
- * clear the board and still hold an unspent attacker. Measured over repeated
- * runs that lands about two times in three, even with three fresh games and a
- * bench of attackers.
+ * This used to be excluded from `npm test` as `flaky = true`: the face is only
+ * a legal target on an EMPTY rival board, and the AI replays what it loses
+ * before your next turn, so reaching one depended on how that game happened to
+ * be dealt — about two runs in three.
  *
- * A test that fails one run in three trains people to re-run it, and then to
- * ignore the suite it belongs to — which would undo the point of every other
- * flow here. So it is kept out of the gate and kept honest: it still FAILS
- * when it cannot reach the face, rather than being softened into passing.
+ * The luck was the deal, and the deal was the only luck there was.
+ * js/battle-page.js seeds each game from `Math.random()`, and from the seed on
+ * the engine and the AI are deterministic (no Math.random, no clock, the search
+ * capped in work — CLAUDE.md). `seedAndHurry` replaces Math.random with a
+ * seeded generator before the page loads, so this is the SAME GAME every run:
+ * SEED was chosen as one that reaches an empty rival board with an attacker
+ * spare, and it does so every time.
  *
- * To make it gate-worthy, the page needs a way to set up a board state without
- * playing a whole game against a live opponent. That is a real piece of work
- * and it is written down in HANDOFF as an open item, not hidden here.
+ * The assertion was not softened to get there. If a rules or AI change means
+ * this seed no longer reaches the face, the flow still FAILS, and says how
+ * close it got — pick a new seed (`BATTLE_TURN_SEED=n node
+ * scripts/check-clicks.mjs battle-turn` tries one) rather than loosening the
+ * check.
  */
-export const flaky = true;
+const SEED = Number(process.env.BATTLE_TURN_SEED) || 3;
+
+/* Nothing here asserts an animation, and under reduced motion a hit applies
+   at once instead of behind 900–1250ms of animation. */
+export const reducedMotion = true;
 
 /* Generous, because reaching an EMPTY rival board is the slow part: the AI
    replaces what it loses, so the face only becomes a legal target after a turn
    where you clear it faster than it rebuilds. 24 of your turns is roughly a
-   whole game and still finishes in well under a minute. */
+   whole game. */
 const MAX_TURNS = 24;
 
 const table = () => {
@@ -72,10 +78,17 @@ const click = (page, sel) => page.evaluate((s) => {
   return true;
 }, sel);
 
+/* The board's own marks for "a draw is due" and "cards in hand". */
+const drawDone = () => !document.querySelector("#dg-piles-0 .dg-pile--deck.is-draw");
+const handCount = () => document.querySelectorAll("#dg-hand .dc-card").length;
+
 export async function run(page) {
   const r = report(name);
   await resetState(page);
-  await open(page, "battle.html", { settle: 2800 });
+  await seedAndHurry(page, SEED);
+  await open(page, "battle.html", {
+    ready: () => document.querySelectorAll("#dg-hand .dc-card").length > 0,
+  });
 
   let t0 = await page.evaluate(table);
   r.expect(t0.hand > 0, "the game deals a hand", `hand was ${t0.hand}`);
@@ -85,7 +98,7 @@ export async function run(page) {
   r.eq(t0.phase, "draw", "turn 1 starts in the draw phase");
   const drew = await click(page, "#dg-piles-0 .dg-pile--deck");
   r.expect(drew, "your own deck pile is there to tap");
-  await wait(1100);
+  await until(page, (n) => document.querySelectorAll("#dg-hand .dc-card").length > n || null, { timeout: 4000, arg: t0.hand });
   let t = await page.evaluate(table);
   r.eq(t.hand, t0.hand + 1, "tapping the deck draws a card");
   r.eq(t.phase, "main", "drawing moves the turn into its main phase");
@@ -93,29 +106,20 @@ export async function run(page) {
   // --- PLAY ----------------------------------------------------------------
   const played = await playAffordable(page);
   r.expect(!!played, "a card you can afford can be played", "nothing playable was found");
-  await wait(1200);
   t = await page.evaluate(table);
   r.eq(t.mine, 1, "the played card is on your board");
   r.eq(t.hand, t0.hand, "the played card left your hand");
 
   // --- END TURN ------------------------------------------------------------
   r.expect(t.canEnd, "an End turn control is offered on your turn");
-  await click(page, '[data-act="end"]');
+  await clickUntil(page, '[data-act="end"]', () => !document.querySelector('[data-act="end"]'), { tries: 8, gap: 400 });
 
   /* --- and then play it out until both kinds of attack have happened ------
-     ACROSS UP TO THREE GAMES, each with a fresh seed. Attacking a Dagling is
-     reachable every game; attacking the FACE is not, because the engine only
-     offers it on an empty rival board and the AI replays what it loses before
-     your next turn. So the face needs a turn where you clear the board AND
-     still hold an unspent attacker, which depends on how the AI happened to
-     play. Measured over several runs that lands somewhere between often and
-     not-this-time.
-
-     A retry is the honest fix. Loosening the assertion to "if we got there"
-     would let the check pass having never exercised the path, which is the
-     failure mode this whole suite exists to avoid; faking the board state
-     would stop it being a click check. A different seed is just another
-     game. */
+     With the seed pinned this is one deterministic game, and SEED is one that
+     gets there in the first. The retry across up to three games is kept for
+     the day a rules change moves the goalposts: a later deal from the same
+     seeded stream is just another game, and the flow still fails loudly, with
+     the low-water mark, if none of them reaches the face. */
   let attackedCard = false;
   let attackedFace = false;
   let faceDamage = null;
@@ -126,15 +130,22 @@ export async function run(page) {
   while (games < 3 && !(attackedCard && attackedFace)) {
     games++;
     if (games > 1) {
-      // A fresh deal. Everything already proved above stays proved.
-      await open(page, "battle.html", { settle: 2600 });
-      await click(page, "#dg-piles-0 .dg-pile--deck");
-      await wait(1000);
+      // A fresh deal, from the board's own New game. Everything already proved above stays proved.
+      await page.evaluate(() => document.querySelector('[data-act="new"]')?.click());
+      await until(
+        page,
+        () =>
+          (!!document.querySelector("#dg-piles-0 .dg-pile--deck.is-draw") &&
+            document.querySelectorAll("#dg-board-0 .dg-slot").length === 0 &&
+            !document.querySelector('#dg-sheet [data-act="new"]')) ||
+          null,
+        { timeout: 10000 }
+      );
+      await clickUntil(page, "#dg-piles-0 .dg-pile--deck", drawDone, { tries: 8, gap: 300 });
       for (let i = 0; i < 4; i++) {
         if (!(await playAffordable(page))) break;
-        await wait(600);
       }
-      await click(page, '[data-act="end"]');
+      await clickUntil(page, '[data-act="end"]', () => !document.querySelector('[data-act="end"]'), { tries: 8, gap: 400 });
       turns = 0;
     }
     ({ attackedCard, attackedFace, faceDamage, turns, minRivalBoard } =
@@ -145,11 +156,11 @@ export async function run(page) {
   r.expect(
     attackedFace,
     "an attack on the rival's face was reached and worked",
-    `over ${games} game(s) the rival board got down to ${minRivalBoard} but never to 0 ` +
+    `over ${games} game(s) from seed ${SEED} the rival board got down to ${minRivalBoard} but never to 0 ` +
       `with an attacker to spare — the engine only offers the face on an empty board`
   );
   r.note(
-    `games: ${games}; attacked a card: ${attackedCard}; attacked face: ${attackedFace}` +
+    `seed ${SEED}; games: ${games}; attacked a card: ${attackedCard}; attacked face: ${attackedFace}` +
       `; rival board low-water mark ${minRivalBoard}` +
       (faceDamage != null ? ` (face hit for ${faceDamage})` : "")
   );
@@ -172,23 +183,29 @@ async function playOut(page, r, carried) {
     // Left mid-selection by a previous step: back out and re-read the turn.
     if (mine === "selecting") {
       await click(page, '[data-act="cancel"]');
-      await wait(500);
       mine = await waitForMyTurn(page);
     }
     if (!mine) { r.note(`turn never came back on loop ${turns}`); break; }
     if (mine === "over") { r.note(`game ended on turn ${turns}`); break; }
 
     if (mine === "draw") {
-      await click(page, "#dg-piles-0 .dg-pile--deck");
-      await wait(1000);
+      await clickUntil(page, "#dg-piles-0 .dg-pile--deck", drawDone, { tries: 8, gap: 300 });
     }
-    if (mine === "discard") {
-      // Over the hand limit. Shed one and carry on; the discard itself is
-      // asserted properly in battle-sheets.mjs.
+    /* Over the hand limit. Shed one and carry on; the discard itself is
+       asserted properly in battle-sheets.mjs. (waitForMyTurn only sees a
+       discard once a card is picked, so the hand count is checked too.) */
+    const mustShed = await page.evaluate(
+      () =>
+        !!document.querySelector('[data-act="discard-confirm"], [data-act="discard-cancel"]') ||
+        (document.querySelectorAll("#dg-hand .dc-card").length > 7 &&
+          /discard/i.test(document.getElementById("dg-lane")?.textContent ?? ""))
+    );
+    if (mustShed) {
+      const n = await page.evaluate(handCount);
       await page.evaluate(() => document.querySelector("#dg-hand .dc-card")?.click());
-      await wait(500);
+      await until(page, () => !!document.querySelector('[data-act="discard-confirm"]'), { timeout: 3000 });
       await page.evaluate(() => document.querySelector('[data-act="discard-confirm"]')?.click());
-      await wait(900);
+      await until(page, (n) => document.querySelectorAll("#dg-hand .dc-card").length < n || null, { timeout: 3000, arg: n });
     }
     t = await page.evaluate(table);
     minRivalBoard = Math.min(minRivalBoard, t.theirs);
@@ -199,7 +216,20 @@ async function playOut(page, r, carried) {
       const before = await page.evaluate(table);
       const res = await attackOnce(page);
       if (!res) break;
-      await wait(1600);
+      /* The attack has resolved when the board, the rival's life or the lane
+         says something new and nothing is mid-selection. Under reduced motion
+         that is immediate. */
+      await until(
+        page,
+        (b) => {
+          const lane = document.getElementById("dg-lane")?.textContent.replace(/\s+/g, " ").trim().slice(0, 120) ?? "";
+          const theirs = document.querySelectorAll("#dg-board-1 .dg-slot").length;
+          const life = document.querySelector("#dg-hud-1 .dg-life")?.textContent.replace(/\D+/g, "") ?? null;
+          const changed = lane !== b.lane || theirs !== b.theirs || life !== b.theirLife;
+          return (changed && !document.querySelector('[data-act="cancel"]')) || null;
+        },
+        { timeout: 3000, arg: before }
+      );
       const after = await page.evaluate(table);
       minRivalBoard = Math.min(minRivalBoard, after.theirs);
 
@@ -230,7 +260,6 @@ async function playOut(page, r, carried) {
        and one card a turn never builds one. */
     for (let i = 0; i < 4; i++) {
       if (!(await playAffordable(page))) break;
-      await wait(700);
     }
 
     t = await page.evaluate(table);
@@ -241,7 +270,7 @@ async function playOut(page, r, carried) {
     if (t.canEnd) {
       await clickUntil(page, '[data-act="end"]', () => !document.querySelector('[data-act="end"]'), {
         tries: 8,
-        gap: 500,
+        gap: 400,
       });
     }
   }
@@ -251,8 +280,10 @@ async function playOut(page, r, carried) {
 
 /* Tap a hand card the page itself marks affordable, then take the first mode
    the sheet does not refuse. `.is-playable` is the page's own arithmetic, so
-   this asks the page rather than recomputing playCost here. */
+   this asks the page rather than recomputing playCost here. Resolves once the
+   card is on the board (or with null, having closed the sheet again). */
 async function playAffordable(page) {
+  const board = await page.evaluate(() => document.querySelectorAll("#dg-board-0 .dg-slot").length);
   const opened = await page.evaluate(() => {
     const c = [...document.querySelectorAll("#dg-hand .dc-card")].find((x) =>
       x.classList.contains("is-playable")
@@ -262,7 +293,7 @@ async function playAffordable(page) {
     return c.dataset.id;
   });
   if (!opened) return null;
-  await wait(700);
+  await until(page, () => !!document.querySelector("#dg-sheet .dg-opt"), { timeout: 3000 });
   const picked = await page.evaluate(() => {
     const b = [...document.querySelectorAll("#dg-sheet .dg-opt")].find((x) => !x.disabled);
     if (!b) return null;
@@ -275,8 +306,19 @@ async function playAffordable(page) {
       [...document.querySelectorAll("#dg-sheet button")]
         .find((b) => /cancel/i.test(b.textContent))?.click()
     );
+    await until(page, () => !document.querySelector("#dg-sheet .dg-sheet-back"), { timeout: 3000 });
     return null;
   }
+  /* Wait for the board to grow, or the sheet to go (a play that wants a
+     target moves on to a target pick instead). */
+  await until(
+    page,
+    (n) =>
+      document.querySelectorAll("#dg-board-0 .dg-slot").length > n ||
+      !document.querySelector("#dg-sheet .dg-sheet-back") ||
+      null,
+    { timeout: 3000, arg: board }
+  );
   return picked;
 }
 
@@ -297,7 +339,7 @@ async function attackOnce(page) {
     return null;
   });
   if (!ready) return null;
-  await wait(500);
+  await until(page, () => !!document.querySelector('[data-act="attack"], [data-act="cancel"]'), { timeout: 1500 });
 
   const begun = await page.evaluate(() => {
     const b = document.querySelector('[data-act="attack"]');
@@ -309,7 +351,11 @@ async function attackOnce(page) {
     await page.evaluate(() => document.querySelector('[data-act="cancel"]')?.click());
     return null;
   }
-  await wait(500);
+  await until(
+    page,
+    () => !!document.querySelector('#dg-board-1 .is-target, #dg-hud-1[data-act="hud"], #dg-board-0 .dc-card.is-partner'),
+    { timeout: 1500 }
+  );
 
   /* DOUBLE-TEAM WHERE THE GAME ALLOWS IT. A single attacker rarely gets
      through a defence-mode Dagling, so a one-at-a-time script grinds the rival
@@ -317,10 +363,12 @@ async function attackOnce(page) {
      before, and it meant the face was never a legal target and the last third
      of the check never ran. `.is-partner` is the page's own mark for a ready
      attacker that can join, and tapping it adds it (RULES: up to two). */
-  await page.evaluate(() => {
-    document.querySelector("#dg-board-0 .dc-card.is-partner")?.click();
+  const partnered = await page.evaluate(() => {
+    const p = document.querySelector("#dg-board-0 .dc-card.is-partner");
+    p?.click();
+    return !!p;
   });
-  await wait(450);
+  if (partnered) await wait(120);
 
   const hit = await page.evaluate(() => {
     const target = document.querySelector("#dg-board-1 .dg-slot .dc-card.is-target, #dg-board-1 .is-target .dc-card");

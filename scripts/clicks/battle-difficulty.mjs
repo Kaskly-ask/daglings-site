@@ -8,9 +8,12 @@
  * is the bit that is easy to implement as "read the setting at decision time"
  * and never notice.
  */
-import { open, resetState, until, wait, report } from "./harness.mjs";
+import { open, resetState, until, report, clickUntil, seedAndHurry } from "./harness.mjs";
 
 export const name = "battle: opponent difficulty picker";
+
+/* Nothing here asserts an animation. */
+export const reducedMotion = true;
 
 const pickerState = () => {
   const pills = [...document.querySelectorAll(".dg-tiers .pill")];
@@ -25,7 +28,9 @@ const pickerState = () => {
 export async function run(page) {
   const r = report(name);
   await resetState(page);
-  await open(page, "battle.html", { settle: 2600 });
+  /* Seeded, so the Ultra turn below is the same turn every run. */
+  await seedAndHurry(page, 5);
+  await open(page, "battle.html");
 
   const ready = await until(page, () => document.querySelectorAll(".dg-tiers .pill").length > 0, {
     timeout: 12000,
@@ -45,7 +50,7 @@ export async function run(page) {
   await page.evaluate(() => {
     [...document.querySelectorAll(".dg-tiers .pill")].find((b) => b.textContent.trim() === "Ultra")?.click();
   });
-  await wait(600);
+  await until(page, () => document.querySelector('.dg-tiers .pill[aria-pressed="true"]')?.textContent.trim() === "Ultra", { timeout: 4000 });
   s = await page.evaluate(pickerState);
   r.eq(s.on[0], "Ultra", "picking a tier selects it");
   r.expect(
@@ -68,42 +73,61 @@ export async function run(page) {
 
   // --- a new game picks it up ---------------------------------------------
   await page.evaluate(() => document.querySelector('[data-act="new"]')?.click());
-  await wait(1600);
+  await until(page, () => !document.querySelector(".dg-tiers__pending") && document.querySelectorAll("#dg-hand .dc-card").length > 0, { timeout: 8000 });
   s = await page.evaluate(pickerState);
   r.eq(s.on[0], "Ultra", "the pick survives a new game");
   r.expect(!s.pending, "and a new game is against it, so nothing is pending", `pending: ${s.pending}`);
 
   // --- and it is remembered ------------------------------------------------
-  await open(page, "battle.html", { settle: 2600 });
-  await until(page, () => document.querySelectorAll(".dg-tiers .pill").length > 0, { timeout: 12000 });
+  await open(page, "battle.html");
+  r.expect(
+    !!(await until(page, () => document.querySelectorAll(".dg-tiers .pill").length > 0, { timeout: 12000 })),
+    "the picker is rebuilt after a reload"
+  );
   s = await page.evaluate(pickerState);
   r.eq(s.on[0], "Ultra", "the choice is remembered across a reload");
   r.expect(!s.pending, "and the reloaded game is against it");
 
   // --- the opponent still actually plays -----------------------------------
   /* A difficulty that wedges the AI would pass every assertion above. Draw,
-     end the turn, and check the rival takes its turn and hands it back. */
-  await page.evaluate(() => document.querySelector("#dg-piles-0 .dg-pile--deck")?.click());
-  await wait(1200);
-  const ended = await page.evaluate(() => {
-    const b = document.querySelector('[data-act="end"]');
-    if (!b) return false;
-    b.click();
-    return true;
-  });
-  r.expect(ended, "the turn can be ended");
-  const backToMe = await until(
-    page,
-    () => !!document.querySelector("#dg-piles-0 .dg-pile--deck.is-draw") || !!document.querySelector('[data-act="end"]'),
-    { timeout: 30000 }
-  );
-  r.expect(!!backToMe, "the Ultra opponent takes its turn and gives it back");
+     end the turn, and check the rival takes its turn and hands it back.
 
-  const logged = await page.evaluate(
-    () => document.querySelectorAll("#dg-log li").length
+     EACH STEP IS ASSERTED ON ITS OWN, because the old version of this passed
+     with End turn doing nothing at all: it waited for "the draw pile is live OR
+     End turn is on screen", and End turn was still on screen because the click
+     had not taken — the §25 class of bug, a swallowed click, passing as
+     success. Its "the game logged something" was satisfied by the draw's own
+     line. So: the draw moves the turn to main, End turn goes AWAY, the rival
+     writes to the log, and the turn comes back in the draw phase. */
+  await until(page, () => !!document.querySelector("#dg-piles-0 .dg-pile--deck.is-draw"), { timeout: 12000 });
+  const drew = await clickUntil(
+    page,
+    "#dg-piles-0 .dg-pile--deck",
+    () => !document.querySelector("#dg-piles-0 .dg-pile--deck.is-draw") && !!document.querySelector('[data-act="end"]'),
+    { tries: 10, gap: 300 }
   );
-  r.expect(logged > 0, "the game logged what happened", `log had ${logged} entries`);
-  r.note(`log entries after one exchange: ${logged}`);
+  r.expect(!!drew, "tapping the deck draws and moves the turn to its main phase");
+
+  const rivalLines = () => page.evaluate(() => document.querySelectorAll('#dg-log li[data-p="1"]').length);
+  const rivalBefore = await rivalLines();
+  const ended = await clickUntil(page, '[data-act="end"]', () => !document.querySelector('[data-act="end"]'), {
+    tries: 10,
+    gap: 300,
+  });
+  r.expect(!!ended, "End turn hands the turn over — the control goes away");
+
+  const backToMe = await until(page, () => !!document.querySelector("#dg-piles-0 .dg-pile--deck.is-draw"), {
+    timeout: 30000,
+  });
+  r.expect(!!backToMe, "the Ultra opponent takes its turn and gives it back, in the draw phase");
+
+  const rivalAfter = await rivalLines();
+  r.expect(
+    rivalAfter > rivalBefore,
+    "the rival's turn is in the log",
+    `rival log lines ${rivalBefore} → ${rivalAfter}`
+  );
+  r.note(`rival log lines after one exchange: ${rivalAfter}`);
 
   return r;
 }

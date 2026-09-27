@@ -6,7 +6,7 @@
  * It is also the gate on My Deck, the trade picker and the shop's inventory —
  * all of which show "connect first" until this works.
  */
-import { open, resetState, until, wait, report } from "./harness.mjs";
+import { open, resetState, until, report } from "./harness.mjs";
 
 export const name = "wallet connect / disconnect";
 

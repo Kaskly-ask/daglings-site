@@ -26,6 +26,7 @@ import math
 import pathlib
 import re
 import shutil
+import socket
 import socketserver
 import subprocess
 import sys
@@ -362,6 +363,18 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         ".txt": "text/plain; charset=utf-8",
     }
 
+    # KEEP-ALIVE. BaseHTTPRequestHandler speaks HTTP/1.0 by default and closes
+    # the socket after every response, so a page that imports forty ES modules
+    # opened forty TCP connections, each leaving a TIME_WAIT socket behind for
+    # two minutes. Under a busy click suite that is thousands of connects a
+    # minute: every one a chance to hit a full accept backlog, and enough of
+    # them to run Windows out of socket buffers (ERR_NO_BUFFER_SPACE, seen once
+    # on a module import mid-suite). HTTP/1.1 lets the browser reuse its six
+    # connections instead. Every response here carries a Content-Length, which
+    # is what keep-alive needs; `send_json` closes the connection on an error,
+    # because some of those paths answer without reading a POST's body.
+    protocol_version = "HTTP/1.1"
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
@@ -402,6 +415,8 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         return self.send_json(200 if ok else 500, {"ok": ok, "id": sid, "stored": store, "log": log})
 
     def send_json(self, status, obj):
+        if status >= 400:
+            self.close_connection = True
         body = json.dumps(obj).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -439,9 +454,22 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
 
 
 class Server(socketserver.ThreadingTCPServer):
-    # Without this a restart on the same port fails with "address already in
-    # use" while the old socket sits in TIME_WAIT.
-    allow_reuse_address = True
+    # ONE SERVER PER PORT, OR THE BIND FAILS LOUDLY.
+    #
+    # allow_reuse_address means SO_REUSEADDR, and that word means two different
+    # things. On Linux/macOS it only lets a restart bind while the old socket
+    # sits in TIME_WAIT, which is what we want. On WINDOWS it lets a second
+    # process bind a port that is already LISTENING — silently — and the OLDEST
+    # listener keeps getting the connections. That is how `npm test` spent weeks
+    # talking to a three-day-old orphan still running the backlog-5 code below
+    # (HANDOFF §27): "restart the server" added a new one beside the old one and
+    # changed nothing, and click flows failed at random under load.
+    #
+    # So on Windows: no SO_REUSEADDR, and SO_EXCLUSIVEADDRUSE, which also stops
+    # anyone ELSE co-binding onto us. A second serve.py on the same port now dies
+    # with "address already in use" (WinError 10048). Windows does not need
+    # SO_REUSEADDR for a quick restart — a port in TIME_WAIT can be re-bound.
+    allow_reuse_address = sys.platform != "win32"
     daemon_threads = True
     # socketserver's default listen backlog is 5. A page that imports a dozen ES
     # modules opens more connections than that at once, and on Windows the
@@ -449,6 +477,11 @@ class Server(socketserver.ThreadingTCPServer):
     # random with "Failed to fetch dynamically imported module", a different
     # flow each run.
     request_queue_size = 128
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
 
 def main() -> int:
@@ -460,8 +493,17 @@ def main() -> int:
             print(f"bad port: {sys.argv[1]!r}", file=sys.stderr)
             return 2
 
-    with Server(("127.0.0.1", port), NoCacheHandler) as httpd:
-        print(f"Daglings dev server  http://localhost:{port}/")
+    try:
+        httpd = Server(("127.0.0.1", port), NoCacheHandler)
+    except OSError as e:
+        print(f"serve.py: cannot listen on 127.0.0.1:{port}: {e}", file=sys.stderr)
+        print("  Another server already owns that port. Stop it, or pass another port.", file=sys.stderr)
+        return 1
+    # Port 0 asks the OS for a free port; print the one actually bound, so a
+    # caller (scripts/clicks/harness.mjs) can read it back.
+    port = httpd.server_address[1]
+    with httpd:
+        print(f"Daglings dev server  http://localhost:{port}/", flush=True)
         print(f"  root      {ROOT}")
         print("  caching   disabled (Cache-Control: no-store)")
         print("  stop      Ctrl+C")

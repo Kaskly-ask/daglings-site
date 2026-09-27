@@ -19,18 +19,25 @@
  * card and does not put it in the wallet, or an unlock that never reaches the
  * lore page, would pass every check that stopped at the animation.
  */
-import { open, resetState, until, wait, report, cutBeat, readScene } from "./harness.mjs";
+import { open, resetState, until, report, cutBeat, readScene } from "./harness.mjs";
 
 export const name = "story: win scene, reward pick, holdings and unlocks";
+
+/* Nothing here asserts motion; story-staging.mjs is the flow that runs the
+   cutscenes at full motion. */
+export const reducedMotion = true;
 
 export async function run(page) {
   const r = report(name);
   await resetState(page);
 
-  await open(page, "deck.html?demo=60&demodeck=50", { settle: 3600 });
-  await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 10000 });
+  await open(page, "deck.html?demo=60&demodeck=50");
+  r.expect(
+    !!(await until(page, () => !!document.querySelector(".wallet__addr"), { timeout: 10000 })),
+    "?demo= connects a wallet"
+  );
 
-  await open(page, "battle.html?mode=story", { settle: 3200 });
+  await open(page, "battle.html?mode=story");
   const ok = await until(page, () => document.querySelectorAll(".dg-duelist").length > 0, {
     timeout: 25000,
   });
@@ -53,7 +60,7 @@ export async function run(page) {
 
   // The opening may be playing; it is not what this flow is about.
   await page.evaluate(() => document.querySelector(".dg-cut__skip")?.click());
-  await wait(600);
+  await until(page, () => !document.querySelector(".dg-cut"), { timeout: 6000 });
 
   const before = await page.evaluate(async () => {
     const { getHoldings } = await import("./js/wallet.js");
@@ -108,7 +115,7 @@ export async function run(page) {
   r.eq(fan.backs, 5, "and all five are face down");
 
   await page.evaluate(() => document.querySelector('.dg-reward__slot[data-pick="2"]')?.click());
-  await wait(900);
+  await until(page, () => !!document.querySelector(".dg-reward__done:not([hidden])"), { timeout: 8000 });
 
   const flipped = await page.evaluate(() => {
     const box = document.querySelector(".dg-reward");
@@ -124,7 +131,7 @@ export async function run(page) {
   r.note(`reward: ${flipped.say}`);
 
   await page.evaluate(() => document.querySelector(".dg-reward__done")?.click());
-  await wait(700);
+  r.expect(!!(await until(page, () => !document.querySelector(".dg-reward"), { timeout: 6000 })), "Done closes the reward");
 
   // --- it is really in the wallet ------------------------------------------
   const after = await page.evaluate(async () => {
@@ -137,29 +144,54 @@ export async function run(page) {
   r.eq(after.tagged, 1, "and it is tagged as coming from the campaign");
   r.note(`minted serial: ${after.serial}`);
 
+  /* --- the win is THIS wallet's --------------------------------------------
+     Moved here from story-ladder.mjs, where it could not fail: before any win,
+     "beaten" is false for every wallet and the old check was a tautology. Two
+     wallets on one browser are two players, and progress is keyed by address. */
+  const perWallet = await page.evaluate(async () => {
+    const C = await import("./js/campaign.js");
+    const { getAddress } = await import("./js/wallet.js");
+    const other = "kaspa:qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqother";
+    return { mine: C.hasBeaten("pell", getAddress()), other: C.hasBeaten("pell", other) };
+  });
+  r.eq(perWallet.mine, true, "the win is recorded against this wallet");
+  r.eq(perWallet.other, false, "and progress does not leak to another wallet on the same browser");
+
   // --- a rematch pays nothing ----------------------------------------------
+  /* ASSERTED TO THE END OF THE DUEL, not after a fixed pause. The first version
+     looked for no `.dg-reward` 900ms after reading the scene, with the scene
+     itself unasserted — so a rematch whose scene never played passed, and so
+     did one whose reward fan simply arrived at 901ms. `finishDuel` resolves
+     when the player is back on the ladder, so the question is which comes
+     first: that, or a reward. */
   await page.evaluate(async () => {
     const Story = await import("./js/story.js");
-    window.__storyDone = Story.finishDuel({ duelist: "pell", won: true, seed: 99 });
+    window.__rematchDone = false;
+    Story.finishDuel({ duelist: "pell", won: true, seed: 99 }).then(() => { window.__rematchDone = true; });
   });
-  await cutBeat(page);
-  await readScene(page);
-  await wait(900);
+  const rematch = await cutBeat(page);
+  r.expect(!!rematch && rematch.who === "Pell", "a rematch win still plays the duelist's win scene", `read ${JSON.stringify(rematch)}`);
+  r.expect(await readScene(page), "and it can be read to its end");
+  const ended = await until(
+    page,
+    () => (window.__rematchDone ? "ladder" : document.querySelector(".dg-reward") ? "reward" : null),
+    { timeout: 12000 }
+  );
+  r.eq(ended, "ladder", "a rematch goes back to the ladder without offering a reward");
   const second = await page.evaluate(async () => {
     const { getHoldings } = await import("./js/wallet.js");
-    return {
-      reward: !!document.querySelector(".dg-reward"),
-      count: (await getHoldings()).length,
-    };
+    return { count: (await getHoldings()).length };
   });
-  r.expect(!second.reward, "a rematch offers no reward");
   r.eq(second.count, after.count, "and mints nothing");
 
   // --- and the lore page knows ---------------------------------------------
   /* Pell unlocks catalogue entries 012, 013 and 023. Before the win every
      entry said who opens it; after it, those three no longer do. */
-  await open(page, "lore.html", { settle: 3600 });
-  await until(page, () => document.querySelectorAll(".lore__entry").length > 0, { timeout: 15000 });
+  await open(page, "lore.html");
+  r.expect(
+    !!(await until(page, () => document.querySelectorAll(".lore__entry").length > 0, { timeout: 15000 })),
+    "the lore page renders its entries"
+  );
   const lore = await page.evaluate(() => {
     const lockedOn = (id) => !!document.getElementById(`entry-${id}`)?.querySelector(".lore__locked");
     const anyLocked = document.querySelectorAll(".lore__locked").length;

@@ -15,11 +15,59 @@
  *      urgency is the thing every streak UI drifts towards.
  *   5. There is NOTHING TO BUY on it.
  *
- * The duel is finished by calling the engine rather than by playing thirty turns:
- * what is under test is the journal, and story-reward.mjs makes the same trade for
- * the same reason.
+ * THE DUEL IS PLAYED OUT ON THE PAGE, to a real game over. The first version
+ * called `logDay()` directly, which meant deleting the page's `noteJournal`
+ * call — the only wire from a finished duel to the journal — left "a duel logs
+ * a day" green. Now the player draws and ends turns until the AI wins, and the
+ * journal has to arrive the way it does for a person: from js/battle-page.js
+ * seeing `S.over`.
+ *
+ * That is thirty-odd turns, so two things make it cheap and repeatable:
+ *   - the deal is SEEDED (Math.random, the page's only source), so it is the
+ *     same game every run — see `seedAndHurry` in harness.mjs;
+ *   - the AI's pacing delay is taken out, and motion is off, so a turn costs
+ *     what the engine costs. Nothing here is about pacing or animation; what is
+ *     under test is the journal.
  */
-import { open, resetState, until, wait, report } from "./harness.mjs";
+import { open, resetState, until, clickUntil, report, seedAndHurry } from "./harness.mjs";
+
+/* Reduced motion for the whole flow: nothing below asserts an animation, and
+   under it js/battle-page.js applies a hit immediately instead of behind a
+   900–1250ms animation. check-clicks.mjs reads this. */
+export const reducedMotion = true;
+
+/** Draw and end every turn, discarding when made to, until the game is over. */
+async function playToTheEnd(page, maxTurns = 80) {
+  for (let i = 0; i < maxTurns; i++) {
+    const state = await until(
+      page,
+      () => {
+        if (document.querySelector('#dg-sheet [data-act="new"]')) return "over";
+        if (document.querySelector("#dg-piles-0 .dg-pile--deck.is-draw")) return "draw";
+        if (
+          document.querySelectorAll("#dg-hand .dc-card").length > 7 &&
+          /discard/i.test(document.getElementById("dg-lane")?.textContent ?? "")
+        )
+          return "discard";
+        if (document.querySelector('[data-act="end"]')) return "main";
+        return null;
+      },
+      { timeout: 30000, step: 50 }
+    );
+    if (!state || state === "over") return { state, turns: i };
+    if (state === "draw") {
+      await clickUntil(page, "#dg-piles-0 .dg-pile--deck", () => !document.querySelector("#dg-piles-0 .dg-pile--deck.is-draw"), { tries: 10, gap: 60 });
+    } else if (state === "discard") {
+      await page.evaluate(() => document.querySelector("#dg-hand .dc-card")?.click());
+      await until(page, () => !!document.querySelector('[data-act="discard-confirm"]'), { timeout: 4000, step: 30 });
+      await page.evaluate(() => document.querySelector('[data-act="discard-confirm"]')?.click());
+      await until(page, () => document.querySelectorAll("#dg-hand .dc-card").length <= 7, { timeout: 4000, step: 30 });
+    } else {
+      await clickUntil(page, '[data-act="end"]', () => !document.querySelector('[data-act="end"]'), { tries: 10, gap: 60 });
+    }
+  }
+  return { state: "turns ran out", turns: maxTurns };
+}
 
 export const name = "field journal: a duel logs a day, and nothing nags";
 
@@ -48,13 +96,18 @@ const readPanel = (page) =>
 export async function run(page) {
   const r = report(name);
   await resetState(page);
+  await seedAndHurry(page, 1);
 
   /* --- (1) absent on a cold browser --------------------------------------- */
-  await open(page, "index.html", { settle: 2400 });
+  await open(page, "index.html");
   let home = await readPanel(page);
+  r.expect(
+    await page.evaluate(() => !!document.getElementById("journal-mount")),
+    "the home page carries the journal's mount (so its absence below means something)"
+  );
   r.eq(home.shown, false, "the home page shows no journal before anything is logged");
 
-  await open(page, "battle.html", { settle: 3000 });
+  await open(page, "battle.html", { ready: () => document.querySelectorAll("#dg-hand .dc-card").length > 0 });
   let panel = await readPanel(page);
   r.eq(panel.shown, false, "…and neither does Battle");
 
@@ -66,19 +119,13 @@ export async function run(page) {
   );
 
   /* --- (2) finishing a duel logs a day ------------------------------------ */
-  /* The page logs on `S.over`. Driving the engine to a real game over takes
-     thirty-odd turns of AI pacing, so the day is logged through the same entry
-     point the page uses — what is being checked here is the panel, not the
-     engine's idea of a win. */
-  await page.evaluate(async () => {
-    const { logDay } = await import("./js/journal-panel.js");
-    const { GUEST_ADDRESS } = await import("./js/loaner.js");
-    logDay(GUEST_ADDRESS, "duel", document.getElementById("journal-mount"));
-  });
-  await wait(500);
+  const game = await playToTheEnd(page);
+  r.expect(game.state === "over", "the duel is played to a finish on the page", `ended on ${game.state} after ${game.turns} steps`);
+  r.note(`duel finished after ${game.turns} steps`);
 
+  await until(page, () => !document.getElementById("journal-mount")?.hidden || null, { timeout: 4000 });
   panel = await readPanel(page);
-  r.eq(panel.shown, true, "a logged duel brings the journal out");
+  if (!r.expect(panel.shown, "a finished duel brings the journal out")) return r;
   r.eq(panel.streak, "1", "one day");
   r.expect(
     /today not logged/i.test(panel.unit ?? "") === false,
@@ -145,7 +192,7 @@ export async function run(page) {
   );
 
   /* --- (3) the same record on Home ---------------------------------------- */
-  await open(page, "index.html", { settle: 2600 });
+  await open(page, "index.html");
   home = await readPanel(page);
   r.eq(home.shown, true, "the home page shows the journal once there is one");
   r.eq(home.streak, panel.streak, "and it is the same record, not a second one");
@@ -159,7 +206,9 @@ export async function run(page) {
     J.log(GUEST_ADDRESS, "duel", Date.now() + 2 * 86_400_000);
     J.refreshFreezes(GUEST_ADDRESS);
   });
-  await open(page, "battle.html", { settle: 2600 });
+  /* (M8) No page load here: both reads below are of the module, so they run on
+     the page already open. The same arithmetic is journal.test.mjs's; this
+     keeps it tied to the record the page itself wrote. */
   const after = await page.evaluate(async () => {
     const J = await import("./js/journal.js");
     const { GUEST_ADDRESS } = await import("./js/loaner.js");

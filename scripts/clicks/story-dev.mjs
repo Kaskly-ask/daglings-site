@@ -8,8 +8,8 @@
  * the duelist has. The opening and ladder-complete cutscenes play from the
  * header.
  *
- * THE ASSERTION MOST WORTH HAVING is the last one: after all of that,
- * `daglings.campaign.v1` is byte-for-byte what it was. A dev tool that played
+ * THE ASSERTION MOST WORTH HAVING is the last one: after all of that, the
+ * campaign's stored progress is byte-for-byte what it was. A dev tool that played
  * the ladder-complete scene by marking it seen, or opened Wren by writing a
  * win, would pass every other check here and quietly corrupt the progress it
  * is meant to leave alone.
@@ -21,6 +21,9 @@ import { readFileSync } from "node:fs";
 import { open, resetState, until, wait, report, cutBeat } from "./harness.mjs";
 
 export const name = "story (dev): unlock all, and every scene on demand";
+
+/* Every scene is checked by its first line, not by how it moves. */
+export const reducedMotion = true;
 
 // What actually plays: the same data the page loads.
 const CAMPAIGN = JSON.parse(readFileSync(new URL("../../data/campaign.json", import.meta.url), "utf8"));
@@ -71,11 +74,11 @@ const clickDev = (page, label) =>
 export async function run(page) {
   const r = report(name);
   await resetState(page);
-  await open(page, "battle.html?mode=story", { settle: 3200 });
+  await open(page, "battle.html?mode=story");
   await until(page, () => document.querySelectorAll(".dg-duelist").length === 10, { timeout: 15000 });
   // The opening plays the first time Story is shown; it is not what this tests.
+  await until(page, () => !!document.querySelector(".dg-cut") || null, { timeout: 3000 });
   if (await page.evaluate(() => !!document.querySelector(".dg-cut"))) await skipScene(page);
-  await wait(300);
 
   const before = await page.evaluate(progress);
   const start = await page.evaluate(ladder);
@@ -192,29 +195,62 @@ export async function run(page) {
   }, { timeout: 10000 });
   r.expect(!!dealt, "and deals the duel");
   await page.evaluate((id) => {
-    import("/js/story.js").then((S) => { window.__devFinish = S.finishDuel({ duelist: id, won: true, seed: 1 }); });
+    window.__devFinished = false;
+    import("/js/story.js").then((S) =>
+      S.finishDuel({ duelist: id, won: true, seed: 1 }).then(() => { window.__devFinished = true; })
+    );
   }, WREN.id);
   const wonScene = await cutBeat(page, { timeout: 8000 });
   r.expect(opens(wonScene, WREN.scenes.win[0]), "winning it plays the win scene", wonScene?.text);
   if (wonScene) await skipScene(page);
-  // Not awaited: a broken dev duel would sit on a reward screen forever.
-  await wait(800);
-  r.expect(
-    await page.evaluate(() => !document.querySelector(".dg-reward, .dg-cut")),
-    "with no reward offered and no ladder-complete scene"
+  /* Not awaited directly: a broken dev duel would sit on a reward screen
+     forever. Whichever comes first — the duel's end, or something it should
+     not have offered. */
+  const devEnd = await until(
+    page,
+    () =>
+      document.querySelector(".dg-reward")
+        ? "reward"
+        : document.querySelector(".dg-cut")
+          ? "scene"
+          : window.__devFinished
+            ? "done"
+            : null,
+    { timeout: 8000 }
   );
+  r.eq(devEnd, "done", "with no reward offered and no ladder-complete scene");
   r.eq(await page.evaluate(progress), before, "and no win written");
 
   // --- toggling off puts the ladder back ------------------------------------
-  await open(page, "battle.html?mode=story", { settle: 3000 });
-  await until(page, () => document.querySelectorAll(".dg-duelist").length === 10, { timeout: 15000 });
+  await open(page, "battle.html?mode=story");
+  r.expect(
+    !!(await until(page, () => document.querySelectorAll(".dg-duelist").length === 10, { timeout: 15000 })),
+    "the ladder is rebuilt after a reload"
+  );
   await clickDev(page, "Unlock all");
-  await wait(300);
+  await until(page, () => [...document.querySelectorAll(".dg-duelist")].some((t) => t.classList.contains("is-locked")) || null, {
+    timeout: 4000,
+  });
   const after = await page.evaluate(ladder);
   r.eq(JSON.stringify(after), JSON.stringify(start), "turning Unlock all off restores the real ladder");
 
   // --- and nothing was written ----------------------------------------------
   r.eq(await page.evaluate(progress), before, "campaign progress is byte-for-byte unchanged");
+
+  /* AND THE READER CAN SEE A WRITE AT ALL. "Unchanged" is only worth anything
+     if `progress()` is reading the record the campaign writes: a reader
+     pointed at the wrong key reads null before and null after, and passes
+     forever. So make one real write through js/campaign.js — AFTER the
+     comparison above — and require the reader to see it. (`before` itself is
+     not required to be non-null: a first visit could legitimately have
+     written nothing yet.) */
+  await page.evaluate(async () => {
+    const C = await import("/js/campaign.js");
+    const { GUEST_ADDRESS } = await import("/js/loaner.js");
+    const { getAddress } = await import("/js/wallet.js");
+    C.markSeen("__click-check-probe__", getAddress() ?? GUEST_ADDRESS);
+  });
+  r.expect((await page.evaluate(progress)) !== before, "the progress reader sees a real campaign write (so 'unchanged' above means something)");
 
   return r;
 }
