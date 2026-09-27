@@ -1306,8 +1306,10 @@ tile, dev server only, writing nothing (`scripts/clicks/story-dev.mjs`).
 silhouette" (Wren, beat 14), "Daglabs interior" — drawn by `js/cutscene.js`.
 **A portrait crosses the stage only when a different duelist speaks**: the Colts'
 shared portrait stays put, the nameplate changes, and a `voice` cue dims the half
-not speaking (Ash left, Ember right, by `speakers` order). Seraphine's gold frame
-is drawn behind her and clear of the figure (it used to cross her head).
+not speaking (Ash left, Ember right, by `speakers` order). Seraphine has no
+frame at all now: a soft gold halo behind her shoulders and a faint gold rim
+light along her silhouette, and Halloran a red glow with no hard shape — on the
+ladder tile, in the cutscene and in the battle HUD ring (`css/story.css`).
 
 **Docs.** The art header (ART_PROMPT v6) asks for a flat solid background, since
 the compositor supplies the voids. The Daily Sighting has three supply bounds.
@@ -4695,8 +4697,8 @@ tones the checkerboard alternates between, sampled from that image's own border.
 A white shirt has one tone and survives. That test is doing real work — Odile's
 shirt is white and is still there.
 
-**THE SITE COMPOSITES THE BACKGROUND, NOT THE IMAGE.** Halloran's red void,
-Seraphine's gold frame and everyone else's blue one are CSS on the slot
+**THE SITE COMPOSITES THE BACKGROUND, NOT THE IMAGE.** Halloran's red glow,
+Seraphine's gold halo and everyone else's blue void are CSS on the slot
 (`css/story.css`), so the file is a cut-out figure and nothing else. That is
 what lets one portrait serve the ladder tile, the cutscene and the battle HUD
 without three versions of it.

@@ -400,9 +400,13 @@ worth lying about.
   `npm test` — the same rule the lore page follows. **Never type a line of
   dialogue into JSON or into a page.**
 - **The site draws the portrait's background, not the image.** Every portrait
-  file is a cut-out figure; the blue void, Halloran's red one and Seraphine's
-  gold frame are CSS on the slot. One file serves the ladder, the cutscene and
-  the battle HUD.
+  file is a cut-out figure; the blue void, Halloran's red glow and Seraphine's
+  gold halo are CSS on the slot. One file serves the ladder, the cutscene and
+  the battle HUD. **Red and gold are a glow, never a shape**: a radial halo
+  brightest behind the shoulders that reaches zero alpha inside its box (the
+  slot is `overflow: hidden`, so a gradient still visible at the edge would
+  draw the rectangle it replaced), plus, for Seraphine only, a faint gold rim
+  light that is a `drop-shadow` on the figure, never a `box-shadow`.
 - **Progress is `localStorage` today and is editable.** `js/campaign.js` is
   written as a cache of what the server will say. `hasReward()` is a UI
   courtesy, not an enforcement, and must never become one.
