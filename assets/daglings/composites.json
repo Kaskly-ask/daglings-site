@@ -45,8 +45,13 @@
       0,
       0
     ],
-    "window_scale": "art_scale",
-    "window_offset": "art_offset",
+    "window_scale": 1,
+    "window_offset": [
+      0,
+      0
+    ],
+    "red_scale": "art_scale",
+    "red_offset": "art_offset",
     "shadow": {
       "opacity": 0.55,
       "width": 0.62,
@@ -354,10 +359,10 @@
       },
       "placement": {
         "full": {
-          "scale": 1,
+          "scale": 1.08,
           "offset": [
             0,
-            0
+            -0.08
           ],
           "fit": "frame",
           "feather": false
@@ -372,10 +377,10 @@
           "feather": false
         },
         "red": {
-          "scale": 1,
+          "scale": 1.08,
           "offset": [
             0,
-            0
+            -0.08
           ],
           "fit": "frame",
           "feather": false
@@ -387,16 +392,16 @@
         "red": "assets/daglings/carapip_red.png"
       },
       "keys": {
-        "full": "02a10a57c627ca0c",
-        "window": "bfbbde0ef60751bf",
-        "red": "550896c8e08626d1"
+        "full": "f9f988e839f70069",
+        "window": "94b7bde22c85dc03",
+        "red": "a182942970ebc7a6"
       },
       "measured": {
         "full": {
-          "left": 0.0037,
-          "right": 1,
-          "top": 0.1146,
-          "bottom": 0.886
+          "left": -0.0368,
+          "right": 1.0396,
+          "top": 0.0041,
+          "bottom": 0.837
         },
         "window": {
           "left": 0.0574,
@@ -405,10 +410,10 @@
           "bottom": 0.953
         },
         "red": {
-          "left": 0,
-          "right": 1,
-          "top": 0.0035,
-          "bottom": 0.9938
+          "left": -0.0396,
+          "right": 1.0405,
+          "top": -0.116,
+          "bottom": 0.953
         }
       },
       "before": {
@@ -498,7 +503,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "window": {
           "scale": 1,
@@ -507,7 +512,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "red": {
           "scale": 1,
@@ -516,7 +521,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         }
       },
       "art": {
@@ -525,9 +530,9 @@
         "red": "assets/daglings/carapace_red.png"
       },
       "keys": {
-        "full": "f8339b4db3d3a44f",
-        "window": "a1eb5c7661ab2b23",
-        "red": "46fe0a4e2a60bae0"
+        "full": "d9a8ac7daa3c23be",
+        "window": "99e3243e599f5459",
+        "red": "f9450060fcf3e3a1"
       },
       "measured": {
         "full": {
@@ -538,7 +543,7 @@
         },
         "window": {
           "left": 0.1563,
-          "right": 0.8437,
+          "right": 0.8389,
           "top": 0.0391,
           "bottom": 0.953
         },
@@ -636,7 +641,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "window": {
           "scale": 1,
@@ -645,7 +650,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "red": {
           "scale": 1,
@@ -654,7 +659,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         }
       },
       "art": {
@@ -663,9 +668,9 @@
         "red": "assets/daglings/carapex_red.png"
       },
       "keys": {
-        "full": "4229110a2e5e624c",
-        "window": "9ac72ba59d77cefb",
-        "red": "72d933acae30f7e5"
+        "full": "e3e800cd1c92aa10",
+        "window": "e5fbb5330d5ef21b",
+        "red": "bd3b1530cab0c148"
       },
       "measured": {
         "full": {
@@ -676,7 +681,7 @@
         },
         "window": {
           "left": 0.1459,
-          "right": 0.8549,
+          "right": 0.8501,
           "top": 0.0391,
           "bottom": 0.953
         },
@@ -795,9 +800,9 @@
         "red": "assets/daglings/scalder_red.png"
       },
       "keys": {
-        "full": "5a65a57574c27f3e",
-        "window": "90377f140f199d49",
-        "red": "8a22ff644a0b73d1"
+        "full": "d497ebe076a630a8",
+        "window": "6c01982b5ffe3814",
+        "red": "e5485869e0dcfe02"
       },
       "measured": {
         "full": {
@@ -927,9 +932,9 @@
         "red": "assets/daglings/scaldra_red.png"
       },
       "keys": {
-        "full": "cb00aa07fc75a453",
-        "window": "54765358a3db4193",
-        "red": "72c97d529d0696bb"
+        "full": "7cd4004e8925567b",
+        "window": "6edaf2103c4c9682",
+        "red": "2ab9a3cce5cafb62"
       },
       "measured": {
         "full": {
@@ -1065,9 +1070,9 @@
         "red": "assets/daglings/eruptide_red.png"
       },
       "keys": {
-        "full": "0f27c5f72801639f",
-        "window": "603304a22a539c64",
-        "red": "06a9b37f8afbec1b"
+        "full": "4e4b429a164df476",
+        "window": "92cc38fdde3057eb",
+        "red": "d6e1194c47ecdb7d"
       },
       "measured": {
         "full": {
@@ -1197,9 +1202,9 @@
         "red": "assets/daglings/megabyte_red.png"
       },
       "keys": {
-        "full": "e3004429a75aed9d",
-        "window": "61610f768e95a159",
-        "red": "3e7429e2f5ada8f0"
+        "full": "35e4057290b7f6e1",
+        "window": "e3ab3e911431b76a",
+        "red": "505fb2332ea84e42"
       },
       "measured": {
         "full": {
@@ -1296,10 +1301,10 @@
       },
       "placement": {
         "full": {
-          "scale": 1,
+          "scale": 1.02,
           "offset": [
             0,
-            0
+            -0.14
           ],
           "fit": "frame",
           "feather": false
@@ -1314,10 +1319,10 @@
           "feather": false
         },
         "red": {
-          "scale": 1,
+          "scale": 1.02,
           "offset": [
             0,
-            0
+            -0.14
           ],
           "fit": "frame",
           "feather": false
@@ -1329,16 +1334,16 @@
         "red": "assets/daglings/gigabyte_red.png"
       },
       "keys": {
-        "full": "db7708b27b319fb8",
-        "window": "566e2c30d35e2ff2",
-        "red": "80781b031e699a93"
+        "full": "12a4e1426ba63cd5",
+        "window": "76493c7abb0678ce",
+        "red": "4bb6dfaac54efc17"
       },
       "measured": {
         "full": {
-          "left": 0.0064,
-          "right": 0.9954,
-          "top": 0.1008,
-          "bottom": 0.8771
+          "left": -0.0028,
+          "right": 1.0064,
+          "top": -0.0477,
+          "bottom": 0.7438
         },
         "window": {
           "left": 0.0638,
@@ -1347,10 +1352,10 @@
           "bottom": 0.953
         },
         "red": {
-          "left": 0.0064,
-          "right": 0.9954,
-          "top": 0.1008,
-          "bottom": 0.8771
+          "left": -0.0028,
+          "right": 1.0064,
+          "top": -0.0477,
+          "bottom": 0.7438
         }
       },
       "before": {
@@ -1440,7 +1445,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "window": {
           "scale": 1,
@@ -1449,7 +1454,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "red": {
           "scale": 1,
@@ -1458,7 +1463,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         }
       },
       "art": {
@@ -1467,9 +1472,9 @@
         "red": "assets/daglings/terrorbyte_red.png"
       },
       "keys": {
-        "full": "0cd29f9fea977899",
-        "window": "ef5e9832311f6a91",
-        "red": "0bb3ce7665a24009"
+        "full": "abb839f78467a138",
+        "window": "846e90e393675113",
+        "red": "174d3e45e92466cd"
       },
       "measured": {
         "full": {
@@ -1479,7 +1484,7 @@
           "bottom": 0.991
         },
         "window": {
-          "left": 0.1539,
+          "left": 0.1587,
           "right": 0.8469,
           "top": 0.0391,
           "bottom": 0.953
@@ -1599,9 +1604,9 @@
         "red": "assets/daglings/gloamaw_red.png"
       },
       "keys": {
-        "full": "c448caffea7b4b6b",
-        "window": "45a78cada2fbd420",
-        "red": "2317feaeabcb60de"
+        "full": "eafb29adab5ee88c",
+        "window": "80d11199f57b1dd3",
+        "red": "332a21f05c0b2bb8"
       },
       "measured": {
         "full": {
@@ -1731,9 +1736,9 @@
         "red": "assets/daglings/thumper_red.png"
       },
       "keys": {
-        "full": "b4b01a1659079645",
-        "window": "3c21fef961980ae7",
-        "red": "a00a6f2ef293e0d8"
+        "full": "55c5e823be5c335e",
+        "window": "d69f9a733e629a29",
+        "red": "8ff6fed3b4f4fcd0"
       },
       "measured": {
         "full": {
@@ -1842,7 +1847,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "window": {
           "scale": 1,
@@ -1851,7 +1856,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "red": {
           "scale": 1,
@@ -1860,7 +1865,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         }
       },
       "art": {
@@ -1869,9 +1874,9 @@
         "red": "assets/daglings/pinchill_red.png"
       },
       "keys": {
-        "full": "ba3082f44e4a00fe",
-        "window": "8183f7ad0110971e",
-        "red": "9c060990ddb57864"
+        "full": "5b7657521418a708",
+        "window": "b61af96d9d047187",
+        "red": "756b0e6159aac7e6"
       },
       "measured": {
         "full": {
@@ -1882,7 +1887,7 @@
         },
         "window": {
           "left": 0.1435,
-          "right": 0.8557,
+          "right": 0.8509,
           "top": 0.0391,
           "bottom": 0.953
         },
@@ -1980,7 +1985,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "window": {
           "scale": 1,
@@ -1989,7 +1994,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "red": {
           "scale": 1,
@@ -1998,7 +2003,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         }
       },
       "art": {
@@ -2007,9 +2012,9 @@
         "red": "assets/daglings/barrelice_red.png"
       },
       "keys": {
-        "full": "24a02ded72a46019",
-        "window": "6d39d7f26f3d9421",
-        "red": "d9bed0fb92ad3f60"
+        "full": "c7c560ae091c54f3",
+        "window": "000610688172f623",
+        "red": "8b6d220a981822ff"
       },
       "measured": {
         "full": {
@@ -2020,7 +2025,7 @@
         },
         "window": {
           "left": 0.1603,
-          "right": 0.8397,
+          "right": 0.8349,
           "top": 0.0391,
           "bottom": 0.953
         },
@@ -2124,7 +2129,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "window": {
           "scale": 1,
@@ -2133,7 +2138,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "red": {
           "scale": 1,
@@ -2142,7 +2147,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         }
       },
       "art": {
@@ -2151,9 +2156,9 @@
         "red": "assets/daglings/huskrit_red.png"
       },
       "keys": {
-        "full": "7e729f32f46f964c",
-        "window": "f113a0625d9dda8f",
-        "red": "9f83f0cd5bd45da5"
+        "full": "8cdf0a43976f8a2a",
+        "window": "ffd36e8c338ef74b",
+        "red": "e85afe058924501a"
       },
       "measured": {
         "full": {
@@ -2163,8 +2168,8 @@
           "bottom": 0.9993
         },
         "window": {
-          "left": 0.1571,
-          "right": 0.8437,
+          "left": 0.1619,
+          "right": 0.8389,
           "top": 0.0391,
           "bottom": 0.953
         },
@@ -2283,9 +2288,9 @@
         "red": "assets/daglings/bramblet_red.png"
       },
       "keys": {
-        "full": "f2693e379bfc9f3f",
-        "window": "4c58a0a6fe4df065",
-        "red": "4ab55032970ed825"
+        "full": "4b20f29878347c91",
+        "window": "29dcd1104a6406ed",
+        "red": "5147cd728e1eefac"
       },
       "measured": {
         "full": {
@@ -2400,7 +2405,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "window": {
           "scale": 1,
@@ -2409,7 +2414,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "red": {
           "scale": 1,
@@ -2418,7 +2423,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         }
       },
       "art": {
@@ -2427,9 +2432,9 @@
         "red": "assets/daglings/prismek_red.png"
       },
       "keys": {
-        "full": "f7a8f7ff29d384e3",
-        "window": "da9e067cc2d4b64b",
-        "red": "194e6961bc4c130b"
+        "full": "131de8a70262f2bc",
+        "window": "e4c993bdb8d66c81",
+        "red": "c71e41cb1fcfdba6"
       },
       "measured": {
         "full": {
@@ -2439,8 +2444,8 @@
           "bottom": 0.9993
         },
         "window": {
-          "left": 0.1451,
-          "right": 0.8541,
+          "left": 0.1499,
+          "right": 0.8493,
           "top": 0.0391,
           "bottom": 0.953
         },
@@ -2544,7 +2549,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "window": {
           "scale": 1,
@@ -2553,7 +2558,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "red": {
           "scale": 1,
@@ -2562,7 +2567,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         }
       },
       "art": {
@@ -2571,9 +2576,9 @@
         "red": "assets/daglings/weldpeck_red.png"
       },
       "keys": {
-        "full": "177c99606b79bc68",
-        "window": "a047ab626664190c",
-        "red": "ae22010037c1c940"
+        "full": "bbffd82eb772e71e",
+        "window": "e1aca3e7fccc026c",
+        "red": "4dd7ca9f227615a9"
       },
       "measured": {
         "full": {
@@ -2584,7 +2589,7 @@
         },
         "window": {
           "left": 0.1587,
-          "right": 0.8421,
+          "right": 0.8373,
           "top": 0.0391,
           "bottom": 0.953
         },
@@ -2682,7 +2687,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "window": {
           "scale": 1,
@@ -2691,7 +2696,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "red": {
           "scale": 1,
@@ -2700,7 +2705,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         }
       },
       "art": {
@@ -2709,9 +2714,9 @@
         "red": "assets/daglings/ruckus_red.png"
       },
       "keys": {
-        "full": "58bf4a9aa876b8af",
-        "window": "0b84ce8bbf00f87a",
-        "red": "352b981e6351989f"
+        "full": "7b584e9fe026fdf0",
+        "window": "dbe24b9cb12d2012",
+        "red": "40ba823001da8f79"
       },
       "measured": {
         "full": {
@@ -2721,7 +2726,7 @@
           "bottom": 0.9869
         },
         "window": {
-          "left": 0.1523,
+          "left": 0.1571,
           "right": 0.8477,
           "top": 0.0391,
           "bottom": 0.953
@@ -2841,9 +2846,9 @@
         "red": "assets/daglings/kiwatt_red.png"
       },
       "keys": {
-        "full": "1fa9238339443ef8",
-        "window": "6716bce2dcfd67a9",
-        "red": "cdfacbada5d1e519"
+        "full": "6f710f4947d861d4",
+        "window": "83b9993e3a3a2f85",
+        "red": "6d8734f082a5601a"
       },
       "measured": {
         "full": {
@@ -2984,9 +2989,9 @@
         "red": "assets/daglings/coaxolotl_red.png"
       },
       "keys": {
-        "full": "d355a3bd717eece9",
-        "window": "729deec5792a6b8b",
-        "red": "4353b6df00048281"
+        "full": "6561181ee460abbb",
+        "window": "0b1b51b4d8d12bcb",
+        "red": "2016b21869f21a8e"
       },
       "measured": {
         "full": {
@@ -3116,9 +3121,9 @@
         "red": "assets/daglings/sapsik_red.png"
       },
       "keys": {
-        "full": "a4a93953547483b9",
-        "window": "6c9b4841e9c0419a",
-        "red": "c6f07b17300136de"
+        "full": "f38d83d5c03dbf11",
+        "window": "a5728dad6c875248",
+        "red": "55d4224d0037bc88"
       },
       "measured": {
         "full": {
@@ -3250,9 +3255,9 @@
         "red": "assets/daglings/brontle_red.png"
       },
       "keys": {
-        "full": "583cbdaabe3b261f",
-        "window": "e677b5cd61f03ea5",
-        "red": "42e746f81f684e56"
+        "full": "c124c35b45632eed",
+        "window": "de57dc55182832c1",
+        "red": "29102f4cb39507af"
       },
       "measured": {
         "full": {
@@ -3382,9 +3387,9 @@
         "red": "assets/daglings/clatter_red.png"
       },
       "keys": {
-        "full": "8bb52d5afad206d1",
-        "window": "d3480ca59c4e623e",
-        "red": "1b9c5e0397435e59"
+        "full": "c4456bd7fc7ec8b5",
+        "window": "27af87512e443102",
+        "red": "48421944c83381da"
       },
       "measured": {
         "full": {
@@ -3493,7 +3498,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "window": {
           "scale": 1,
@@ -3502,7 +3507,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "red": {
           "scale": 1,
@@ -3511,7 +3516,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         }
       },
       "art": {
@@ -3520,9 +3525,9 @@
         "red": "assets/daglings/kindling_red.png"
       },
       "keys": {
-        "full": "b731d410bcf7b85a",
-        "window": "bc9b74e67fef7b32",
-        "red": "7e16fba513108b2d"
+        "full": "87ef6415b529682e",
+        "window": "041613ea26f64030",
+        "red": "ab28ed9b6f6efd52"
       },
       "measured": {
         "full": {
@@ -3533,7 +3538,7 @@
         },
         "window": {
           "left": 0.1571,
-          "right": 0.8437,
+          "right": 0.8389,
           "top": 0.0391,
           "bottom": 0.953
         },
@@ -3652,9 +3657,9 @@
         "red": "assets/daglings/forgeling_red.png"
       },
       "keys": {
-        "full": "59afe4fdf260eda6",
-        "window": "23f0a748f2c1f2ca",
-        "red": "d2a314cb21a1a5e8"
+        "full": "8073a6832dcfbab8",
+        "window": "d72f75e46c25dd56",
+        "red": "c51605b5aeb8870e"
       },
       "measured": {
         "full": {
@@ -3784,9 +3789,9 @@
         "red": "assets/daglings/forgekin_red.png"
       },
       "keys": {
-        "full": "5d203ff7db3c53ed",
-        "window": "0bbea7ad91d3da41",
-        "red": "97f48347decc360b"
+        "full": "876618bbbb02d1f0",
+        "window": "da0107ab7c8b0385",
+        "red": "e494853a8a3bf260"
       },
       "measured": {
         "full": {
@@ -3916,9 +3921,9 @@
         "red": "assets/daglings/staticling_red.png"
       },
       "keys": {
-        "full": "ec70df5744658582",
-        "window": "d57fd78b110003c1",
-        "red": "2e0190956c36bcca"
+        "full": "552f96962cccdcc9",
+        "window": "16e8e1d318cca852",
+        "red": "b6fe6d01cc3b95aa"
       },
       "measured": {
         "full": {
@@ -4020,7 +4025,7 @@
           "scale": 1,
           "offset": [
             0,
-            0
+            0.065
           ],
           "fit": "frame",
           "feather": false
@@ -4038,7 +4043,7 @@
           "scale": 1,
           "offset": [
             0,
-            0
+            0.065
           ],
           "fit": "frame",
           "feather": false
@@ -4050,16 +4055,16 @@
         "red": "assets/daglings/wattson_red.png"
       },
       "keys": {
-        "full": "41d18a21ac307bf8",
-        "window": "616788b3ffa23a2c",
-        "red": "e5d4294f3dbb5fbb"
+        "full": "932a64650ec90d51",
+        "window": "dba1e84ae6d45810",
+        "red": "2e4f6d655187e319"
       },
       "measured": {
         "full": {
           "left": 0,
           "right": 1,
-          "top": 0.0014,
-          "bottom": 0.9496
+          "top": 0.0663,
+          "bottom": 1.0145
         },
         "window": {
           "left": 0.1388,
@@ -4070,8 +4075,8 @@
         "red": {
           "left": 0.0101,
           "right": 1,
-          "top": 0.0035,
-          "bottom": 0.9503
+          "top": 0.0684,
+          "bottom": 1.0152
         }
       },
       "before": {
@@ -4182,9 +4187,9 @@
         "red": "assets/daglings/galvin_red.png"
       },
       "keys": {
-        "full": "7b619328f1fb2641",
-        "window": "393ffe8f788eef14",
-        "red": "bef2d83365b90620"
+        "full": "db9affb0ea83f7e7",
+        "window": "9f20a2c13da41b44",
+        "red": "7c08feac8c3d1ea9"
       },
       "measured": {
         "full": {
@@ -4302,7 +4307,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "window": {
           "scale": 1,
@@ -4311,7 +4316,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "red": {
           "scale": 1,
@@ -4320,7 +4325,7 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         }
       },
       "art": {
@@ -4329,9 +4334,9 @@
         "red": "assets/daglings/overvolt_red.png"
       },
       "keys": {
-        "full": "4ad8ee6d0c5eec06",
-        "window": "cf3d67d8a6a26739",
-        "red": "b44eddd7d21bbbb0"
+        "full": "2d0a85eb00a77d88",
+        "window": "1aec4b08018d7b9a",
+        "red": "b5fd79f9727b4ff6"
       },
       "measured": {
         "full": {
@@ -4341,8 +4346,8 @@
           "bottom": 0.9993
         },
         "window": {
-          "left": 0.1571,
-          "right": 0.8437,
+          "left": 0.1619,
+          "right": 0.8389,
           "top": 0.0391,
           "bottom": 0.953
         },
@@ -4431,7 +4436,7 @@
           "scale": 1,
           "offset": [
             0,
-            0
+            -0.04
           ],
           "fit": "frame",
           "feather": false
@@ -4449,7 +4454,7 @@
           "scale": 1,
           "offset": [
             0,
-            0
+            -0.04
           ],
           "fit": "frame",
           "feather": false
@@ -4461,16 +4466,16 @@
         "red": "assets/daglings/pitchling_red.png"
       },
       "keys": {
-        "full": "b974e8e6edada28f",
-        "window": "65ed1afdd43e61de",
-        "red": "0b7ade6f83900137"
+        "full": "dfc28a81439a0591",
+        "window": "e2b860e7d673fc8c",
+        "red": "c35a6ff351ab5800"
       },
       "measured": {
         "full": {
           "left": 0.0074,
           "right": 0.9972,
-          "top": 0.0035,
-          "bottom": 0.9675
+          "top": -0.0359,
+          "bottom": 0.9282
         },
         "window": {
           "left": 0.1483,
@@ -4481,8 +4486,8 @@
         "red": {
           "left": 0.0037,
           "right": 0.9963,
-          "top": 0.0048,
-          "bottom": 0.9938
+          "top": -0.0352,
+          "bottom": 0.9537
         }
       },
       "before": {
@@ -4569,10 +4574,10 @@
           "scale": 1,
           "offset": [
             0,
-            0
+            -0.06
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "window": {
           "scale": 1,
@@ -4581,16 +4586,16 @@
             0
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         },
         "red": {
           "scale": 1,
           "offset": [
             0,
-            0
+            -0.06
           ],
           "fit": "frame",
-          "feather": false
+          "feather": true
         }
       },
       "art": {
@@ -4599,28 +4604,28 @@
         "red": "assets/daglings/rublet_red.png"
       },
       "keys": {
-        "full": "f5dd72a53cd00d5f",
-        "window": "47463cec6fd9b21e",
-        "red": "6b6ebd150f143f89"
+        "full": "4225aa2d0ebdd0f6",
+        "window": "a389bff97826256a",
+        "red": "b2f48fdb6d5c31b1"
       },
       "measured": {
         "full": {
           "left": 0,
           "right": 1,
-          "top": 0.0035,
-          "bottom": 0.9979
+          "top": -0.0566,
+          "bottom": 0.9378
         },
         "window": {
           "left": 0.1555,
-          "right": 0.8445,
+          "right": 0.8397,
           "top": 0.0391,
           "bottom": 0.953
         },
         "red": {
           "left": 0,
           "right": 1,
-          "top": 0.0035,
-          "bottom": 0.9979
+          "top": -0.0566,
+          "bottom": 0.9378
         }
       },
       "before": {
@@ -4731,9 +4736,9 @@
         "red": "assets/daglings/dredgill_red.png"
       },
       "keys": {
-        "full": "0374be019785c118",
-        "window": "a12f202b23618ec5",
-        "red": "75ca6034996453ab"
+        "full": "414eec851c7d8c5c",
+        "window": "85a319fce877d708",
+        "red": "fe030a3b56f126e6"
       },
       "measured": {
         "full": {
@@ -4830,10 +4835,10 @@
       },
       "placement": {
         "full": {
-          "scale": 1,
+          "scale": 0.94,
           "offset": [
             0,
-            0
+            -0.08
           ],
           "fit": "frame",
           "feather": false
@@ -4848,10 +4853,10 @@
           "feather": false
         },
         "red": {
-          "scale": 1,
+          "scale": 0.94,
           "offset": [
             0,
-            0
+            -0.08
           ],
           "fit": "frame",
           "feather": false
@@ -4863,16 +4868,16 @@
         "red": "assets/daglings/dredgmaw_red.png"
       },
       "keys": {
-        "full": "502691c998859298",
-        "window": "7cd49df4273e34e9",
-        "red": "77165e6ee12e55eb"
+        "full": "e8f80aaaa4f81f43",
+        "window": "96b6a788dc5c7679",
+        "red": "961235647b588db2"
       },
       "measured": {
         "full": {
-          "left": 0.0055,
-          "right": 0.9963,
-          "top": 0.0028,
-          "bottom": 0.9945
+          "left": 0.035,
+          "right": 0.9659,
+          "top": -0.0477,
+          "bottom": 0.8847
         },
         "window": {
           "left": 0.1579,
@@ -4881,10 +4886,10 @@
           "bottom": 0.953
         },
         "red": {
-          "left": 0.0055,
-          "right": 0.9963,
-          "top": 0.0028,
-          "bottom": 0.9945
+          "left": 0.035,
+          "right": 0.9659,
+          "top": -0.0477,
+          "bottom": 0.8847
         }
       },
       "before": {

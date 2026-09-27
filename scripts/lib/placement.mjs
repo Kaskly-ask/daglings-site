@@ -86,7 +86,7 @@
  * OPTIONAL, default 1 and [0, 0]. A species is corrected only where its
  * generator framing does not read right on the card: `art_scale` /
  * `art_offset` (and `window_*` for the square, `red_*` for the red, each
- * falling back to `art_*`). The scale multiplies the size about the frame's
+ * `red_*` falling back to `art_*`, `window_*` defaulting on their own). The scale multiplies the size about the frame's
  * centre; the offset (fractions of the frame, +x right, +y down) moves the
  * finished placement — both AFTER the rules above, whichever fit is in use.
  */
@@ -155,11 +155,16 @@ const pair = (v, d) =>
   Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === "number" && Number.isFinite(n)) ? v : d;
 
 /**
- * The per-species correction keys, by layout. `window_*` and `red_*` fall
- * back to `art_*`, key by key, so they are written only where a layout needs
- * something different — the window because a square frames a 3:4 figure
- * differently, the red because a species's `_red` cutout can be a different
+ * The per-species correction keys, by layout.
+ *
+ * `red_*` fall back to `art_*`, key by key: red is the same full-art framing,
+ * so it takes the same correction unless a `_red` cutout is a different
  * render, framed differently on its canvas.
+ *
+ * `window_*` do NOT fall back: they default to 1 and [0, 0] on their own. The
+ * windowed fit (body to the window's height) does not start from the full-art
+ * framing, so a full-art correction — a lift to clear the chip zone — means
+ * nothing there, and inheriting it would push the body out of the window.
  */
 export const CORRECTION_KEYS = {
   full: ["art_scale", "art_offset"],
@@ -177,9 +182,11 @@ export function correctionFor(species, layout) {
   const offset = pair(species.art_offset, [0, 0]);
   const fit = FITS.includes(species.art_fit) ? species.art_fit : FITS[0];
   const flags = { fit, feather: species.art_feather === true };
-  if (layout === "window" || layout === "red") {
-    const [sk, ok] = CORRECTION_KEYS[layout];
-    return { scale: num(species[sk], scale), offset: pair(species[ok], offset), ...flags };
+  if (layout === "window") {
+    return { scale: num(species.window_scale, 1), offset: pair(species.window_offset, [0, 0]), ...flags };
+  }
+  if (layout === "red") {
+    return { scale: num(species.red_scale, scale), offset: pair(species.red_offset, offset), ...flags };
   }
   return { scale, offset, ...flags };
 }

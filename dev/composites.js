@@ -73,7 +73,7 @@ async function render() {
   help.innerHTML =
     "Drag a canvas or use the arrows to move; the slider scales. <b>Arrow keys</b> nudge the last canvas you " +
     "touched while its row has focus (Shift = ×4, <b>+</b>/<b>−</b> scale). Windowed and red start as " +
-    "<i>same as full art</i> and only get their own values once you change them. <b>Save</b> writes that one " +
+    "their defaults — red <i>same as full art</i>, windowed its own fit — until you change them. <b>Save</b> writes that one " +
     "species to <code>data/daglings.json</code> through the dev server and re-composites it.";
   header.append(help);
 
@@ -380,8 +380,11 @@ async function render() {
     });
     ctl.append(scale, readout, nudges, centreX);
     if (layout !== "full") {
-      const follow = el("button", "btn btn--small", "Same as full art");
-      follow.title = `Clear ${CORRECTION_KEYS[layout].join(" / ")} so this layout follows art_scale / art_offset.`;
+      const follow = el("button", "btn btn--small", layout === "red" ? "Same as full art" : "Default");
+      follow.title =
+        layout === "red"
+          ? `Clear ${CORRECTION_KEYS[layout].join(" / ")} so this layout follows art_scale / art_offset.`
+          : `Clear ${CORRECTION_KEYS[layout].join(" / ")}: the window's own fit, uncorrected.`;
       follow.addEventListener("click", () => {
         for (const k of CORRECTION_KEYS[layout]) delete r.corr[k];
         changed(r);
@@ -451,11 +454,14 @@ async function render() {
     const o = structuredClone(corr);
     if (o.art_scale === 1) delete o.art_scale;
     if (o.art_offset && o.art_offset[0] === 0 && o.art_offset[1] === 0) delete o.art_offset;
+    // Red defaults to whatever full art is; the window defaults to 1, [0, 0].
     const base = correctionFor(o, "full");
+    const defaults = { window: { scale: 1, offset: [0, 0] }, red: base };
     for (const layout of ["window", "red"]) {
       const [sk, ok] = CORRECTION_KEYS[layout];
-      if (o[sk] !== undefined && o[sk] === base.scale) delete o[sk];
-      if (o[ok] !== undefined && o[ok][0] === base.offset[0] && o[ok][1] === base.offset[1]) delete o[ok];
+      const d = defaults[layout];
+      if (o[sk] !== undefined && o[sk] === d.scale) delete o[sk];
+      if (o[ok] !== undefined && o[ok][0] === d.offset[0] && o[ok][1] === d.offset[1]) delete o[ok];
     }
     return o;
   }
@@ -467,7 +473,7 @@ async function render() {
       const own = layout === "full" || CORRECTION_KEYS[layout].some((k) => r.corr[k] !== undefined);
       r.readouts[layout].scale.value = String(c.scale);
       r.readouts[layout].readout.textContent =
-        `×${c.scale.toFixed(3)} [${c.offset.map((v) => v.toFixed(3)).join(", ")}]` + (own ? "" : " (same as full)");
+        `×${c.scale.toFixed(3)} [${c.offset.map((v) => v.toFixed(3)).join(", ")}]` + (own ? "" : (layout === "red" ? " (same as full)" : " (default)"));
       if (r.live) draw(r, layout);
     }
     const keys = Object.keys(r.corr);

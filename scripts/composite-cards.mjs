@@ -59,7 +59,8 @@
  *   "art_offset": [0, 0]   moves it, as fractions of the frame's width and
  *                          height; +x right, +y down
  *   "window_scale", "window_offset"
- *                          the windowed (square) art only; absent = art_*
+ *                          the windowed (square) art only; absent = 1, [0, 0]
+ *                          (NOT art_*: the window's fit is its own)
  *   "red_scale", "red_offset"
  *                          the red only, for a `_red` cutout framed differently
  *                          from the blue on its canvas; absent = art_*
@@ -671,8 +672,10 @@ const manifest = {
     frame: FRAME,
     art_scale: 1,
     art_offset: [0, 0],
-    window_scale: "art_scale",
-    window_offset: "art_offset",
+    window_scale: 1,
+    window_offset: [0, 0],
+    red_scale: "art_scale",
+    red_offset: "art_offset",
     shadow: SHADOW,
   },
   alpha: Object.fromEntries(

@@ -5131,41 +5131,62 @@ offset (fractions of the frame, +x right, +y down) moves the result.
 
 | keys | layout | falls back to |
 | --- | --- | --- |
-| `art_scale`, `art_offset` | full-art blue (and red, and window, unless set) | `1`, `[0, 0]` |
-| `window_scale`, `window_offset` | windowed square | `art_*` |
+| `art_scale`, `art_offset` | full-art blue (and red, unless set) | `1`, `[0, 0]` |
+| `window_scale`, `window_offset` | windowed square | `1`, `[0, 0]`, **not** `art_*` |
 | `red_scale`, `red_offset` | full-art red, for a `_red` cutout framed differently from the blue | `art_*` |
 
-**Every species is at default.** Pinchill's `art_scale 0.85` and Kindling's
-`art_offset [-0.03, 0]` corrected the old fit. Relative to the new one they
-mean something else, so they were removed.
+**The window does not inherit full-art corrections.** It used to fall back
+to `art_*`. But the windowed fit (body to the window's height) does not start
+from the full-art framing, so a lift that clears the chip zone would push the
+body out of the window. `correctionFor()`, the dev tool's normalising and
+`tools/serve.py`'s save all default `window_*` to 1 and [0, 0] now. Red still
+follows `art_*`: it is the same full-art framing.
 
-**Generator framing that probably wants a value** (judged on the contact
-sheet; none set yet):
+Pinchill's `art_scale 0.85` and Kindling's `art_offset [-0.03, 0]`
+corrected the old fit and were removed.
 
-| species | layout | what is off |
+**Full-art values set by eye** (27 Sep), judged with the name bar (top 11%)
+and chip line (0.70) drawn. They apply to blue and red; the window is
+untouched.
+
+| species | set | why |
 | --- | --- | --- |
-| carapip | full | Squarer canvas: small in the middle band, face near the chip line. Wants `art_scale` up and a lift. |
-| gigabyte | full | Squarer canvas: head and jaw sit on the chip line, lower right. Same fix. |
-| dredgmaw | full | The mouth, which is most of its face, is under the chip zone. |
-| rublet, pitchling | full | Jaw (Rublet) and mouth (Pitchling) run into the chip zone. Borderline. |
-| wattson | full | The bulb touches the canvas top, so the full-art name bar covers its top. |
+| carapip | `art_scale 1.08`, `art_offset [0, -0.08]` | Squarer canvas: small and low, face on the chip line. Now the face sits at ~0.6. |
+| gigabyte | `art_scale 1.02`, `art_offset [0, -0.14]` | Squarer canvas: head and jaw on the chip line, lower right. A bigger scale pushed the tail off the top, so it is mostly lift. |
+| dredgmaw | `art_scale 0.94`, `art_offset [0, -0.08]` | The mouth, most of its face, was under the chips. Shrunk a touch so the lift does not throw the rocks on its back off the top. |
+| wattson | `art_offset [0, 0.065]` | The bulb touched the canvas top, under the name bar. Moved **down** rather than shrunk: its `_red` cutout is cut at the right, and a scale-down would expose that cut. |
+| rublet | `art_offset [0, -0.06]` | Jaw into the chip zone. Small lift; the lower teeth still touch the line. |
+| pitchling | `art_offset [0, -0.04]` | Mouth into the chip zone. Small lift. |
 
-**Windowed cards that show a straight cut edge.** The body is sized by
-height, so a render cut at its left or right ends inside the window. The
-compositor warns on every run:
+**Temporary: `"art_feather": true` on the 12 windowed cards whose render is
+cut at a side.** The body is sized by height, so a left or right cut ends
+inside the window. Without the flag it shows as a straight line, and the fade
+hides it for now. Top and bottom cuts sit exactly on the window's edges and
+need nothing. Full art is edge to edge, so the flag changes nothing there.
 
-carapace (right), carapex (right), terrorbyte (left), pinchill (right),
-barrelice (right), huskrit (left + right), prismek (left + right), weldpeck
-(right), ruckus (left), kindling (right), overvolt (left + right), rublet
-(right).
+**Regeneration list — fresh cutout, with margin on every side.** When a new
+cutout lands, **take `art_feather` off that species** and run `npm run
+assets`. The compositor warns again if the new render still touches a side.
 
-Each wants `"art_feather": true` or a fresh cutout. Top and bottom cuts
-(eruptide, huskrit, prismek, weldpeck, overvolt) sit exactly on the window's
-edges and do not show.
+| species | cut at | notes |
+| --- | --- | --- |
+| carapace | right | |
+| carapex | right | |
+| terrorbyte | left | |
+| pinchill | right | |
+| barrelice | right | The fade crosses the dome. |
+| huskrit | left, right, top | Legs at both sides, stalk at the top. |
+| prismek | left, right, bottom | A pipe running off both sides. |
+| weldpeck | right, top, bottom | The post. |
+| ruckus | left | |
+| kindling | right | |
+| overvolt | all four | A full-bleed render, not a cutout. |
+| rublet | right | The fade crosses the jaw. |
 
-In general, under the generator framing the bottom ~20% of most full-art
-creatures is under the chip zone (mass boxes end at 0.85–0.97 of the frame).
-That is the framing, not a fault.
+Under the generator framing the bottom ~20% of most full-art creatures is
+under the chip zone (mass boxes end at 0.85–0.97 of the frame). **That is by
+design**: the card spec makes the bottom ~30% overlay territory. Only a face
+or mouth under the chips gets a value.
 
 **The contact sheet checks the window.** Each composite's trimmed body is
 **measured back off its own pixels** and recorded in `composites.json`

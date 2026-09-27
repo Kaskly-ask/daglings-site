@@ -801,8 +801,10 @@ red (red is always full-art); gold and purple stay CSS grades over the red.
   default. Per species, only where the eye says so: `"art_scale"` (default
   `1`, about the frame's centre) / `"art_offset"` (`[x, y]` fractions of the
   frame, default `[0, 0]`), `"window_scale"` / `"window_offset"` for the
-  square and `"red_scale"` / `"red_offset"` for the red, both falling back to
-  `art_*`. `"art_feather": true` fades a cut side left inside the frame;
+  square (defaulting to `1` / `[0, 0]` on their own — the window's fit is
+  independent, so a full-art lift must not move it) and `"red_scale"` /
+  `"red_offset"` for the red (falling back to `art_*`). The HANDOFF §34
+  regeneration list is the set of species on a temporary `art_feather`. `"art_feather": true` fades a cut side left inside the frame;
   `"art_fit": "mass"` puts one species back on the old one-size fit (mass box,
   safe area, centre of mass, cut shift and fade). The old fit's 6% shift toward
   a cut side is what threw the windowed cards off-centre, toward their cuts.

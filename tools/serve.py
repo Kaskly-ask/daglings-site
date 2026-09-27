@@ -230,8 +230,9 @@ def normalise_placement(body) -> tuple[str, dict]:
             raise PlacementError(f"{k} must be [x, y]")
         vals[k] = [_number(n, *OFFSET_LIMITS, k) for n in v]
 
-    # Only what differs from the default is stored. art_* default to 1 and
-    # [0, 0]; window_* and red_* default to whatever art_* are.
+    # Only what differs from the default is stored. art_* and window_* default
+    # to 1 and [0, 0]; red_* default to whatever art_* are (placement.mjs
+    # correctionFor is the rule — the window's fit is its own).
     art_scale = vals.get("art_scale", 1.0)
     art_offset = vals.get("art_offset", [0.0, 0.0])
     store = {}
@@ -239,10 +240,10 @@ def normalise_placement(body) -> tuple[str, dict]:
         store["art_scale"] = art_scale
     if art_offset != [0.0, 0.0]:
         store["art_offset"] = art_offset
-    for prefix in ("window", "red"):
-        if vals.get(f"{prefix}_scale", art_scale) != art_scale:
+    for prefix, d_scale, d_offset in (("window", 1.0, [0.0, 0.0]), ("red", art_scale, art_offset)):
+        if vals.get(f"{prefix}_scale", d_scale) != d_scale:
             store[f"{prefix}_scale"] = vals[f"{prefix}_scale"]
-        if vals.get(f"{prefix}_offset", art_offset) != art_offset:
+        if vals.get(f"{prefix}_offset", d_offset) != d_offset:
             store[f"{prefix}_offset"] = vals[f"{prefix}_offset"]
     return sid, store
 
