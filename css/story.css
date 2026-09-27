@@ -691,14 +691,23 @@ body.dg-cut-open { overflow: hidden; }
 .dg-cut__portrait--gold::before {
   background: radial-gradient(60% 55% at 50% 62%, rgba(242, 201, 76, 0.26), transparent 70%);
 }
-/* A gold frame is Seraphine's, and it is a frame — a line around the figure's
-   box, not a glow on the artwork. */
+/* A gold frame is Seraphine's, and it is a frame — a line BEHIND the figure
+   and CLEAR of it, not a glow on the artwork. It used to be drawn above the
+   figure and inside its box (inset 4%), so the top edge ran straight through
+   her head. Now: the portrait is its own stacking context, the frame sits
+   under the pose (z-index 0 against the pose's 1), and it stands outside the
+   figure's box on the top and sides, with a soft gold edge glow. */
+.dg-cut__portrait { isolation: isolate; }
+.dg-cut__portrait::before { z-index: 0; }
+.dg-cut__pose { z-index: 1; }
 .dg-cut__portrait--gold::after {
   content: "";
   position: absolute;
-  inset: 4% 2% 0;
-  border: 2px solid rgba(242, 201, 76, 0.6);
+  z-index: 0;
+  inset: -6% -4% 0;
+  border: 2px solid rgba(242, 201, 76, 0.55);
   border-bottom: 0;
+  box-shadow: 0 0 22px rgba(242, 201, 76, 0.22), inset 0 0 26px rgba(242, 201, 76, 0.1);
   pointer-events: none;
 }
 
@@ -724,6 +733,17 @@ body.dg-cut-open { overflow: hidden; }
 }
 .dg-cut__portrait.is-speaking .dg-cut__face { filter: none; }
 .dg-cut__portrait.is-yielding { opacity: 0.8; }
+/* A shared portrait (the Colts) never moves between voices; the half that is
+   not speaking dims a little instead (js/scene-cues.js, `voice`). A mask
+   rather than a filter, because a filter cannot be applied to half an image. */
+.dg-cut__portrait[data-voice="left"] .dg-cut__face {
+  -webkit-mask-image: linear-gradient(90deg, #000 44%, rgba(0, 0, 0, 0.62) 64%);
+  mask-image: linear-gradient(90deg, #000 44%, rgba(0, 0, 0, 0.62) 64%);
+}
+.dg-cut__portrait[data-voice="right"] .dg-cut__face {
+  -webkit-mask-image: linear-gradient(270deg, #000 44%, rgba(0, 0, 0, 0.62) 64%);
+  mask-image: linear-gradient(270deg, #000 44%, rgba(0, 0, 0, 0.62) 64%);
+}
 
 /* LEAN IN on a short or exclaimed line: toward the middle of the screen,
    whichever side the portrait is on. */

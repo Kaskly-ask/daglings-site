@@ -161,7 +161,7 @@ No mid-turn interrupts. One player takes their whole turn, then the other.
    turn opens in the draw phase and the player takes the draw themselves (taps
    their deck). **Nothing else is legal until they have.** The draw and the 2
    blocks arrive together; there is no way to take one without the other.
-2. Play cards (pay level cost from bank), in Attack or Defense mode, face-up or
+2. Play a card from your hand (pay level cost from bank), in Attack or Defense mode, face-up or
    face-down.
 3. Turn any of your own face-down cards face-up if desired. This is **not** a
    reveal — see §8.

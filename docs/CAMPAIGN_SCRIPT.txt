@@ -16,7 +16,7 @@ Caption: In the morning it's still staring at him, and he writes one line in his
 Caption: As the chain grows, more creatures come up out of the blocks. Miners call them Daglings.
 Caption: Nobody knows what they are or where they come from.
 Caption: Daglabs is where they're kept and studied. You're the new duelist there.
-Caption: Nine people at Daglabs have each seen something they can't explain. Beat them at cards and they'll tell you.
+Caption: Nine people at Daglabs have each seen something they can't explain. Beat them in a battle and they'll tell you.
 Caption: Wren freed the first one. He hasn't talked about that night since. Find out why.
 
 
@@ -26,9 +26,9 @@ Caption: Wren freed the first one. He hasn't talked about that night since. Find
 Pell: Oh! You're the new duelist. Hi. I'm Pell.
 Pell: This is intake. Every Dagling a miner frees comes through here first.
 Pell: The small Daglings live in this jar. Mostly Pinchills. Mind your fingers, they pinch.
-Pell: Those are my Pinchills, pinching each other. Dennis, Nettle, and the loud one, Mrs. Ferrow.
+Pell: That's them, pinching each other. Dennis, Nettle, and the loud one, Mrs. Ferrow.
 Pell: Nobody ever wants to duel intake. So. Show me what you've got.
-You: Show Pell your deck.
+You: Battle Pell
 
 -- Rematch, after one or two losses --
 Pell: Back for another go at the jar? Dennis the Pinchill has been pinching the lid for you.
@@ -87,14 +87,14 @@ Pell: Take your time. I'll just… talk to Mrs. Ferrow. She's the Pinchill pinch
 -- Win --
 Pell: You beat intake. Okay. You get one thing I don't write down.
 Pell: My jar of Pinchills argues all day, clicking and pinching. It's never quiet in here.
-Pell: Except sometimes every Pinchill in the jar stops pinching, all at once.
+Pell: Except sometimes they all stop pinching. All at once.
 Pell: Dennis, Nettle, even Mrs. Ferrow. Claws still. The jar goes dead quiet.
 Pell: Every time the jar goes quiet, the chain runs wide right after.
-Pell: The Pinchills go quiet before the wide run, not after it. They know first.
-Pell: I don't know what the Pinchills hear. I just stopped liking the silence.
+Pell: They go quiet before the wide run, not after it. They know first.
+Pell: I don't know what they hear. I just stopped liking the silence.
 Pell: Go find Marrow Vey. He's a miner. He works the narrow stretch.
-Pell: Marrow won't want to talk to you. Go anyway.
-You: Go find Marrow Vey.
+Pell: He won't want to talk to you. Go anyway.
+You: Go find Marrow Vey
 
 -- Loss --
 Pell: Aw. My Pinchills pinched you to bits. Don't feel bad, they're mean.
@@ -112,7 +112,7 @@ Marrow Vey: Small's honest. You see the bottom. You know what you pulled up.
 Marrow Vey: Work a deep block and you pull up whatever's in there.
 Marrow Vey: I owe the miner who freed the first Dagling a pick. He won't take it back. Says he's finished.
 Marrow Vey: You want a duel. Fine. Keep the duel shallow.
-You: Deal. Keep it shallow.
+You: Battle Marrow
 
 -- Rematch, after one or two losses --
 Marrow Vey: Again? Fine. Same walls.
@@ -174,15 +174,15 @@ Marrow Vey: No rush. Rock's patient. So am I.
 -- Win --
 Marrow Vey: Hm. Fair. You beat me. Sit down a minute.
 Marrow Vey: The first Dagling anyone ever freed was a Carapip. Crab the size of your fist. Three plates. Stares.
-Marrow Vey: I was there the night that first Carapip came up. Two stations over.
+Marrow Vey: I was there the night it came up. Two stations over.
 Marrow Vey: Everyone heard the rig ping. Everyone ran over to stare at the little crab.
 Marrow Vey: I didn't look at the crab. I watched the miner.
-Marrow Vey: The miner just stopped typing. Took his hands off the keys.
-Marrow Vey: The miner didn't cheer. Didn't call anyone. Wrote one line in his notebook.
-Marrow Vey: That miner sat at his desk till morning, and the crab stared right back.
+Marrow Vey: He just stopped typing. Took his hands off the keys.
+Marrow Vey: Didn't cheer. Didn't call anyone. Wrote one line in his notebook.
+Marrow Vey: Then he sat at his desk till morning, and the crab stared right back.
 Marrow Vey: I don't remember the crab. I remember the man at the desk.
 Marrow Vey: Go find Odile Rask. She runs the fast rigs. She'll talk your ear off.
-You: Go find Odile Rask.
+You: Go find Odile Rask
 
 -- Loss --
 Marrow Vey: Told you. Walls.
@@ -199,7 +199,7 @@ Odile Rask: Odile Rask. I run the fast rigs. Ten blocks a second, all day.
 Odile Rask: You know what ten a second does to a person? Makes them fast.
 Odile Rask: That's Sprocket, my Kiwatt, sparks jumping off her crest. She does that before a wide block.
 Odile Rask: Clock says you're already late. Deal.
-You: Deal. Fast.
+You: Battle Odile
 
 -- Rematch, after one or two losses --
 Odile Rask: Again. Faster this time. Go.
@@ -262,14 +262,14 @@ Odile Rask: Any day now. Sprocket's preening her crest out of boredom.
 Odile Rask: Okay, okay, you beat me, fine. Want to see something quicker?
 Odile Rask: Sprocket, my Kiwatt, sparks off her crest right before the chain runs wide.
 Odile Rask: Little blue sparks on her crest feathers, then the wide run hits.
-Odile Rask: I timed Sprocket's sparks against every wide run for a whole season. Stopwatch.
-Odile Rask: Sprocket sparks four point two seconds before the run. Every time.
+Odile Rask: So I timed her. Every wide run, a whole season. Stopwatch.
+Odile Rask: Four point two seconds before the run, she sparks. Every time.
 Odile Rask: Not four seconds, not four and a half. Four point two, to the tenth.
 Odile Rask: The chain doesn't know it's about to go wide. My bird does.
-Odile Rask: Sprocket's crest is the one thing I shut up for.
+Odile Rask: She's the one thing I shut up for.
 Odile Rask: Next is Dr. Ilse Varga. She maps the tunnels the big Daglings dig.
-Odile Rask: Dr. Varga is slow on purpose, which is worse than slow by accident.
-You: Go find Dr. Varga.
+Odile Rask: She's slow on purpose, which is worse than slow by accident.
+You: Go find Dr. Varga
 
 -- Loss --
 Odile Rask: Too slow. Not your fault. Everyone is.
@@ -286,7 +286,7 @@ Dr. Ilse Varga: Dredgmaws are the big Ground Daglings. They chew straight tunnel
 Dr. Ilse Varga: This is my map of every tunnel. Blue ink is last week. Red ink is today.
 Dr. Ilse Varga: One line on this map is not mine. The initials are W.A. Wren Achterberg. In pencil.
 Dr. Ilse Varga: You are going to attack my walls. Everyone does. Take your time.
-You: Begin.
+You: Battle Dr. Varga
 
 -- Rematch, after one or two losses --
 Dr. Ilse Varga: Again. The map has not changed. Neither have my walls.
@@ -351,15 +351,15 @@ Dr. Ilse Varga: Take your time. I am used to it.
 Dr. Ilse Varga: Acceptable. Better than acceptable. You beat me. Come to the table.
 Dr. Ilse Varga: This is my map of every tunnel the Dredgmaws have chewed, since the first.
 Dr. Ilse Varga: The Daglabs catalogue says the tunnels all point the same way.
-Dr. Ilse Varga: The catalogue took that fact from my map. Here is what I did not give Daglabs.
+Dr. Ilse Varga: That is true. They took it from my map. Here is what I did not give them.
 Dr. Ilse Varga: At first the tunnels wandered. Random headings. Good.
 Dr. Ilse Varga: Now look at the red ink. Every new tunnel bends toward one spot.
 Dr. Ilse Varga: Two seasons ago the newest tunnels were four degrees apart. Last season, one and a half.
-Dr. Ilse Varga: The Dredgmaw tunnels are converging on one point. I have not drawn the point.
-Dr. Ilse Varga: I would prefer not to draw that point.
+Dr. Ilse Varga: They are converging on one point. I have not drawn the point.
+Dr. Ilse Varga: I would prefer not to.
 Dr. Ilse Varga: Next is Halloran. He is the miner who works the red blocks.
-Dr. Ilse Varga: Halloran is tired. Do not mistake tired for slow.
-You: Point at the empty spot.
+Dr. Ilse Varga: He is tired. Do not mistake tired for slow. And stop looking at the empty spot.
+You: Go find Halloran
 
 -- Loss --
 Dr. Ilse Varga: Walls. As predicted.
@@ -376,8 +376,8 @@ Halloran: Halloran. I'm a miner. I work red blocks.
 Halloran: A red block is one the chain nearly threw away. It keeps them, but only just.
 Halloran: A Dagling out of a red block comes up backwards. Same creature. Wrong way round.
 Halloran: Nobody wants to work reds. Too tangled. I do. Don't ask me why.
-Halloran: I've got a red in this deck. One duel. Then I sleep. I've said that before.
-You: Pour him fresh coffee.
+Halloran: I've got a red in this deck. One duel, then I sleep. Pour me a fresh coffee first.
+You: Battle Halloran
 
 -- Rematch, after one or two losses --
 Halloran: Still here. So's my red Terrorbyte, still smoking.
@@ -441,16 +441,16 @@ Halloran: Take your time. I'm not going anywhere. Evidently.
 -- Win --
 Halloran: Good. You beat me. Now I can sit.
 Halloran: There's a red Terrorbyte at Daglabs, armoured and still smouldering. They call it the Rejected. I freed it.
-Halloran: The Rejected took me four tries to free. Everyone knows that part.
+Halloran: Took me four tries. Everyone knows that part.
 Halloran: Three nights I worked that red block. Three nights the tangle held.
 Halloran: Nobody asks about what happened between try three and try four.
 Halloran: After try three I walked out. Stood in the corridor for an hour. Did nothing.
-Halloran: When I came back, the tangle round the Rejected had loosened. By itself.
-Halloran: Nobody touched that red block. I checked. Three nights of work. One hour of not.
-Halloran: I didn't free the Rejected. The Rejected let go.
+Halloran: When I came back, the tangle had loosened. By itself.
+Halloran: Nobody touched it. I checked. Three nights of work. One hour of not.
+Halloran: I didn't free the Rejected. It let go.
 Halloran: Next is Brother Tam. He thinks we should stop mining Daglings.
-Halloran: Tam'll ask you to stop. Beat him anyway.
-You: Stand with him a while.
+Halloran: He'll ask you to stop. Beat him anyway. Stand here a minute first.
+You: Go find Brother Tam
 
 -- Loss --
 Halloran: Reds don't lose clean. Neither do I.
@@ -464,11 +464,11 @@ You: One more.
 -- Intro --
 Brother Tam: You're the new duelist. Sit. You carry your deck like it's heavier than it is.
 Brother Tam: I'm Brother Tam. My order thinks Daglabs should stop mining Daglings.
-Brother Tam: I don't hate Daglings. I want to be clear about that. I think we should stop.
+Brother Tam: I don't hate them. I want to be clear about that. I think we should stop.
 Brother Tam: We keep count. One bead on this string for every Dagling ever freed.
 Brother Tam: Wren freed the very first Dagling. I blame him, and I pray for him.
-Brother Tam: Nobody here listens unless you duel them. So. Duel me.
-You: Sit across from him.
+Brother Tam: Nobody here listens unless you duel them. So sit across from me, and duel me.
+You: Battle Brother Tam
 
 -- Rematch, after one or two losses --
 Brother Tam: Again? Sit. I'll be as patient as before.
@@ -532,14 +532,14 @@ Brother Tam: Well played. You beat me. Here. Hold these.
 Brother Tam: One bead for every Dagling freed. One string for every wide run.
 Brother Tam: The strings get heavier each season. That's expected. The chain is growing.
 Brother Tam: But we measure the chain too. How wide it runs, how often.
-Brother Tam: The strings are getting heavier faster than the chain is growing.
+Brother Tam: And the strings are getting heavier faster than it's growing.
 Brother Tam: Same width of block, more Daglings inside it. Every season, more.
 Brother Tam: So either the chain is digging deeper into the tangle than it used to.
 Brother Tam: Or the Daglings are climbing up to meet it.
 Brother Tam: I'd like it to be the first one. I think it's the second.
 Brother Tam: Next are the Colt twins, Ash and Ember. They duel as a pair.
-Brother Tam: Be patient with both twins.
-You: Hold the heavy string.
+Brother Tam: Be patient with both of them. And give me back the heavy string.
+You: Go find the Colt twins
 
 -- Loss --
 Brother Tam: Don't be sorry. Most people want more than they can hold.
@@ -553,12 +553,12 @@ You: One more.
 Ash: Oh good. The new duelist!
 Ember: Brother Tam wrote ahead. He's worried about you.
 Ash: I'm Ash. That's Ember. We're twins. We duel together, one deck.
-Ember: Two duelists on one deck is allowed. Ash asks everyone.
+Ember: It's allowed. She asks everyone.
 Ash: Tam says nobody's allowed to duel Wren. He's the miner who freed the first one.
-Ember: We'd duel Wren.
+Ember: We'd duel him.
 Ash: We don't take turns.
-Ember: We take your turns.
-You: Shake both their hands.
+Ember: We take yours. Shake both our hands, then.
+You: Battle the Colts
 
 -- Rematch, after one or two losses --
 Ash: Again!
@@ -637,18 +637,18 @@ Ash: Don't take your time!
 
 -- Win --
 Ash: Aw. Okay. You beat us. That's fine. Ember?
-Ember: Ash, tell them about our Kindlings' lantern.
+Ember: Tell them about the lantern.
 Ash: We have two Kindlings. Freed from the same block, the same day.
-Ash: Our two Kindlings sleep curled up in one lantern. It stays warm for days.
-Ember: Both Kindlings wake up at the same instant. Every single morning.
-Ember: I tested the Kindlings. Put them in different rooms. Different floors of the building.
-Ember: Two clocks by two lanterns. Both Kindlings woke the same second. Every time.
-Ash: Two Kindlings waking up together! So sweet.
-Ember: The Kindlings waking together is a signal. Something is calling roll, and they answer.
-Ember: We slept in different rooms as kids. We woke up together too.
+Ash: They sleep curled up in one lantern. It stays warm for days.
+Ember: And they wake up at the same instant. Every single morning.
+Ember: I tested that. Put them in different rooms. Different floors of the building.
+Ember: Two clocks, two lanterns. They woke the same second. Every time.
+Ash: It's sweet!
+Ember: It's a signal. Something is calling roll, and they answer.
 Ash: Next is Seraphine Okoro. She freed the gold Overvolt, every gauge past the red line.
-Ash: Okoro has the only gold Dagling there is. She'll tell you about it whether you win or not.
-You: Look at Ember.
+Ash: It's the only gold Dagling there is. She'll tell you about it whether you win or not.
+Ember: We slept in different rooms as kids. We woke up together too.
+You: Go find Seraphine Okoro
 
 -- Loss --
 Ash: Told you.
@@ -666,8 +666,8 @@ Seraphine Okoro: Seraphine Okoro. Miner. Picture it: May the fifth, 2025. The Cr
 Seraphine Okoro: The day the chain went from one block a second to ten. I was on the rigs.
 Seraphine Okoro: Everything I own came up that afternoon. Including the only gold Dagling there is.
 Seraphine Okoro: People ask who the best miner alive is. Wrong question. Ask who quit.
-Seraphine Okoro: This deck has no defence. None. I've never needed defence. Try me.
-You: Applaud. Once.
+Seraphine Okoro: This deck has no defence. None. I've never needed it. Applaud once, then try me.
+You: Battle Seraphine
 
 -- Rematch, after one or two losses --
 Seraphine Okoro: Again? Good. I hate winning quietly.
@@ -728,16 +728,16 @@ Seraphine Okoro: Take your time. I'll hold the pose.
 -- Win --
 Seraphine Okoro: Bravo. Truly. You beat me. Come closer. This part isn't for the balcony.
 Seraphine Okoro: My gold Overvolt, every gauge past the red line. Daglabs calls it the Gauge. It lives on my dressing table.
-Seraphine Okoro: Before the chain runs wide, the Gauge leans. The whole creature. One direction.
-Seraphine Okoro: The Gauge leans toward the wide run that's coming. The catalogue says that much.
+Seraphine Okoro: Before the chain runs wide, it leans. The whole creature. One direction.
+Seraphine Okoro: Toward the wide run that's coming. The catalogue says that much.
 Seraphine Okoro: Here's what I checked twice and then stopped checking.
-Seraphine Okoro: The Gauge leans before the run. Before those blocks even exist.
-Seraphine Okoro: I matched the Gauge to the chain logs. It turns toward blocks nobody has mined yet.
-Seraphine Okoro: The Gauge won't lean on cue. I tested that. I can't make it lean.
+Seraphine Okoro: It leans before the run. Before those blocks even exist.
+Seraphine Okoro: I matched it to the chain logs. It turns toward blocks nobody has mined yet.
+Seraphine Okoro: It won't lean on cue. I tested that. I can't make it lean.
 Seraphine Okoro: Everyone thinks I'm the show. The Gauge is the show. I just watch it.
 Seraphine Okoro: Next is Kestrel Duane. She keeps the archive. Every log since day one.
-Seraphine Okoro: Nobody goes in Duane's archive. Go in there.
-You: Lean in closer.
+Seraphine Okoro: Nobody goes in there. Go in there.
+You: Go find Kestrel Duane
 
 -- Loss --
 Seraphine Okoro: Glass cannons. You knew.
@@ -753,8 +753,8 @@ Kestrel Duane: Quiet, please. You're the new duelist. I'm Kestrel Duane. This is
 Kestrel Duane: Every chain log since the first day. Every tape. Shelved by the hour.
 Kestrel Duane: You'll want to attack my face-down cards. Everyone does. Don't.
 Kestrel Duane: There's a tape in here of Wren, sitting up all night, staring at a crab on his desk.
-Kestrel Duane: I keep Wren's tape. Gloves on. Begin.
-You: Put on the gloves.
+Kestrel Duane: I keep it. Gloves on. Begin.
+You: Battle Kestrel
 
 -- Rematch, after one or two losses --
 Kestrel Duane: Again. The cards are face-down. They've been face-down.
@@ -815,16 +815,16 @@ Kestrel Duane: Take your time. The tapes do.
 -- Win --
 Kestrel Duane: Logged. You beat me. Come here.
 Kestrel Duane: Staticling. The Dagling that shows up as static on a screen before you see it.
-Kestrel Duane: The catalogue says Staticling was in the chain logs months before the First crawled out.
-Kestrel Duane: I wrote that catalogue line. It's true. It isn't the whole truth.
+Kestrel Duane: The catalogue says it was in the chain logs months before the First crawled out.
+Kestrel Duane: I wrote that line. It's true. It isn't the whole truth.
 Kestrel Duane: This is the log from genesis day. November 2021. The chain's first day.
-Kestrel Duane: On genesis day the chain was one block wide. No miners freeing anything.
-Kestrel Duane: Read the interference line on the genesis log. Same shape as a Staticling. Exactly the same.
+Kestrel Duane: One block wide. No miners freeing anything. Nothing to catch.
+Kestrel Duane: Read the interference line. Same shape as a Staticling. Exactly the same.
 Kestrel Duane: Something was already in the chain. On day one. Before any of us.
-Kestrel Duane: I haven't filed this genesis page. You are the second person to read it.
+Kestrel Duane: I haven't filed this page. You are the second person to read it.
 Kestrel Duane: Wren freed the First. He lives alone now and talks to nobody.
-Kestrel Duane: I'll tell you where Wren lives. That's the last thing I'll tell you.
-You: Read the line twice.
+Kestrel Duane: Read that line twice. Then I'll tell you where he lives. That's the last thing I'll tell you.
+You: Go find Wren
 
 -- Loss --
 Kestrel Duane: Quiet, wasn't it. It usually is.
@@ -838,11 +838,11 @@ You: Again.
 -- Intro --
 Wren Achterberg: You've come a long way down. You're the new duelist.
 Wren Achterberg: Wren Achterberg. Duane told you where I live. Duane keeps too much.
-Wren Achterberg: I know what you want. You want the night I freed the First.
-Wren Achterberg: I don't tell that night to anyone. Duane sends someone every few seasons. They don't get past the door.
+Wren Achterberg: I know what you want. You want that night. The night the First came up.
+Wren Achterberg: I don't give it out. Duane sends someone every few seasons. They don't get past the door.
 Wren Achterberg: I'll tell you now: you're not going to like how the story ends.
-Wren Achterberg: The duel, you might like. The end of the story, you won't.
-You: Sit. Say nothing.
+Wren Achterberg: Sit. Say nothing. The duel, you might like. The end of the story, you won't.
+You: Battle Wren
 
 -- Rematch, after one or two losses --
 Wren Achterberg: Sit. Same as before.
@@ -917,16 +917,16 @@ Wren Achterberg: Take all the time you like. I have.
 Wren Achterberg: …
 Wren Achterberg: All right. You beat me. You got past the door. Here.
 Wren Achterberg: The First is in the back room. A Carapip, fist-sized, three blue plates. It still lives with me.
-Wren Achterberg: The First doesn't eat. Doesn't move. For years it faced the wall, staring.
-Wren Achterberg: Then the First started turning. Slowly. A few degrees at a time.
-Wren Achterberg: The First has turned about a dozen times in all these years. I marked every one on the floor.
+Wren Achterberg: It doesn't eat. Doesn't move. For years it faced the wall, staring.
+Wren Achterberg: Then it started turning. Slowly. A few degrees at a time.
+Wren Achterberg: About a dozen turns in all these years. I marked every one on the floor.
 Wren Achterberg: There's a Forgekin at Daglabs, hammering, never looking up. Nobody knows what it's building.
-Wren Achterberg: The First is turning toward whatever that Forgekin is building.
-Wren Achterberg: Every turn, the First faces the Forgekin's work a little more squarely. The First is patient.
-Wren Achterberg: The First isn't afraid of what's being built. It's waiting for the work to be finished.
-Wren Achterberg: That's the end of the story. I told you you wouldn't like the end.
-Wren Achterberg: Marrow told you I sat up till morning that first night. I've started again.
-You: Stay till morning.
+Wren Achterberg: That's what the First is turning toward. Whatever it's building.
+Wren Achterberg: A little closer to facing it square, every time. It's patient about it.
+Wren Achterberg: It's not afraid of what's being built. It's waiting for it to be finished.
+Wren Achterberg: That's the end of the story. I told you you wouldn't like it.
+Wren Achterberg: Marrow told you I sat up till morning that first night. I've started again. Stay till morning, if you like.
+You: Back to the ladder
 
 -- Loss --
 Wren Achterberg: Not yet. Come back when you can wait.
@@ -935,6 +935,6 @@ You: One more.
 
 
 == LADDER COMPLETE ==
-Caption: The First, three blue plates in Wren's back room, turned again last night.
-Caption: The First is a little closer to facing the Forgekin's work.
+Caption: In Wren's back room, the First turned again last night.
+Caption: A little closer to facing whatever the Forgekin is building.
 Caption: Season One.

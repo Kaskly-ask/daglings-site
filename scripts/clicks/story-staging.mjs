@@ -72,6 +72,7 @@ const readBeat = () => {
           x: Math.round(portrait.getBoundingClientRect().left),
           expression: portrait.dataset.expression,
           yielding: portrait.classList.contains("is-yielding"),
+          voice: portrait.dataset.voice ?? "",
           filter: pose ? getComputedStyle(pose).filter : "",
         }
       : null,
@@ -205,17 +206,21 @@ export async function run(page) {
     r.note("every signature has a cutout — card fallback not reachable from the ladder");
   }
 
-  // --- 3. the speaker changes, the stage changes ---------------------------
+  // --- 3. two voices, one portrait: the nameplate changes, the portrait stays
+  /* A portrait crosses the stage only when a different DUELIST speaks. The
+     Colts share one portrait, so Ash handing to Ember changes the nameplate and
+     which half of the portrait is lit — never where the portrait stands. */
   const pair = data.duelists.find((d) => d.speakers >= 2);
   if (pair) {
     await play(page, "intro", pair.id);
     const beats = await readAll(page);
     const spoken = beats.filter((b) => b.who);
-    const whoLeft = spoken.find((b) => b.portrait?.left)?.who;
-    const whoRight = spoken.find((b) => b.portrait?.right)?.who;
-    r.expect(!!whoLeft && !!whoRight && whoLeft !== whoRight, `${pair.id}: two voices stand on two sides`, `left ${whoLeft}, right ${whoRight}`);
+    const names = new Set(spoken.map((b) => b.who));
+    r.expect(names.size >= 2, `${pair.id}: the nameplate changes with the voice`, [...names].join(", "));
     const xs = new Set(spoken.map((b) => b.portrait?.x));
-    r.expect(xs.size >= 2, "and the portrait visibly moves between them", `x positions ${[...xs].join(", ")}`);
+    r.eq(xs.size, 1, "and the portrait does not move between them", `x positions ${[...xs].join(", ")}`);
+    const voices = new Set(spoken.map((b) => b.portrait?.voice).filter(Boolean));
+    r.expect(voices.has("left") && voices.has("right"), "the speaking half of the portrait is lit", [...voices].join(", "));
     const ch = beats.find((b) => b.choice);
     r.eq(ch?.side, "right", "the player's line is on the player's side");
     r.expect(ch?.portrait?.yielding, "and the duelist yields the stage to it");

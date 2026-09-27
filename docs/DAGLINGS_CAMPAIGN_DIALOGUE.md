@@ -1,8 +1,8 @@
-# DAGLINGS — Campaign Dialogue (v3.2)
+# DAGLINGS — Campaign Dialogue (v3.3)
 
 The one rule v3.1 adds, and it beats every other rule in this file:
 
-**After every box, a brand-new player must be able to say who is talking, where they are, and what this person wants from them.** No pronoun before its noun. No reference to a thing the campaign hasn't shown. Names, jobs and places are said out loud. Style comes after clarity, never instead of it.
+**After every box, a brand-new player must be able to say who is talking, where they are, and what this person wants from them.** No pronoun before its noun. (v3.3: a scene names its subject at the start, and names it again only when another noun has come between; otherwise pronouns are fine, so the scene reads as speech.) No reference to a thing the campaign hasn't shown. Names, jobs and places are said out loud. Style comes after clarity, never instead of it.
 
 Carried over from v3: each duelist has a want, a tell and a contradiction (voice sheet under their name, not shown to players); reveals stay observations, never explanations; buttons are actions; Marrow's "sat till morning" is paid off by Wren's last line.
 
@@ -119,7 +119,7 @@ Shown on the duelist's card before any duel after the first. Reads campaign prog
 10. [Stage clears; DAG canvas widens to 10, 16; silhouettes flicker in the tangle] Caption: *As the chain grows, more creatures come up out of the blocks. Miners call them Daglings.*
 11. [DAG canvas, blocks stream] Caption: *Nobody knows what they are or where they come from.*
 12. [Daglabs interior] Caption: *Daglabs is where they're kept and studied. You're the new duelist there.*
-13. [The nine portraits fade in] Caption: *Nine people at Daglabs have each seen something they can't explain. Beat them at cards and they'll tell you.*
+13. [The nine portraits fade in] Caption: *Nine people at Daglabs have each seen something they can't explain. Beat them in a battle and they'll tell you.*
 14. [Wren's silhouette, dark, apart] Caption: *Wren freed the first one. He hasn't talked about that night since. Find out why.*
 
 ---
@@ -133,9 +133,9 @@ Voice sheet. Want: to be taken seriously as the one who notices first. Tell: the
 - pell: "Oh! You're the new duelist. Hi. I'm Pell."
 - pell: "This is intake. Every Dagling a miner frees comes through here first."
 - pell: "The small Daglings live in this jar. Mostly Pinchills. Mind your fingers, they pinch."
-- pell: "Those are my Pinchills, pinching each other. Dennis, Nettle, and the loud one, Mrs. Ferrow."
+- pell: "That's them, pinching each other. Dennis, Nettle, and the loud one, Mrs. Ferrow."
 - pell: "Nobody ever wants to duel intake. So. Show me what you've got."
-- you: "Show Pell your deck."
+- you: "Battle Pell"
 
 **during**
 - start → pell: "Right! Pinchills first, claws up and already arguing. My whole deck is basically Pinchills."
@@ -159,14 +159,14 @@ Voice sheet. Want: to be taken seriously as the one who notices first. Tell: the
 **win**
 - pell: "You beat intake. Okay. You get one thing I don't write down."
 - pell: "My jar of Pinchills argues all day, clicking and pinching. It's never quiet in here."
-- pell: "Except sometimes every Pinchill in the jar stops pinching, all at once."
+- pell: "Except sometimes they all stop pinching. All at once."
 - pell: "Dennis, Nettle, even Mrs. Ferrow. Claws still. The jar goes dead quiet."
 - pell: "Every time the jar goes quiet, the chain runs wide right after."
-- pell: "The Pinchills go quiet before the wide run, not after it. They know first."
-- pell: "I don't know what the Pinchills hear. I just stopped liking the silence."
+- pell: "They go quiet before the wide run, not after it. They know first."
+- pell: "I don't know what they hear. I just stopped liking the silence."
 - pell: "Go find Marrow Vey. He's a miner. He works the narrow stretch."
-- pell: "Marrow won't want to talk to you. Go anyway."
-- you: "Go find Marrow Vey."
+- pell: "He won't want to talk to you. Go anyway."
+- you: "Go find Marrow Vey"
 
 **loss**
 - pell: "Aw. My Pinchills pinched you to bits. Don't feel bad, they're mean."
@@ -193,7 +193,7 @@ Voice sheet. Want: to keep everyone, the player included, out of the deep blocks
 - marrow-vey: "Work a deep block and you pull up whatever's in there."
 - marrow-vey: "I owe the miner who freed the first Dagling a pick. He won't take it back. Says he's finished."
 - marrow-vey: "You want a duel. Fine. Keep the duel shallow."
-- you: "Deal. Keep it shallow."
+- you: "Battle Marrow"
 
 **during**
 - start → marrow-vey: "Walls first. Always walls first."
@@ -218,15 +218,15 @@ Voice sheet. Want: to keep everyone, the player included, out of the deep blocks
 **win**
 - marrow-vey: "Hm. Fair. You beat me. Sit down a minute."
 - marrow-vey: "The first Dagling anyone ever freed was a Carapip. Crab the size of your fist. Three plates. Stares."
-- marrow-vey: "I was there the night that first Carapip came up. Two stations over."
+- marrow-vey: "I was there the night it came up. Two stations over."
 - marrow-vey: "Everyone heard the rig ping. Everyone ran over to stare at the little crab."
 - marrow-vey: "I didn't look at the crab. I watched the miner."
-- marrow-vey: "The miner just stopped typing. Took his hands off the keys."
-- marrow-vey: "The miner didn't cheer. Didn't call anyone. Wrote one line in his notebook."
-- marrow-vey: "That miner sat at his desk till morning, and the crab stared right back."
+- marrow-vey: "He just stopped typing. Took his hands off the keys."
+- marrow-vey: "Didn't cheer. Didn't call anyone. Wrote one line in his notebook."
+- marrow-vey: "Then he sat at his desk till morning, and the crab stared right back."
 - marrow-vey: "I don't remember the crab. I remember the man at the desk."
 - marrow-vey: "Go find Odile Rask. She runs the fast rigs. She'll talk your ear off."
-- you: "Go find Odile Rask."
+- you: "Go find Odile Rask"
 
 **loss**
 - marrow-vey: "Told you. Walls."
@@ -252,7 +252,7 @@ Voice sheet. Want: to be first, always. Tell: a stopwatch; "Clock it." Contradic
 - odile-rask: "You know what ten a second does to a person? Makes them fast."
 - odile-rask: "That's Sprocket, my Kiwatt, sparks jumping off her crest. She does that before a wide block."
 - odile-rask: "Clock says you're already late. Deal."
-- you: "Deal. Fast."
+- you: "Battle Odile"
 
 **during**
 - start → odile-rask: "Clock's running. Figuratively. Go."
@@ -278,14 +278,14 @@ Voice sheet. Want: to be first, always. Tell: a stopwatch; "Clock it." Contradic
 - odile-rask: "Okay, okay, you beat me, fine. Want to see something quicker?"
 - odile-rask: "Sprocket, my Kiwatt, sparks off her crest right before the chain runs wide."
 - odile-rask: "Little blue sparks on her crest feathers, then the wide run hits."
-- odile-rask: "I timed Sprocket's sparks against every wide run for a whole season. Stopwatch."
-- odile-rask: "Sprocket sparks four point two seconds before the run. Every time."
+- odile-rask: "So I timed her. Every wide run, a whole season. Stopwatch."
+- odile-rask: "Four point two seconds before the run, she sparks. Every time."
 - odile-rask: "Not four seconds, not four and a half. Four point two, to the tenth."
 - odile-rask: "The chain doesn't know it's about to go wide. My bird does."
-- odile-rask: "Sprocket's crest is the one thing I shut up for."
+- odile-rask: "She's the one thing I shut up for."
 - odile-rask: "Next is Dr. Ilse Varga. She maps the tunnels the big Daglings dig."
-- odile-rask: "Dr. Varga is slow on purpose, which is worse than slow by accident."
-- you: "Go find Dr. Varga."
+- odile-rask: "She's slow on purpose, which is worse than slow by accident."
+- you: "Go find Dr. Varga"
 
 **loss**
 - odile-rask: "Too slow. Not your fault. Everyone is."
@@ -311,7 +311,7 @@ Voice sheet. Want: a complete, correct map. Tell: blue ink for last week, red in
 - ilse-varga: "This is my map of every tunnel. Blue ink is last week. Red ink is today."
 - ilse-varga: "One line on this map is not mine. The initials are W.A. Wren Achterberg. In pencil."
 - ilse-varga: "You are going to attack my walls. Everyone does. Take your time."
-- you: "Begin."
+- you: "Battle Dr. Varga"
 
 **during**
 - start → ilse-varga: "Begin. I will note the time."
@@ -337,15 +337,15 @@ Voice sheet. Want: a complete, correct map. Tell: blue ink for last week, red in
 - ilse-varga: "Acceptable. Better than acceptable. You beat me. Come to the table."
 - ilse-varga: "This is my map of every tunnel the Dredgmaws have chewed, since the first."
 - ilse-varga: "The Daglabs catalogue says the tunnels all point the same way."
-- ilse-varga: "The catalogue took that fact from my map. Here is what I did not give Daglabs."
+- ilse-varga: "That is true. They took it from my map. Here is what I did not give them."
 - ilse-varga: "At first the tunnels wandered. Random headings. Good."
 - ilse-varga: "Now look at the red ink. Every new tunnel bends toward one spot."
 - ilse-varga: "Two seasons ago the newest tunnels were four degrees apart. Last season, one and a half."
-- ilse-varga: "The Dredgmaw tunnels are converging on one point. I have not drawn the point."
-- ilse-varga: "I would prefer not to draw that point."
+- ilse-varga: "They are converging on one point. I have not drawn the point."
+- ilse-varga: "I would prefer not to."
 - ilse-varga: "Next is Halloran. He is the miner who works the red blocks."
-- ilse-varga: "Halloran is tired. Do not mistake tired for slow."
-- you: "Point at the empty spot."
+- ilse-varga: "He is tired. Do not mistake tired for slow. And stop looking at the empty spot."
+- you: "Go find Halloran"
 
 **loss**
 - ilse-varga: "Walls. As predicted."
@@ -371,8 +371,8 @@ Voice sheet. Want: rest, and proof the red blocks were worth it. Tell: cold coff
 - halloran: "A red block is one the chain nearly threw away. It keeps them, but only just."
 - halloran: "A Dagling out of a red block comes up backwards. Same creature. Wrong way round."
 - halloran: "Nobody wants to work reds. Too tangled. I do. Don't ask me why."
-- halloran: "I've got a red in this deck. One duel. Then I sleep. I've said that before."
-- you: "Pour him fresh coffee."
+- halloran: "I've got a red in this deck. One duel, then I sleep. Pour me a fresh coffee first."
+- you: "Battle Halloran"
 
 **during**
 - start → halloran: "Fine. Let's get it over with."
@@ -397,16 +397,16 @@ Voice sheet. Want: rest, and proof the red blocks were worth it. Tell: cold coff
 **win**
 - halloran: "Good. You beat me. Now I can sit."
 - halloran: "There's a red Terrorbyte at Daglabs, armoured and still smouldering. They call it the Rejected. I freed it."
-- halloran: "The Rejected took me four tries to free. Everyone knows that part."
+- halloran: "Took me four tries. Everyone knows that part."
 - halloran: "Three nights I worked that red block. Three nights the tangle held."
 - halloran: "Nobody asks about what happened between try three and try four."
 - halloran: "After try three I walked out. Stood in the corridor for an hour. Did nothing."
-- halloran: "When I came back, the tangle round the Rejected had loosened. By itself."
-- halloran: "Nobody touched that red block. I checked. Three nights of work. One hour of not."
-- halloran: "I didn't free the Rejected. The Rejected let go."
+- halloran: "When I came back, the tangle had loosened. By itself."
+- halloran: "Nobody touched it. I checked. Three nights of work. One hour of not."
+- halloran: "I didn't free the Rejected. It let go."
 - halloran: "Next is Brother Tam. He thinks we should stop mining Daglings."
-- halloran: "Tam'll ask you to stop. Beat him anyway."
-- you: "Stand with him a while."
+- halloran: "He'll ask you to stop. Beat him anyway. Stand here a minute first."
+- you: "Go find Brother Tam"
 
 **loss**
 - halloran: "Reds don't lose clean. Neither do I."
@@ -429,11 +429,11 @@ Voice sheet. Want: for the mining of Daglings to stop. Tell: a string of beads, 
 **intro**
 - brother-tam: "You're the new duelist. Sit. You carry your deck like it's heavier than it is."
 - brother-tam: "I'm Brother Tam. My order thinks Daglabs should stop mining Daglings."
-- brother-tam: "I don't hate Daglings. I want to be clear about that. I think we should stop."
+- brother-tam: "I don't hate them. I want to be clear about that. I think we should stop."
 - brother-tam: "We keep count. One bead on this string for every Dagling ever freed."
 - brother-tam: "Wren freed the very first Dagling. I blame him, and I pray for him."
-- brother-tam: "Nobody here listens unless you duel them. So. Duel me."
-- you: "Sit across from him."
+- brother-tam: "Nobody here listens unless you duel them. So sit across from me, and duel me."
+- you: "Battle Brother Tam"
 
 **during**
 - start → brother-tam: "Sit comfortably. This takes a while."
@@ -460,14 +460,14 @@ Voice sheet. Want: for the mining of Daglings to stop. Tell: a string of beads, 
 - brother-tam: "One bead for every Dagling freed. One string for every wide run."
 - brother-tam: "The strings get heavier each season. That's expected. The chain is growing."
 - brother-tam: "But we measure the chain too. How wide it runs, how often."
-- brother-tam: "The strings are getting heavier faster than the chain is growing."
+- brother-tam: "And the strings are getting heavier faster than it's growing."
 - brother-tam: "Same width of block, more Daglings inside it. Every season, more."
 - brother-tam: "So either the chain is digging deeper into the tangle than it used to."
 - brother-tam: "Or the Daglings are climbing up to meet it."
 - brother-tam: "I'd like it to be the first one. I think it's the second."
 - brother-tam: "Next are the Colt twins, Ash and Ember. They duel as a pair."
-- brother-tam: "Be patient with both twins."
-- you: "Hold the heavy string."
+- brother-tam: "Be patient with both of them. And give me back the heavy string."
+- you: "Go find the Colt twins"
 
 **loss**
 - brother-tam: "Don't be sorry. Most people want more than they can hold."
@@ -490,12 +490,12 @@ Voice sheet. Want: Ash wants to be seen as a pair. Ember wants to be seen as a p
 - ash: "Oh good. The new duelist!"
 - ember: "Brother Tam wrote ahead. He's worried about you."
 - ash: "I'm Ash. That's Ember. We're twins. We duel together, one deck."
-- ember: "Two duelists on one deck is allowed. Ash asks everyone."
+- ember: "It's allowed. She asks everyone."
 - ash: "Tam says nobody's allowed to duel Wren. He's the miner who freed the first one."
-- ember: "We'd duel Wren."
+- ember: "We'd duel him."
 - ash: "We don't take turns."
-- ember: "We take your turns."
-- you: "Shake both their hands."
+- ember: "We take yours. Shake both our hands, then."
+- you: "Battle the Colts"
 
 **during**
 - start → ash: "Ready?" / ember: "Always."
@@ -521,18 +521,18 @@ Voice sheet. Want: Ash wants to be seen as a pair. Ember wants to be seen as a p
 
 **win**
 - ash: "Aw. Okay. You beat us. That's fine. Ember?"
-- ember: "Ash, tell them about our Kindlings' lantern."
+- ember: "Tell them about the lantern."
 - ash: "We have two Kindlings. Freed from the same block, the same day."
-- ash: "Our two Kindlings sleep curled up in one lantern. It stays warm for days."
-- ember: "Both Kindlings wake up at the same instant. Every single morning."
-- ember: "I tested the Kindlings. Put them in different rooms. Different floors of the building."
-- ember: "Two clocks by two lanterns. Both Kindlings woke the same second. Every time."
-- ash: "Two Kindlings waking up together! So sweet."
-- ember: "The Kindlings waking together is a signal. Something is calling roll, and they answer."
-- ember: "We slept in different rooms as kids. We woke up together too."
+- ash: "They sleep curled up in one lantern. It stays warm for days."
+- ember: "And they wake up at the same instant. Every single morning."
+- ember: "I tested that. Put them in different rooms. Different floors of the building."
+- ember: "Two clocks, two lanterns. They woke the same second. Every time."
+- ash: "It's sweet!"
+- ember: "It's a signal. Something is calling roll, and they answer."
 - ash: "Next is Seraphine Okoro. She freed the gold Overvolt, every gauge past the red line."
-- ash: "Okoro has the only gold Dagling there is. She'll tell you about it whether you win or not."
-- you: "Look at Ember."
+- ash: "It's the only gold Dagling there is. She'll tell you about it whether you win or not."
+- ember: "We slept in different rooms as kids. We woke up together too."
+- you: "Go find Seraphine Okoro"
 
 **loss**
 - ash: "Told you." / ember: "You did."
@@ -558,8 +558,8 @@ Voice sheet. Want: to be remembered as the star of Crescendo. Tell: "Picture it:
 - seraphine-okoro: "The day the chain went from one block a second to ten. I was on the rigs."
 - seraphine-okoro: "Everything I own came up that afternoon. Including the only gold Dagling there is."
 - seraphine-okoro: "People ask who the best miner alive is. Wrong question. Ask who quit."
-- seraphine-okoro: "This deck has no defence. None. I've never needed defence. Try me."
-- you: "Applaud. Once."
+- seraphine-okoro: "This deck has no defence. None. I've never needed it. Applaud once, then try me."
+- you: "Battle Seraphine"
 
 **during**
 - start → seraphine-okoro: "Lights up. Let's give them a show."
@@ -583,16 +583,16 @@ Voice sheet. Want: to be remembered as the star of Crescendo. Tell: "Picture it:
 **win**
 - seraphine-okoro: "Bravo. Truly. You beat me. Come closer. This part isn't for the balcony."
 - seraphine-okoro: "My gold Overvolt, every gauge past the red line. Daglabs calls it the Gauge. It lives on my dressing table."
-- seraphine-okoro: "Before the chain runs wide, the Gauge leans. The whole creature. One direction."
-- seraphine-okoro: "The Gauge leans toward the wide run that's coming. The catalogue says that much."
+- seraphine-okoro: "Before the chain runs wide, it leans. The whole creature. One direction."
+- seraphine-okoro: "Toward the wide run that's coming. The catalogue says that much."
 - seraphine-okoro: "Here's what I checked twice and then stopped checking."
-- seraphine-okoro: "The Gauge leans before the run. Before those blocks even exist."
-- seraphine-okoro: "I matched the Gauge to the chain logs. It turns toward blocks nobody has mined yet."
-- seraphine-okoro: "The Gauge won't lean on cue. I tested that. I can't make it lean."
+- seraphine-okoro: "It leans before the run. Before those blocks even exist."
+- seraphine-okoro: "I matched it to the chain logs. It turns toward blocks nobody has mined yet."
+- seraphine-okoro: "It won't lean on cue. I tested that. I can't make it lean."
 - seraphine-okoro: "Everyone thinks I'm the show. The Gauge is the show. I just watch it."
 - seraphine-okoro: "Next is Kestrel Duane. She keeps the archive. Every log since day one."
-- seraphine-okoro: "Nobody goes in Duane's archive. Go in there."
-- you: "Lean in closer."
+- seraphine-okoro: "Nobody goes in there. Go in there."
+- you: "Go find Kestrel Duane"
 
 **loss**
 - seraphine-okoro: "Glass cannons. You knew."
@@ -617,8 +617,8 @@ Voice sheet. Want: a complete, untouched record. Tell: white cotton gloves; "Log
 - kestrel-duane: "Every chain log since the first day. Every tape. Shelved by the hour."
 - kestrel-duane: "You'll want to attack my face-down cards. Everyone does. Don't."
 - kestrel-duane: "There's a tape in here of Wren, sitting up all night, staring at a crab on his desk."
-- kestrel-duane: "I keep Wren's tape. Gloves on. Begin."
-- you: "Put on the gloves."
+- kestrel-duane: "I keep it. Gloves on. Begin."
+- you: "Battle Kestrel"
 
 **during**
 - start → kestrel-duane: "Logged. Begin."
@@ -642,16 +642,16 @@ Voice sheet. Want: a complete, untouched record. Tell: white cotton gloves; "Log
 **win**
 - kestrel-duane: "Logged. You beat me. Come here."
 - kestrel-duane: "Staticling. The Dagling that shows up as static on a screen before you see it."
-- kestrel-duane: "The catalogue says Staticling was in the chain logs months before the First crawled out."
-- kestrel-duane: "I wrote that catalogue line. It's true. It isn't the whole truth."
+- kestrel-duane: "The catalogue says it was in the chain logs months before the First crawled out."
+- kestrel-duane: "I wrote that line. It's true. It isn't the whole truth."
 - kestrel-duane: "This is the log from genesis day. November 2021. The chain's first day."
-- kestrel-duane: "On genesis day the chain was one block wide. No miners freeing anything."
-- kestrel-duane: "Read the interference line on the genesis log. Same shape as a Staticling. Exactly the same."
+- kestrel-duane: "One block wide. No miners freeing anything. Nothing to catch."
+- kestrel-duane: "Read the interference line. Same shape as a Staticling. Exactly the same."
 - kestrel-duane: "Something was already in the chain. On day one. Before any of us."
-- kestrel-duane: "I haven't filed this genesis page. You are the second person to read it."
+- kestrel-duane: "I haven't filed this page. You are the second person to read it."
 - kestrel-duane: "Wren freed the First. He lives alone now and talks to nobody."
-- kestrel-duane: "I'll tell you where Wren lives. That's the last thing I'll tell you."
-- you: "Read the line twice."
+- kestrel-duane: "Read that line twice. Then I'll tell you where he lives. That's the last thing I'll tell you."
+- you: "Go find Wren"
 
 **loss**
 - kestrel-duane: "Quiet, wasn't it. It usually is."
@@ -674,11 +674,11 @@ Voice sheet. Want: not to be asked. Tell: never touches a keyboard; hands in his
 **intro**
 - wren-achterberg: "You've come a long way down. You're the new duelist."
 - wren-achterberg: "Wren Achterberg. Duane told you where I live. Duane keeps too much."
-- wren-achterberg: "I know what you want. You want the night I freed the First."
-- wren-achterberg: "I don't tell that night to anyone. Duane sends someone every few seasons. They don't get past the door."
+- wren-achterberg: "I know what you want. You want that night. The night the First came up."
+- wren-achterberg: "I don't give it out. Duane sends someone every few seasons. They don't get past the door."
 - wren-achterberg: "I'll tell you now: you're not going to like how the story ends."
-- wren-achterberg: "The duel, you might like. The end of the story, you won't."
-- you: "Sit. Say nothing."
+- wren-achterberg: "Sit. Say nothing. The duel, you might like. The end of the story, you won't."
+- you: "Battle Wren"
 
 **during**
 - start [first-ever] → wren-achterberg: "…You came all this way. All right."
@@ -708,16 +708,16 @@ Voice sheet. Want: not to be asked. Tell: never touches a keyboard; hands in his
 - wren-achterberg: "…"
 - wren-achterberg: "All right. You beat me. You got past the door. Here."
 - wren-achterberg: "The First is in the back room. A Carapip, fist-sized, three blue plates. It still lives with me."
-- wren-achterberg: "The First doesn't eat. Doesn't move. For years it faced the wall, staring."
-- wren-achterberg: "Then the First started turning. Slowly. A few degrees at a time."
-- wren-achterberg: "The First has turned about a dozen times in all these years. I marked every one on the floor."
+- wren-achterberg: "It doesn't eat. Doesn't move. For years it faced the wall, staring."
+- wren-achterberg: "Then it started turning. Slowly. A few degrees at a time."
+- wren-achterberg: "About a dozen turns in all these years. I marked every one on the floor."
 - wren-achterberg: "There's a Forgekin at Daglabs, hammering, never looking up. Nobody knows what it's building."
-- wren-achterberg: "The First is turning toward whatever that Forgekin is building."
-- wren-achterberg: "Every turn, the First faces the Forgekin's work a little more squarely. The First is patient."
-- wren-achterberg: "The First isn't afraid of what's being built. It's waiting for the work to be finished."
-- wren-achterberg: "That's the end of the story. I told you you wouldn't like the end."
-- wren-achterberg: "Marrow told you I sat up till morning that first night. I've started again."
-- you: "Stay till morning."
+- wren-achterberg: "That's what the First is turning toward. Whatever it's building."
+- wren-achterberg: "A little closer to facing it square, every time. It's patient about it."
+- wren-achterberg: "It's not afraid of what's being built. It's waiting for it to be finished."
+- wren-achterberg: "That's the end of the story. I told you you wouldn't like it."
+- wren-achterberg: "Marrow told you I sat up till morning that first night. I've started again. Stay till morning, if you like."
+- you: "Back to the ladder"
 
 **loss**
 - wren-achterberg: "Not yet. Come back when you can wait."
@@ -734,6 +734,6 @@ Voice sheet. Want: not to be asked. Tell: never touches a keyboard; hands in his
 ## LADDER COMPLETE
 `id: complete` · plays after Wren is beaten, once
 
-- [The First's card, face up, alone on black] Caption: *The First, three blue plates in Wren's back room, turned again last night.*
-- [Slow push in] Caption: *The First is a little closer to facing the Forgekin's work.*
+- [The First's card, face up, alone on black] Caption: *In Wren's back room, the First turned again last night.*
+- [Slow push in] Caption: *A little closer to facing whatever the Forgekin is building.*
 - [Cut to black] Caption: *Season One.*

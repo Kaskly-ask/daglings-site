@@ -101,8 +101,11 @@ const twins = {
     ],
     { kind: "intro", duelist: twins, index, speciesById: byId, duelists: [] }
   );
+  // One portrait, two voices: it stays put; only the lit half changes.
   eq(beats[0].side, "left", "the first voice stands left");
-  eq(beats[1].side, "right", "the second voice stands right");
+  eq(beats[1].side, "left", "and so does the second: a shared portrait never crosses");
+  eq(beats[0].voice, "left", "the first voice lights the left half");
+  eq(beats[1].voice, "right", "the second lights the right half");
   eq(beats[2].kind, "choice", "the player's line is a choice");
   eq(beats[2].side, "right", "on the player's side");
   eq(beats[0].species?.id, "forgekin", "an intro brings the signature creature on");

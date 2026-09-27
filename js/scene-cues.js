@@ -45,6 +45,7 @@ export const CUE_KEYS = {
   title: null,
   sound: ["advance", "reveal", "crack", "hit", "none"],
   cast: ["ladder"], // the nine ladder duelists' portraits, in a row
+  voice: ["left", "right"], // which half of a SHARED portrait is speaking (the Colts)
   figure: null, // a duelist id, stood alone as a silhouette
 };
 
@@ -254,13 +255,18 @@ export function stageCaptions(lines, { index, first = null, scene = "opening", d
  */
 export function stageDuel(lines, { kind, duelist, index, speciesById, duelists = [] }) {
   const speakers = duelist?.speakers ?? {};
-  /* SIDES: speakers in order of first appearance, first on the left. One
-     voice keeps the left all scene; the Colt twins get one side each, so the
-     stage moves when the voice does. The player's own line is always the
-     right — the side facing them. */
+  /* SIDES. A portrait crosses the stage only when a DIFFERENT DUELIST speaks,
+     never when a different voice from the same portrait does — and a duelist
+     scene has one duelist. So every voice in it stands on the left, the Colt
+     twins included: they share one portrait, and it used to swing across the
+     stage every time Ash handed to Ember. Now it stays put, the nameplate
+     changes, and `voice` says which half of the shared portrait is speaking
+     (first voice to appear = left half), for a light dimming cue. The player's
+     own line is still the right — the box faces them — but a choice beat never
+     moves the portrait (cutscene.js moves it on spoken beats only). */
   const order = [];
   for (const l of lines) if (l.who !== "you" && !order.includes(l.who)) order.push(l.who);
-  const sideOf = (who) => (who === "you" ? "right" : order.indexOf(who) === 1 ? "right" : "left");
+  const sideOf = (who) => (who === "you" ? "right" : "left");
 
   const mentions = duelistIndex(duelists.filter((x) => x.id !== duelist?.id));
   const signature = speciesById?.get(duelist?.deck?.signature?.species) ?? null;
@@ -274,6 +280,7 @@ export function stageDuel(lines, { kind, duelist, index, speciesById, duelists =
     const nth = speaking.indexOf(l); // index among spoken lines
 
     d.side = sideOf(l.who);
+    if (spoken && order.length > 1) d.voice = order.indexOf(l.who) === 0 ? "left" : "right";
 
     // --- the face ---------------------------------------------------------
     if (kind === "loss") d.expression = "pleased";
@@ -352,6 +359,7 @@ function finalize(beat, derived, explicit, index) {
     title: cue.title ?? null,
     sound: cue.sound ?? (cue.reveal ? "reveal" : null),
     cast: cue.cast ?? null,
+    voice: cue.voice ?? null,
     figure: cue.figure ?? null,
   };
 }

@@ -485,6 +485,8 @@ export function playScene(o) {
       }
       portrait.classList.toggle("is-speaking", speaking);
       portrait.classList.toggle("is-yielding", b.kind === "choice");
+      // Two voices, one portrait (the Colts): light the half that is talking.
+      portrait.dataset.voice = speaking && b.voice ? b.voice : "";
 
       const expr = speaking ? b.expression ?? "neutral" : portrait.dataset.expression ?? "neutral";
       const variant = man.expressions?.[o.duelist?.id]?.[expr];

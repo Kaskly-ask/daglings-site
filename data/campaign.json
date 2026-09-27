@@ -57,7 +57,7 @@
         },
         {
           "stage": "The nine portraits fade in",
-          "caption": "Nine people at Daglabs have each seen something they can't explain. Beat them at cards and they'll tell you."
+          "caption": "Nine people at Daglabs have each seen something they can't explain. Beat them in a battle and they'll tell you."
         },
         {
           "stage": "Wren's silhouette, dark, apart",
@@ -73,11 +73,11 @@
       "lines": [
         {
           "stage": "The First's card, face up, alone on black",
-          "caption": "The First, three blue plates in Wren's back room, turned again last night."
+          "caption": "In Wren's back room, the First turned again last night."
         },
         {
           "stage": "Slow push in",
-          "caption": "The First is a little closer to facing the Forgekin's work."
+          "caption": "A little closer to facing whatever the Forgekin is building."
         },
         {
           "stage": "Cut to black",
@@ -504,7 +504,7 @@
           },
           {
             "who": "pell",
-            "text": "Those are my Pinchills, pinching each other. Dennis, Nettle, and the loud one, Mrs. Ferrow."
+            "text": "That's them, pinching each other. Dennis, Nettle, and the loud one, Mrs. Ferrow."
           },
           {
             "who": "pell",
@@ -512,7 +512,7 @@
           },
           {
             "who": "you",
-            "text": "Show Pell your deck."
+            "text": "Battle Pell"
           }
         ],
         "during": [
@@ -682,7 +682,7 @@
           },
           {
             "who": "pell",
-            "text": "Except sometimes every Pinchill in the jar stops pinching, all at once."
+            "text": "Except sometimes they all stop pinching. All at once."
           },
           {
             "who": "pell",
@@ -694,11 +694,11 @@
           },
           {
             "who": "pell",
-            "text": "The Pinchills go quiet before the wide run, not after it. They know first."
+            "text": "They go quiet before the wide run, not after it. They know first."
           },
           {
             "who": "pell",
-            "text": "I don't know what the Pinchills hear. I just stopped liking the silence."
+            "text": "I don't know what they hear. I just stopped liking the silence."
           },
           {
             "who": "pell",
@@ -706,11 +706,11 @@
           },
           {
             "who": "pell",
-            "text": "Marrow won't want to talk to you. Go anyway."
+            "text": "He won't want to talk to you. Go anyway."
           },
           {
             "who": "you",
-            "text": "Go find Marrow Vey."
+            "text": "Go find Marrow Vey"
           }
         ],
         "loss": [
@@ -1184,7 +1184,7 @@
           },
           {
             "who": "you",
-            "text": "Deal. Keep it shallow."
+            "text": "Battle Marrow"
           }
         ],
         "during": [
@@ -1363,7 +1363,7 @@
           },
           {
             "who": "marrow-vey",
-            "text": "I was there the night that first Carapip came up. Two stations over."
+            "text": "I was there the night it came up. Two stations over."
           },
           {
             "who": "marrow-vey",
@@ -1375,15 +1375,15 @@
           },
           {
             "who": "marrow-vey",
-            "text": "The miner just stopped typing. Took his hands off the keys."
+            "text": "He just stopped typing. Took his hands off the keys."
           },
           {
             "who": "marrow-vey",
-            "text": "The miner didn't cheer. Didn't call anyone. Wrote one line in his notebook."
+            "text": "Didn't cheer. Didn't call anyone. Wrote one line in his notebook."
           },
           {
             "who": "marrow-vey",
-            "text": "That miner sat at his desk till morning, and the crab stared right back."
+            "text": "Then he sat at his desk till morning, and the crab stared right back."
           },
           {
             "who": "marrow-vey",
@@ -1395,7 +1395,7 @@
           },
           {
             "who": "you",
-            "text": "Go find Odile Rask."
+            "text": "Go find Odile Rask"
           }
         ],
         "loss": [
@@ -1865,7 +1865,7 @@
           },
           {
             "who": "you",
-            "text": "Deal. Fast."
+            "text": "Battle Odile"
           }
         ],
         "during": [
@@ -2048,11 +2048,11 @@
           },
           {
             "who": "odile-rask",
-            "text": "I timed Sprocket's sparks against every wide run for a whole season. Stopwatch."
+            "text": "So I timed her. Every wide run, a whole season. Stopwatch."
           },
           {
             "who": "odile-rask",
-            "text": "Sprocket sparks four point two seconds before the run. Every time."
+            "text": "Four point two seconds before the run, she sparks. Every time."
           },
           {
             "who": "odile-rask",
@@ -2064,7 +2064,7 @@
           },
           {
             "who": "odile-rask",
-            "text": "Sprocket's crest is the one thing I shut up for."
+            "text": "She's the one thing I shut up for."
           },
           {
             "who": "odile-rask",
@@ -2072,11 +2072,11 @@
           },
           {
             "who": "odile-rask",
-            "text": "Dr. Varga is slow on purpose, which is worse than slow by accident."
+            "text": "She's slow on purpose, which is worse than slow by accident."
           },
           {
             "who": "you",
-            "text": "Go find Dr. Varga."
+            "text": "Go find Dr. Varga"
           }
         ],
         "loss": [
@@ -2541,7 +2541,7 @@
           },
           {
             "who": "you",
-            "text": "Begin."
+            "text": "Battle Dr. Varga"
           }
         ],
         "during": [
@@ -2724,7 +2724,7 @@
           },
           {
             "who": "ilse-varga",
-            "text": "The catalogue took that fact from my map. Here is what I did not give Daglabs."
+            "text": "That is true. They took it from my map. Here is what I did not give them."
           },
           {
             "who": "ilse-varga",
@@ -2740,11 +2740,11 @@
           },
           {
             "who": "ilse-varga",
-            "text": "The Dredgmaw tunnels are converging on one point. I have not drawn the point."
+            "text": "They are converging on one point. I have not drawn the point."
           },
           {
             "who": "ilse-varga",
-            "text": "I would prefer not to draw that point."
+            "text": "I would prefer not to."
           },
           {
             "who": "ilse-varga",
@@ -2752,11 +2752,11 @@
           },
           {
             "who": "ilse-varga",
-            "text": "Halloran is tired. Do not mistake tired for slow."
+            "text": "He is tired. Do not mistake tired for slow. And stop looking at the empty spot."
           },
           {
             "who": "you",
-            "text": "Point at the empty spot."
+            "text": "Go find Halloran"
           }
         ],
         "loss": [
@@ -3231,11 +3231,11 @@
           },
           {
             "who": "halloran",
-            "text": "I've got a red in this deck. One duel. Then I sleep. I've said that before."
+            "text": "I've got a red in this deck. One duel, then I sleep. Pour me a fresh coffee first."
           },
           {
             "who": "you",
-            "text": "Pour him fresh coffee."
+            "text": "Battle Halloran"
           }
         ],
         "during": [
@@ -3414,7 +3414,7 @@
           },
           {
             "who": "halloran",
-            "text": "The Rejected took me four tries to free. Everyone knows that part."
+            "text": "Took me four tries. Everyone knows that part."
           },
           {
             "who": "halloran",
@@ -3430,15 +3430,15 @@
           },
           {
             "who": "halloran",
-            "text": "When I came back, the tangle round the Rejected had loosened. By itself."
+            "text": "When I came back, the tangle had loosened. By itself."
           },
           {
             "who": "halloran",
-            "text": "Nobody touched that red block. I checked. Three nights of work. One hour of not."
+            "text": "Nobody touched it. I checked. Three nights of work. One hour of not."
           },
           {
             "who": "halloran",
-            "text": "I didn't free the Rejected. The Rejected let go."
+            "text": "I didn't free the Rejected. It let go."
           },
           {
             "who": "halloran",
@@ -3446,11 +3446,11 @@
           },
           {
             "who": "halloran",
-            "text": "Tam'll ask you to stop. Beat him anyway."
+            "text": "He'll ask you to stop. Beat him anyway. Stand here a minute first."
           },
           {
             "who": "you",
-            "text": "Stand with him a while."
+            "text": "Go find Brother Tam"
           }
         ],
         "loss": [
@@ -3908,7 +3908,7 @@
           },
           {
             "who": "brother-tam",
-            "text": "I don't hate Daglings. I want to be clear about that. I think we should stop."
+            "text": "I don't hate them. I want to be clear about that. I think we should stop."
           },
           {
             "who": "brother-tam",
@@ -3920,11 +3920,11 @@
           },
           {
             "who": "brother-tam",
-            "text": "Nobody here listens unless you duel them. So. Duel me."
+            "text": "Nobody here listens unless you duel them. So sit across from me, and duel me."
           },
           {
             "who": "you",
-            "text": "Sit across from him."
+            "text": "Battle Brother Tam"
           }
         ],
         "during": [
@@ -4111,7 +4111,7 @@
           },
           {
             "who": "brother-tam",
-            "text": "The strings are getting heavier faster than the chain is growing."
+            "text": "And the strings are getting heavier faster than it's growing."
           },
           {
             "who": "brother-tam",
@@ -4135,11 +4135,11 @@
           },
           {
             "who": "brother-tam",
-            "text": "Be patient with both twins."
+            "text": "Be patient with both of them. And give me back the heavy string."
           },
           {
             "who": "you",
-            "text": "Hold the heavy string."
+            "text": "Go find the Colt twins"
           }
         ],
         "loss": [
@@ -4600,7 +4600,7 @@
           },
           {
             "who": "ember",
-            "text": "Two duelists on one deck is allowed. Ash asks everyone."
+            "text": "It's allowed. She asks everyone."
           },
           {
             "who": "ash",
@@ -4608,7 +4608,7 @@
           },
           {
             "who": "ember",
-            "text": "We'd duel Wren."
+            "text": "We'd duel him."
           },
           {
             "who": "ash",
@@ -4616,11 +4616,11 @@
           },
           {
             "who": "ember",
-            "text": "We take your turns."
+            "text": "We take yours. Shake both our hands, then."
           },
           {
             "who": "you",
-            "text": "Shake both their hands."
+            "text": "Battle the Colts"
           }
         ],
         "during": [
@@ -4857,7 +4857,7 @@
           },
           {
             "who": "ember",
-            "text": "Ash, tell them about our Kindlings' lantern."
+            "text": "Tell them about the lantern."
           },
           {
             "who": "ash",
@@ -4865,31 +4865,27 @@
           },
           {
             "who": "ash",
-            "text": "Our two Kindlings sleep curled up in one lantern. It stays warm for days."
+            "text": "They sleep curled up in one lantern. It stays warm for days."
           },
           {
             "who": "ember",
-            "text": "Both Kindlings wake up at the same instant. Every single morning."
+            "text": "And they wake up at the same instant. Every single morning."
           },
           {
             "who": "ember",
-            "text": "I tested the Kindlings. Put them in different rooms. Different floors of the building."
+            "text": "I tested that. Put them in different rooms. Different floors of the building."
           },
           {
             "who": "ember",
-            "text": "Two clocks by two lanterns. Both Kindlings woke the same second. Every time."
+            "text": "Two clocks, two lanterns. They woke the same second. Every time."
           },
           {
             "who": "ash",
-            "text": "Two Kindlings waking up together! So sweet."
+            "text": "It's sweet!"
           },
           {
             "who": "ember",
-            "text": "The Kindlings waking together is a signal. Something is calling roll, and they answer."
-          },
-          {
-            "who": "ember",
-            "text": "We slept in different rooms as kids. We woke up together too."
+            "text": "It's a signal. Something is calling roll, and they answer."
           },
           {
             "who": "ash",
@@ -4897,11 +4893,15 @@
           },
           {
             "who": "ash",
-            "text": "Okoro has the only gold Dagling there is. She'll tell you about it whether you win or not."
+            "text": "It's the only gold Dagling there is. She'll tell you about it whether you win or not."
+          },
+          {
+            "who": "ember",
+            "text": "We slept in different rooms as kids. We woke up together too."
           },
           {
             "who": "you",
-            "text": "Look at Ember."
+            "text": "Go find Seraphine Okoro"
           }
         ],
         "loss": [
@@ -5392,11 +5392,11 @@
           },
           {
             "who": "seraphine-okoro",
-            "text": "This deck has no defence. None. I've never needed defence. Try me."
+            "text": "This deck has no defence. None. I've never needed it. Applaud once, then try me."
           },
           {
             "who": "you",
-            "text": "Applaud. Once."
+            "text": "Battle Seraphine"
           }
         ],
         "during": [
@@ -5566,11 +5566,11 @@
           },
           {
             "who": "seraphine-okoro",
-            "text": "Before the chain runs wide, the Gauge leans. The whole creature. One direction."
+            "text": "Before the chain runs wide, it leans. The whole creature. One direction."
           },
           {
             "who": "seraphine-okoro",
-            "text": "The Gauge leans toward the wide run that's coming. The catalogue says that much."
+            "text": "Toward the wide run that's coming. The catalogue says that much."
           },
           {
             "who": "seraphine-okoro",
@@ -5578,15 +5578,15 @@
           },
           {
             "who": "seraphine-okoro",
-            "text": "The Gauge leans before the run. Before those blocks even exist."
+            "text": "It leans before the run. Before those blocks even exist."
           },
           {
             "who": "seraphine-okoro",
-            "text": "I matched the Gauge to the chain logs. It turns toward blocks nobody has mined yet."
+            "text": "I matched it to the chain logs. It turns toward blocks nobody has mined yet."
           },
           {
             "who": "seraphine-okoro",
-            "text": "The Gauge won't lean on cue. I tested that. I can't make it lean."
+            "text": "It won't lean on cue. I tested that. I can't make it lean."
           },
           {
             "who": "seraphine-okoro",
@@ -5598,11 +5598,11 @@
           },
           {
             "who": "seraphine-okoro",
-            "text": "Nobody goes in Duane's archive. Go in there."
+            "text": "Nobody goes in there. Go in there."
           },
           {
             "who": "you",
-            "text": "Lean in closer."
+            "text": "Go find Kestrel Duane"
           }
         ],
         "loss": [
@@ -6085,11 +6085,11 @@
           },
           {
             "who": "kestrel-duane",
-            "text": "I keep Wren's tape. Gloves on. Begin."
+            "text": "I keep it. Gloves on. Begin."
           },
           {
             "who": "you",
-            "text": "Put on the gloves."
+            "text": "Battle Kestrel"
           }
         ],
         "during": [
@@ -6259,11 +6259,11 @@
           },
           {
             "who": "kestrel-duane",
-            "text": "The catalogue says Staticling was in the chain logs months before the First crawled out."
+            "text": "The catalogue says it was in the chain logs months before the First crawled out."
           },
           {
             "who": "kestrel-duane",
-            "text": "I wrote that catalogue line. It's true. It isn't the whole truth."
+            "text": "I wrote that line. It's true. It isn't the whole truth."
           },
           {
             "who": "kestrel-duane",
@@ -6271,11 +6271,11 @@
           },
           {
             "who": "kestrel-duane",
-            "text": "On genesis day the chain was one block wide. No miners freeing anything."
+            "text": "One block wide. No miners freeing anything. Nothing to catch."
           },
           {
             "who": "kestrel-duane",
-            "text": "Read the interference line on the genesis log. Same shape as a Staticling. Exactly the same."
+            "text": "Read the interference line. Same shape as a Staticling. Exactly the same."
           },
           {
             "who": "kestrel-duane",
@@ -6283,7 +6283,7 @@
           },
           {
             "who": "kestrel-duane",
-            "text": "I haven't filed this genesis page. You are the second person to read it."
+            "text": "I haven't filed this page. You are the second person to read it."
           },
           {
             "who": "kestrel-duane",
@@ -6291,11 +6291,11 @@
           },
           {
             "who": "kestrel-duane",
-            "text": "I'll tell you where Wren lives. That's the last thing I'll tell you."
+            "text": "Read that line twice. Then I'll tell you where he lives. That's the last thing I'll tell you."
           },
           {
             "who": "you",
-            "text": "Read the line twice."
+            "text": "Go find Wren"
           }
         ],
         "loss": [
@@ -6756,11 +6756,11 @@
           },
           {
             "who": "wren-achterberg",
-            "text": "I know what you want. You want the night I freed the First."
+            "text": "I know what you want. You want that night. The night the First came up."
           },
           {
             "who": "wren-achterberg",
-            "text": "I don't tell that night to anyone. Duane sends someone every few seasons. They don't get past the door."
+            "text": "I don't give it out. Duane sends someone every few seasons. They don't get past the door."
           },
           {
             "who": "wren-achterberg",
@@ -6768,11 +6768,11 @@
           },
           {
             "who": "wren-achterberg",
-            "text": "The duel, you might like. The end of the story, you won't."
+            "text": "Sit. Say nothing. The duel, you might like. The end of the story, you won't."
           },
           {
             "who": "you",
-            "text": "Sit. Say nothing."
+            "text": "Battle Wren"
           }
         ],
         "during": [
@@ -6992,15 +6992,15 @@
           },
           {
             "who": "wren-achterberg",
-            "text": "The First doesn't eat. Doesn't move. For years it faced the wall, staring."
+            "text": "It doesn't eat. Doesn't move. For years it faced the wall, staring."
           },
           {
             "who": "wren-achterberg",
-            "text": "Then the First started turning. Slowly. A few degrees at a time."
+            "text": "Then it started turning. Slowly. A few degrees at a time."
           },
           {
             "who": "wren-achterberg",
-            "text": "The First has turned about a dozen times in all these years. I marked every one on the floor."
+            "text": "About a dozen turns in all these years. I marked every one on the floor."
           },
           {
             "who": "wren-achterberg",
@@ -7008,27 +7008,27 @@
           },
           {
             "who": "wren-achterberg",
-            "text": "The First is turning toward whatever that Forgekin is building."
+            "text": "That's what the First is turning toward. Whatever it's building."
           },
           {
             "who": "wren-achterberg",
-            "text": "Every turn, the First faces the Forgekin's work a little more squarely. The First is patient."
+            "text": "A little closer to facing it square, every time. It's patient about it."
           },
           {
             "who": "wren-achterberg",
-            "text": "The First isn't afraid of what's being built. It's waiting for the work to be finished."
+            "text": "It's not afraid of what's being built. It's waiting for it to be finished."
           },
           {
             "who": "wren-achterberg",
-            "text": "That's the end of the story. I told you you wouldn't like the end."
+            "text": "That's the end of the story. I told you you wouldn't like it."
           },
           {
             "who": "wren-achterberg",
-            "text": "Marrow told you I sat up till morning that first night. I've started again."
+            "text": "Marrow told you I sat up till morning that first night. I've started again. Stay till morning, if you like."
           },
           {
             "who": "you",
-            "text": "Stay till morning."
+            "text": "Back to the ladder"
           }
         ],
         "loss": [
