@@ -164,5 +164,7 @@ A trailing `/` means every file under that folder.
 - `scripts/check-public.mjs`
 - `scripts/perf-deck.mjs`
 - `scripts/perf-mobile.mjs`
+- `scripts/perf-roster.mjs` — measures the pages at a synthetic roster size (HANDOFF §38).
+- `scripts/roster-scale.test.mjs` — the pure modules at a synthetic 150-species roster; reads the private campaign data.
 - `scripts/clicks/`
 - `scripts/lib/`
