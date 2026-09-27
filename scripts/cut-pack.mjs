@@ -22,6 +22,7 @@
 import sharp from "sharp";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { commit, isMain, judge, save } from "./lib/freshness.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /* The untouched render, kept so the cut can be redone without re-rendering. */
@@ -57,40 +58,36 @@ const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
    selects the whole bottom of the pack instead. */
 const isBay = (r, g, b) => lum(r, g, b) < 110 && b - r >= 10 && g - r >= 10;
 
-/** Same freshness rule as the make-* pair: a derivative is stale when its
- *  source has been modified more recently. */
-async function isStale() {
-  const { stat } = await import("node:fs/promises");
-  const src = await stat(SRC);
-  for (const out of [OUT, WEBP]) {
-    try {
-      if ((await stat(out)).mtimeMs < src.mtimeMs) return true;
-    } catch {
-      return true; // absent counts as stale
-    }
-  }
-  return false;
-}
+/** Bump when the cutting code below changes, so the cut is redone. */
+const RECIPE = 1;
 
-async function main() {
-  const measureOnly = process.argv.includes("--measure");
-  const checkOnly = process.argv.includes("--check");
-  const force = process.argv.includes("--force");
+/** The one freshness rule (scripts/lib/freshness.mjs): each output is current
+ *  when its sidecar records this source's content hash and this recipe. */
+const verdicts = () =>
+  [OUT, WEBP].map((out) => ({
+    out,
+    ...judge(out, { by: "cut-pack", inputs: [SRC], recipe: { RECIPE, OUT_W, OUT_H } }),
+  }));
+
+export async function run({ check = false, force = false, measure = false } = {}) {
+  const measureOnly = measure;
+  const checkOnly = check;
+  const judged = verdicts();
 
   if (checkOnly || (!force && !measureOnly)) {
-    const stale = await isStale();
+    const stale = judged.some((v) => !v.fresh);
     if (checkOnly) {
       console.log(
         stale
-          ? "pack     STALE  assets/pack/pack-body.{png,webp}\n\n" +
+          ? `pack     STALE  assets/pack/pack-body.{png,webp}  (${judged.find((v) => !v.fresh).reason})\n\n` +
               "1 stale derivative(s). Run: npm run assets"
           : "pack     up to date"
       );
-      process.exit(stale ? 1 : 0);
+      return stale ? 1 : 0;
     }
     if (!stale) {
       console.log("pack     up to date (--force to re-cut)");
-      return;
+      return 0;
     }
   }
 
@@ -281,7 +278,7 @@ async function main() {
     console.log("not found");
   }
 
-  if (measureOnly) return;
+  if (measureOnly) return 0;
 
   // ---- write the alpha and scale to spec ---------------------------------
   const out = Buffer.alloc(W * H * 4);
@@ -310,6 +307,8 @@ async function main() {
     .clone()
     .webp({ quality: 88, alphaQuality: 92, effort: 6 })
     .toFile(WEBP);
+  for (const v of judged) commit(v.out, v.want);
+  save();
 
   const mb = (p) => (fs.statSync(p).size / 1024 / 1024).toFixed(2);
   console.log(
@@ -319,7 +318,13 @@ async function main() {
   );
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+if (isMain(import.meta.url)) {
+  const argv = process.argv;
+  run({ check: argv.includes("--check"), force: argv.includes("--force"), measure: argv.includes("--measure") }).then(
+    (n) => (process.exitCode = n ? 1 : 0),
+    (e) => {
+      console.error(e);
+      process.exit(1);
+    }
+  );
+}

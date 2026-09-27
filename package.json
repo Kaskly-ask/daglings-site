@@ -6,9 +6,9 @@
   "description": "Daglings — asset tooling for the site (the site itself has no build step)",
   "license": "ISC",
   "scripts": {
-    "assets": "node scripts/composite-cards.mjs && node scripts/make-square.mjs && node scripts/make-thumbs.mjs && node scripts/cut-pack.mjs && node scripts/cut-deck.mjs && node scripts/cut-cardbacks.mjs && node scripts/cut-portraits.mjs && node scripts/cut-scene-cutouts.mjs && node scripts/make-og.mjs",
-    "assets:check": "node scripts/composite-cards.mjs --check && node scripts/make-square.mjs --check && node scripts/make-thumbs.mjs --check && node scripts/cut-pack.mjs --check && node scripts/cut-deck.mjs --check && node scripts/cut-cardbacks.mjs --check && node scripts/cut-portraits.mjs --check && node scripts/cut-scene-cutouts.mjs --check && node scripts/make-og.mjs --check",
-    "assets:force": "node scripts/composite-cards.mjs --force && node scripts/make-square.mjs --force && node scripts/make-thumbs.mjs --force && node scripts/cut-pack.mjs --force && node scripts/cut-deck.mjs --force && node scripts/cut-cardbacks.mjs --force && node scripts/cut-portraits.mjs --force && node scripts/cut-scene-cutouts.mjs --force && node scripts/make-og.mjs --force",
+    "assets": "node scripts/assets.mjs",
+    "assets:check": "node scripts/assets.mjs --check",
+    "assets:force": "node scripts/assets.mjs --force",
     "og": "node scripts/make-og.mjs",
     "crops": "node scripts/contact-sheet.mjs",
     "composites": "node scripts/composite-cards.mjs",

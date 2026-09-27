@@ -39,9 +39,19 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { cutBackdrop, hasBakedBackdrop } from "./lib/cut-backdrop.mjs";
+import { commit, isMain, judge, rel, save } from "./lib/freshness.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = path.join(ROOT, "assets/NpcDuelests");
+/* The checker cut is code in a shared lib; editing it can change a portrait,
+   so it is an input like the render is (a baked render goes through it). */
+const BACKDROP_LIB = path.join(ROOT, "scripts/lib/cut-backdrop.mjs");
+
+/** Bump when the cutting code in this file changes, so every portrait is redone. */
+const RECIPE = 1;
+
+/** The encoder settings, recorded in each output's recipe. */
+const WEBP = { quality: 88, alphaQuality: 92, effort: 6 };
 
 /** The delivered widths. Referenced by js/campaign.js — keep them in step. */
 export const SIZES = [360, 720];
@@ -55,15 +65,21 @@ const sources = () =>
 /** `LabTech_Pell.png` at 360 -> `LabTech_Pell-360.webp`, beside the source. */
 const outFor = (src, w) => path.join(DIR, `${path.basename(src, ".png")}-${w}.webp`);
 
-/** Stale when any derivative is missing or older than its source. */
+/** What one delivered size is built from (scripts/lib/freshness.mjs). */
+const specFor = (file, w) => ({
+  by: "cut-portraits",
+  inputs: [path.join(DIR, file), BACKDROP_LIB],
+  recipe: { RECIPE, width: w, webp: WEBP },
+});
+
+/** Every derivative whose recorded inputs no longer match, or that is missing. */
 function staleList() {
   const stale = [];
   for (const f of sources()) {
-    const src = path.join(DIR, f);
-    const s = fs.statSync(src);
     for (const w of SIZES) {
       const out = outFor(f, w);
-      if (!fs.existsSync(out) || fs.statSync(out).mtimeMs < s.mtimeMs) stale.push(path.relative(ROOT, out));
+      const v = judge(out, specFor(f, w));
+      if (!v.fresh) stale.push({ file: f, out, want: v.want, line: `${rel(out)}  (${v.reason})` });
     }
   }
   return stale;
@@ -107,51 +123,60 @@ async function cutOne(file) {
     await base
       .clone()
       .resize(w, Math.round((w * H) / W), { kernel: "lanczos3", fit: "fill" })
-      .webp({ quality: 88, alphaQuality: 92, effort: 6 })
+      .webp(WEBP)
       .toFile(out);
+    commit(out, judge(out, specFor(file, w)).want);
     written.push(`${w}w ${(fs.statSync(out).size / 1024).toFixed(0)}KB`);
   }
   console.log(`  ${file.padEnd(34)} ${note}\n    -> ${written.join("   ")}`);
   return written;
 }
 
-async function main() {
-  const checkOnly = process.argv.includes("--check");
-  const force = process.argv.includes("--force");
+export async function run({ check = false, force = false } = {}) {
+  const checkOnly = check;
 
   if (!fs.existsSync(DIR)) {
     console.log("portraits  no assets/NpcDuelests — nothing to do");
-    return;
+    return 0;
   }
 
+  const stale = staleList();
   if (checkOnly || !force) {
-    const stale = staleList();
     if (checkOnly) {
       console.log(
         stale.length
-          ? `portraits  STALE\n${stale.map((s) => `  ${s}`).join("\n")}\n\n` +
+          ? `portraits  STALE\n${stale.map((s) => `  ${s.line}`).join("\n")}\n\n` +
               `${stale.length} stale derivative(s). Run: npm run assets`
           : `portraits  up to date (${sources().length} duelists x ${SIZES.length} sizes)`
       );
-      process.exit(stale.length ? 1 : 0);
+      return stale.length ? 1 : 0;
     }
     if (!stale.length) {
       console.log("portraits  up to date (--force to re-cut)");
-      return;
+      return 0;
     }
   }
 
-  const files = sources();
+  /* Only the sources with a stale size are re-cut (all of them with --force). */
+  const files = force ? sources() : [...new Set(stale.map((s) => s.file))];
   console.log(`portraits: ${files.length} source PNG(s) -> ${SIZES.join(", ")}px WebP\n`);
   let total = 0;
   for (const f of files) {
     await cutOne(f);
     for (const w of SIZES) total += fs.statSync(outFor(f, w)).size;
   }
+  save();
   console.log(`\nwrote ${files.length * SIZES.length} files, ${(total / 1024).toFixed(0)}KB total`);
+  return 0;
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+if (isMain(import.meta.url)) {
+  const argv = process.argv;
+  run({ check: argv.includes("--check"), force: argv.includes("--force") }).then(
+    (n) => (process.exitCode = n ? 1 : 0),
+    (e) => {
+      console.error(e);
+      process.exit(1);
+    }
+  );
+}

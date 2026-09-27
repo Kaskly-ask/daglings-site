@@ -86,15 +86,17 @@
  * place it exactly as this does.
  *
  * ---------------------------------------------------------------- FRESHNESS --
- * A composite is stale when it is missing, when any image it was made from has
- * a newer mtime (the rule every other script here uses), or when its recorded
- * INPUT KEY differs. The key is a hash of the cutout's bytes, the master's
- * bytes, the effective placement, scripts/lib/placement.mjs and RECIPE — so
- * editing a species' art_scale marks exactly that species stale, which an mtime on data/daglings.json never
- * could without marking all of them stale on every flavor-text edit. Keys live
- * in assets/daglings/composites.json, which is also the manifest the preview
- * page reads. --check is the same code path as a real run; it just stops
- * before writing.
+ * The one rule in scripts/lib/freshness.mjs, which every art script uses. A
+ * composite is current when the sources.json beside it (assets/daglings/ and
+ * assets/daglings/square/) records the content hashes of its cutout, its
+ * master and scripts/lib/placement.mjs, plus its recipe — RECIPE, the layout,
+ * the species' effective placement, auto-red and the frame size — and all of
+ * them still match. So editing a species' art_scale marks exactly that
+ * species stale, and a flavor-text edit marks nothing. No mtime is consulted:
+ * a fresh clone is exactly as current as the tree it was cloned from.
+ * assets/daglings/composites.json is the manifest the preview page reads; it
+ * is compared as data. --check is the same code path as a real run; it just
+ * stops before writing.
  *
  * ---------------------------------------------------------------- BEFORE ------
  * A composite overwrites art that existed before it. The first time a species
@@ -105,8 +107,7 @@
  */
 
 import sharp from "sharp";
-import { createHash } from "node:crypto";
-import { readFile, readdir, mkdir, stat, writeFile } from "node:fs/promises";
+import { readFile, readdir, mkdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -127,6 +128,7 @@ import {
   place,
   shadowFor,
 } from "./lib/placement.mjs";
+import { commit, isMain, jsonMatches, jsonText, judge, markStale, save, writeIfChanged } from "./lib/freshness.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CUTOUTS = path.join(ROOT, "assets", "Daglings_NoBackground");
@@ -137,19 +139,10 @@ const MANIFEST = path.join(ART, "composites.json");
 const PLACEMENT_LIB = path.join(ROOT, "scripts", "lib", "placement.mjs");
 const DATA = path.join(ROOT, "data", "daglings.json");
 
-const force = process.argv.includes("--force");
-const checkOnly = process.argv.includes("--check");
-const onlyAt = process.argv.indexOf("--only");
-const only = onlyAt >= 0 ? process.argv[onlyAt + 1] : null;
-if (onlyAt >= 0 && !/^[a-z0-9-]+$/.test(only ?? "")) {
-  console.error("composites  --only needs a species id");
-  process.exit(2);
-}
-
 /**
  * Bump when the compositing CODE in this file changes, so every composite is
- * rebuilt. The placement math needs no bump: scripts/lib/placement.mjs is
- * hashed into every key, so editing it restales everything by itself.
+ * rebuilt. The placement math needs no bump: scripts/lib/placement.mjs is an
+ * input of every composite, so editing it restales everything by itself.
  */
 const RECIPE = 7;
 
@@ -192,29 +185,6 @@ async function exists(p) {
   } catch {
     return false;
   }
-}
-
-async function mtime(p) {
-  try {
-    return (await stat(p)).mtimeMs;
-  } catch {
-    return -Infinity;
-  }
-}
-
-const hashCache = new Map();
-async function fileHash(p) {
-  if (!hashCache.has(p)) {
-    hashCache.set(p, createHash("sha256").update(await readFile(p)).digest("hex").slice(0, 16));
-  }
-  return hashCache.get(p);
-}
-
-/** A source file's hash with line endings normalised: a CRLF checkout
-    (core.autocrlf) must not make every composite look stale. */
-async function textHash(p) {
-  const text = (await readFile(p, "utf8")).replace(/\r\n/g, "\n");
-  return createHash("sha256").update(text).digest("hex").slice(0, 16);
 }
 
 // ------------------------------------------------------------ alpha check --
@@ -458,310 +428,337 @@ async function loadCutout(file, report, red = false) {
 
 const rel = (p) => path.relative(ROOT, p).split(path.sep).join("/");
 
-const rawData = JSON.parse(await readFile(DATA, "utf8"));
-const species = Array.isArray(rawData) ? rawData : rawData.species ?? [];
-const byId = new Map(species.map((s, i) => [s.id, { s, number: i + 1 }]));
+/**
+ * Has this script ever written this species' `layout` composite, as opposed to
+ * art that was here before it? `measured` is recorded only when a composite is
+ * actually written, so last run's composites.json answers it — from what the
+ * pipeline MADE, not from the freshness records, which say only whether it is
+ * current.
+ */
+const builtBefore = (prev, layout) => prev?.status === "composited" && !!prev?.measured?.[layout];
 
-let previous = {};
-try {
-  previous = JSON.parse(await readFile(MANIFEST, "utf8"));
-} catch {
-  /* first run, or deleted: everything is stale and nothing has a "before" yet */
-}
-const prevById = new Map((previous.species ?? []).map((e) => [e.id, e]));
+/** Returns the stale count with check, else 0. */
+export async function run({ check = false, force = false, only = null } = {}) {
+  const checkOnly = check;
+  const rawData = JSON.parse(await readFile(DATA, "utf8"));
+  const species = Array.isArray(rawData) ? rawData : rawData.species ?? [];
+  const byId = new Map(species.map((s, i) => [s.id, { s, number: i + 1 }]));
 
-const warnings = [];
-const warn = (m) => warnings.push(m);
-
-/* Discover. Anything that is not exactly `<id>_<blue|red>.png` in lowercase
-   is named, not guessed at — a capitalised file works on Windows and 404s on
-   a real server, and the rule for that is to rename it, not to accommodate. */
-const cutouts = new Map(); // id -> { blue?: path, red?: path }
-let cutoutFiles = [];
-try {
-  cutoutFiles = (await readdir(CUTOUTS)).filter((f) => /\.png$/i.test(f)).sort();
-} catch {
-  console.log("composites  no assets/Daglings_NoBackground — nothing to do");
-  process.exit(0);
-}
-for (const f of cutoutFiles) {
-  const m = f.match(/^([a-z0-9-]+)_(blue|red)\.png$/);
-  if (!m) {
-    warn(`${f}: not named <species id>_blue.png / _red.png in lowercase — ignored`);
-    continue;
+  let previous = {};
+  try {
+    previous = JSON.parse(await readFile(MANIFEST, "utf8"));
+  } catch {
+    /* first run, or deleted: everything is stale and nothing has a "before" yet */
   }
-  const [, id, variant] = m;
-  if (!cutouts.has(id)) cutouts.set(id, {});
-  cutouts.get(id)[variant] = path.join(CUTOUTS, f);
-}
+  const prevById = new Map((previous.species ?? []).map((e) => [e.id, e]));
 
-const orphans = [...cutouts.keys()].filter((id) => !byId.has(id)).sort();
-for (const id of orphans) {
-  warn(`${id}: cutout(s) with no species entry in data/daglings.json — skipped`);
-}
+  const warnings = [];
+  const warn = (m) => warnings.push(m);
 
-/* The alpha check, on every cutout. A failure is loud and that FILE is not
-   composited: a failed blue leaves the species on its old art, a failed red
-   falls back to auto-red from the blue. */
-const alpha = {};
-const alphaFailures = [];
-for (const [, files] of [...cutouts].sort()) {
-  for (const variant of ["blue", "red"]) {
-    const file = files[variant];
-    if (!file) continue;
-    const r = await alphaReport(file);
-    alpha[path.basename(file)] = r;
-    if (!r.ok) {
-      alphaFailures.push(path.basename(file));
-      warn(`${path.basename(file)}: NO USABLE ALPHA — ${r.reason}. Not composited.`);
-      delete files[variant];
+  /* Discover. Anything that is not exactly `<id>_<blue|red>.png` in lowercase
+     is named, not guessed at — a capitalised file works on Windows and 404s on
+     a real server, and the rule for that is to rename it, not to accommodate. */
+  const cutouts = new Map(); // id -> { blue?: path, red?: path }
+  let cutoutFiles = [];
+  try {
+    cutoutFiles = (await readdir(CUTOUTS)).filter((f) => /\.png$/i.test(f)).sort();
+  } catch {
+    console.log("composites  no assets/Daglings_NoBackground — nothing to do");
+    return 0;
+  }
+  for (const f of cutoutFiles) {
+    const m = f.match(/^([a-z0-9-]+)_(blue|red)\.png$/);
+    if (!m) {
+      warn(`${f}: not named <species id>_blue.png / _red.png in lowercase — ignored`);
+      continue;
+    }
+    const [, id, variant] = m;
+    if (!cutouts.has(id)) cutouts.set(id, {});
+    cutouts.get(id)[variant] = path.join(CUTOUTS, f);
+  }
+
+  const orphans = [...cutouts.keys()].filter((id) => !byId.has(id)).sort();
+  for (const id of orphans) {
+    warn(`${id}: cutout(s) with no species entry in data/daglings.json — skipped`);
+  }
+
+  /* The alpha check, on every cutout. A failure is loud and that FILE is not
+     composited: a failed blue leaves the species on its old art, a failed red
+     falls back to auto-red from the blue. */
+  const alpha = {};
+  const alphaFailures = [];
+  /* Decoded a few at a time: most of this is libvips decoding PNGs on its own
+     threads, which one-at-a-time left idle. Results are used in name order, so
+     the report and the warnings do not depend on which decode finished first. */
+  const reports = new Map();
+  const queue = [...cutouts].sort().flatMap(([, files]) => [files.blue, files.red].filter(Boolean));
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      while (queue.length) {
+        const file = queue.shift();
+        reports.set(file, await alphaReport(file));
+      }
+    })
+  );
+  for (const [, files] of [...cutouts].sort()) {
+    for (const variant of ["blue", "red"]) {
+      const file = files[variant];
+      if (!file) continue;
+      const r = reports.get(file);
+      alpha[path.basename(file)] = r;
+      if (!r.ok) {
+        alphaFailures.push(path.basename(file));
+        warn(`${path.basename(file)}: NO USABLE ALPHA — ${r.reason}. Not composited.`);
+        delete files[variant];
+      }
     }
   }
-}
 
-const jobs = [];
-const entries = [];
-for (const [id, { s, number }] of byId) {
-  const files = cutouts.get(id) ?? {};
-  const blueFile = artFile(s, "blue");
-  const redFile = artFile(s, "red");
-  const prev = prevById.get(id);
+  const jobs = [];
+  const entries = [];
+  for (const [id, { s, number }] of byId) {
+    const files = cutouts.get(id) ?? {};
+    const blueFile = artFile(s, "blue");
+    const redFile = artFile(s, "red");
+    const prev = prevById.get(id);
 
-  if (!files.blue) {
-    if (files.red) warn(`${id}: a red cutout but no blue one — the species keeps its old art`);
-    entries.push({
+    if (!files.blue) {
+      if (files.red) warn(`${id}: a red cutout but no blue one — the species keeps its old art`);
+      entries.push({
+        id,
+        number,
+        name: s.name,
+        status: "old-art",
+        red: (await exists(path.join(ART, redFile))) ? "old-art" : "none",
+        art: { full: `assets/daglings/${blueFile}`, red: `assets/daglings/${redFile}` },
+      });
+      continue;
+    }
+
+    const blueReport = alpha[path.basename(files.blue)];
+    const redReport = files.red ? alpha[path.basename(files.red)] : blueReport;
+    const cut = blueReport.cut;
+    const sides = (c) => Object.keys(c).filter((k) => c[k]);
+    const source = (r) => ({
+      size: [r.W, r.H],
+      box: r.box,
+      mass: r.mass, // the central share of the alpha: what the size target is set by
+      cut: sides(r.cut),
+      centroid: r.centroid, // every opaque pixel, alpha-weighted
+      centre: r.centre, // the same, less CUT_EXCLUDE of the box by each cut side: what placement uses
+    });
+
+    /* AUTO-RED FILLS A GAP; IT NEVER REPLACES A RED SOMEBODY MADE. A species
+       whose red portrait already exists, and was not written by this script
+       (never measured by it), has a hand-made red render — and a hue-mirrored guess
+       is not an upgrade on that. It keeps it, flagged "kept" so the preview
+       shows it and so nobody mistakes it for a composite. A `_red.png` cutout
+       replaces it on the next run, as it would anything else. */
+    const handMadeRed =
+      !files.red && !builtBefore(prev, "red") && (await exists(path.join(ART, redFile)));
+    const entry = {
       id,
       number,
       name: s.name,
-      status: "old-art",
-      red: (await exists(path.join(ART, redFile))) ? "old-art" : "none",
-      art: { full: `assets/daglings/${blueFile}`, red: `assets/daglings/${redFile}` },
-    });
-    continue;
-  }
+      status: "composited",
+      red: files.red ? "cutout" : handMadeRed ? "kept" : "auto-red",
+      cutouts: { blue: rel(files.blue), red: files.red ? rel(files.red) : null },
+      cutSides: sides(cut),
+      /* What the preview needs to place this species exactly as below: each
+         cutout's size, trimmed box and cut sides. An auto-red has the blue's. */
+      source: { blue: source(blueReport), red: source(redReport) },
+      placement: { full: correctionFor(s, "full"), window: correctionFor(s, "window"), red: correctionFor(s, "red") },
+      art: {},
+      measured: {},
+      before: {},
+    };
 
-  const blueReport = alpha[path.basename(files.blue)];
-  const redReport = files.red ? alpha[path.basename(files.red)] : blueReport;
-  const cut = blueReport.cut;
-  const sides = (c) => Object.keys(c).filter((k) => c[k]);
-  const source = (r) => ({
-    size: [r.W, r.H],
-    box: r.box,
-    mass: r.mass, // the central share of the alpha: what the size target is set by
-    cut: sides(r.cut),
-    centroid: r.centroid, // every opaque pixel, alpha-weighted
-    centre: r.centre, // the same, less CUT_EXCLUDE of the box by each cut side: what placement uses
-  });
+    const plan = [
+      { layout: "full", src: files.blue, auto: false, report: blueReport, file: blueFile },
+      { layout: "window", src: files.blue, auto: false, report: blueReport, file: blueFile },
+      { layout: "red", src: files.red ?? files.blue, auto: !files.red, report: redReport, file: redFile },
+    ].filter((p) => !(p.layout === "red" && handMadeRed));
+    if (handMadeRed) entry.art.red = `assets/daglings/${redFile}`;
+    for (const p of plan) {
+      const layout = LAYOUTS[p.layout];
+      const master = path.join(MASTERS, layout.master);
+      const dst = path.join(ART, layout.out(p.file));
+      const placement = correctionFor(s, p.layout);
+      const verdict = judge(dst, {
+        by: "composite-cards",
+        inputs: [p.src, master, PLACEMENT_LIB],
+        recipe: { RECIPE, layout: p.layout, placement, auto: p.auto, size: layout.size },
+      });
 
-  /* AUTO-RED FILLS A GAP; IT NEVER REPLACES A RED SOMEBODY MADE. A species
-     whose red portrait already exists, and was not written by this script
-     (no recorded key), has a hand-made red render — and a hue-mirrored guess
-     is not an upgrade on that. It keeps it, flagged "kept" so the preview
-     shows it and so nobody mistakes it for a composite. A `_red.png` cutout
-     replaces it on the next run, as it would anything else. */
-  const handMadeRed =
-    !files.red && !prev?.keys?.red && (await exists(path.join(ART, redFile)));
-  const entry = {
-    id,
-    number,
-    name: s.name,
-    status: "composited",
-    red: files.red ? "cutout" : handMadeRed ? "kept" : "auto-red",
-    cutouts: { blue: rel(files.blue), red: files.red ? rel(files.red) : null },
-    cutSides: sides(cut),
-    /* What the preview needs to place this species exactly as below: each
-       cutout's size, trimmed box and cut sides. An auto-red has the blue's. */
-    source: { blue: source(blueReport), red: source(redReport) },
-    placement: { full: correctionFor(s, "full"), window: correctionFor(s, "window"), red: correctionFor(s, "red") },
-    art: {},
-    keys: {},
-    measured: {},
-    before: {},
-  };
+      entry.art[p.layout] = rel(dst);
 
-  const plan = [
-    { layout: "full", src: files.blue, auto: false, report: blueReport, file: blueFile },
-    { layout: "window", src: files.blue, auto: false, report: blueReport, file: blueFile },
-    { layout: "red", src: files.red ?? files.blue, auto: !files.red, report: redReport, file: redFile },
-  ].filter((p) => !(p.layout === "red" && handMadeRed));
-  if (handMadeRed) entry.art.red = `assets/daglings/${redFile}`;
-  for (const p of plan) {
-    const layout = LAYOUTS[p.layout];
-    const master = path.join(MASTERS, layout.master);
-    const dst = path.join(ART, layout.out(p.file));
-    const placement = correctionFor(s, p.layout);
-    const key = createHash("sha256")
-      .update(
-        JSON.stringify({
-          RECIPE,
-          placementLib: await textHash(PLACEMENT_LIB),
-          layout: p.layout,
-          cutout: await fileHash(p.src),
-          master: await fileHash(master),
-          placement,
-          auto: p.auto,
-          size: layout.size,
-        })
-      )
-      .digest("hex")
-      .slice(0, 16);
-
-    entry.art[p.layout] = rel(dst);
-
-    /* What the card showed before its first composite. The window's "before"
-       is the generated square if there was one, else the sq/ crop the card
-       fell back to; a red that never existed has no before (the card showed
-       the blue art under a RED ART MISSING banner). */
-    const beforeOut = path.join(BEFORE, layout.out(p.file).replace(/\.png$/, ".webp"));
-    let beforeSrc = null;
-    if (!prev?.keys?.[p.layout]) {
-      if (p.layout === "window") {
-        const sq = path.join(ART, "square", p.file);
-        const crop = path.join(ART, "sq", p.file);
-        beforeSrc = (await exists(sq)) ? sq : (await exists(crop)) ? crop : null;
-      } else if (await exists(dst)) {
-        beforeSrc = dst;
+      /* What the card showed before its first composite. The window's "before"
+         is the generated square if there was one, else the sq/ crop the card
+         fell back to; a red that never existed has no before (the card showed
+         the blue art under a RED ART MISSING banner). */
+      const beforeOut = path.join(BEFORE, layout.out(p.file).replace(/\.png$/, ".webp"));
+      let beforeSrc = null;
+      if (!builtBefore(prev, p.layout)) {
+        if (p.layout === "window") {
+          const sq = path.join(ART, "square", p.file);
+          const crop = path.join(ART, "sq", p.file);
+          beforeSrc = (await exists(sq)) ? sq : (await exists(crop)) ? crop : null;
+        } else if (await exists(dst)) {
+          beforeSrc = dst;
+        }
       }
+      entry.before[p.layout] =
+        prev?.before?.[p.layout] ?? ((await exists(beforeOut)) || beforeSrc ? rel(beforeOut) : null);
+
+      const stale = force || !verdict.fresh;
+      /* --only: another species's stale composite is not rebuilt, so its record
+         is not touched and it stays reported stale. Recording the new inputs
+         without the new file would hide it from assets:check for good. */
+      const skipped = stale && only && id !== only;
+      entry.measured[p.layout] = prev?.measured?.[p.layout] ?? null;
+      /* A cut side left inside the frame shows as a straight line. Nothing fades
+         it by default; say so, so it gets a correction or "art_feather". */
+      const where = place({ ...p.report, size: [p.report.W, p.report.H] }, p.report.cut, layout.fit ?? p.layout, placement);
+      const shown = where.exposed.filter((side) => !where.feather.includes(side));
+      if (shown.length) warn(`${id} ${p.layout}: cut side inside the frame, shows as a line: ${shown.join(", ")}`);
+      if (stale && !skipped) jobs.push({ ...p, id, entry, dst, placement, beforeSrc, beforeOut, verdict });
     }
-    entry.before[p.layout] =
-      prev?.before?.[p.layout] ?? ((await exists(beforeOut)) || beforeSrc ? rel(beforeOut) : null);
-
-    const stale =
-      force ||
-      !(await exists(dst)) ||
-      (await mtime(p.src)) > (await mtime(dst)) ||
-      (await mtime(master)) > (await mtime(dst)) ||
-      prev?.keys?.[p.layout] !== key;
-    /* --only: another species's stale composite is not rebuilt, so it keeps
-       the key it WAS built from and stays reported stale. Recording the new
-       key without the new file would hide it from assets:check for good. */
-    const skipped = stale && only && id !== only;
-    entry.keys[p.layout] = skipped ? prev?.keys?.[p.layout] : key;
-    entry.measured[p.layout] = prev?.measured?.[p.layout] ?? null;
-    /* A cut side left inside the frame shows as a straight line. Nothing fades
-       it by default; say so, so it gets a correction or "art_feather". */
-    const where = place({ ...p.report, size: [p.report.W, p.report.H] }, p.report.cut, layout.fit ?? p.layout, placement);
-    const shown = where.exposed.filter((side) => !where.feather.includes(side));
-    if (shown.length) warn(`${id} ${p.layout}: cut side inside the frame, shows as a line: ${shown.join(", ")}`);
-    if (stale && !skipped) jobs.push({ ...p, id, entry, dst, placement, beforeSrc, beforeOut });
+    entries.push(entry);
   }
-  entries.push(entry);
-}
 
-if (only && !entries.some((e) => e.id === only && e.status === "composited")) {
-  console.error(`composites  --only ${only}: no composited species with that id`);
-  process.exit(2);
-}
-
-const manifest = {
-  about:
-    "Written by scripts/composite-cards.mjs. Which species' card art is composited from a " +
-    "cutout, which reds are auto-red, and the input key each composite was built from. " +
-    "Read by dev/composites.html. Do not edit by hand.",
-  recipe: RECIPE,
-  defaults: {
-    area: ART_AREA,
-    visibleWidth: VISIBLE_WIDTH,
-    targetFill: TARGET_FILL,
-    massTrim: MASS_TRIM,
-    cutExclude: CUT_EXCLUDE,
-    cutShiftMax: CUT_SHIFT_MAX,
-    cutFeather: CUT_FEATHER,
-    fit: "frame",
-    windowBand: WINDOW_BAND,
-    frame: FRAME,
-    art_scale: 1,
-    art_offset: [0, 0],
-    window_scale: 1,
-    window_offset: [0, 0],
-    red_scale: "art_scale",
-    red_offset: "art_offset",
-    shadow: SHADOW,
-  },
-  alpha: Object.fromEntries(
-    Object.entries(alpha)
-      .sort()
-      .map(([f, r]) => [
-        f,
-        r.ok
-          ? { ok: true, clear: +r.clearFraction.toFixed(3), borderClear: +r.borderFraction.toFixed(3) }
-          : { ok: false, reason: r.reason },
-      ])
-  ),
-  alphaFailures,
-  orphans,
-  species: entries,
-};
-const manifestText = () => JSON.stringify(manifest, null, 2) + "\n";
-
-// ------------------------------------------------------------------ report --
-
-function summary() {
-  const comp = entries.filter((e) => e.status === "composited");
-  const auto = comp.filter((e) => e.red === "auto-red");
-  const kept = comp.filter((e) => e.red === "kept");
-  const old = entries.filter((e) => e.status === "old-art");
-  const names = (l) => l.map((e) => e.id).join(", ") || "-";
-  console.log(`\n  composited  ${comp.length}   ${names(comp)}`);
-  console.log(`  auto-red    ${auto.length}   ${names(auto)}`);
-  if (kept.length) console.log(`  red kept    ${kept.length}   ${names(kept)}   (hand-made red, no _red cutout)`);
-  console.log(`  old art     ${old.length}   ${names(old)}`);
-  console.log(
-    alphaFailures.length
-      ? `  NO ALPHA    ${alphaFailures.length}   ${alphaFailures.join(", ")}`
-      : `  alpha       all ${Object.keys(alpha).length} cutouts have real transparency`
-  );
-  if (orphans.length) console.log(`  orphans     ${orphans.length}   ${orphans.join(", ")}`);
-  for (const w of warnings) console.warn(`  !! ${w}`);
-}
-
-console.log(`composites  ${cutoutFiles.length} cutout(s) -> assets/daglings/ (full, square/, red)`);
-
-if (checkOnly) {
-  for (const j of jobs) console.log(`  STALE  ${rel(j.dst)}`);
-  /* Compared as data, not text: with core.autocrlf a Windows checkout hands
-     back CRLF, and a byte comparison would call a current manifest stale. */
-  const current = await readFile(MANIFEST, "utf8").catch(() => "null");
-  let drift = 1;
-  try {
-    drift = JSON.stringify(JSON.parse(current)) === JSON.stringify(manifest) ? 0 : 1;
-  } catch {
-    /* unreadable counts as stale */
+  if (only && !entries.some((e) => e.id === only && e.status === "composited")) {
+    throw new UsageError(`composites  --only ${only}: no composited species with that id`);
   }
-  if (drift) console.log(`  STALE  ${rel(MANIFEST)}`);
-  const stale = jobs.length + drift;
+
+  const manifest = {
+    about:
+      "Written by scripts/composite-cards.mjs. Which species' card art is composited from a " +
+      "cutout, which reds are auto-red, and where each body landed. What each composite was " +
+      "built from is in sources.json beside it. Read by dev/composites.html. Do not edit by hand.",
+    recipe: RECIPE,
+    defaults: {
+      area: ART_AREA,
+      visibleWidth: VISIBLE_WIDTH,
+      targetFill: TARGET_FILL,
+      massTrim: MASS_TRIM,
+      cutExclude: CUT_EXCLUDE,
+      cutShiftMax: CUT_SHIFT_MAX,
+      cutFeather: CUT_FEATHER,
+      fit: "frame",
+      windowBand: WINDOW_BAND,
+      frame: FRAME,
+      art_scale: 1,
+      art_offset: [0, 0],
+      window_scale: 1,
+      window_offset: [0, 0],
+      red_scale: "art_scale",
+      red_offset: "art_offset",
+      shadow: SHADOW,
+    },
+    alpha: Object.fromEntries(
+      Object.entries(alpha)
+        .sort()
+        .map(([f, r]) => [
+          f,
+          r.ok
+            ? { ok: true, clear: +r.clearFraction.toFixed(3), borderClear: +r.borderFraction.toFixed(3) }
+            : { ok: false, reason: r.reason },
+        ])
+    ),
+    alphaFailures,
+    orphans,
+    species: entries,
+  };
+  const manifestText = () => jsonText(manifest);
+
+  // ------------------------------------------------------------------ report --
+
+  function summary() {
+    const comp = entries.filter((e) => e.status === "composited");
+    const auto = comp.filter((e) => e.red === "auto-red");
+    const kept = comp.filter((e) => e.red === "kept");
+    const old = entries.filter((e) => e.status === "old-art");
+    const names = (l) => l.map((e) => e.id).join(", ") || "-";
+    console.log(`\n  composited  ${comp.length}   ${names(comp)}`);
+    console.log(`  auto-red    ${auto.length}   ${names(auto)}`);
+    if (kept.length) console.log(`  red kept    ${kept.length}   ${names(kept)}   (hand-made red, no _red cutout)`);
+    console.log(`  old art     ${old.length}   ${names(old)}`);
+    console.log(
+      alphaFailures.length
+        ? `  NO ALPHA    ${alphaFailures.length}   ${alphaFailures.join(", ")}`
+        : `  alpha       all ${Object.keys(alpha).length} cutouts have real transparency`
+    );
+    if (orphans.length) console.log(`  orphans     ${orphans.length}   ${orphans.join(", ")}`);
+    for (const w of warnings) console.warn(`  !! ${w}`);
+  }
+
+  console.log(`composites  ${cutoutFiles.length} cutout(s) -> assets/daglings/ (full, square/, red)`);
+
+  if (checkOnly) {
+    for (const j of jobs) console.log(`  STALE  ${rel(j.dst)}  (${j.verdict.reason})`);
+    /* Compared as data, not text: with core.autocrlf a Windows checkout hands
+       back CRLF, and a byte comparison would call a current manifest stale. */
+    const drift = jsonMatches(MANIFEST, manifest) ? 0 : 1;
+    if (drift) {
+      console.log(`  STALE  ${rel(MANIFEST)}`);
+      markStale(rel(MANIFEST), "does not match what the composites say");
+    }
+    const stale = jobs.length + drift;
+    summary();
+    console.log(stale ? `\n${stale} stale composite(s). Run: npm run assets` : "\nAll composites current.");
+    return stale;
+  }
+
+  await mkdir(path.join(ART, "square"), { recursive: true });
+
+  /* One species' figure in memory at a time — a decoded cutout is ~6MB raw. */
+  let loaded = { k: null, v: null };
+  async function figure(src, report, auto) {
+    const k = `${src}|${auto}`;
+    if (loaded.k !== k) loaded = { k, v: await loadCutout(src, report, auto) };
+    return loaded.v;
+  }
+
+  for (const j of jobs) {
+    if (j.beforeSrc && !(await exists(j.beforeOut))) {
+      await mkdir(path.dirname(j.beforeOut), { recursive: true });
+      await sharp(j.beforeSrc)
+        .resize({ width: BEFORE_WIDTH, withoutEnlargement: true })
+        .webp({ quality: 80 })
+        .toFile(j.beforeOut);
+    }
+    const pos = await composite(await figure(j.src, j.report, j.auto), j.layout, j.placement, j.dst);
+    commit(j.dst, j.verdict.want);
+    j.entry.measured[j.layout] = pos.measured;
+    console.log(
+      `  ${rel(j.dst).padEnd(40)} ${j.auto ? "auto-red " : ""}x${pos.s.toFixed(3)} ` +
+        `at ${pos.x},${pos.y} ${pos.w}x${pos.h}` +
+        (pos.feather.length ? `  feathered: ${pos.feather.join(", ")}` : "")
+    );
+  }
+  if (!jobs.length) console.log("  all composites up to date (--force to rebuild)");
+
+  save();
+  writeIfChanged(MANIFEST, manifestText());
   summary();
-  console.log(stale ? `\n${stale} stale composite(s). Run: npm run assets` : "\nAll composites current.");
-  process.exit(stale ? 1 : 0);
+  return 0;
 }
 
-await mkdir(path.join(ART, "square"), { recursive: true });
+class UsageError extends Error {}
 
-/* One species' figure in memory at a time — a decoded cutout is ~6MB raw. */
-let loaded = { k: null, v: null };
-async function figure(src, report, auto) {
-  const k = `${src}|${auto}`;
-  if (loaded.k !== k) loaded = { k, v: await loadCutout(src, report, auto) };
-  return loaded.v;
-}
-
-for (const j of jobs) {
-  if (j.beforeSrc && !(await exists(j.beforeOut))) {
-    await mkdir(path.dirname(j.beforeOut), { recursive: true });
-    await sharp(j.beforeSrc)
-      .resize({ width: BEFORE_WIDTH, withoutEnlargement: true })
-      .webp({ quality: 80 })
-      .toFile(j.beforeOut);
+if (isMain(import.meta.url)) {
+  const argv = process.argv;
+  const onlyAt = argv.indexOf("--only");
+  const only = onlyAt >= 0 ? argv[onlyAt + 1] : null;
+  if (onlyAt >= 0 && !/^[a-z0-9-]+$/.test(only ?? "")) {
+    console.error("composites  --only needs a species id");
+    process.exit(2);
   }
-  const pos = await composite(await figure(j.src, j.report, j.auto), j.layout, j.placement, j.dst);
-  j.entry.measured[j.layout] = pos.measured;
-  console.log(
-    `  ${rel(j.dst).padEnd(40)} ${j.auto ? "auto-red " : ""}x${pos.s.toFixed(3)} ` +
-      `at ${pos.x},${pos.y} ${pos.w}x${pos.h}` +
-      (pos.feather.length ? `  feathered: ${pos.feather.join(", ")}` : "")
-  );
+  try {
+    process.exitCode = (await run({ check: argv.includes("--check"), force: argv.includes("--force"), only })) ? 1 : 0;
+  } catch (e) {
+    if (!(e instanceof UsageError)) throw e;
+    console.error(e.message);
+    process.exitCode = 2;
+  }
 }
-if (!jobs.length) console.log("  all composites up to date (--force to rebuild)");
-
-await writeFile(MANIFEST, manifestText());
-summary();

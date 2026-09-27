@@ -28,6 +28,7 @@
 import sharp from "sharp";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { commit, isMain, judge, save } from "./lib/freshness.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /* The untouched render, kept so the cut can be redone without re-rendering. */
@@ -46,39 +47,35 @@ const isBackdrop = (r, g, b) =>
   Math.max(r, g, b) - Math.min(r, g, b) <= CHROMA_MAX &&
   Math.min(r, g, b) >= BRIGHT_MIN;
 
-/** Same freshness rule as the rest of the pipeline: a derivative is stale when
- *  its source has been modified more recently. */
-async function isStale() {
-  const { stat } = await import("node:fs/promises");
-  const src = await stat(SRC);
-  for (const out of [OUT, WEBP]) {
-    try {
-      if ((await stat(out)).mtimeMs < src.mtimeMs) return true;
-    } catch {
-      return true; // absent counts as stale
-    }
-  }
-  return false;
-}
+/** Bump when the cutting code below changes, so the cut is redone. */
+const RECIPE = 1;
 
-async function main() {
-  const checkOnly = process.argv.includes("--check");
-  const force = process.argv.includes("--force");
+/** The one freshness rule (scripts/lib/freshness.mjs): each output is current
+ *  when its sidecar records this source's content hash and this recipe. */
+const verdicts = () =>
+  [OUT, WEBP].map((out) => ({
+    out,
+    ...judge(out, { by: "cut-deck", inputs: [SRC], recipe: { RECIPE, DELIVERED_W } }),
+  }));
+
+export async function run({ check = false, force = false } = {}) {
+  const checkOnly = check;
+  const judged = verdicts();
 
   if (checkOnly || !force) {
-    const stale = await isStale();
+    const stale = judged.some((v) => !v.fresh);
     if (checkOnly) {
       console.log(
         stale
-          ? "deck     STALE  assets/brand/deck-stack.{png,webp}\n\n" +
+          ? `deck     STALE  assets/brand/deck-stack.{png,webp}  (${judged.find((v) => !v.fresh).reason})\n\n` +
               "1 stale derivative(s). Run: npm run assets"
           : "deck     up to date"
       );
-      process.exit(stale ? 1 : 0);
+      return stale ? 1 : 0;
     }
     if (!stale) {
       console.log("deck     up to date (--force to re-cut)");
-      return;
+      return 0;
     }
   }
 
@@ -213,6 +210,8 @@ async function main() {
 
   // The WebP is what the browser actually loads.
   await base.clone().webp({ quality: 90, alphaQuality: 95, effort: 6 }).toFile(WEBP);
+  for (const v of judged) commit(v.out, v.want);
+  save();
 
   const kb = (p) => (fs.statSync(p).size / 1024).toFixed(0);
   console.log(
@@ -222,7 +221,13 @@ async function main() {
   );
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+if (isMain(import.meta.url)) {
+  const argv = process.argv;
+  run({ check: argv.includes("--check"), force: argv.includes("--force") }).then(
+    (n) => (process.exitCode = n ? 1 : 0),
+    (e) => {
+      console.error(e);
+      process.exit(1);
+    }
+  );
+}

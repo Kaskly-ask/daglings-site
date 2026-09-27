@@ -1,0 +1,7 @@
+{
+  "about": "Written by scripts/lib/freshness.mjs. What each derivative in this folder was built from: the content hashes of its inputs, its recipe, and its own hash. It is current iff all of them still match. Do not edit by hand; run npm run assets.",
+  "files": {
+    "pack-body.png": {"by":"cut-pack","hash":"2e024f02449ce498","inputs":{"assets/pack/pack-body-source.png":"2b0a50b3f6815e11"},"recipe":{"RECIPE":1,"OUT_W":1400,"OUT_H":2100}},
+    "pack-body.webp": {"by":"cut-pack","hash":"d21f7c31baa4acf9","inputs":{"assets/pack/pack-body-source.png":"2b0a50b3f6815e11"},"recipe":{"RECIPE":1,"OUT_W":1400,"OUT_H":2100}}
+  }
+}

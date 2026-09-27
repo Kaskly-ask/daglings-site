@@ -16,30 +16,30 @@
  * the position of the crop window within the leftover vertical space, so it
  * is resolution-independent.
  *
- *     node scripts/make-square.mjs [--force]
+ *     node scripts/make-square.mjs [--check] [--force]
  *
- * Skips files whose crop is already newer than the source unless --force.
+ * FRESHNESS is scripts/lib/freshness.mjs: a crop is current when its sidecar
+ * (sq/sources.json) records the portrait's content hash and the crop_y it was
+ * cut at, and both still match. So a crop_y edit re-cuts that one species,
+ * which the old mtime rule never noticed.
  */
 
 import sharp from "sharp";
-import { readFile, readdir, mkdir, stat } from "node:fs/promises";
+import { readFileSync, readdirSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { ROOT, commit, isMain, judge, rel, save } from "./lib/freshness.mjs";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ART = path.join(ROOT, "assets", "daglings");
 const OUT = path.join(ART, "sq");
 const DATA = path.join(ROOT, "data", "daglings.json");
 
 const DEFAULT_CROP_Y = 0.1;
-const force = process.argv.includes("--force");
-/* --check reports what is stale and writes nothing, exiting non-zero if any.
-   Same freshness rule as a real run, because it IS the same code path. */
-const checkOnly = process.argv.includes("--check");
+/** Bump when the cropping code below changes, so every crop is re-cut. */
+const RECIPE = 1;
 
 /** species id -> crop_y, keyed by the art stem so variants share a setting. */
-async function cropSettings() {
-  const species = JSON.parse(await readFile(DATA, "utf8"));
+function cropSettings() {
+  const species = JSON.parse(readFileSync(DATA, "utf8"));
   const list = Array.isArray(species) ? species : species.species ?? [];
   const byStem = new Map();
   for (const s of list) {
@@ -49,80 +49,78 @@ async function cropSettings() {
   return byStem;
 }
 
-async function newerThan(a, b) {
-  try {
-    const [sa, sb] = await Promise.all([stat(a), stat(b)]);
-    return sa.mtimeMs > sb.mtimeMs;
-  } catch {
-    return false;
-  }
-}
+/**
+ * --check reports what is stale and writes nothing. Same freshness rule as a
+ * real run, because it IS the same code path. Returns the stale count.
+ */
+export async function run({ check = false, force = false } = {}) {
+  const crops = cropSettings();
+  if (!check) mkdirSync(OUT, { recursive: true });
 
-const crops = await cropSettings();
-await mkdir(OUT, { recursive: true });
+  /* BLUE ONLY. The square is the windowed layout's art, and the windowed layout is
+     only ever blue — red, gold and purple are always full-art (see FINISHES in
+     js/card.js). Cropping the red art too wrote ~34 squares and thumbs no card
+     could ever request. */
+  const files = readdirSync(ART)
+    .filter((f) => /_blue\.png$/i.test(f))
+    .sort();
 
-/* BLUE ONLY. The square is the windowed layout's art, and the windowed layout is
-   only ever blue — red, gold and purple are always full-art (see FINISHES in
-   js/card.js). Cropping the red art too wrote ~34 squares and thumbs no card
-   could ever request. */
-const files = (await readdir(ART))
-  .filter((f) => /_blue\.png$/i.test(f))
-  .sort();
+  let made = 0;
+  let skipped = 0;
+  const report = [];
 
-let made = 0;
-let skipped = 0;
-const report = [];
+  for (const file of files) {
+    const src = path.join(ART, file);
+    const dst = path.join(OUT, file);
+    const stem = file.replace(/_(blue|red)\.png$/i, "");
+    const cropY = crops.has(stem) ? crops.get(stem) : DEFAULT_CROP_Y;
+    const verdict = judge(dst, { by: "make-square", inputs: [src], recipe: { RECIPE, cropY } });
 
-for (const file of files) {
-  const src = path.join(ART, file);
-  const dst = path.join(OUT, file);
+    if (!force && verdict.fresh) {
+      skipped++;
+      continue;
+    }
 
-  if (!force && (await newerThan(dst, src))) {
-    skipped++;
-    continue;
-  }
+    if (check) {
+      made++;
+      report.push(`  STALE  ${rel(dst)}  (${verdict.reason})`);
+      continue;
+    }
 
-  if (checkOnly) {
+    const image = sharp(src);
+    const { width, height } = await image.metadata();
+
+    // Crop window is the full width; square side = width.
+    const side = Math.min(width, height);
+    const slack = height - side; // vertical space we get to choose within
+    const top = Math.max(0, Math.min(slack, Math.round(slack * cropY)));
+
+    await image
+      .extract({ left: Math.round((width - side) / 2), top, width: side, height: side })
+      .png({ compressionLevel: 9 })
+      .toFile(dst);
+    commit(dst, verdict.want);
+
     made++;
-    report.push(`  STALE  sq/${file}`);
-    continue;
+    report.push(
+      `  ${file.padEnd(24)} ${width}x${height} -> ${side}x${side}  top=${top}/${slack}` +
+        `  crop_y=${cropY}${crops.has(stem) ? "" : " (default)"}`
+    );
   }
 
-  const image = sharp(src);
-  const { width, height } = await image.metadata();
+  console.log(`square crops -> assets/daglings/sq/`);
+  if (report.length) console.log(report.join("\n"));
+  console.log(check ? `  ${made} stale, ${skipped} up to date` : `  ${made} written, ${skipped} up to date`);
 
-  // Crop window is the full width; square side = width.
-  const side = Math.min(width, height);
-  const slack = height - side; // vertical space we get to choose within
-  const stem = file.replace(/_(blue|red)\.png$/i, "");
-  const cropY = crops.has(stem) ? crops.get(stem) : DEFAULT_CROP_Y;
-  const top = Math.max(0, Math.min(slack, Math.round(slack * cropY)));
-
-  await image
-    .extract({ left: Math.round((width - side) / 2), top, width: side, height: side })
-    .png({ compressionLevel: 9 })
-    .toFile(dst);
-
-  made++;
-  report.push(
-    `  ${file.padEnd(24)} ${width}x${height} -> ${side}x${side}  top=${top}/${slack}` +
-      `  crop_y=${cropY}${crops.has(stem) ? "" : " (default)"}`
-  );
+  /* No marker file is written. An earlier version dropped a timestamped
+     .generated here, which nothing ever read and which made `git status` dirty
+     after every run even when nothing was rebuilt. The sidecar is rewritten
+     only when a record changes. */
+  if (!check) save();
+  return check ? made : 0;
 }
 
-console.log(`square crops -> assets/daglings/sq/`);
-if (report.length) console.log(report.join("\n"));
-console.log(
-  checkOnly
-    ? `  ${made} stale, ${skipped} up to date`
-    : `  ${made} written, ${skipped} up to date`
-);
-
-if (checkOnly) {
-  process.exit(made ? 1 : 0);
+if (isMain(import.meta.url)) {
+  const argv = process.argv;
+  process.exitCode = (await run({ check: argv.includes("--check"), force: argv.includes("--force") })) ? 1 : 0;
 }
-
-/* No marker file is written. An earlier version dropped a timestamped
-   .generated here, which nothing ever read and which made `git status` dirty
-   after every run even when nothing was rebuilt — exactly the noise that
-   teaches you to ignore a dirty tree. Freshness is mtime, nothing else. */

@@ -1,0 +1,7 @@
+{
+  "about": "Written by scripts/lib/freshness.mjs. What each derivative in this folder was built from: the content hashes of its inputs, its recipe, and its own hash. It is current iff all of them still match. Do not edit by hand; run npm run assets.",
+  "files": {
+    "deck-stack.png": {"by":"cut-deck","hash":"60758a5d664b0c9a","inputs":{"assets/brand/deck-stack-source.png":"308036178bc5fbb7"},"recipe":{"RECIPE":1,"DELIVERED_W":380}},
+    "deck-stack.webp": {"by":"cut-deck","hash":"d640f986c3008017","inputs":{"assets/brand/deck-stack-source.png":"308036178bc5fbb7"},"recipe":{"RECIPE":1,"DELIVERED_W":380}}
+  }
+}
