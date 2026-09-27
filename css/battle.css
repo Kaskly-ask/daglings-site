@@ -869,3 +869,14 @@
   #dg-battle .dg-tiers__blurb,
   #dg-battle .dg-tiers__pending { font-size: 13px; }
 }
+
+/* The trap hand (dev-only ?traps=1) has no room in the 58px spacer a phone
+   leaves beside the trap row, so on a narrow table it takes its own full-width
+   line under the slots. Two classes on the spacer, so this outranks the
+   `#dg-battle .dg-piles-spacer` width set above: an at-rule adds no
+   specificity (CLAUDE.md). */
+@media (max-width: 680px) {
+  #dg-battle .dg-field:has(> .dg-traphand) { flex-wrap: wrap; }
+  #dg-battle .dg-piles-spacer.dg-traphand { width: 100%; }
+  #dg-battle .dg-piles-spacer.dg-traphand .dg-traphand__count { width: auto; }
+}
