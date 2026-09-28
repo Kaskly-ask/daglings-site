@@ -208,524 +208,524 @@
      Line: FINAL  <- from Dredgill
      Flavor: It surfaced mid-bite and never stopped chewing. The tunnels it leaves behind are suspiciously straight, as if it's digging toward something.
 
-036  Angel MK1  [PROVISIONAL]
-     Type: (none yet)   Classes: (none yet)
+036  Halobit  [PROVISIONAL]
+     Type: Surge   Classes: Tech
      Width band: 1-4
-     Line: BASE  -> into Angel MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Seraphase
+     Flavor: Its halo is a single ring of charge. It flickers when a block is late.
 
-037  Angel MK2  [PROVISIONAL]
-     Type: (none yet)   Classes: (none yet)
+037  Seraphase  [PROVISIONAL]
+     Type: Surge   Classes: Tech
      Width band: 5-9
-     Line: MID  <- from Angel MK1  -> into Angel MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Halobit  -> into Archangyte
+     Flavor: Two rings now, turning opposite ways. They never touch.
 
-038  Angel MK3  [PROVISIONAL]
-     Type: (none yet)   Classes: (none yet)
+038  Archangyte  [PROVISIONAL]
+     Type: Surge   Classes: Tech
      Width band: 10-16
-     Line: FINAL  <- from Angel MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Seraphase
+     Flavor: Six wings of light and not one of them moves. It hovers anyway.
 
-039  Balrog MK1  [PROVISIONAL]
-     Type: Heat   Classes: (none yet)
+039  Emberog  [PROVISIONAL]
+     Type: Heat   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Balrog MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Pyrorog
+     Flavor: A cinder with legs. It sleeps in the ash it makes.
 
-040  Balrog MK2  [PROVISIONAL]
-     Type: Heat   Classes: (none yet)
+040  Pyrorog  [PROVISIONAL]
+     Type: Heat   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Balrog MK1  -> into Balrog MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Emberog  -> into Balrogue
+     Flavor: The horns are the hottest part. It knows, and leads with them.
 
-041  Balrog MK3  [PROVISIONAL]
-     Type: Heat   Classes: (none yet)
+041  Balrogue  [PROVISIONAL]
+     Type: Heat   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Balrog MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Pyrorog
+     Flavor: Wings of ash and a whip of live current. It does not need either.
 
-042  Bamboon MK1  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+042  Bamblet  [PROVISIONAL]
+     Type: Root   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Bamboon MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Bamboon
+     Flavor: Chews one stalk a day and keeps the empty stem.
 
-043  Bamboon MK2  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+043  Bamboon  [PROVISIONAL]
+     Type: Root   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Bamboon MK1  -> into Bamboon MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Bamblet  -> into Bambrute
+     Flavor: Swings from anything vertical. Swings from nothing, sometimes.
 
-044  Bamboon MK3  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+044  Bambrute  [PROVISIONAL]
+     Type: Root   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Bamboon MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Bamboon
+     Flavor: A grove that walks. The stalks on its back are still growing.
 
-045  Codebra MK1  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+045  Codelet  [PROVISIONAL]
+     Type: Surge   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Codebra MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Codebra
+     Flavor: Coils in a figure eight and hums. The hum is a checksum.
 
-046  Codebra MK2  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+046  Codebra  [PROVISIONAL]
+     Type: Surge   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Codebra MK1  -> into Codebra MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Codelet  -> into Cobrayte
+     Flavor: Hood spread, it shows a pattern. The pattern changes each block.
 
-047  Codebra MK3  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+047  Cobrayte  [PROVISIONAL]
+     Type: Surge   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Codebra MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Codebra
+     Flavor: Strikes faster than the rig can log it. The log shows the bite, not the strike.
 
-048  Diamondback MK1  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+048  Gravelback  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Diamondback MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Shaleback
+     Flavor: Rolls in grit until the grit stays on. Then it is armour.
 
-049  Diamondback MK2  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+049  Shaleback  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Diamondback MK1  -> into Diamondback MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Gravelback  -> into Diamondback
+     Flavor: The rattle is layered stone. It warns twice, then not at all.
 
-050  Diamondback MK3  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+050  Diamondback  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Diamondback MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Shaleback
+     Flavor: Every scale a facet. Light goes in and does not come back out.
 
-051  Dragonfly MK1  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+051  Sparkfly  [PROVISIONAL]
+     Type: Surge   Classes: Insect
      Width band: 1-4
-     Line: BASE  -> into Dragonfly MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Dragonvolt
+     Flavor: Hovers over rigs and lands on the warm one.
 
-052  Dragonfly MK2  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+052  Dragonvolt  [PROVISIONAL]
+     Type: Surge   Classes: Insect
      Width band: 5-9
-     Line: MID  <- from Dragonfly MK1  -> into Dragonfly MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Sparkfly  -> into Dragonflux
+     Flavor: Four wings, four frequencies. You hear it before the lights dim.
 
-053  Dragonfly MK3  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+053  Dragonflux  [PROVISIONAL]
+     Type: Surge   Classes: Insect
      Width band: 10-16
-     Line: FINAL  <- from Dragonfly MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Dragonvolt
+     Flavor: Wings you can see through, carrying a current you cannot.
 
-054  Giraffe MK1  [PROVISIONAL]
-     Type: (none yet)   Classes: (none yet)
+054  Sproutneck  [PROVISIONAL]
+     Type: Root   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Giraffe MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Boughraffe
+     Flavor: Reaches for whatever is highest. In the tangle, that is always more tangle.
 
-055  Giraffe MK2  [PROVISIONAL]
-     Type: (none yet)   Classes: (none yet)
+055  Boughraffe  [PROVISIONAL]
+     Type: Root   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Giraffe MK1  -> into Giraffe MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Sproutneck  -> into Canopraffe
+     Flavor: Its neck branches. The branches have leaves. The leaves face one way.
 
-056  Giraffe MK3  [PROVISIONAL]
-     Type: (none yet)   Classes: (none yet)
+056  Canopraffe  [PROVISIONAL]
+     Type: Root   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Giraffe MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Boughraffe
+     Flavor: Tall enough to see over the tangle. Whatever it sees, it stays.
 
-057  Gnome MK1  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+057  Gnomlet  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Gnome MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Gnomine
+     Flavor: Digs a hole, sits in it, and is content. Refills it when it leaves.
 
-058  Gnome MK2  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+058  Gnomine  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Gnome MK1  -> into Gnome MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Gnomlet  -> into Gnomethyst
+     Flavor: Carries a pick it did not make. Nobody has seen it use the pick.
 
-059  Gnome MK3  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+059  Gnomethyst  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Gnome MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Gnomine
+     Flavor: Grown into its own mine. The crystals on its back are the walls.
 
-060  Heatsheep MK1  [PROVISIONAL]
-     Type: Heat   Classes: (none yet)
+060  Lambent  [PROVISIONAL]
+     Type: Heat   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Heatsheep MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Emberwool
+     Flavor: Glows faintly through its wool. Warmer to hold than it should be.
 
-061  Heatsheep MK2  [PROVISIONAL]
-     Type: Heat   Classes: (none yet)
+061  Emberwool  [PROVISIONAL]
+     Type: Heat   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Heatsheep MK1  -> into Heatsheep MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Lambent  -> into Pyrofleece
+     Flavor: Shears itself when it overheats. The wool keeps burning.
 
-062  Heatsheep MK3  [PROVISIONAL]
-     Type: Heat   Classes: (none yet)
+062  Pyrofleece  [PROVISIONAL]
+     Type: Heat   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Heatsheep MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Emberwool
+     Flavor: A slow walking furnace with a kind face. Do not stand behind it.
 
-063  Kelpip MK1  [PROVISIONAL]
-     Type: Coolant   Classes: (none yet)
+063  Kelpip  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
      Width band: 1-4
-     Line: BASE  -> into Kelpip MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Kelprift
+     Flavor: A frond with eyes. Sways in a current nobody else can feel.
 
-064  Kelpip MK2  [PROVISIONAL]
-     Type: Coolant   Classes: (none yet)
+064  Kelprift  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
      Width band: 5-9
-     Line: MID  <- from Kelpip MK1  -> into Kelpip MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Kelpip  -> into Kelpsire
+     Flavor: Roots into any surface and drinks cold from it.
 
-065  Kelpip MK3  [PROVISIONAL]
-     Type: Coolant   Classes: (none yet)
+065  Kelpsire  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
      Width band: 10-16
-     Line: FINAL  <- from Kelpip MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Kelprift
+     Flavor: A forest of fronds with one mind. Everything in it moves together.
 
-066  Magmoth MK1  [PROVISIONAL]
-     Type: Heat   Classes: (none yet)
+066  Cindermoth  [PROVISIONAL]
+     Type: Heat   Classes: Insect
      Width band: 1-4
-     Line: BASE  -> into Magmoth MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Magmoth
+     Flavor: Drawn to the hottest rig in the room. Sits on it. Does not burn.
 
-067  Magmoth MK2  [PROVISIONAL]
-     Type: Heat   Classes: (none yet)
+067  Magmoth  [PROVISIONAL]
+     Type: Heat   Classes: Insect
      Width band: 5-9
-     Line: MID  <- from Magmoth MK1  -> into Magmoth MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Cindermoth  -> into Calderwing
+     Flavor: Wings of cooling lava, cracked where it flexes them.
 
-068  Magmoth MK3  [PROVISIONAL]
-     Type: Heat   Classes: (none yet)
+068  Calderwing  [PROVISIONAL]
+     Type: Heat   Classes: Insect
      Width band: 10-16
-     Line: FINAL  <- from Magmoth MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Magmoth
+     Flavor: Its wingspan makes the air shimmer. Landing is an event.
 
-069  Meerseek MK1  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+069  Meerseek  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Meerseek MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Meerscan
+     Flavor: Stands up to look. Never at you. Always past you.
 
-070  Meerseek MK2  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+070  Meerscan  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Meerseek MK1  -> into Meerseek MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Meerseek  -> into Meersentry
+     Flavor: Its eyes sweep left to right on a fixed period.
 
-071  Meerseek MK3  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+071  Meersentry  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Meerseek MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Meerscan
+     Flavor: Never sits. Never sleeps. Somebody has to keep watch.
 
-072  Mushroom MK1  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+072  Sporelet  [PROVISIONAL]
+     Type: Root   Classes: Flora
      Width band: 1-4
-     Line: BASE  -> into Mushroom MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Fungling
+     Flavor: A cap on legs. Sheds spores that glow for a block and fade.
 
-073  Mushroom MK2  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+073  Fungling  [PROVISIONAL]
+     Type: Root   Classes: Flora
      Width band: 5-9
-     Line: MID  <- from Mushroom MK1  -> into Mushroom MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Sporelet  -> into Myceliarch
+     Flavor: Grows a ring of smaller caps around itself. They face inward.
 
-074  Mushroom MK3  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+074  Myceliarch  [PROVISIONAL]
+     Type: Root   Classes: Flora
      Width band: 10-16
-     Line: FINAL  <- from Mushroom MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Fungling
+     Flavor: Threads run from it into the floor. Nobody has found where they end.
 
-075  Opossum MK1  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+075  Possling  [PROVISIONAL]
+     Type: Root   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Opossum MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Mossum
+     Flavor: Plays dead when startled. Stays dead longer than is comfortable.
 
-076  Opossum MK2  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+076  Mossum  [PROVISIONAL]
+     Type: Root   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Opossum MK1  -> into Opossum MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Possling  -> into Rotossum
+     Flavor: Moss grows on it while it plays dead. It does not mind.
 
-077  Opossum MK3  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+077  Rotossum  [PROVISIONAL]
+     Type: Root   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Opossum MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Mossum
+     Flavor: A machine gone to mulch and thriving. Mushrooms bloom along its spine.
 
-078  Platypulse MK1  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+078  Platypip  [PROVISIONAL]
+     Type: Surge   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Platypulse MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Platypulse
+     Flavor: Its bill senses current. It bites the live one.
 
-079  Platypulse MK2  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+079  Platypulse  [PROVISIONAL]
+     Type: Surge   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Platypulse MK1  -> into Platypulse MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Platypip  -> into Platyvolt
+     Flavor: Sends a pulse from its tail and reads what comes back.
 
-080  Platypulse MK3  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+080  Platyvolt  [PROVISIONAL]
+     Type: Surge   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Platypulse MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Platypulse
+     Flavor: Every spur is charged. It is very polite about it.
 
-081  Roadrunner MK1  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+081  Zipling  [PROVISIONAL]
+     Type: Surge   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Roadrunner MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Roadrunner
+     Flavor: Runs the length of the rig room and back before you have named it.
 
-082  Roadrunner MK2  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+082  Roadrunner  [PROVISIONAL]
+     Type: Surge   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Roadrunner MK1  -> into Roadrunner MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Zipling  -> into Sonicrun
+     Flavor: Leaves a heat trail. The trail is straight. It is always straight.
 
-083  Roadrunner MK3  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+083  Sonicrun  [PROVISIONAL]
+     Type: Surge   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Roadrunner MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Roadrunner
+     Flavor: Faster than the rig's logging interval. Half its steps are missing.
 
-084  Sabertooth MK1  [PROVISIONAL]
-     Type: (none yet)   Classes: (none yet)
+084  Fanglet  [PROVISIONAL]
+     Type: Heat   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Sabertooth MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Sabertooth
+     Flavor: Two teeth too big for its mouth. It grows into them.
 
-085  Sabertooth MK2  [PROVISIONAL]
-     Type: (none yet)   Classes: (none yet)
+085  Sabertooth  [PROVISIONAL]
+     Type: Heat   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Sabertooth MK1  -> into Sabertooth MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Fanglet  -> into Sabertorch
+     Flavor: Patient. Watches the door. The teeth glow when something is on the other side.
 
-086  Sabertooth MK3  [PROVISIONAL]
-     Type: (none yet)   Classes: (none yet)
+086  Sabertorch  [PROVISIONAL]
+     Type: Heat   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Sabertooth MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Sabertooth
+     Flavor: The teeth are twin flames now. It has stopped closing its mouth.
 
-087  Seaslug MK1  [PROVISIONAL]
-     Type: Coolant   Classes: (none yet)
+087  Slugbit  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
      Width band: 1-4
-     Line: BASE  -> into Seaslug MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Nudibyte
+     Flavor: Small, slow, and colour-coded. The colours mean something to it.
 
-088  Seaslug MK2  [PROVISIONAL]
-     Type: Coolant   Classes: (none yet)
+088  Nudibyte  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
      Width band: 5-9
-     Line: MID  <- from Seaslug MK1  -> into Seaslug MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Slugbit  -> into Nudibrine
+     Flavor: Frills like a data plot. The plot changes with the chain.
 
-089  Seaslug MK3  [PROVISIONAL]
-     Type: Coolant   Classes: (none yet)
+089  Nudibrine  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
      Width band: 10-16
-     Line: FINAL  <- from Seaslug MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Nudibyte
+     Flavor: Trails cold water that was not there. Floors frost where it passes.
 
-090  Shrub MK1  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+090  Shrublet  [PROVISIONAL]
+     Type: Root   Classes: Flora
      Width band: 1-4
-     Line: BASE  -> into Shrub MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Hedgeling
+     Flavor: A hedge with a face. Rustles when nobody is near.
 
-091  Shrub MK2  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+091  Hedgeling  [PROVISIONAL]
+     Type: Root   Classes: Flora
      Width band: 5-9
-     Line: MID  <- from Shrub MK1  -> into Shrub MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Shrublet  -> into Thicketon
+     Flavor: Grows into whatever shape the room allows. Prefers corners.
 
-092  Shrub MK3  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+092  Thicketon  [PROVISIONAL]
+     Type: Root   Classes: Flora
      Width band: 10-16
-     Line: FINAL  <- from Shrub MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Hedgeling
+     Flavor: A wall of thorns that walks slowly and apologises with its eyes.
 
-093  Sprinkler MK1  [PROVISIONAL]
-     Type: Coolant   Classes: (none yet)
+093  Spritzling  [PROVISIONAL]
+     Type: Coolant   Classes: Tech
      Width band: 1-4
-     Line: BASE  -> into Sprinkler MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Sprinkler
+     Flavor: Mists whatever is nearest. Prefers rigs. Rigs do not prefer it.
 
-094  Sprinkler MK2  [PROVISIONAL]
-     Type: Coolant   Classes: (none yet)
+094  Sprinkler  [PROVISIONAL]
+     Type: Coolant   Classes: Tech
      Width band: 5-9
-     Line: MID  <- from Sprinkler MK1  -> into Sprinkler MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Spritzling  -> into Drencher
+     Flavor: Rotates. Waters. Rotates. The pattern never covers the same spot twice.
 
-095  Sprinkler MK3  [PROVISIONAL]
-     Type: Coolant   Classes: (none yet)
+095  Drencher  [PROVISIONAL]
+     Type: Coolant   Classes: Tech
      Width band: 10-16
-     Line: FINAL  <- from Sprinkler MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Sprinkler
+     Flavor: Rain indoors. It is sorry about the paperwork.
 
-096  Sturgeon MK1  [PROVISIONAL]
-     Type: Coolant   Classes: (none yet)
+096  Roelet  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
      Width band: 1-4
-     Line: BASE  -> into Sturgeon MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Sturgill
+     Flavor: Bottom of the tank, always. Turns over a pebble a day.
 
-097  Sturgeon MK2  [PROVISIONAL]
-     Type: Coolant   Classes: (none yet)
+097  Sturgill  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
      Width band: 5-9
-     Line: MID  <- from Sturgeon MK1  -> into Sturgeon MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Roelet  -> into Sturgeonaut
+     Flavor: Armoured plates along its back. Old. Older than the tank.
 
-098  Sturgeon MK3  [PROVISIONAL]
-     Type: Coolant   Classes: (none yet)
+098  Sturgeonaut  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
      Width band: 10-16
-     Line: FINAL  <- from Sturgeon MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Sturgill
+     Flavor: Swims through the tangle like it is water. Comes back with nothing.
 
-099  Surgeram MK1  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+099  Rambit  [PROVISIONAL]
+     Type: Surge   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Surgeram MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Surgeram
+     Flavor: Butts anything with a charge. The charge goes into the horns.
 
-100  Surgeram MK2  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+100  Surgeram  [PROVISIONAL]
+     Type: Surge   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Surgeram MK1  -> into Surgeram MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Rambit  -> into Voltram
+     Flavor: Horns like coils. It lowers them before a wide run.
 
-101  Surgeram MK3  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+101  Voltram  [PROVISIONAL]
+     Type: Surge   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Surgeram MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Surgeram
+     Flavor: Every strand of wool stands on end. It has never once been still.
 
-102  Tesla MK1  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+102  Coilet  [PROVISIONAL]
+     Type: Surge   Classes: Tech
      Width band: 1-4
-     Line: BASE  -> into Tesla MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Teslet
+     Flavor: A coil that learned to sit up. Sparks when it is pleased.
 
-103  Tesla MK2  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+103  Teslet  [PROVISIONAL]
+     Type: Surge   Classes: Tech
      Width band: 5-9
-     Line: MID  <- from Tesla MK1  -> into Tesla MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Coilet  -> into Teslarch
+     Flavor: Arcs between its own coils. Reads as noise on every rig nearby.
 
-104  Tesla MK3  [PROVISIONAL]
-     Type: Surge   Classes: (none yet)
+104  Teslarch  [PROVISIONAL]
+     Type: Surge   Classes: Tech
      Width band: 10-16
-     Line: FINAL  <- from Tesla MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Teslet
+     Flavor: A standing arc with a body somewhere inside it. Do not touch.
 
-105  Therizino MK1  [PROVISIONAL]
-     Type: (none yet)   Classes: (none yet)
+105  Scythling  [PROVISIONAL]
+     Type: Root   Classes: Dinosaur
      Width band: 1-4
-     Line: BASE  -> into Therizino MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Therizine
+     Flavor: Claws longer than its arms. Uses them to comb the tangle for shoots.
 
-106  Therizino MK2  [PROVISIONAL]
-     Type: (none yet)   Classes: (none yet)
+106  Therizine  [PROVISIONAL]
+     Type: Root   Classes: Dinosaur
      Width band: 5-9
-     Line: MID  <- from Therizino MK1  -> into Therizino MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Scythling  -> into Therizinaur
+     Flavor: Reaches into the tangle and pulls out things that are not shoots.
 
-107  Therizino MK3  [PROVISIONAL]
-     Type: (none yet)   Classes: (none yet)
+107  Therizinaur  [PROVISIONAL]
+     Type: Root   Classes: Dinosaur
      Width band: 10-16
-     Line: FINAL  <- from Therizino MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Therizine
+     Flavor: Slow, tall, and armed like a harvest. It only harvests one thing.
 
-108  Thistling MK1  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+108  Thistling  [PROVISIONAL]
+     Type: Root   Classes: Flora
      Width band: 1-4
-     Line: BASE  -> into Thistling MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Bristleburr
+     Flavor: Small, bristled, and offended by everything.
 
-109  Thistling MK2  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+109  Bristleburr  [PROVISIONAL]
+     Type: Root   Classes: Flora
      Width band: 5-9
-     Line: MID  <- from Thistling MK1  -> into Thistling MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Thistling  -> into Thornhulk
+     Flavor: Sticks to what it touches. Lets go when the block finishes.
 
-110  Thistling MK3  [PROVISIONAL]
-     Type: Root   Classes: (none yet)
+110  Thornhulk  [PROVISIONAL]
+     Type: Root   Classes: Flora
      Width band: 10-16
-     Line: FINAL  <- from Thistling MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Bristleburr
+     Flavor: Thorns as long as your forearm. It is very gentle.
 
-111  Toughtile MK1  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+111  Tilelet  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Toughtile MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Toughtile
+     Flavor: Flat, square, and content to be stepped on.
 
-112  Toughtile MK2  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+112  Toughtile  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Toughtile MK1  -> into Toughtile MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Tilelet  -> into Slabbard
+     Flavor: Locks into other Toughtiles. Together they are a floor.
 
-113  Toughtile MK3  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+113  Slabbard  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Toughtile MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Toughtile
+     Flavor: A wall that decided to walk. Slowly. It is not in a hurry.
 
-114  Tremboar MK1  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+114  Tremblet  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Tremboar MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Tremboar
+     Flavor: Stamps. The floor answers. It stamps again.
 
-115  Tremboar MK2  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+115  Tremboar  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Tremboar MK1  -> into Tremboar MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Tremblet  -> into Quakeboar
+     Flavor: Charges at walls. Walls generally lose.
 
-116  Tremboar MK3  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+116  Quakeboar  [PROVISIONAL]
+     Type: Ground   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Tremboar MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Tremboar
+     Flavor: Every step is a tremor. It has learned to tiptoe. Mostly.
 
-117  Triceratops MK1  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+117  Hornlet  [PROVISIONAL]
+     Type: Ground   Classes: Dinosaur
      Width band: 1-4
-     Line: BASE  -> into Triceratops MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Tricerabyte
+     Flavor: Three horns, one of them still a bump. Proud of all three.
 
-118  Triceratops MK2  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+118  Tricerabyte  [PROVISIONAL]
+     Type: Ground   Classes: Dinosaur
      Width band: 5-9
-     Line: MID  <- from Triceratops MK1  -> into Triceratops MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Hornlet  -> into Triceratank
+     Flavor: Frill plated like a circuit board. It hums when it is warm.
 
-119  Triceratops MK3  [PROVISIONAL]
-     Type: Ground   Classes: (none yet)
+119  Triceratank  [PROVISIONAL]
+     Type: Ground   Classes: Dinosaur
      Width band: 10-16
-     Line: FINAL  <- from Triceratops MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Tricerabyte
+     Flavor: Nothing moves it. Nothing needs to. It moves when it decides.
 
-120  Volcamel MK1  [PROVISIONAL]
-     Type: Heat   Classes: (none yet)
+120  Camelt  [PROVISIONAL]
+     Type: Heat   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Volcamel MK2
-     Flavor: Catalogue entry pending.
+     Line: BASE  -> into Volcamel
+     Flavor: Its hump is warm. It shares. Sit near it in winter.
 
-121  Volcamel MK2  [PROVISIONAL]
-     Type: Heat   Classes: (none yet)
+121  Volcamel  [PROVISIONAL]
+     Type: Heat   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Volcamel MK1  -> into Volcamel MK3
-     Flavor: Catalogue entry pending.
+     Line: MID  <- from Camelt  -> into Calderamel
+     Flavor: Two humps, both smoking. Crosses the rig room like a desert.
 
-122  Volcamel MK3  [PROVISIONAL]
-     Type: Heat   Classes: (none yet)
+122  Calderamel  [PROVISIONAL]
+     Type: Heat   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Volcamel MK2
-     Flavor: Catalogue entry pending.
+     Line: FINAL  <- from Volcamel
+     Flavor: The humps are calderas now. It is patient the way mountains are.

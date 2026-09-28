@@ -95,12 +95,12 @@ A Dagling's strength comes from how wide the chain was when it grabbed it. When 
 Kaspa's GHOSTDAG consensus literally colors every block. Well-connected honest blocks are **blue** and become canonical; poorly-connected ones are **red** and get sidelined.
 
 - **Blue Daglings** — the normal ones. Tangled from consensus blocks. Canonical.
-- **Red Daglings** — the shiny. Tangled from a block the chain very nearly discarded. Rejected-but-survived. Outsiders that slipped into the ledger against the odds. Cosmetic-rare, and *mechanically inverted*: a red Dagling runs the type wheel **backwards** (same stats, same ability, matchups reversed). The lore is exact: red blocks are the ones that didn't fit consensus, so of course they run against the wheel.
-- Blue and red are opposite ends of the light spectrum. A red card is visibly "the other side" before anyone reads a word. The color alone signals the inversion.
+- **Red Daglings** — the shiny. Tangled from a block the chain very nearly discarded. Rejected-but-survived. Outsiders that slipped into the ledger against the odds. Cosmetic-rare, and different where it counts: a red Dagling fights as the type its species normally beats (the LOCKED line below). The lore is exact: red blocks are the ones that didn't fit consensus, so of course they run against their own kind.
+- **The red void is what marks a red, not the creature's colour.** A Dagling freed from a red block comes up *different* from its blue-block form — its own colours, sometimes its own markings — but not necessarily red, and never inverted by rule. The void behind it says which block it came out of before anyone reads a word.
 - **Gold** — a red Dagling of level 10 or higher with a true extreme stat roll (all attack or all defense). The rarest thing in the game. Gold holo effect; visually the whole card is gilded (red art under a gold grade).
 - **LOCKED — Red = the opposite type.** A red Dagling becomes the type its species normally beats (Coolant→Heat, etc. — see RULES §4). The card prints the opposite type plus a HOLOGRAPHIC badge. This replaces the earlier "reversed wheel" framing; the lore reads the same — the ones the chain almost rejected run against their own kind.
 
-**Red visual language.** Red variants should look *inverted*, not recolored — like something that shouldn't quite be here: glitchy, off-canon, edges that don't sit right, the digital equivalent of a thing that escaped deletion.
+**Red visual language.** A red variant is the same species freed from a red block, and it comes up different: a palette of its own, sometimes changed markings, whatever the artist finds for that creature. Not a recolour to red and never a palette inversion by rule — a red Toughtile can be green. It may still feel like something that shouldn't quite be here. The red void is the one constant; the creature is the variation.
 
 ---
 
@@ -192,12 +192,12 @@ These give the world a voice for lore drops ("a miner recovered a fragment that 
 
 - **Card background** — a digital block-void, chain-space. **Blue** for normal cards, **red** for red variants. This is where chain status lives, consistent across every card.
 - **The Dagling** sits in the middle. Each species has its **own unique palette** — not all blue.
-- **Red variants** — the Dagling's palette inverted against the red void. *Not a fixed rule* — inversion is the direction, hand-tuned wherever pure inversion looks bad. Same silhouette, same design, visibly "the other side of itself."
+- **Red variants** — the same species freed from a red block, in a palette of its own (sometimes with changed markings), standing on the red void. Not an inversion of the blue palette and not necessarily red: the void is what marks it. Same silhouette family, same design, a different take on itself.
 - **Holo** — foil finish. Blue holos exist. All reds are holo. Gold is a gold holo.
 
 **PROPOSED**
 - Imagery of chain, tangle, block-space, tearing-through. Creatures with traces of the tangle still on them.
-- Full vs selective color inversion on reds can vary per creature or per type — full reads as negative-image glitch (more cypherpunk), selective keeps the creature cuter.
+- How far a red departs from its blue-block form — palette only, or palette and markings — can vary per creature. The red void does the signalling either way.
 
 ---
 

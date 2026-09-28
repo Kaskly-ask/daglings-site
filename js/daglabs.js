@@ -91,7 +91,7 @@ const FINISH_NOTE = {
   plain:
     "Consensus, and the only windowed layout — full art is exclusive to holo finishes.",
   holo: "The same canonical block, surfaced with a foil on it.",
-  red: "The chain ran red the block it was mined. Every red is holo, and prints the type its species normally beats.",
+  red: "Freed from a block the chain ran red. It comes up different from its blue-block form — its own colours, sometimes its own markings — and the red void is what marks it. Every red is holo, and prints the type its species normally beats.",
   gold: "The rarest state of a red: a true extreme roll inside gold's level window. No unique art — a red under a gold grade.",
   purple:
     "The apex: a red at the maximum level exactly with a true extreme roll — purple instead of gold, not above it.",
@@ -99,7 +99,7 @@ const FINISH_NOTE = {
 
 /** The finishes a card can be held in — purple is not yet reachable. */
 const CHIP_FINISHES = ["plain", "holo", "red", "gold"];
-const CHIP_LABEL = { plain: "Blue", holo: "Holo", red: "Red", gold: "Gold" };
+const CHIP_LABEL = { plain: "Blue", holo: "Holo", red: "Red block", gold: "Gold" };
 
 /** The full block-width scale. Sixteen, because Kaspa's max parents is 16. */
 const MAX_LEVEL = 16;
@@ -362,7 +362,7 @@ function render() {
 
     const card = createCard(species, rollFor(species), { finish, season, number });
     cell.append(tilted(card), buildChips(standing), buildScale(species, standing));
-    if (species.provisional) cell.append(el("p", "labcell__prov", "Provisional · placeholder data under review"));
+    if (species.provisional) cell.append(el("p", "labcell__prov", "Provisional · not yet final"));
     grid.append(cell);
     foils.observe(card);
 

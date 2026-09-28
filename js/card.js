@@ -59,7 +59,9 @@ export const FINISHES = {
     footer: "HOLO",
   },
   red: {
-    label: "Red",
+    /* "Red block", not "Red": what makes a red is the block it was freed from,
+       not its colour — a red-block Dagling can come up any palette (LORE §6). */
+    label: "Red block",
     layout: "fullart",
     art: "red",
     frame: "#170f14",
@@ -67,7 +69,7 @@ export const FINISHES = {
     type: "opposite",
     badge: "HOLOGRAPHIC",
     foil: "rainbow", // all reds are holo
-    footer: "RED",
+    footer: "RED BLOCK",
     // On a red the blue stand-in is plainly the wrong art, so say so.
     announceRedMissing: true,
   },

@@ -1553,6 +1553,20 @@
             "finish": "plain"
           },
           {
+            "species": "angelmk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "angelmk2",
+            "level": 5,
+            "atk": 2,
+            "def": 8,
+            "finish": "plain"
+          },
+          {
             "species": "codebramk1",
             "level": 1,
             "atk": 1,
@@ -1567,6 +1581,13 @@
             "finish": "plain"
           },
           {
+            "species": "dragonflymk2",
+            "level": 8,
+            "atk": 8,
+            "def": 8,
+            "finish": "plain"
+          },
+          {
             "species": "dragonflymk1",
             "level": 1,
             "atk": 1,
@@ -1574,164 +1595,24 @@
             "finish": "plain"
           },
           {
-            "species": "dragonflymk2",
-            "level": 5,
-            "atk": 7,
-            "def": 3,
+            "species": "platypulsemk1",
+            "level": 4,
+            "atk": 2,
+            "def": 6,
             "finish": "plain"
           },
           {
             "species": "platypulsemk2",
-            "level": 9,
-            "atk": 16,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
-            "species": "platypulsemk1",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "roadrunnermk1",
-            "level": 4,
-            "atk": 4,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "roadrunnermk2",
-            "level": 7,
-            "atk": 10,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "surgerammk1",
-            "level": 2,
-            "atk": 2,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
-            "species": "surgerammk2",
-            "level": 6,
-            "atk": 5,
-            "def": 7,
-            "finish": "plain"
-          },
-          {
-            "species": "teslamk2",
             "level": 8,
             "atk": 7,
             "def": 9,
             "finish": "plain"
           },
           {
-            "species": "teslamk1",
-            "level": 3,
-            "atk": 1,
-            "def": 5,
-            "finish": "plain"
-          },
-          {
-            "species": "prismek",
-            "level": 5,
-            "atk": 2,
-            "def": 8,
-            "finish": "plain"
-          },
-          {
-            "species": "galvin",
-            "level": 7,
-            "atk": 7,
-            "def": 7,
-            "finish": "plain"
-          },
-          {
-            "species": "coaxolotl",
-            "level": 2,
-            "atk": 2,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
-            "species": "staticling",
-            "level": 4,
-            "atk": 6,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
-            "species": "codebramk2",
-            "level": 7,
-            "atk": 7,
-            "def": 7,
-            "finish": "plain"
-          },
-          {
-            "species": "wattson",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "codebramk1",
-            "level": 4,
-            "atk": 1,
-            "def": 7,
-            "finish": "plain"
-          },
-          {
-            "species": "dragonflymk2",
-            "level": 9,
-            "atk": 5,
-            "def": 13,
-            "finish": "plain"
-          },
-          {
-            "species": "codebramk3",
-            "level": 10,
-            "atk": 11,
-            "def": 9,
-            "finish": "plain"
-          },
-          {
-            "species": "dragonflymk1",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "platypulsemk1",
-            "level": 4,
-            "atk": 5,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "platypulsemk2",
-            "level": 7,
-            "atk": 9,
-            "def": 5,
-            "finish": "plain"
-          },
-          {
-            "species": "dragonflymk3",
-            "level": 10,
-            "atk": 11,
-            "def": 9,
-            "finish": "plain"
-          },
-          {
             "species": "roadrunnermk1",
-            "level": 2,
-            "atk": 2,
-            "def": 2,
+            "level": 1,
+            "atk": 1,
+            "def": 1,
             "finish": "plain"
           },
           {
@@ -1743,43 +1624,29 @@
           },
           {
             "species": "surgerammk2",
-            "level": 7,
-            "atk": 5,
-            "def": 9,
-            "finish": "plain"
-          },
-          {
-            "species": "platypulsemk3",
-            "level": 10,
-            "atk": 8,
-            "def": 12,
+            "level": 8,
+            "atk": 6,
+            "def": 10,
             "finish": "plain"
           },
           {
             "species": "surgerammk1",
             "level": 3,
-            "atk": 3,
-            "def": 3,
+            "atk": 5,
+            "def": 1,
             "finish": "plain"
           },
           {
             "species": "teslamk1",
             "level": 4,
-            "atk": 4,
-            "def": 4,
+            "atk": 5,
+            "def": 3,
             "finish": "plain"
           },
           {
             "species": "teslamk2",
-            "level": 9,
-            "atk": 11,
-            "def": 7,
-            "finish": "plain"
-          },
-          {
-            "species": "roadrunnermk3",
-            "level": 16,
-            "atk": 24,
+            "level": 7,
+            "atk": 6,
             "def": 8,
             "finish": "plain"
           },
@@ -1792,9 +1659,170 @@
           },
           {
             "species": "coaxolotl",
-            "level": 5,
-            "atk": 2,
+            "level": 6,
+            "atk": 6,
+            "def": 6,
+            "finish": "plain"
+          },
+          {
+            "species": "galvin",
+            "level": 9,
+            "atk": 8,
+            "def": 10,
+            "finish": "plain"
+          },
+          {
+            "species": "staticling",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "wattson",
+            "level": 4,
+            "atk": 5,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "angelmk2",
+            "level": 8,
+            "atk": 8,
             "def": 8,
+            "finish": "plain"
+          },
+          {
+            "species": "angelmk3",
+            "level": 10,
+            "atk": 11,
+            "def": 9,
+            "finish": "plain"
+          },
+          {
+            "species": "angelmk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "codebramk1",
+            "level": 4,
+            "atk": 3,
+            "def": 5,
+            "finish": "plain"
+          },
+          {
+            "species": "codebramk2",
+            "level": 9,
+            "atk": 11,
+            "def": 7,
+            "finish": "plain"
+          },
+          {
+            "species": "codebramk3",
+            "level": 10,
+            "atk": 10,
+            "def": 10,
+            "finish": "plain"
+          },
+          {
+            "species": "dragonflymk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "dragonflymk2",
+            "level": 6,
+            "atk": 8,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
+            "species": "platypulsemk2",
+            "level": 7,
+            "atk": 6,
+            "def": 8,
+            "finish": "plain"
+          },
+          {
+            "species": "dragonflymk3",
+            "level": 11,
+            "atk": 11,
+            "def": 11,
+            "finish": "plain"
+          },
+          {
+            "species": "platypulsemk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "roadrunnermk1",
+            "level": 4,
+            "atk": 5,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "roadrunnermk2",
+            "level": 7,
+            "atk": 7,
+            "def": 7,
+            "finish": "plain"
+          },
+          {
+            "species": "platypulsemk3",
+            "level": 10,
+            "atk": 10,
+            "def": 10,
+            "finish": "plain"
+          },
+          {
+            "species": "surgerammk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "surgerammk2",
+            "level": 6,
+            "atk": 10,
+            "def": 2,
+            "finish": "plain"
+          },
+          {
+            "species": "teslamk2",
+            "level": 7,
+            "atk": 6,
+            "def": 8,
+            "finish": "plain"
+          },
+          {
+            "species": "roadrunnermk3",
+            "level": 14,
+            "atk": 20,
+            "def": 8,
+            "finish": "plain"
+          },
+          {
+            "species": "teslamk1",
+            "level": 3,
+            "atk": 4,
+            "def": 2,
+            "finish": "plain"
+          },
+          {
+            "species": "prismek",
+            "level": 5,
+            "atk": 4,
+            "def": 6,
             "finish": "plain"
           },
           {
@@ -1806,37 +1834,9 @@
           },
           {
             "species": "surgerammk3",
-            "level": 14,
-            "atk": 19,
-            "def": 9,
-            "finish": "plain"
-          },
-          {
-            "species": "staticling",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "wattson",
-            "level": 4,
-            "atk": 5,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "codebramk2",
-            "level": 9,
-            "atk": 9,
-            "def": 9,
-            "finish": "plain"
-          },
-          {
-            "species": "teslamk3",
-            "level": 14,
-            "atk": 9,
-            "def": 19,
+            "level": 15,
+            "atk": 13,
+            "def": 17,
             "finish": "plain"
           }
         ]
@@ -2975,59 +2975,59 @@
             "finish": "plain"
           },
           {
-            "species": "volcamelmk1",
+            "species": "sabertoothmk1",
             "level": 4,
-            "atk": 4,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "volcamelmk2",
-            "level": 8,
-            "atk": 8,
-            "def": 8,
-            "finish": "plain"
-          },
-          {
-            "species": "scalder",
-            "level": 3,
-            "atk": 3,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "scaldra",
-            "level": 5,
             "atk": 6,
-            "def": 4,
+            "def": 2,
             "finish": "plain"
           },
           {
-            "species": "gigabyte",
+            "species": "sabertoothmk2",
             "level": 9,
-            "atk": 6,
-            "def": 12,
+            "atk": 7,
+            "def": 11,
             "finish": "plain"
           },
           {
-            "species": "megabyte",
+            "species": "volcamelmk1",
             "level": 3,
             "atk": 2,
             "def": 4,
             "finish": "plain"
           },
           {
-            "species": "gloamaw",
-            "level": 4,
-            "atk": 3,
-            "def": 5,
+            "species": "volcamelmk2",
+            "level": 5,
+            "atk": 6,
+            "def": 4,
             "finish": "plain"
           },
           {
-            "species": "forgeling",
-            "level": 9,
-            "atk": 10,
-            "def": 8,
+            "species": "scaldra",
+            "level": 7,
+            "atk": 3,
+            "def": 11,
+            "finish": "plain"
+          },
+          {
+            "species": "scalder",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "megabyte",
+            "level": 4,
+            "atk": 5,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "gigabyte",
+            "level": 7,
+            "atk": 4,
+            "def": 10,
             "finish": "plain"
           },
           {
@@ -3038,28 +3038,49 @@
             "finish": "plain"
           },
           {
-            "species": "kindling",
+            "species": "gloamaw",
             "level": 4,
-            "atk": 6,
-            "def": 2,
+            "atk": 5,
+            "def": 3,
             "finish": "plain"
           },
           {
-            "species": "balrogmk2",
-            "level": 8,
-            "atk": 7,
-            "def": 9,
+            "species": "forgeling",
+            "level": 7,
+            "atk": 9,
+            "def": 5,
             "finish": "plain"
           },
           {
-            "species": "pitchling",
+            "species": "kindling",
             "level": 1,
             "atk": 1,
             "def": 1,
             "finish": "plain"
           },
           {
+            "species": "pitchling",
+            "level": 5,
+            "atk": 6,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
+            "species": "balrogmk2",
+            "level": 9,
+            "atk": 4,
+            "def": 14,
+            "finish": "plain"
+          },
+          {
             "species": "balrogmk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "heatsheepmk1",
             "level": 4,
             "atk": 6,
             "def": 2,
@@ -3067,51 +3088,30 @@
           },
           {
             "species": "heatsheepmk2",
-            "level": 7,
-            "atk": 11,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "heatsheepmk1",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
+            "level": 8,
+            "atk": 8,
+            "def": 8,
             "finish": "plain"
           },
           {
             "species": "magmothmk1",
-            "level": 4,
-            "atk": 4,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "magmothmk2",
-            "level": 9,
-            "atk": 15,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "volcamelmk1",
             "level": 1,
             "atk": 1,
             "def": 1,
             "finish": "plain"
           },
           {
-            "species": "volcamelmk2",
-            "level": 6,
+            "species": "magmothmk2",
+            "level": 5,
             "atk": 5,
-            "def": 7,
+            "def": 5,
             "finish": "plain"
           },
           {
-            "species": "scaldra",
+            "species": "sabertoothmk2",
             "level": 8,
-            "atk": 6,
-            "def": 10,
+            "atk": 9,
+            "def": 7,
             "finish": "plain"
           },
           {
@@ -3122,24 +3122,24 @@
             "finish": "plain"
           },
           {
-            "species": "scalder",
+            "species": "sabertoothmk1",
             "level": 1,
             "atk": 1,
             "def": 1,
             "finish": "plain"
           },
           {
-            "species": "megabyte",
-            "level": 5,
-            "atk": 6,
+            "species": "volcamelmk1",
+            "level": 4,
+            "atk": 4,
             "def": 4,
             "finish": "plain"
           },
           {
-            "species": "gigabyte",
-            "level": 7,
-            "atk": 7,
-            "def": 7,
+            "species": "volcamelmk2",
+            "level": 9,
+            "atk": 10,
+            "def": 8,
             "finish": "plain"
           },
           {
@@ -3150,24 +3150,24 @@
             "finish": "plain"
           },
           {
-            "species": "weldpeck",
-            "level": 2,
-            "atk": 2,
-            "def": 2,
+            "species": "scalder",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
             "finish": "plain"
           },
           {
-            "species": "gloamaw",
+            "species": "scaldra",
             "level": 5,
             "atk": 6,
             "def": 4,
             "finish": "plain"
           },
           {
-            "species": "forgeling",
-            "level": 8,
-            "atk": 11,
-            "def": 5,
+            "species": "gigabyte",
+            "level": 9,
+            "atk": 14,
+            "def": 4,
             "finish": "plain"
           },
           {
@@ -3178,24 +3178,24 @@
             "finish": "plain"
           },
           {
-            "species": "kindling",
+            "species": "megabyte",
             "level": 1,
             "atk": 1,
             "def": 1,
             "finish": "plain"
           },
           {
-            "species": "pitchling",
-            "level": 5,
-            "atk": 2,
-            "def": 8,
+            "species": "gloamaw",
+            "level": 4,
+            "atk": 3,
+            "def": 5,
             "finish": "plain"
           },
           {
-            "species": "balrogmk2",
-            "level": 9,
-            "atk": 9,
-            "def": 9,
+            "species": "forgeling",
+            "level": 8,
+            "atk": 11,
+            "def": 5,
             "finish": "plain"
           },
           {
@@ -3601,7 +3601,7 @@
             "finish": "plain"
           },
           {
-            "species": "gnomemk1",
+            "species": "giraffemk1",
             "level": 1,
             "atk": 1,
             "def": 1,
@@ -3615,10 +3615,10 @@
             "finish": "plain"
           },
           {
-            "species": "meerseekmk1",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
+            "species": "gnomemk1",
+            "level": 2,
+            "atk": 2,
+            "def": 2,
             "finish": "plain"
           },
           {
@@ -3636,10 +3636,10 @@
             "finish": "plain"
           },
           {
-            "species": "mushroommk1",
-            "level": 2,
-            "atk": 2,
-            "def": 2,
+            "species": "meerseekmk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
             "finish": "plain"
           },
           {
@@ -3650,31 +3650,52 @@
             "finish": "plain"
           },
           {
-            "species": "gnomemk2",
+            "species": "giraffemk2",
             "level": 8,
-            "atk": 11,
-            "def": 5,
+            "atk": 7,
+            "def": 9,
             "finish": "plain"
           },
           {
-            "species": "opossummk1",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
+            "species": "mushroommk1",
+            "level": 2,
+            "atk": 2,
+            "def": 2,
             "finish": "plain"
           },
           {
-            "species": "meerseekmk2",
-            "level": 6,
-            "atk": 8,
+            "species": "gnomemk2",
+            "level": 5,
+            "atk": 6,
             "def": 4,
             "finish": "plain"
           },
           {
-            "species": "mushroommk2",
-            "level": 8,
+            "species": "meerseekmk2",
+            "level": 9,
             "atk": 9,
-            "def": 7,
+            "def": 9,
+            "finish": "plain"
+          },
+          {
+            "species": "opossummk1",
+            "level": 3,
+            "atk": 5,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "mushroommk2",
+            "level": 6,
+            "atk": 7,
+            "def": 5,
+            "finish": "plain"
+          },
+          {
+            "species": "opossummk2",
+            "level": 9,
+            "atk": 12,
+            "def": 6,
             "finish": "plain"
           },
           {
@@ -3685,35 +3706,14 @@
             "finish": "plain"
           },
           {
-            "species": "opossummk2",
-            "level": 5,
-            "atk": 4,
-            "def": 6,
-            "finish": "plain"
-          },
-          {
             "species": "shrubmk2",
-            "level": 8,
-            "atk": 8,
-            "def": 8,
-            "finish": "plain"
-          },
-          {
-            "species": "thistlingmk1",
-            "level": 3,
-            "atk": 4,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
-            "species": "thistlingmk2",
             "level": 5,
             "atk": 4,
             "def": 6,
             "finish": "plain"
           },
           {
-            "species": "toughtilemk2",
+            "species": "therizinomk2",
             "level": 7,
             "atk": 5,
             "def": 9,
@@ -3727,24 +3727,24 @@
             "finish": "plain"
           },
           {
-            "species": "toughtilemk1",
+            "species": "therizinomk1",
             "level": 2,
             "atk": 2,
             "def": 2,
             "finish": "plain"
           },
           {
-            "species": "tremboarmk1",
+            "species": "thistlingmk1",
             "level": 4,
-            "atk": 2,
-            "def": 6,
+            "atk": 3,
+            "def": 5,
             "finish": "plain"
           },
           {
-            "species": "tremboarmk2",
-            "level": 8,
-            "atk": 12,
-            "def": 4,
+            "species": "thistlingmk2",
+            "level": 9,
+            "atk": 13,
+            "def": 5,
             "finish": "plain"
           },
           {
@@ -3755,24 +3755,24 @@
             "finish": "plain"
           },
           {
-            "species": "triceratopsmk1",
+            "species": "toughtilemk1",
             "level": 3,
-            "atk": 3,
-            "def": 3,
+            "atk": 4,
+            "def": 2,
             "finish": "plain"
           },
           {
-            "species": "triceratopsmk2",
-            "level": 5,
-            "atk": 7,
-            "def": 3,
+            "species": "toughtilemk2",
+            "level": 6,
+            "atk": 8,
+            "def": 4,
             "finish": "plain"
           },
           {
-            "species": "thumper",
+            "species": "tremboarmk2",
             "level": 8,
-            "atk": 7,
-            "def": 9,
+            "atk": 11,
+            "def": 5,
             "finish": "plain"
           },
           {
@@ -3783,6 +3783,34 @@
             "finish": "plain"
           },
           {
+            "species": "tremboarmk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "triceratopsmk1",
+            "level": 4,
+            "atk": 3,
+            "def": 5,
+            "finish": "plain"
+          },
+          {
+            "species": "triceratopsmk2",
+            "level": 9,
+            "atk": 4,
+            "def": 14,
+            "finish": "plain"
+          },
+          {
+            "species": "giraffemk3",
+            "level": 10,
+            "atk": 16,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
             "species": "huskrit",
             "level": 1,
             "atk": 1,
@@ -3790,52 +3818,52 @@
             "finish": "plain"
           },
           {
+            "species": "thumper",
+            "level": 4,
+            "atk": 3,
+            "def": 5,
+            "finish": "plain"
+          },
+          {
             "species": "bramblet",
             "level": 6,
-            "atk": 7,
-            "def": 5,
+            "atk": 6,
+            "def": 6,
             "finish": "plain"
           },
           {
             "species": "ruckus",
             "level": 8,
-            "atk": 8,
-            "def": 8,
+            "atk": 6,
+            "def": 10,
             "finish": "plain"
           },
           {
             "species": "gnomemk3",
             "level": 10,
-            "atk": 14,
-            "def": 6,
+            "atk": 7,
+            "def": 13,
             "finish": "plain"
           },
           {
             "species": "sapsik",
-            "level": 2,
+            "level": 3,
             "atk": 3,
-            "def": 1,
+            "def": 3,
             "finish": "plain"
           },
           {
             "species": "gravern",
-            "level": 6,
-            "atk": 11,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "dredgill",
-            "level": 8,
-            "atk": 10,
-            "def": 6,
+            "level": 7,
+            "atk": 9,
+            "def": 5,
             "finish": "plain"
           },
           {
             "species": "meerseekmk3",
-            "level": 11,
-            "atk": 9,
-            "def": 13,
+            "level": 10,
+            "atk": 6,
+            "def": 14,
             "finish": "plain"
           },
           {
@@ -3846,52 +3874,24 @@
             "finish": "plain"
           },
           {
-            "species": "bamboonmk1",
-            "level": 4,
-            "atk": 6,
-            "def": 2,
+            "species": "dredgill",
+            "level": 5,
+            "atk": 5,
+            "def": 5,
             "finish": "plain"
           },
           {
             "species": "bamboonmk2",
-            "level": 9,
-            "atk": 10,
-            "def": 8,
+            "level": 8,
+            "atk": 7,
+            "def": 9,
             "finish": "plain"
           },
           {
             "species": "mushroommk3",
-            "level": 14,
-            "atk": 10,
-            "def": 18,
-            "finish": "plain"
-          },
-          {
-            "species": "diamondbackmk1",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "diamondbackmk2",
-            "level": 5,
-            "atk": 8,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
-            "species": "gnomemk2",
-            "level": 8,
-            "atk": 10,
-            "def": 6,
-            "finish": "plain"
-          },
-          {
-            "species": "opossummk3",
-            "level": 13,
-            "atk": 14,
-            "def": 12,
+            "level": 10,
+            "atk": 7,
+            "def": 13,
             "finish": "plain"
           }
         ]
@@ -4366,17 +4366,38 @@
             "finish": "plain"
           },
           {
-            "species": "volcamelmk1",
+            "species": "sabertoothmk1",
             "level": 4,
+            "atk": 4,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
+            "species": "sabertoothmk2",
+            "level": 8,
             "atk": 3,
-            "def": 5,
+            "def": 13,
+            "finish": "plain"
+          },
+          {
+            "species": "volcamelmk1",
+            "level": 3,
+            "atk": 2,
+            "def": 4,
             "finish": "plain"
           },
           {
             "species": "volcamelmk2",
-            "level": 7,
-            "atk": 6,
-            "def": 8,
+            "level": 5,
+            "atk": 5,
+            "def": 5,
+            "finish": "plain"
+          },
+          {
+            "species": "scaldra",
+            "level": 8,
+            "atk": 9,
+            "def": 7,
             "finish": "plain"
           },
           {
@@ -4387,38 +4408,17 @@
             "finish": "plain"
           },
           {
-            "species": "scaldra",
+            "species": "megabyte",
             "level": 5,
-            "atk": 6,
-            "def": 4,
+            "atk": 4,
+            "def": 6,
             "finish": "plain"
           },
           {
             "species": "gigabyte",
             "level": 9,
-            "atk": 4,
-            "def": 14,
-            "finish": "plain"
-          },
-          {
-            "species": "megabyte",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "gloamaw",
-            "level": 4,
-            "atk": 5,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "balrogmk2",
-            "level": 8,
-            "atk": 9,
-            "def": 7,
+            "atk": 12,
+            "def": 6,
             "finish": "plain"
           },
           {
@@ -4429,38 +4429,38 @@
             "finish": "plain"
           },
           {
-            "species": "pitchling",
-            "level": 4,
-            "atk": 4,
-            "def": 4,
+            "species": "gloamaw",
+            "level": 5,
+            "atk": 3,
+            "def": 7,
             "finish": "plain"
           },
           {
-            "species": "heatsheepmk2",
-            "level": 9,
-            "atk": 4,
-            "def": 14,
+            "species": "balrogmk2",
+            "level": 7,
+            "atk": 6,
+            "def": 8,
+            "finish": "plain"
+          },
+          {
+            "species": "pitchling",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
             "finish": "plain"
           },
           {
             "species": "balrogmk1",
-            "level": 3,
-            "atk": 2,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "heatsheepmk1",
             "level": 4,
-            "atk": 3,
-            "def": 5,
+            "atk": 0,
+            "def": 8,
             "finish": "plain"
           },
           {
-            "species": "magmothmk2",
-            "level": 9,
-            "atk": 7,
-            "def": 11,
+            "species": "heatsheepmk2",
+            "level": 7,
+            "atk": 8,
+            "def": 6,
             "finish": "plain"
           },
           {
@@ -4471,23 +4471,23 @@
             "finish": "plain"
           },
           {
-            "species": "magmothmk1",
+            "species": "heatsheepmk1",
             "level": 1,
             "atk": 1,
             "def": 1,
             "finish": "plain"
           },
           {
-            "species": "volcamelmk1",
+            "species": "magmothmk1",
             "level": 4,
-            "atk": 5,
-            "def": 3,
+            "atk": 4,
+            "def": 4,
             "finish": "plain"
           },
           {
-            "species": "volcamelmk2",
-            "level": 8,
-            "atk": 9,
+            "species": "magmothmk2",
+            "level": 9,
+            "atk": 11,
             "def": 7,
             "finish": "plain"
           },
@@ -4499,24 +4499,24 @@
             "finish": "plain"
           },
           {
-            "species": "scalder",
-            "level": 3,
-            "atk": 4,
-            "def": 2,
+            "species": "sabertoothmk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
             "finish": "plain"
           },
           {
-            "species": "scaldra",
+            "species": "sabertoothmk2",
             "level": 5,
-            "atk": 5,
-            "def": 5,
+            "atk": 4,
+            "def": 6,
             "finish": "plain"
           },
           {
-            "species": "gigabyte",
+            "species": "volcamelmk2",
             "level": 7,
-            "atk": 3,
-            "def": 11,
+            "atk": 7,
+            "def": 7,
             "finish": "plain"
           },
           {
@@ -4527,24 +4527,24 @@
             "finish": "plain"
           },
           {
-            "species": "megabyte",
-            "level": 3,
+            "species": "volcamelmk1",
+            "level": 1,
             "atk": 1,
-            "def": 5,
+            "def": 1,
             "finish": "plain"
           },
           {
-            "species": "gloamaw",
+            "species": "scalder",
             "level": 4,
-            "atk": 2,
-            "def": 6,
+            "atk": 4,
+            "def": 4,
             "finish": "plain"
           },
           {
-            "species": "forgeling",
-            "level": 9,
-            "atk": 7,
-            "def": 11,
+            "species": "scaldra",
+            "level": 7,
+            "atk": 13,
+            "def": 1,
             "finish": "plain"
           },
           {
@@ -4555,24 +4555,24 @@
             "finish": "plain"
           },
           {
-            "species": "weldpeck",
+            "species": "megabyte",
             "level": 2,
-            "atk": 2,
-            "def": 2,
+            "atk": 1,
+            "def": 3,
             "finish": "plain"
           },
           {
-            "species": "kindling",
-            "level": 4,
-            "atk": 3,
-            "def": 5,
+            "species": "gigabyte",
+            "level": 6,
+            "atk": 5,
+            "def": 7,
             "finish": "plain"
           },
           {
-            "species": "balrogmk2",
-            "level": 8,
-            "atk": 8,
-            "def": 8,
+            "species": "gloamaw",
+            "level": 7,
+            "atk": 4,
+            "def": 10,
             "finish": "plain"
           },
           {
@@ -5066,163 +5066,51 @@
             "finish": "plain"
           },
           {
-            "species": "codebramk1",
-            "level": 2,
+            "species": "angelmk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "angelmk2",
+            "level": 5,
             "atk": 3,
+            "def": 7,
+            "finish": "plain"
+          },
+          {
+            "species": "codebramk1",
+            "level": 1,
+            "atk": 1,
             "def": 1,
             "finish": "plain"
           },
           {
             "species": "codebramk2",
             "level": 5,
-            "atk": 8,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
-            "species": "dragonflymk1",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "dragonflymk2",
-            "level": 5,
-            "atk": 4,
-            "def": 6,
-            "finish": "plain"
-          },
-          {
-            "species": "platypulsemk1",
-            "level": 3,
-            "atk": 2,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "platypulsemk2",
-            "level": 5,
-            "atk": 6,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "roadrunnermk2",
-            "level": 8,
-            "atk": 12,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "roadrunnermk1",
-            "level": 2,
-            "atk": 3,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "surgerammk1",
-            "level": 4,
-            "atk": 5,
-            "def": 3,
-            "finish": "plain"
-          },
-          {
-            "species": "surgerammk2",
-            "level": 8,
-            "atk": 10,
-            "def": 6,
-            "finish": "plain"
-          },
-          {
-            "species": "teslamk1",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "teslamk2",
-            "level": 5,
-            "atk": 5,
-            "def": 5,
-            "finish": "plain"
-          },
-          {
-            "species": "prismek",
-            "level": 7,
-            "atk": 3,
-            "def": 11,
-            "finish": "plain"
-          },
-          {
-            "species": "kiwatt",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "coaxolotl",
-            "level": 6,
             "atk": 7,
-            "def": 5,
+            "def": 3,
             "finish": "plain"
           },
           {
-            "species": "galvin",
-            "level": 7,
-            "atk": 9,
-            "def": 5,
-            "finish": "plain"
-          },
-          {
-            "species": "staticling",
-            "level": 3,
-            "atk": 4,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
-            "species": "wattson",
-            "level": 4,
-            "atk": 2,
-            "def": 6,
-            "finish": "plain"
-          },
-          {
-            "species": "codebramk2",
-            "level": 7,
-            "atk": 9,
-            "def": 5,
-            "finish": "plain"
-          },
-          {
-            "species": "codebramk1",
+            "species": "dragonflymk1",
             "level": 1,
             "atk": 1,
             "def": 1,
             "finish": "plain"
           },
           {
-            "species": "dragonflymk1",
-            "level": 4,
-            "atk": 6,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
             "species": "dragonflymk2",
-            "level": 7,
-            "atk": 3,
-            "def": 11,
+            "level": 5,
+            "atk": 5,
+            "def": 5,
             "finish": "plain"
           },
           {
-            "species": "codebramk3",
-            "level": 10,
-            "atk": 13,
+            "species": "platypulsemk2",
+            "level": 7,
+            "atk": 7,
             "def": 7,
             "finish": "plain"
           },
@@ -5234,91 +5122,49 @@
             "finish": "plain"
           },
           {
-            "species": "platypulsemk2",
-            "level": 5,
+            "species": "roadrunnermk1",
+            "level": 4,
             "atk": 6,
-            "def": 4,
+            "def": 2,
             "finish": "plain"
           },
           {
             "species": "roadrunnermk2",
             "level": 9,
-            "atk": 12,
-            "def": 6,
-            "finish": "plain"
-          },
-          {
-            "species": "dragonflymk3",
-            "level": 12,
-            "atk": 8,
-            "def": 16,
-            "finish": "plain"
-          },
-          {
-            "species": "roadrunnermk1",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
+            "atk": 9,
+            "def": 9,
             "finish": "plain"
           },
           {
             "species": "surgerammk1",
-            "level": 4,
-            "atk": 5,
-            "def": 3,
+            "level": 3,
+            "atk": 2,
+            "def": 4,
             "finish": "plain"
           },
           {
             "species": "surgerammk2",
-            "level": 9,
-            "atk": 8,
-            "def": 10,
-            "finish": "plain"
-          },
-          {
-            "species": "platypulsemk3",
-            "level": 10,
-            "atk": 13,
-            "def": 7,
-            "finish": "plain"
-          },
-          {
-            "species": "teslamk1",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "teslamk2",
             "level": 6,
             "atk": 4,
             "def": 8,
             "finish": "plain"
           },
           {
-            "species": "prismek",
+            "species": "teslamk2",
             "level": 7,
-            "atk": 9,
-            "def": 5,
+            "atk": 8,
+            "def": 6,
             "finish": "plain"
           },
           {
-            "species": "roadrunnermk3",
-            "level": 11,
-            "atk": 11,
-            "def": 11,
+            "species": "teslamk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
             "finish": "plain"
           },
           {
-            "species": "kiwatt",
-            "level": 3,
-            "atk": 4,
-            "def": 2,
-            "finish": "plain"
-          },
-          {
-            "species": "coaxolotl",
+            "species": "prismek",
             "level": 4,
             "atk": 4,
             "def": 4,
@@ -5326,16 +5172,30 @@
           },
           {
             "species": "galvin",
-            "level": 9,
-            "atk": 6,
-            "def": 12,
+            "level": 7,
+            "atk": 9,
+            "def": 5,
             "finish": "plain"
           },
           {
-            "species": "surgerammk3",
-            "level": 10,
+            "species": "kiwatt",
+            "level": 2,
+            "atk": 2,
+            "def": 2,
+            "finish": "plain"
+          },
+          {
+            "species": "coaxolotl",
+            "level": 6,
+            "atk": 10,
+            "def": 2,
+            "finish": "plain"
+          },
+          {
+            "species": "angelmk2",
+            "level": 8,
             "atk": 11,
-            "def": 9,
+            "def": 5,
             "finish": "plain"
           },
           {
@@ -5348,22 +5208,162 @@
           {
             "species": "wattson",
             "level": 4,
-            "atk": 7,
-            "def": 1,
+            "atk": 3,
+            "def": 5,
             "finish": "plain"
           },
           {
             "species": "codebramk2",
             "level": 8,
-            "atk": 6,
+            "atk": 4,
+            "def": 12,
+            "finish": "plain"
+          },
+          {
+            "species": "angelmk3",
+            "level": 10,
+            "atk": 15,
+            "def": 5,
+            "finish": "plain"
+          },
+          {
+            "species": "angelmk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "codebramk1",
+            "level": 4,
+            "atk": 5,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "dragonflymk2",
+            "level": 8,
+            "atk": 10,
+            "def": 6,
+            "finish": "plain"
+          },
+          {
+            "species": "codebramk3",
+            "level": 10,
+            "atk": 10,
             "def": 10,
             "finish": "plain"
           },
           {
-            "species": "teslamk3",
+            "species": "dragonflymk1",
+            "level": 2,
+            "atk": 3,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "platypulsemk1",
+            "level": 4,
+            "atk": 1,
+            "def": 7,
+            "finish": "plain"
+          },
+          {
+            "species": "platypulsemk2",
+            "level": 9,
+            "atk": 10,
+            "def": 8,
+            "finish": "plain"
+          },
+          {
+            "species": "dragonflymk3",
             "level": 10,
-            "atk": 6,
-            "def": 14,
+            "atk": 15,
+            "def": 5,
+            "finish": "plain"
+          },
+          {
+            "species": "roadrunnermk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "roadrunnermk2",
+            "level": 5,
+            "atk": 3,
+            "def": 7,
+            "finish": "plain"
+          },
+          {
+            "species": "surgerammk2",
+            "level": 8,
+            "atk": 4,
+            "def": 12,
+            "finish": "plain"
+          },
+          {
+            "species": "platypulsemk3",
+            "level": 10,
+            "atk": 4,
+            "def": 16,
+            "finish": "plain"
+          },
+          {
+            "species": "surgerammk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "teslamk1",
+            "level": 4,
+            "atk": 7,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "teslamk2",
+            "level": 9,
+            "atk": 18,
+            "def": 0,
+            "finish": "plain"
+          },
+          {
+            "species": "roadrunnermk3",
+            "level": 11,
+            "atk": 12,
+            "def": 10,
+            "finish": "plain"
+          },
+          {
+            "species": "prismek",
+            "level": 3,
+            "atk": 3,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "kiwatt",
+            "level": 4,
+            "atk": 4,
+            "def": 4,
+            "finish": "plain"
+          },
+          {
+            "species": "galvin",
+            "level": 9,
+            "atk": 8,
+            "def": 10,
+            "finish": "plain"
+          },
+          {
+            "species": "surgerammk3",
+            "level": 14,
+            "atk": 11,
+            "def": 17,
             "finish": "plain"
           }
         ]
@@ -5819,59 +5819,80 @@
             "finish": "plain"
           },
           {
-            "species": "codebramk1",
+            "species": "angelmk1",
             "level": 1,
             "atk": 1,
             "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "angelmk2",
+            "level": 5,
+            "atk": 4,
+            "def": 6,
+            "finish": "plain"
+          },
+          {
+            "species": "codebramk1",
+            "level": 3,
+            "atk": 2,
+            "def": 4,
             "finish": "plain"
           },
           {
             "species": "codebramk2",
             "level": 5,
-            "atk": 2,
-            "def": 8,
-            "finish": "plain"
-          },
-          {
-            "species": "dragonflymk1",
-            "level": 3,
-            "atk": 4,
-            "def": 2,
+            "atk": 6,
+            "def": 4,
             "finish": "plain"
           },
           {
             "species": "dragonflymk2",
-            "level": 5,
-            "atk": 5,
-            "def": 5,
+            "level": 8,
+            "atk": 14,
+            "def": 2,
             "finish": "plain"
           },
           {
-            "species": "kelpipmk2",
-            "level": 9,
-            "atk": 10,
-            "def": 8,
-            "finish": "plain"
-          },
-          {
-            "species": "kelpipmk1",
+            "species": "dragonflymk1",
             "level": 1,
             "atk": 1,
             "def": 1,
             "finish": "plain"
           },
           {
-            "species": "platypulsemk1",
+            "species": "kelpipmk1",
             "level": 4,
-            "atk": 5,
-            "def": 3,
+            "atk": 7,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "kelpipmk2",
+            "level": 7,
+            "atk": 9,
+            "def": 5,
+            "finish": "plain"
+          },
+          {
+            "species": "platypulsemk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
             "finish": "plain"
           },
           {
             "species": "platypulsemk2",
+            "level": 5,
+            "atk": 3,
+            "def": 7,
+            "finish": "plain"
+          },
+          {
+            "species": "roadrunnermk2",
             "level": 9,
-            "atk": 6,
-            "def": 12,
+            "atk": 16,
+            "def": 2,
             "finish": "plain"
           },
           {
@@ -5882,38 +5903,17 @@
             "finish": "plain"
           },
           {
-            "species": "roadrunnermk2",
-            "level": 5,
-            "atk": 8,
-            "def": 2,
+            "species": "seaslugmk1",
+            "level": 4,
+            "atk": 1,
+            "def": 7,
             "finish": "plain"
           },
           {
             "species": "seaslugmk2",
             "level": 7,
-            "atk": 9,
-            "def": 5,
-            "finish": "plain"
-          },
-          {
-            "species": "seaslugmk1",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "sprinklermk1",
-            "level": 4,
-            "atk": 4,
-            "def": 4,
-            "finish": "plain"
-          },
-          {
-            "species": "sprinklermk2",
-            "level": 7,
-            "atk": 9,
-            "def": 5,
+            "atk": 7,
+            "def": 7,
             "finish": "plain"
           },
           {
@@ -5924,6 +5924,34 @@
             "finish": "plain"
           },
           {
+            "species": "sprinklermk1",
+            "level": 1,
+            "atk": 1,
+            "def": 1,
+            "finish": "plain"
+          },
+          {
+            "species": "sprinklermk2",
+            "level": 5,
+            "atk": 7,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "sturgeonmk2",
+            "level": 8,
+            "atk": 6,
+            "def": 10,
+            "finish": "plain"
+          },
+          {
+            "species": "angelmk3",
+            "level": 16,
+            "atk": 23,
+            "def": 9,
+            "finish": "plain"
+          },
+          {
             "species": "sturgeonmk1",
             "level": 1,
             "atk": 1,
@@ -5931,17 +5959,17 @@
             "finish": "plain"
           },
           {
-            "species": "sturgeonmk2",
-            "level": 5,
+            "species": "surgerammk1",
+            "level": 4,
             "atk": 5,
-            "def": 5,
+            "def": 3,
             "finish": "plain"
           },
           {
             "species": "surgerammk2",
             "level": 7,
-            "atk": 0,
-            "def": 14,
+            "atk": 8,
+            "def": 6,
             "finish": "plain"
           },
           {
@@ -5952,31 +5980,31 @@
             "finish": "plain"
           },
           {
-            "species": "surgerammk1",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
             "species": "teslamk1",
-            "level": 4,
-            "atk": 3,
-            "def": 5,
+            "level": 2,
+            "atk": 2,
+            "def": 2,
             "finish": "plain"
           },
           {
             "species": "teslamk2",
+            "level": 5,
+            "atk": 4,
+            "def": 6,
+            "finish": "plain"
+          },
+          {
+            "species": "carapace",
             "level": 7,
-            "atk": 5,
-            "def": 9,
+            "atk": 3,
+            "def": 11,
             "finish": "plain"
           },
           {
             "species": "dragonflymk3",
-            "level": 14,
-            "atk": 11,
-            "def": 17,
+            "level": 11,
+            "atk": 7,
+            "def": 15,
             "finish": "plain"
           },
           {
@@ -5987,23 +6015,23 @@
             "finish": "plain"
           },
           {
-            "species": "carapace",
+            "species": "prismek",
             "level": 6,
-            "atk": 4,
+            "atk": 9,
+            "def": 3,
+            "finish": "plain"
+          },
+          {
+            "species": "clatter",
+            "level": 7,
+            "atk": 6,
             "def": 8,
             "finish": "plain"
           },
           {
-            "species": "prismek",
-            "level": 7,
-            "atk": 5,
-            "def": 9,
-            "finish": "plain"
-          },
-          {
             "species": "kelpipmk3",
-            "level": 12,
-            "atk": 14,
+            "level": 11,
+            "atk": 12,
             "def": 10,
             "finish": "plain"
           },
@@ -6017,36 +6045,8 @@
           {
             "species": "kiwatt",
             "level": 4,
-            "atk": 3,
-            "def": 5,
-            "finish": "plain"
-          },
-          {
-            "species": "clatter",
-            "level": 7,
-            "atk": 6,
-            "def": 8,
-            "finish": "plain"
-          },
-          {
-            "species": "platypulsemk3",
-            "level": 11,
-            "atk": 5,
-            "def": 17,
-            "finish": "plain"
-          },
-          {
-            "species": "barrelice",
-            "level": 1,
-            "atk": 1,
-            "def": 1,
-            "finish": "plain"
-          },
-          {
-            "species": "coaxolotl",
-            "level": 6,
-            "atk": 7,
-            "def": 5,
+            "atk": 4,
+            "def": 4,
             "finish": "plain"
           },
           {
@@ -6057,10 +6057,10 @@
             "finish": "plain"
           },
           {
-            "species": "roadrunnermk3",
-            "level": 10,
-            "atk": 12,
-            "def": 8,
+            "species": "platypulsemk3",
+            "level": 11,
+            "atk": 15,
+            "def": 7,
             "finish": "plain"
           }
         ]

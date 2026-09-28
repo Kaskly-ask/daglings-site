@@ -293,9 +293,10 @@ thing a catalogue is for.
 ## Provisional species — on the site, marked, and not final
 
 The 2026-09 intake added 87 species (`<animal>mk1`–`mk3`, three-stage lines) with
-**`"provisional": true`** in `data/daglings.json`: placeholder names from the
-filename, band by stage (MK1 1–4, MK2 5–9, MK3 10–16), a type guessed from the
-name or **`"type": null`**, no classes, flavor "Catalogue entry pending.". They
+**`"provisional": true`** in `data/daglings.json`: band by stage (MK1 1–4, MK2
+5–9, MK3 10–16), and names, types, classes, flavor and lore applied from
+`docs/private/story/NEW_ROSTER_NAMES.md` through the intake's save path (the
+lore as drafts until promotion). A type can still be **`"type": null`**. They
 are real species everywhere a species is — packs, odds, Daglabs, the deck
 builder, campaign pools, share images — so they can be reviewed in place.
 
@@ -982,10 +983,19 @@ red (red is always full-art); gold and purple stay CSS grades over the red.
   safe area, centre of mass, cut shift and fade). The old fit's 6% shift toward
   a cut side is what threw the windowed cards off-centre, toward their cuts.
   `crop_y` is unrelated and still only frames the `sq/` fallback crop.
-- **Auto-red.** A species with no `_red` cutout gets a red derived from its
-  blue one by a hue *mirror* (blue ↔ red), lightness kept — never a photo
-  negative — flagged `auto-red`. A red portrait somebody made by hand is
-  **kept**, not overwritten by a guess. A `_red` cutout replaces either.
+- **A red is the red-block variant, in whatever palette the artist delivered.**
+  A Dagling freed from a red block comes up different (its own colours,
+  sometimes its own markings), not necessarily red and **never inverted by
+  rule** — the red void is what marks it (DAGLINGS_LORE.md §6). So a delivered
+  `_red` cutout is composited as it arrives and **never recoloured**; the plan
+  throws if a hue move is ever asked of one. The card and Daglabs call the
+  finish **"Red block"**, not "Red".
+- **Auto-red is a placeholder.** A species with no `_red` cutout gets a red
+  derived from its blue one by a hue *mirror* (blue ↔ red), lightness kept —
+  never a photo negative — flagged `auto-red` and listed in
+  `composites.json` → `needsRealArt.red` as needing real art. A red portrait
+  somebody made by hand is **kept**, not overwritten by a guess. A `_red`
+  cutout replaces either.
 - **Freshness** is the pipeline's one content-hash rule (below): each
   composite's record in `sources.json` beside it holds the hashes of its
   cutout, its master and `scripts/lib/placement.mjs`, plus its recipe (the

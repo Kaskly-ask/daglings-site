@@ -1157,6 +1157,34 @@
   },
   "alphaFailures": [],
   "orphans": [],
+  "needsRealArt": {
+    "red": [
+      "carapace",
+      "carapex",
+      "scalder",
+      "scaldra",
+      "eruptide",
+      "megabyte",
+      "gigabyte",
+      "terrorbyte",
+      "gloamaw",
+      "thumper",
+      "pinchill",
+      "barrelice",
+      "huskrit",
+      "bramblet",
+      "prismek",
+      "ruckus",
+      "kiwatt",
+      "kindling",
+      "forgeling",
+      "forgekin",
+      "rublet",
+      "dredgill",
+      "dredgmaw"
+    ],
+    "about": "auto-red: no _red cutout was delivered, so the red card shows the blue cutout hue-flipped as a placeholder. Needs the real red-block variant."
+  },
   "species": [
     {
       "id": "carapip",
@@ -5601,7 +5629,7 @@
     {
       "id": "angelmk1",
       "number": 36,
-      "name": "Angel MK1",
+      "name": "Halobit",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -5728,7 +5756,7 @@
     {
       "id": "angelmk2",
       "number": 37,
-      "name": "Angel MK2",
+      "name": "Seraphase",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -5855,7 +5883,7 @@
     {
       "id": "angelmk3",
       "number": 38,
-      "name": "Angel MK3",
+      "name": "Archangyte",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -5982,7 +6010,7 @@
     {
       "id": "balrogmk1",
       "number": 39,
-      "name": "Balrog MK1",
+      "name": "Emberog",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -6116,7 +6144,7 @@
     {
       "id": "balrogmk2",
       "number": 40,
-      "name": "Balrog MK2",
+      "name": "Pyrorog",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -6245,7 +6273,7 @@
     {
       "id": "balrogmk3",
       "number": 41,
-      "name": "Balrog MK3",
+      "name": "Balrogue",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -6375,7 +6403,7 @@
     {
       "id": "bamboonmk1",
       "number": 42,
-      "name": "Bamboon MK1",
+      "name": "Bamblet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -6502,7 +6530,7 @@
     {
       "id": "bamboonmk2",
       "number": 43,
-      "name": "Bamboon MK2",
+      "name": "Bamboon",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -6629,7 +6657,7 @@
     {
       "id": "bamboonmk3",
       "number": 44,
-      "name": "Bamboon MK3",
+      "name": "Bambrute",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -6756,7 +6784,7 @@
     {
       "id": "codebramk1",
       "number": 45,
-      "name": "Codebra MK1",
+      "name": "Codelet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -6887,7 +6915,7 @@
     {
       "id": "codebramk2",
       "number": 46,
-      "name": "Codebra MK2",
+      "name": "Codebra",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7014,7 +7042,7 @@
     {
       "id": "codebramk3",
       "number": 47,
-      "name": "Codebra MK3",
+      "name": "Cobrayte",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7144,7 +7172,7 @@
     {
       "id": "diamondbackmk1",
       "number": 48,
-      "name": "Diamondback MK1",
+      "name": "Gravelback",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7271,7 +7299,7 @@
     {
       "id": "diamondbackmk2",
       "number": 49,
-      "name": "Diamondback MK2",
+      "name": "Shaleback",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7398,7 +7426,7 @@
     {
       "id": "diamondbackmk3",
       "number": 50,
-      "name": "Diamondback MK3",
+      "name": "Diamondback",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7525,7 +7553,7 @@
     {
       "id": "dragonflymk1",
       "number": 51,
-      "name": "Dragonfly MK1",
+      "name": "Sparkfly",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7654,7 +7682,7 @@
     {
       "id": "dragonflymk2",
       "number": 52,
-      "name": "Dragonfly MK2",
+      "name": "Dragonvolt",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7787,7 +7815,7 @@
     {
       "id": "dragonflymk3",
       "number": 53,
-      "name": "Dragonfly MK3",
+      "name": "Dragonflux",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7921,7 +7949,7 @@
     {
       "id": "giraffemk1",
       "number": 54,
-      "name": "Giraffe MK1",
+      "name": "Sproutneck",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -8048,7 +8076,7 @@
     {
       "id": "giraffemk2",
       "number": 55,
-      "name": "Giraffe MK2",
+      "name": "Boughraffe",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -8177,7 +8205,7 @@
     {
       "id": "giraffemk3",
       "number": 56,
-      "name": "Giraffe MK3",
+      "name": "Canopraffe",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -8304,7 +8332,7 @@
     {
       "id": "gnomemk1",
       "number": 57,
-      "name": "Gnome MK1",
+      "name": "Gnomlet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -8435,7 +8463,7 @@
     {
       "id": "gnomemk2",
       "number": 58,
-      "name": "Gnome MK2",
+      "name": "Gnomine",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -8564,7 +8592,7 @@
     {
       "id": "gnomemk3",
       "number": 59,
-      "name": "Gnome MK3",
+      "name": "Gnomethyst",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -8693,7 +8721,7 @@
     {
       "id": "heatsheepmk1",
       "number": 60,
-      "name": "Heatsheep MK1",
+      "name": "Lambent",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -8823,7 +8851,7 @@
     {
       "id": "heatsheepmk2",
       "number": 61,
-      "name": "Heatsheep MK2",
+      "name": "Emberwool",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -8960,7 +8988,7 @@
     {
       "id": "heatsheepmk3",
       "number": 62,
-      "name": "Heatsheep MK3",
+      "name": "Pyrofleece",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -9090,7 +9118,7 @@
     {
       "id": "kelpipmk1",
       "number": 63,
-      "name": "Kelpip MK1",
+      "name": "Kelpip",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -9224,7 +9252,7 @@
     {
       "id": "kelpipmk2",
       "number": 64,
-      "name": "Kelpip MK2",
+      "name": "Kelprift",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -9354,7 +9382,7 @@
     {
       "id": "kelpipmk3",
       "number": 65,
-      "name": "Kelpip MK3",
+      "name": "Kelpsire",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -9492,7 +9520,7 @@
     {
       "id": "magmothmk1",
       "number": 66,
-      "name": "Magmoth MK1",
+      "name": "Cindermoth",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -9621,7 +9649,7 @@
     {
       "id": "magmothmk2",
       "number": 67,
-      "name": "Magmoth MK2",
+      "name": "Magmoth",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -9752,7 +9780,7 @@
     {
       "id": "magmothmk3",
       "number": 68,
-      "name": "Magmoth MK3",
+      "name": "Calderwing",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -9879,7 +9907,7 @@
     {
       "id": "meerseekmk1",
       "number": 69,
-      "name": "Meerseek MK1",
+      "name": "Meerseek",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -10014,7 +10042,7 @@
     {
       "id": "meerseekmk2",
       "number": 70,
-      "name": "Meerseek MK2",
+      "name": "Meerscan",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -10152,7 +10180,7 @@
     {
       "id": "meerseekmk3",
       "number": 71,
-      "name": "Meerseek MK3",
+      "name": "Meersentry",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -10290,7 +10318,7 @@
     {
       "id": "mushroommk1",
       "number": 72,
-      "name": "Mushroom MK1",
+      "name": "Sporelet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -10419,7 +10447,7 @@
     {
       "id": "mushroommk2",
       "number": 73,
-      "name": "Mushroom MK2",
+      "name": "Fungling",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -10546,7 +10574,7 @@
     {
       "id": "mushroommk3",
       "number": 74,
-      "name": "Mushroom MK3",
+      "name": "Myceliarch",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -10682,7 +10710,7 @@
     {
       "id": "opossummk1",
       "number": 75,
-      "name": "Opossum MK1",
+      "name": "Possling",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -10813,7 +10841,7 @@
     {
       "id": "opossummk2",
       "number": 76,
-      "name": "Opossum MK2",
+      "name": "Mossum",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -10944,7 +10972,7 @@
     {
       "id": "opossummk3",
       "number": 77,
-      "name": "Opossum MK3",
+      "name": "Rotossum",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -11079,7 +11107,7 @@
     {
       "id": "platypulsemk1",
       "number": 78,
-      "name": "Platypulse MK1",
+      "name": "Platypip",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -11206,7 +11234,7 @@
     {
       "id": "platypulsemk2",
       "number": 79,
-      "name": "Platypulse MK2",
+      "name": "Platypulse",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -11339,7 +11367,7 @@
     {
       "id": "platypulsemk3",
       "number": 80,
-      "name": "Platypulse MK3",
+      "name": "Platyvolt",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -11470,7 +11498,7 @@
     {
       "id": "roadrunnermk1",
       "number": 81,
-      "name": "Roadrunner MK1",
+      "name": "Zipling",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -11597,7 +11625,7 @@
     {
       "id": "roadrunnermk2",
       "number": 82,
-      "name": "Roadrunner MK2",
+      "name": "Roadrunner",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -11724,7 +11752,7 @@
     {
       "id": "roadrunnermk3",
       "number": 83,
-      "name": "Roadrunner MK3",
+      "name": "Sonicrun",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -11851,7 +11879,7 @@
     {
       "id": "sabertoothmk1",
       "number": 84,
-      "name": "Sabertooth MK1",
+      "name": "Fanglet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -11978,7 +12006,7 @@
     {
       "id": "sabertoothmk2",
       "number": 85,
-      "name": "Sabertooth MK2",
+      "name": "Sabertooth",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -12108,7 +12136,7 @@
     {
       "id": "sabertoothmk3",
       "number": 86,
-      "name": "Sabertooth MK3",
+      "name": "Sabertorch",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -12245,7 +12273,7 @@
     {
       "id": "seaslugmk1",
       "number": 87,
-      "name": "Seaslug MK1",
+      "name": "Slugbit",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -12375,7 +12403,7 @@
     {
       "id": "seaslugmk2",
       "number": 88,
-      "name": "Seaslug MK2",
+      "name": "Nudibyte",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -12504,7 +12532,7 @@
     {
       "id": "seaslugmk3",
       "number": 89,
-      "name": "Seaslug MK3",
+      "name": "Nudibrine",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -12634,7 +12662,7 @@
     {
       "id": "shrubmk1",
       "number": 90,
-      "name": "Shrub MK1",
+      "name": "Shrublet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -12763,7 +12791,7 @@
     {
       "id": "shrubmk2",
       "number": 91,
-      "name": "Shrub MK2",
+      "name": "Hedgeling",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -12890,7 +12918,7 @@
     {
       "id": "shrubmk3",
       "number": 92,
-      "name": "Shrub MK3",
+      "name": "Thicketon",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -13017,7 +13045,7 @@
     {
       "id": "sprinklermk1",
       "number": 93,
-      "name": "Sprinkler MK1",
+      "name": "Spritzling",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -13147,7 +13175,7 @@
     {
       "id": "sprinklermk2",
       "number": 94,
-      "name": "Sprinkler MK2",
+      "name": "Sprinkler",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -13286,7 +13314,7 @@
     {
       "id": "sprinklermk3",
       "number": 95,
-      "name": "Sprinkler MK3",
+      "name": "Drencher",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -13422,7 +13450,7 @@
     {
       "id": "sturgeonmk1",
       "number": 96,
-      "name": "Sturgeon MK1",
+      "name": "Roelet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -13551,7 +13579,7 @@
     {
       "id": "sturgeonmk2",
       "number": 97,
-      "name": "Sturgeon MK2",
+      "name": "Sturgill",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -13682,7 +13710,7 @@
     {
       "id": "sturgeonmk3",
       "number": 98,
-      "name": "Sturgeon MK3",
+      "name": "Sturgeonaut",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -13809,7 +13837,7 @@
     {
       "id": "surgerammk1",
       "number": 99,
-      "name": "Surgeram MK1",
+      "name": "Rambit",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -13936,7 +13964,7 @@
     {
       "id": "surgerammk2",
       "number": 100,
-      "name": "Surgeram MK2",
+      "name": "Surgeram",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -14063,7 +14091,7 @@
     {
       "id": "surgerammk3",
       "number": 101,
-      "name": "Surgeram MK3",
+      "name": "Voltram",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -14190,7 +14218,7 @@
     {
       "id": "teslamk1",
       "number": 102,
-      "name": "Tesla MK1",
+      "name": "Coilet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -14325,7 +14353,7 @@
     {
       "id": "teslamk2",
       "number": 103,
-      "name": "Tesla MK2",
+      "name": "Teslet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -14452,7 +14480,7 @@
     {
       "id": "teslamk3",
       "number": 104,
-      "name": "Tesla MK3",
+      "name": "Teslarch",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -14581,7 +14609,7 @@
     {
       "id": "therizinomk1",
       "number": 105,
-      "name": "Therizino MK1",
+      "name": "Scythling",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -14708,7 +14736,7 @@
     {
       "id": "therizinomk2",
       "number": 106,
-      "name": "Therizino MK2",
+      "name": "Therizine",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -14843,7 +14871,7 @@
     {
       "id": "therizinomk3",
       "number": 107,
-      "name": "Therizino MK3",
+      "name": "Therizinaur",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -14978,7 +15006,7 @@
     {
       "id": "thistlingmk1",
       "number": 108,
-      "name": "Thistling MK1",
+      "name": "Thistling",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -15107,7 +15135,7 @@
     {
       "id": "thistlingmk2",
       "number": 109,
-      "name": "Thistling MK2",
+      "name": "Bristleburr",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -15238,7 +15266,7 @@
     {
       "id": "thistlingmk3",
       "number": 110,
-      "name": "Thistling MK3",
+      "name": "Thornhulk",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -15372,7 +15400,7 @@
     {
       "id": "toughtilemk1",
       "number": 111,
-      "name": "Toughtile MK1",
+      "name": "Tilelet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -15501,7 +15529,7 @@
     {
       "id": "toughtilemk2",
       "number": 112,
-      "name": "Toughtile MK2",
+      "name": "Toughtile",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -15630,7 +15658,7 @@
     {
       "id": "toughtilemk3",
       "number": 113,
-      "name": "Toughtile MK3",
+      "name": "Slabbard",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -15765,7 +15793,7 @@
     {
       "id": "tremboarmk1",
       "number": 114,
-      "name": "Tremboar MK1",
+      "name": "Tremblet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -15894,7 +15922,7 @@
     {
       "id": "tremboarmk2",
       "number": 115,
-      "name": "Tremboar MK2",
+      "name": "Tremboar",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -16025,7 +16053,7 @@
     {
       "id": "tremboarmk3",
       "number": 116,
-      "name": "Tremboar MK3",
+      "name": "Quakeboar",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -16152,7 +16180,7 @@
     {
       "id": "triceratopsmk1",
       "number": 117,
-      "name": "Triceratops MK1",
+      "name": "Hornlet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -16279,7 +16307,7 @@
     {
       "id": "triceratopsmk2",
       "number": 118,
-      "name": "Triceratops MK2",
+      "name": "Tricerabyte",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -16410,7 +16438,7 @@
     {
       "id": "triceratopsmk3",
       "number": 119,
-      "name": "Triceratops MK3",
+      "name": "Triceratank",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -16539,7 +16567,7 @@
     {
       "id": "volcamelmk1",
       "number": 120,
-      "name": "Volcamel MK1",
+      "name": "Camelt",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -16666,7 +16694,7 @@
     {
       "id": "volcamelmk2",
       "number": 121,
-      "name": "Volcamel MK2",
+      "name": "Volcamel",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -16793,7 +16821,7 @@
     {
       "id": "volcamelmk3",
       "number": 122,
-      "name": "Volcamel MK3",
+      "name": "Calderamel",
       "status": "composited",
       "red": "cutout",
       "cutouts": {

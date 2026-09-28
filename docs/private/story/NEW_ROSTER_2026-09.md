@@ -2,6 +2,8 @@
 
 Generated at intake from `data/daglings.json`, the cut report and the asset run, 2026-09-28. **Every entry is PROVISIONAL**: placeholder name from the filename, band by stage, type guessed from the animal's name, flavor “Catalogue entry pending.”, no classes. Fill each in and promote it at `/dev/intake.html` (dev server only). Once promoted, the roster and the lore doc are the truth, and this list is history.
 
+**2026-09-28, later:** names, types, classes, flavor and lore applied from `docs/private/story/NEW_ROSTER_NAMES.md` through the intake's save path. All 87 are **still provisional**; each line's heading below shows what was applied. The lore is in `docs/private/story/intake-drafts.json` until each species is promoted.
+
 Species carry no stats (CLAUDE.md, “Species vs. individuals”): a card's level, ATK and DEF are rolled per card inside the band, as for Season 1. So “stats from the band” is the band alone: **MK1 1–4, MK2 5–9, MK3 10–16**.
 
 ## Paths
@@ -20,17 +22,21 @@ For `<id>`:
 
 Every file above exists for all 87 (checked when this doc was written).
 
-## Types
+## Types and classes
 
-Guessed from the animal's name with your keyword list. **Four are blank** and print as “Untyped”: **angel, giraffe, sabertooth, therizino**. Two went beyond the list's letter, flagged below: thistling → Root (your list says “thistle”) and surgeram → Surge (the name contains the type's own name).
+Applied from `NEW_ROSTER_NAMES.md`. The four the intake left blank were assigned there: **angel → Surge, giraffe → Root, sabertooth → Heat, therizino → Root**. That doc gives mushroom, shrub and thistling the class **"Plant"**, which is not one of the twelve (`docs/DAGLINGS_TYPES_AND_CLASSES.md`), so they carry **Flora**, its match. Change either on `/dev/intake.html`.
+
+Every name is unique across the whole roster (122 species, checked case-insensitively).
+
+**One conflict left as written:** Halobit (`angelmk1`, band 1–4) has lore saying it is "freed only from width-eight blocks and above". Either the lore or the band moves; nothing here chose.
 
 ## The list
 
 Numbers are collection numbers (position in `data/daglings.json`). “Cut” says which of the two cutout files arrived without transparency and had its backdrop cut out (`scripts/intake-cut.mjs`); ⚠ marks the ones on the re-export list below.
 
-### angel — angelmk1 → angelmk2 → angelmk3
+### angel — Halobit (`angelmk1`) → Seraphase (`angelmk2`) → Archangyte (`angelmk3`)
 
-Type: **blank — flagged**
+Type: **Surge** · class: **Tech**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -38,9 +44,9 @@ Type: **blank — flagged**
 | 037 | `angelmk2` | MK2 | 5–9 | real alpha / real alpha | — |
 | 038 | `angelmk3` | MK3 | 10–16 | real alpha / black | — |
 
-### balrog — balrogmk1 → balrogmk2 → balrogmk3
+### balrog — Emberog (`balrogmk1`) → Pyrorog (`balrogmk2`) → Balrogue (`balrogmk3`)
 
-Type: Heat
+Type: **Heat** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -48,9 +54,9 @@ Type: Heat
 | 040 | `balrogmk2` | MK2 | 5–9 | real alpha / black | — |
 | 041 | `balrogmk3` | MK3 | 10–16 | real alpha / black | — |
 
-### bamboon — bamboonmk1 → bamboonmk2 → bamboonmk3
+### bamboon — Bamblet (`bamboonmk1`) → Bamboon (`bamboonmk2`) → Bambrute (`bamboonmk3`)
 
-Type: Root
+Type: **Root** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -58,9 +64,9 @@ Type: Root
 | 043 | `bamboonmk2` | MK2 | 5–9 | real alpha / checker | — |
 | 044 | `bamboonmk3` | MK3 | 10–16 | real alpha / checker | — |
 
-### codebra — codebramk1 → codebramk2 → codebramk3
+### codebra — Codelet (`codebramk1`) → Codebra (`codebramk2`) → Cobrayte (`codebramk3`)
 
-Type: Surge
+Type: **Surge** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -68,9 +74,9 @@ Type: Surge
 | 046 | `codebramk2` | MK2 | 5–9 | real alpha / checker | — |
 | 047 | `codebramk3` | MK3 | 10–16 | real alpha / checker | — |
 
-### diamondback — diamondbackmk1 → diamondbackmk2 → diamondbackmk3
+### diamondback — Gravelback (`diamondbackmk1`) → Shaleback (`diamondbackmk2`) → Diamondback (`diamondbackmk3`)
 
-Type: Ground
+Type: **Ground** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -78,9 +84,9 @@ Type: Ground
 | 049 | `diamondbackmk2` | MK2 | 5–9 | real alpha / checker | — |
 | 050 | `diamondbackmk3` | MK3 | 10–16 | real alpha / checker | — |
 
-### dragonfly — dragonflymk1 → dragonflymk2 → dragonflymk3
+### dragonfly — Sparkfly (`dragonflymk1`) → Dragonvolt (`dragonflymk2`) → Dragonflux (`dragonflymk3`)
 
-Type: Surge
+Type: **Surge** · class: **Insect**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -88,9 +94,9 @@ Type: Surge
 | 052 | `dragonflymk2` | MK2 | 5–9 | real alpha / checker | full: top; red: top |
 | 053 | `dragonflymk3` | MK3 | 10–16 | real alpha / checker | window: right; red: bottom |
 
-### giraffe — giraffemk1 → giraffemk2 → giraffemk3
+### giraffe — Sproutneck (`giraffemk1`) → Boughraffe (`giraffemk2`) → Canopraffe (`giraffemk3`)
 
-Type: **blank — flagged**
+Type: **Root** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -98,9 +104,9 @@ Type: **blank — flagged**
 | 055 | `giraffemk2` | MK2 | 5–9 | real alpha / checker | — |
 | 056 | `giraffemk3` | MK3 | 10–16 | checker / checker | — |
 
-### gnome — gnomemk1 → gnomemk2 → gnomemk3
+### gnome — Gnomlet (`gnomemk1`) → Gnomine (`gnomemk2`) → Gnomethyst (`gnomemk3`)
 
-Type: Ground
+Type: **Ground** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -108,9 +114,9 @@ Type: Ground
 | 058 | `gnomemk2` | MK2 | 5–9 | real alpha / checker | — |
 | 059 | `gnomemk3` | MK3 | 10–16 | real alpha / checker | red: top |
 
-### heatsheep — heatsheepmk1 → heatsheepmk2 → heatsheepmk3
+### heatsheep — Lambent (`heatsheepmk1`) → Emberwool (`heatsheepmk2`) → Pyrofleece (`heatsheepmk3`)
 
-Type: Heat
+Type: **Heat** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -118,9 +124,9 @@ Type: Heat
 | 061 | `heatsheepmk2` | MK2 | 5–9 | real alpha / black | full: bottom; red: top, bottom |
 | 062 | `heatsheepmk3` | MK3 | 10–16 | real alpha / black | red: top |
 
-### kelpip — kelpipmk1 → kelpipmk2 → kelpipmk3
+### kelpip — Kelpip (`kelpipmk1`) → Kelprift (`kelpipmk2`) → Kelpsire (`kelpipmk3`)
 
-Type: Coolant
+Type: **Coolant** · class: **Aquatic**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -128,9 +134,9 @@ Type: Coolant
 | 064 | `kelpipmk2` | MK2 | 5–9 | real alpha / black | red: top |
 | 065 | `kelpipmk3` | MK3 | 10–16 | checker / checker | full: top, bottom; window: right; red: top |
 
-### magmoth — magmothmk1 → magmothmk2 → magmothmk3
+### magmoth — Cindermoth (`magmothmk1`) → Magmoth (`magmothmk2`) → Calderwing (`magmothmk3`)
 
-Type: Heat
+Type: **Heat** · class: **Insect**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -138,9 +144,9 @@ Type: Heat
 | 067 | `magmothmk2` | MK2 | 5–9 | checker ⚠ / checker | — |
 | 068 | `magmothmk3` | MK3 | 10–16 | real alpha / checker | — |
 
-### meerseek — meerseekmk1 → meerseekmk2 → meerseekmk3
+### meerseek — Meerseek (`meerseekmk1`) → Meerscan (`meerseekmk2`) → Meersentry (`meerseekmk3`)
 
-Type: Ground
+Type: **Ground** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -148,9 +154,9 @@ Type: Ground
 | 070 | `meerseekmk2` | MK2 | 5–9 | checker / checker | full: bottom; window: left; red: top, bottom |
 | 071 | `meerseekmk3` | MK3 | 10–16 | real alpha / black | window: left |
 
-### mushroom — mushroommk1 → mushroommk2 → mushroommk3
+### mushroom — Sporelet (`mushroommk1`) → Fungling (`mushroommk2`) → Myceliarch (`mushroommk3`)
 
-Type: Root
+Type: **Root** · class: **Flora**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -158,9 +164,9 @@ Type: Root
 | 073 | `mushroommk2` | MK2 | 5–9 | checker / checker | — |
 | 074 | `mushroommk3` | MK3 | 10–16 | checker / checker | full: top, bottom; red: top, bottom |
 
-### opossum — opossummk1 → opossummk2 → opossummk3
+### opossum — Possling (`opossummk1`) → Mossum (`opossummk2`) → Rotossum (`opossummk3`)
 
-Type: Root
+Type: **Root** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -168,9 +174,9 @@ Type: Root
 | 076 | `opossummk2` | MK2 | 5–9 | real alpha / black | red: top |
 | 077 | `opossummk3` | MK3 | 10–16 | checker / checker | — |
 
-### platypulse — platypulsemk1 → platypulsemk2 → platypulsemk3
+### platypulse — Platypip (`platypulsemk1`) → Platypulse (`platypulsemk2`) → Platyvolt (`platypulsemk3`)
 
-Type: Surge
+Type: **Surge** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -178,9 +184,9 @@ Type: Surge
 | 079 | `platypulsemk2` | MK2 | 5–9 | checker ⚠ / checker | full: top; red: top |
 | 080 | `platypulsemk3` | MK3 | 10–16 | checker ⚠ / checker ⚠ | — |
 
-### roadrunner — roadrunnermk1 → roadrunnermk2 → roadrunnermk3
+### roadrunner — Zipling (`roadrunnermk1`) → Roadrunner (`roadrunnermk2`) → Sonicrun (`roadrunnermk3`)
 
-Type: Surge
+Type: **Surge** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -188,9 +194,9 @@ Type: Surge
 | 082 | `roadrunnermk2` | MK2 | 5–9 | checker / checker | — |
 | 083 | `roadrunnermk3` | MK3 | 10–16 | real alpha / checker | — |
 
-### sabertooth — sabertoothmk1 → sabertoothmk2 → sabertoothmk3
+### sabertooth — Fanglet (`sabertoothmk1`) → Sabertooth (`sabertoothmk2`) → Sabertorch (`sabertoothmk3`)
 
-Type: **blank — flagged**
+Type: **Heat** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -198,9 +204,9 @@ Type: **blank — flagged**
 | 085 | `sabertoothmk2` | MK2 | 5–9 | real alpha / checker | — |
 | 086 | `sabertoothmk3` | MK3 | 10–16 | real alpha / checker | window: left, right |
 
-### seaslug — seaslugmk1 → seaslugmk2 → seaslugmk3
+### seaslug — Slugbit (`seaslugmk1`) → Nudibyte (`seaslugmk2`) → Nudibrine (`seaslugmk3`)
 
-Type: Coolant
+Type: **Coolant** · class: **Aquatic**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -208,9 +214,9 @@ Type: Coolant
 | 088 | `seaslugmk2` | MK2 | 5–9 | real alpha / checker | — |
 | 089 | `seaslugmk3` | MK3 | 10–16 | real alpha / black | red: top |
 
-### shrub — shrubmk1 → shrubmk2 → shrubmk3
+### shrub — Shrublet (`shrubmk1`) → Hedgeling (`shrubmk2`) → Thicketon (`shrubmk3`)
 
-Type: Root
+Type: **Root** · class: **Flora**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -218,9 +224,9 @@ Type: Root
 | 091 | `shrubmk2` | MK2 | 5–9 | checker / checker | — |
 | 092 | `shrubmk3` | MK3 | 10–16 | real alpha / checker | — |
 
-### sprinkler — sprinklermk1 → sprinklermk2 → sprinklermk3
+### sprinkler — Spritzling (`sprinklermk1`) → Sprinkler (`sprinklermk2`) → Drencher (`sprinklermk3`)
 
-Type: Coolant
+Type: **Coolant** · class: **Tech**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -228,9 +234,9 @@ Type: Coolant
 | 094 | `sprinklermk2` | MK2 | 5–9 | checker / checker | window: left, right |
 | 095 | `sprinklermk3` | MK3 | 10–16 | real alpha / checker | window: left, right |
 
-### sturgeon — sturgeonmk1 → sturgeonmk2 → sturgeonmk3
+### sturgeon — Roelet (`sturgeonmk1`) → Sturgill (`sturgeonmk2`) → Sturgeonaut (`sturgeonmk3`)
 
-Type: Coolant
+Type: **Coolant** · class: **Aquatic**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -238,9 +244,9 @@ Type: Coolant
 | 097 | `sturgeonmk2` | MK2 | 5–9 | real alpha / black | red: top |
 | 098 | `sturgeonmk3` | MK3 | 10–16 | checker / checker | — |
 
-### surgeram — surgerammk1 → surgerammk2 → surgerammk3
+### surgeram — Rambit (`surgerammk1`) → Surgeram (`surgerammk2`) → Voltram (`surgerammk3`)
 
-Type: Surge — not on your list; the name contains “surge”
+Type: **Surge** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -248,9 +254,9 @@ Type: Surge — not on your list; the name contains “surge”
 | 100 | `surgerammk2` | MK2 | 5–9 | real alpha / checker | — |
 | 101 | `surgerammk3` | MK3 | 10–16 | real alpha / checker ⚠ | — |
 
-### tesla — teslamk1 → teslamk2 → teslamk3
+### tesla — Coilet (`teslamk1`) → Teslet (`teslamk2`) → Teslarch (`teslamk3`)
 
-Type: Surge
+Type: **Surge** · class: **Tech**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -258,9 +264,9 @@ Type: Surge
 | 103 | `teslamk2` | MK2 | 5–9 | real alpha / checker | — |
 | 104 | `teslamk3` | MK3 | 10–16 | real alpha / checker | red: top |
 
-### therizino — therizinomk1 → therizinomk2 → therizinomk3
+### therizino — Scythling (`therizinomk1`) → Therizine (`therizinomk2`) → Therizinaur (`therizinomk3`)
 
-Type: **blank — flagged**
+Type: **Root** · class: **Dinosaur**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -268,9 +274,9 @@ Type: **blank — flagged**
 | 106 | `therizinomk2` | MK2 | 5–9 | real alpha / black | red: top |
 | 107 | `therizinomk3` | MK3 | 10–16 | real alpha / black | window: right; red: top |
 
-### thistling — thistlingmk1 → thistlingmk2 → thistlingmk3
+### thistling — Thistling (`thistlingmk1`) → Bristleburr (`thistlingmk2`) → Thornhulk (`thistlingmk3`)
 
-Type: Root — your list says “thistle”; the file says “thistling”
+Type: **Root** · class: **Flora**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -278,9 +284,9 @@ Type: Root — your list says “thistle”; the file says “thistling”
 | 109 | `thistlingmk2` | MK2 | 5–9 | real alpha / black | red: top |
 | 110 | `thistlingmk3` | MK3 | 10–16 | real alpha / black | window: right; red: top |
 
-### toughtile — toughtilemk1 → toughtilemk2 → toughtilemk3
+### toughtile — Tilelet (`toughtilemk1`) → Toughtile (`toughtilemk2`) → Slabbard (`toughtilemk3`)
 
-Type: Ground
+Type: **Ground** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -288,9 +294,9 @@ Type: Ground
 | 112 | `toughtilemk2` | MK2 | 5–9 | real alpha / black | — |
 | 113 | `toughtilemk3` | MK3 | 10–16 | real alpha / black | full: bottom; red: top |
 
-### tremboar — tremboarmk1 → tremboarmk2 → tremboarmk3
+### tremboar — Tremblet (`tremboarmk1`) → Tremboar (`tremboarmk2`) → Quakeboar (`tremboarmk3`)
 
-Type: Ground
+Type: **Ground** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -298,9 +304,9 @@ Type: Ground
 | 115 | `tremboarmk2` | MK2 | 5–9 | real alpha / black | red: top, bottom |
 | 116 | `tremboarmk3` | MK3 | 10–16 | black / black | — |
 
-### triceratops — triceratopsmk1 → triceratopsmk2 → triceratopsmk3
+### triceratops — Hornlet (`triceratopsmk1`) → Tricerabyte (`triceratopsmk2`) → Triceratank (`triceratopsmk3`)
 
-Type: Ground
+Type: **Ground** · class: **Dinosaur**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -308,9 +314,9 @@ Type: Ground
 | 118 | `triceratopsmk2` | MK2 | 5–9 | real alpha / black | full: bottom |
 | 119 | `triceratopsmk3` | MK3 | 10–16 | real alpha / black | — |
 
-### volcamel — volcamelmk1 → volcamelmk2 → volcamelmk3
+### volcamel — Camelt (`volcamelmk1`) → Volcamel (`volcamelmk2`) → Calderamel (`volcamelmk3`)
 
-Type: Heat
+Type: **Heat** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|

@@ -34,7 +34,7 @@ Everything locked so far. **OPEN** = not yet decided.
 - **Full-art cards** — the generated art (creature + void, 3:4) fills the entire card face; all UI floats over it as translucent chips. Full spec: `DAGLINGS_CARD_SPEC.md` + the "Daglings Card Frame" canvas.
 - **Background** — digital block-void space, baked into the generated art. **Blue** for normal cards, **red** for red-block variants. This is where chain status lives.
 - **Dagling** — each species has its own unique palette (not all blue). Focal point in the upper two-thirds (bottom ~30% is card-UI territory).
-- **Red variant** — the Dagling's colors are the inverse of the blue variant. **Not a fixed rule** — hand-tuned/bent wherever pure inversion looks bad.
+- **Red variant** — the same Dagling freed from a red block. It comes up different from its blue-block form (its own colours, sometimes its own markings), not necessarily red and never inverted by rule; the red card background is what marks it.
 - **Gold** — no unique art: red-variant art + programmatic gold color grade + gold frame.
 
 ## 3b. Rarity & Finishes
