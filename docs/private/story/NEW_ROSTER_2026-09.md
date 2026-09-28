@@ -2,7 +2,7 @@
 
 Generated at intake from `data/daglings.json`, the cut report and the asset run, 2026-09-28. **Every entry is PROVISIONAL**: placeholder name from the filename, band by stage, type guessed from the animal's name, flavor “Catalogue entry pending.”, no classes. Fill each in and promote it at `/dev/intake.html` (dev server only). Once promoted, the roster and the lore doc are the truth, and this list is history.
 
-**2026-09-28, later:** names, types, classes, flavor and lore applied from `docs/private/story/NEW_ROSTER_NAMES.md` (final for this pass) through the intake's save path. All 87 are **still provisional**; each line's heading shows what was applied. The lore is in `docs/private/story/intake-drafts.json` until each species is promoted.
+**2026-09-28, later:** names, types, classes, flavor and lore applied from `docs/private/story/NEW_ROSTER_NAMES.md` (final for this pass) through the intake's save path. All 87 are **still provisional**; each line's heading shows what was applied. The lore is on the lore page, one catalogue entry per species in collection order, tagged provisional (`DAGLINGS_LORE_PAGE.md`, `` `id: NNN · provisional` ``).
 
 Species carry no stats (CLAUDE.md, “Species vs. individuals”): a card's level, ATK and DEF are rolled per card inside the band, as for Season 1. So “stats from the band” is the band alone: **MK1 1–4, MK2 5–9, MK3 10–16**.
 
@@ -26,7 +26,7 @@ Every file above exists for all 87 (checked when this doc was written).
 
 Applied from `NEW_ROSTER_NAMES.md` (final for this pass) through the intake's save path. Types as that doc checks them against the blue art — including **angel → Coolant, sabertooth → Surge, gnome → Root**; giraffe and therizino are Root.
 
-Classes that are not among the twelve (`docs/DAGLINGS_TYPES_AND_CLASSES.md`) fall back as the doc says: **toughtile "Golem" → Tech**, **balrog "Demon" → Beast**, and mushroom, shrub and thistling's **"Plant" → Flora**. Construct and Corrupt are the nearest real classes to Golem and Demon if the fallbacks read wrong.
+Classes that are not among the twelve (`docs/DAGLINGS_TYPES_AND_CLASSES.md`) were replaced: toughtile's "Golem" is **Construct** and balrog's "Demon" is **Mythic**, and the angel line is **Mythic** too (your call, 2026-09-28), and mushroom, shrub and thistling's **"Plant"** is **Flora**.
 
 Every name is unique across the whole roster (122 species, checked case-insensitively).
 
@@ -36,7 +36,7 @@ Numbers are collection numbers (position in `data/daglings.json`). “Cut” say
 
 ### angel — Oculet (`angelmk1`) → Ophanix (`angelmk2`) → Seraphyre (`angelmk3`)
 
-Type: **Coolant** · class: **Tech**
+Type: **Coolant** · class: **Mythic**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -46,7 +46,7 @@ Type: **Coolant** · class: **Tech**
 
 ### balrog — Emberog (`balrogmk1`) → Pyrorog (`balrogmk2`) → Balrogue (`balrogmk3`)
 
-Type: **Heat** · class: **Beast**
+Type: **Heat** · class: **Mythic**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -286,7 +286,7 @@ Type: **Root** · class: **Flora**
 
 ### toughtile — Tilelet (`toughtilemk1`) → Toughtile (`toughtilemk2`) → Slabbard (`toughtilemk3`)
 
-Type: **Ground** · class: **Tech**
+Type: **Ground** · class: **Construct**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|

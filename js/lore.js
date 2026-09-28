@@ -228,6 +228,9 @@ function catalogueSection(section) {
 
     const row = el("article", "lore__entry");
     row.id = `entry-${id}`;
+    /* A provisional species (the 2026-09 intake) is on the page to be read and
+       corrected, and says so — the same amber tag Daglabs puts on its cell. */
+    if (block.provisional) row.classList.add("lore__entry--provisional");
 
     /* The card side. A canonical BLUE example of the species — the plain
        finish, the windowed layout, the card a reader would actually pull —
@@ -242,7 +245,8 @@ function catalogueSection(section) {
     const head = el("h3", "lore__entry-h");
     head.append(
       el("span", "lore__num", id),
-      el("span", "lore__entry-name", sp.name)
+      el("span", "lore__entry-name", sp.name),
+      ...(block.provisional ? [el("span", "lore__prov", "Provisional")] : [])
     );
     body.append(head, ...prose(block.text));
 

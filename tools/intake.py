@@ -6,13 +6,14 @@ names, guessed types and "Catalogue entry pending.") and either saves it or
 promotes it.
 
   save     writes name / type / classes / band / flavor into the species'
-           object in data/daglings.json, and the lore draft into
-           docs/private/story/intake-drafts.json. The card on every page shows
-           the new values on the next load.
-  promote  the same, then — only if the LINT passes — drops "provisional",
-           writes the lore into the lore page's source doc as that species'
-           catalogue block (keyed by its collection number, like 001-035), and
-           rebuilds data/lore.json from the doc. Nothing is promoted by hand.
+           object in data/daglings.json, and the lore into the lore page's
+           source doc as that species' catalogue block (keyed by collection
+           number, like 001-035), its id line tagged provisional; then
+           rebuilds data/lore.json. The card and the lore page show the new
+           values on the next load.
+  promote  the same, then — only if the LINT passes — drops "provisional"
+           from both the roster entry and the block's id line. Nothing is
+           promoted by hand.
 
 THE LINT, which is the point of the page: a species is final only when it
 has a NAME that is not the filename placeholder ("Angel MK1"), a TYPE, a
@@ -20,10 +21,10 @@ FLAVOR that is not "Catalogue entry pending.", and LORE. Classes and band are
 not linted — every species has a band already, and an empty class list is a
 legal (if thin) card.
 
-WHY THE LORE IS NOT A ROSTER FIELD. data/daglings.json is public and every
-word of the lore page lives in docs/private/story/DAGLINGS_LORE_PAGE.md
-(CLAUDE.md). A draft goes in a private JSON beside it; the final text goes
-into the doc, and build-lore.mjs does the rest exactly as for any edit.
+WHY THE LORE IS NOT A ROSTER FIELD. Every word of the lore page lives in
+docs/private/story/DAGLINGS_LORE_PAGE.md (CLAUDE.md), a provisional entry's
+too, since the lore page shows them tagged. The doc is the only copy — there
+is no drafts file to drift from it — and build-lore.mjs does the rest.
 
 Only a provisional species can be written here. A final one is edited the
 way it always was: its doc, and data/daglings.json by hand.
@@ -39,7 +40,6 @@ import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "daglings.json"
-DRAFTS = ROOT / "docs" / "private" / "story" / "intake-drafts.json"
 LORE_DOC = ROOT / "docs" / "private" / "story" / "DAGLINGS_LORE_PAGE.md"
 
 TYPES = ("Heat", "Root", "Ground", "Surge", "Coolant")
@@ -193,35 +193,46 @@ def write_species(f: dict, final: bool) -> int:
     return idx[0] + 1
 
 
-def read_drafts() -> dict:
-    try:
-        return json.loads(DRAFTS.read_text("utf-8"))
-    except FileNotFoundError:
-        return {}
+def upsert_lore_block(number: int, name: str, text: str, provisional: bool) -> None:
+    """Write `### NNN · Name` into section III, in collection-number order.
 
-
-def write_drafts(drafts: dict) -> None:
-    DRAFTS.write_text(json.dumps(drafts, indent=1, ensure_ascii=False, sort_keys=True) + "\n", "utf-8")
-
-
-def add_lore_block(number: int, name: str, text: str) -> None:
-    """Insert `### NNN · Name` into section III, in collection-number order."""
-    md = LORE_DOC.read_text("utf-8")
+    Replaces the number's block if it has one (the heading follows a rename)
+    and inserts it if not. A provisional block's id line says so
+    (`` `id: 036 · provisional` ``); promotion drops the word. An empty text
+    removes a provisional block and never touches a final one — the lint
+    refuses to promote without lore. The doc's own line endings are kept.
+    """
+    raw = LORE_DOC.read_bytes().decode("utf-8")
+    crlf = "\r\n" in raw
+    md = raw.replace("\r\n", "\n")
     nnn = f"{number:03d}"
-    if re.search(rf"^`id: {nnn}`$", md, re.M):
-        raise IntakeError(f"the lore doc already has a block {nnn}")
-    block = f"### {nnn} · {name}\n`id: {nnn}`\n{text}\n\n"
     sec = md.index("## III. THE CATALOGUE")
     nxt = md.index("\n## ", sec + 1)
-    heads = [(int(m.group(1)), m.start()) for m in re.finditer(r"^### (\d{3}) · ", md[sec:nxt], re.M)]
-    later = [pos for n, pos in heads if n > number]
-    if later:
-        at = sec + later[0]
+    tag = " · provisional" if provisional else ""
+    block = f"### {nnn} · {name}\n`id: {nnn}{tag}`\n{text}\n\n" if text else ""
+    head = re.compile(rf"^### {nnn} · [^\n]*\n`id: {nnn}(?: · provisional)?`\n", re.M)
+    m = head.search(md, sec, nxt)
+    if m:
+        if not text and "· provisional`" not in m.group(0):
+            return
+        stop = re.compile(r"^(?:### \d{3} · |---)", re.M).search(md, m.end(), nxt)
+        end = stop.start() if stop else nxt + 1
+        md = md[: m.start()] + block + md[end:]
+    elif text:
+        heads = [(int(h.group(1)), h.start()) for h in re.finditer(r"^### (\d{3}) · ", md[sec:nxt], re.M)]
+        later = [pos for n, pos in heads if n > number]
+        if later:
+            at = sec + later[0]
+        else:
+            # After the last block: before the section's closing rule, if it has one.
+            tail = md.rfind("\n---", sec, nxt)
+            at = (tail + 1) if tail != -1 else nxt + 1
+        md = md[:at] + block + md[at:]
     else:
-        # After the last block: before the section's closing rule, if it has one.
-        tail = md.rfind("\n---", sec, nxt)
-        at = (tail + 1) if tail != -1 else nxt + 1
-    LORE_DOC.write_text(md[:at] + block + md[at:], "utf-8")
+        return
+    if crlf:
+        md = md.replace("\n", "\r\n")
+    LORE_DOC.write_bytes(md.encode("utf-8"))
 
 
 def _node(*args) -> tuple[bool, str]:
@@ -238,20 +249,14 @@ def handle(body) -> tuple[int, dict]:
     problems = lint(f)
     if f["action"] == "promote" and problems:
         return 422, {"ok": False, "error": "not ready to promote", "lint": problems}
-    number = write_species(f, final=f["action"] == "promote")
-    drafts = read_drafts()
+    final = f["action"] == "promote"
+    number = write_species(f, final=final)
+    upsert_lore_block(number, f["name"], f["lore"], provisional=not final)
     log = []
-    if f["action"] == "promote":
-        add_lore_block(number, f["name"], f["lore"])
-        drafts.pop(f["id"], None)
-        ok, out = _node("scripts/build-lore.mjs")
-        log.append(out)
-        if not ok:
-            return 500, {"ok": False, "error": "build-lore failed", "log": "\n".join(log)}
-    else:
-        drafts[f["id"]] = {"lore": f["lore"]} if f["lore"] else {}
-        drafts = {k: v for k, v in drafts.items() if v}
-    write_drafts(drafts)
+    ok, out = _node("scripts/build-lore.mjs")
+    log.append(out)
+    if not ok:
+        return 500, {"ok": False, "error": "build-lore failed", "log": "\n".join(log)}
     # A share card prints name/type/class/band; the roster export prints all of it.
     for args in (("scripts/make-og.mjs",), ("scripts/build-roster-export.mjs",)):
         ok, out = _node(*args)

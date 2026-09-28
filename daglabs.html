@@ -64,6 +64,12 @@
 
       <div class="filters">
         <div class="filters__row">
+          <label class="filters__label" for="daglabs-find">Find</label>
+          <input class="labfind" id="daglabs-find" type="search" autocomplete="off" spellcheck="false"
+                 placeholder="Name, type, class or number" aria-describedby="daglabs-find-note">
+          <span class="labfind__note" id="daglabs-find-note">Silhouettes answer to their number only.</span>
+        </div>
+        <div class="filters__row">
           <span class="filters__label" id="f-type">Type</span>
           <div class="filters__row" role="group" aria-labelledby="f-type" id="type-filters"></div>
         </div>
@@ -73,7 +79,11 @@
         </div>
       </div>
 
+      <!-- PAGED, 50 to a page, with the pager above and below the grid. The page and
+           the search are in the URL; filter -> page, in collection order. -->
+      <div id="daglabs-pager-top"></div>
       <div class="grid" id="daglabs-grid"></div>
+      <div id="daglabs-pager-bottom"></div>
       <p class="empty" id="daglabs-empty" hidden>Nothing in the tangle matches that. Clear a filter.</p>
 
       <!-- COMPLETION, AND WHAT IT IS WORTH, WHICH IS NOTHING BUT A NAME.

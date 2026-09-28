@@ -13,6 +13,9 @@
  *      provisional species as its card — and that card carries the
  *      PROVISIONAL tag, so a scene cannot pass a placeholder off as final.
  *
+ *   4. the real opening's flicker beat draws its silhouettes from the whole
+ *      roster's silhouette files, new species among them.
+ *
  * The species are chosen from the data, not by name: the first provisional
  * species with a scene cutout, and the next one after it. So the check keeps
  * working as entries are promoted — until none is provisional, when it says
@@ -109,6 +112,35 @@ export async function run(page) {
   r.expect(!!three?.card, "as its card, as the cue asked", JSON.stringify(three));
   if (pick.provisional) r.eq(three?.tag, "Provisional", "and a provisional card says so on stage");
 
+  await page.evaluate(() => document.querySelector(".dg-cut__skip")?.click());
+  await until(page, () => !document.querySelector(".dg-cut") || null, { timeout: 4000 });
+
+  /* 4. The real opening's "more come up as the chain grows" beat: the
+     silhouettes flickering in the tangle are drawn from the WHOLE roster's
+     silhouette files, so species added since Season 1 are among them. */
+  const provIds = await page.evaluate(async () =>
+    (await (await fetch("data/daglings.json")).json()).filter((s) => s.provisional).map((s) => s.id)
+  );
+  await page.evaluate(async () => {
+    const S = await import("./js/story.js");
+    window.__scene = S.playSceneFor("opening");
+  });
+  let ghosts = null;
+  for (let n = 0; n < 20 && !ghosts; n++) {
+    if (!(await beatReady(page))) break;
+    ghosts = await page.evaluate(() => {
+      const f = document.querySelector(".dg-cut:not(.is-leaving) .dg-cut__flicker.is-on");
+      return f ? [...f.querySelectorAll(".dg-cut__ghost")].map((g) => ({ id: g.dataset.species, src: g.getAttribute("src") })) : null;
+    });
+    if (!ghosts) await page.evaluate(() => document.querySelector(".dg-cut")?.click());
+  }
+  r.expect(!!ghosts?.length, "the opening reaches the flicker beat, with silhouettes in it", JSON.stringify(ghosts));
+  if (ghosts?.length) {
+    r.expect(ghosts.every((g) => /^assets\/daglings\/silhouettes\/[a-z0-9-]+\.png\?v=/.test(g.src)), "drawn from the silhouette files", ghosts.map((g) => g.src).join(" "));
+    const fresh = ghosts.filter((g) => provIds.includes(g.id)).map((g) => g.id);
+    if (provIds.length) r.expect(fresh.length > 0, "and new species are among them", ghosts.map((g) => g.id).join(", "));
+    r.note(`flicker: ${ghosts.map((g) => g.id).join(", ")}`);
+  }
   await page.evaluate(() => document.querySelector(".dg-cut__skip")?.click());
   await until(page, () => !document.querySelector(".dg-cut") || null, { timeout: 4000 });
   return r;

@@ -59,7 +59,94 @@
         "032",
         "033",
         "034",
-        "035"
+        "035",
+        "036",
+        "037",
+        "038",
+        "039",
+        "040",
+        "041",
+        "042",
+        "043",
+        "044",
+        "045",
+        "046",
+        "047",
+        "048",
+        "049",
+        "050",
+        "051",
+        "052",
+        "053",
+        "054",
+        "055",
+        "056",
+        "057",
+        "058",
+        "059",
+        "060",
+        "061",
+        "062",
+        "063",
+        "064",
+        "065",
+        "066",
+        "067",
+        "068",
+        "069",
+        "070",
+        "071",
+        "072",
+        "073",
+        "074",
+        "075",
+        "076",
+        "077",
+        "078",
+        "079",
+        "080",
+        "081",
+        "082",
+        "083",
+        "084",
+        "085",
+        "086",
+        "087",
+        "088",
+        "089",
+        "090",
+        "091",
+        "092",
+        "093",
+        "094",
+        "095",
+        "096",
+        "097",
+        "098",
+        "099",
+        "100",
+        "101",
+        "102",
+        "103",
+        "104",
+        "105",
+        "106",
+        "107",
+        "108",
+        "109",
+        "110",
+        "111",
+        "112",
+        "113",
+        "114",
+        "115",
+        "116",
+        "117",
+        "118",
+        "119",
+        "120",
+        "121",
+        "122"
       ]
     },
     {
@@ -306,6 +393,615 @@
       "title": "035 · Dredgmaw",
       "text": "Dredgmaw. Ground. Widths ten to fourteen. It surfaced mid-bite and never stopped chewing. The tunnels it leaves behind are suspiciously straight, as if it is digging toward something, and Daglabs has mapped enough of them to know that they all point the same way. Nobody has followed one to the end. The catalogue has a note on where they point. The note is not published.",
       "audio": null
+    },
+    {
+      "id": "036",
+      "title": "036 · Oculet",
+      "text": "Unconfirmed. Every account agrees on one thing: wherever you stand, it is facing you.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "037",
+      "title": "037 · Ophanix",
+      "text": "Unconfirmed. Two miners on opposite sides of a rig both swore it was looking at them. Neither was lying.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "038",
+      "title": "038 · Seraphyre",
+      "text": "Unconfirmed. The catalogue holds this entry because the rumours agree, not because anyone has proved it.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "039",
+      "title": "039 · Emberog",
+      "text": "Cools to black overnight and lights again at the first block of morning.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "040",
+      "title": "040 · Pyrorog",
+      "text": "Miners on red blocks report it arriving hotter than the block.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "041",
+      "title": "041 · Balrogue",
+      "text": "The catalogue's largest Heat entry. Its shadow is measurably warmer than the floor.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "042",
+      "title": "042 · Bamblet",
+      "text": "The stems are stacked in the order they were chewed. It notices if one is moved.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "043",
+      "title": "043 · Bamboon",
+      "text": "Has been found hanging in the tangle from a strand that was not there a moment before.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "044",
+      "title": "044 · Bambrute",
+      "text": "The new stalks lean the way the Dredgmaw tunnels point.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "045",
+      "title": "045 · Codelet",
+      "text": "Its markings read as valid hex. Nobody has found what they decode to.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "046",
+      "title": "046 · Codebra",
+      "text": "The hood pattern has been photographed matching the parent set of the block it came from.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "047",
+      "title": "047 · Cobrayte",
+      "text": "Has never appeared in two logs at once. Miners say it chooses one.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "048",
+      "title": "048 · Gravelback",
+      "text": "Its scales are sorted by hardness, softest at the tail.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "049",
+      "title": "049 · Shaleback",
+      "text": "Sheds one plate per season. Daglabs keeps the plates in a drawer nobody opens.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "050",
+      "title": "050 · Diamondback",
+      "text": "The only Dagling whose weight increases in the catalogue from one season to the next.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "051",
+      "title": "051 · Sparkfly",
+      "text": "Found more often on rigs mining width-twelve and above.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "052",
+      "title": "052 · Dragonvolt",
+      "text": "Its wingbeat has been matched to the block rate. It slows when the chain does.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "053",
+      "title": "053 · Dragonflux",
+      "text": "Has been seen holding position over the same block for a full run.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "054",
+      "title": "054 · Sproutneck",
+      "text": "Grows a hand-width for every season it is held.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "055",
+      "title": "055 · Boughraffe",
+      "text": "The leaves face the same direction as the Gauge, on the same days.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "056",
+      "title": "056 · Canopraffe",
+      "text": "Miners say it looks down at them the way they look at a Pinchill.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "057",
+      "title": "057 · Gnomlet",
+      "text": "Grows a mushroom on its hat for every season it is held.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "058",
+      "title": "058 · Gnarlome",
+      "text": "The spearhead is a block fragment. Daglabs has not identified the block.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "059",
+      "title": "059 · Gnomarch",
+      "text": "The rings in its bark count the wide runs since it was freed.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "060",
+      "title": "060 · Lambent",
+      "text": "Rigs it sleeps near run three degrees hotter.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "061",
+      "title": "061 · Emberwool",
+      "text": "The shorn wool is kept as tinder at three mines. It has never gone out.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "062",
+      "title": "062 · Pyrofleece",
+      "text": "Its fleece brightens before a wide run. Okoro has asked to borrow it.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "063",
+      "title": "063 · Kelpip",
+      "text": "Sways toward the same point the Dredgmaw tunnels converge on.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "064",
+      "title": "064 · Kelprift",
+      "text": "Tanks it lives in frost from the bottom up.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "065",
+      "title": "065 · Kelpsire",
+      "text": "Every frond turns at once. Ember Colt has asked to time it.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "066",
+      "title": "066 · Cindermoth",
+      "text": "Its wings are dusted with slag from a block nobody mined.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "067",
+      "title": "067 · Magmoth",
+      "text": "The cracks glow brighter the deeper the block it came from.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "068",
+      "title": "068 · Calderwing",
+      "text": "Has set off two rig smoke alarms by resting.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "069",
+      "title": "069 · Meerseek",
+      "text": "Faces the same way as the Gauge. Every time.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "070",
+      "title": "070 · Meerscan",
+      "text": "The period is exactly one block. Rask has clocked it.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "071",
+      "title": "071 · Meersentry",
+      "text": "Duane has a tape of one standing through an entire season.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "072",
+      "title": "072 · Sporelet",
+      "text": "Spores have been found on the far side of the building from the jar.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "073",
+      "title": "073 · Fungling",
+      "text": "The ring's diameter matches the width of the block it was freed from.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "074",
+      "title": "074 · Myceliarch",
+      "text": "Tam says the threads are counting something. He will not say what.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "075",
+      "title": "075 · Possling",
+      "text": "Its \"dead\" state matches the chain's idle heartbeat to the second.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "076",
+      "title": "076 · Mossum",
+      "text": "The moss is a species Daglabs cannot match to anything above ground.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "077",
+      "title": "077 · Rotossum",
+      "text": "The mushrooms open at the moment the chain runs wide. Pell has seen it twice.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "078",
+      "title": "078 · Platypip",
+      "text": "Has correctly picked the live wire in nine of nine tests.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "079",
+      "title": "079 · Platypulse",
+      "text": "Its pulses have been recorded arriving at the rig before the tail moves.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "080",
+      "title": "080 · Platyvolt",
+      "text": "The politest Dagling in the catalogue and the most dangerous to shake hands with.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "081",
+      "title": "081 · Zipling",
+      "text": "Its lap time is constant. It is one block long.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "082",
+      "title": "082 · Roadrunner",
+      "text": "The trails point the same way as the tunnels. Varga has drawn them on the map.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "083",
+      "title": "083 · Sonicrun",
+      "text": "The only Dagling to appear in a block before the block appeared.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "084",
+      "title": "084 · Fanglet",
+      "text": "Its teeth turn a quarter-turn a day. Nobody has seen them move.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "085",
+      "title": "085 · Drilltusk",
+      "text": "The drills spin up two seconds before the Kiwatt crackles. Rask has noticed.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "086",
+      "title": "086 · Sabertorque",
+      "text": "Sleeps facing the archive. Duane has not asked why.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "087",
+      "title": "087 · Slugbit",
+      "text": "Its colours cycle in a fixed sequence. The sequence has no repeats yet.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "088",
+      "title": "088 · Nudibyte",
+      "text": "Its frill pattern has matched the block width chart three times.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "089",
+      "title": "089 · Nudibrine",
+      "text": "The frost patterns are the same every time. Daglabs has traced one.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "090",
+      "title": "090 · Shrublet",
+      "text": "Rustles two seconds before the Kiwatt crackles. Rask disputes this.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "091",
+      "title": "091 · Hedgeling",
+      "text": "Every one at Daglabs has grown toward the same corner.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "092",
+      "title": "092 · Thicketon",
+      "text": "Has blocked the same corridor three times. The corridor leads to the archive.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "093",
+      "title": "093 · Spritzling",
+      "text": "Its mist is colder than the water it is made of.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "094",
+      "title": "094 · Sprinkler",
+      "text": "The pattern, mapped, is a spiral converging on one point.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "095",
+      "title": "095 · Drencher",
+      "text": "Its rain has fallen upward twice. Both times during a wide run.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "096",
+      "title": "096 · Roelet",
+      "text": "The pebbles it turns are the ones a Rublet would eat.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "097",
+      "title": "097 · Sturgill",
+      "text": "Its plates carry marks Daglabs cannot match to any tool.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "098",
+      "title": "098 · Sturgeonaut",
+      "text": "The only Dagling that leaves the building and returns on its own.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "099",
+      "title": "099 · Rambit",
+      "text": "Rigs it headbutts run faster for a block.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "100",
+      "title": "100 · Surgeram",
+      "text": "Lowers its horns four seconds before the Kiwatt crackles.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "101",
+      "title": "101 · Voltram",
+      "text": "Its charge, measured, matches the current draw of the rig that freed it.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "102",
+      "title": "102 · Coilet",
+      "text": "Sparks in time with the block rate.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "103",
+      "title": "103 · Teslet",
+      "text": "The noise, decoded, is the last block's hash. Twice.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "104",
+      "title": "104 · Teslarch",
+      "text": "The arc bends toward the archive on wide-run days.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "105",
+      "title": "105 · Scythling",
+      "text": "Combs the same patch of tangle every day. The patch has never regrown.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "106",
+      "title": "106 · Therizine",
+      "text": "Has pulled out three fragments Daglabs cannot place. They are in the archive.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "107",
+      "title": "107 · Therizinaur",
+      "text": "Tam has a bead for every one of these. There are not many beads.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "108",
+      "title": "108 · Thistling",
+      "text": "Bristles when a red block is mined anywhere in the building.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "109",
+      "title": "109 · Bristleburr",
+      "text": "Its burrs have been found on the Rejected's plates. Nobody saw it get there.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "110",
+      "title": "110 · Thornhulk",
+      "text": "Has never injured anything. Has never needed to.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "111",
+      "title": "111 · Tilelet",
+      "text": "Its shell tiles are the same size as the blocks on the arena floor.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "112",
+      "title": "112 · Toughtile",
+      "text": "Four locked together have been used as a workbench.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "113",
+      "title": "113 · Slabbard",
+      "text": "The only Dagling a Thumper has failed to move.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "114",
+      "title": "114 · Tremblet",
+      "text": "Its stamp registers on the seismograph Varga keeps for the tunnels.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "115",
+      "title": "115 · Tremboar",
+      "text": "Has broken into two tunnels. Both were already pointing at it.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "116",
+      "title": "116 · Quakeboar",
+      "text": "The one time it did not tiptoe, three rigs restarted.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "117",
+      "title": "117 · Hornlet",
+      "text": "The third horn grows only in wide-run seasons.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "118",
+      "title": "118 · Tricerabyte",
+      "text": "The frill's traces match a layout Daglabs found in the genesis logs.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "119",
+      "title": "119 · Triceratank",
+      "text": "Has decided twice. Both times toward the lab's east corner.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "120",
+      "title": "120 · Camelt",
+      "text": "The hump's heat rises with the block width, not the room.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "121",
+      "title": "121 · Volcamel",
+      "text": "Leaves a trail of cooled slag. The trail is always straight.",
+      "audio": null,
+      "provisional": true
+    },
+    {
+      "id": "122",
+      "title": "122 · Calderamel",
+      "text": "Has erupted once. Daglabs recorded it. The recording is in the archive, sealed.",
+      "audio": null,
+      "provisional": true
     },
     {
       "id": "named-first",

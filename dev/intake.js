@@ -1,8 +1,9 @@
 /**
  * /dev/intake.html — fill in and promote provisional species.
  *
- * Reads data/daglings.json (every "provisional": true entry) and the private
- * lore drafts, draws each entry's card as the site prints it, and writes back
+ * Reads data/daglings.json (every "provisional": true entry) and each one's
+ * catalogue entry from data/lore.json (keyed by collection number — the lore
+ * doc is the only copy of the lore), draws each entry's card as the site prints it, and writes back
  * through POST /__intake (tools/intake.py). The lint here mirrors the server's
  * so the Promote button can say why it is off; the server's is the one that
  * counts.
@@ -30,7 +31,8 @@ const FILTERS = {
 const linesEl = document.getElementById("lines");
 const summary = document.getElementById("summary");
 let roster = [];
-let drafts = {};
+/** Lore text by catalogue id ("036"), from data/lore.json. */
+let loreById = {};
 let filter = new URLSearchParams(location.search).get("show") ?? "all";
 
 function h(tag, props = {}, ...kids) {
@@ -74,7 +76,7 @@ function drawCard(slot, sp, f) {
 }
 
 function entry(sp) {
-  const d = drafts[sp.id] ?? {};
+  const d = { lore: loreById[String(roster.indexOf(sp) + 1).padStart(3, "0")] ?? "" };
   const classes = sp.classes ?? [];
   const opts = (list, sel, blank) => [h("option", { value: "" }, blank), ...list.map((x) => h("option", { value: x, selected: x === sel }, x))];
   const cardSlot = h("div", { class: "entry__card" });
@@ -188,8 +190,9 @@ if (!(await isDevServer())) {
   document.body.replaceChildren(h("p", { class: "gate" }, "Roster intake runs on the dev server only (python tools/serve.py)."));
 } else {
   ({ species: roster } = await loadRoster());
-  drafts = await fetch("docs/private/story/intake-drafts.json", { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : {}))
+  loreById = await fetch("data/lore.json", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : { blocks: [] }))
+    .then((l) => Object.fromEntries(l.blocks.map((b) => [b.id, b.text])))
     .catch(() => ({}));
   tabs();
   render();

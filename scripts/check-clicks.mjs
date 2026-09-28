@@ -65,6 +65,7 @@ const FLOWS = [
   "trade-picker.mjs",
   "deck-lists.mjs",
   "daglabs-titles.mjs",
+  "daglabs-pager.mjs",
   "story-dev.mjs",
   "battle-sheets.mjs",
   "battle-play-modes.mjs",

@@ -309,10 +309,12 @@ builder, campaign pools, share images — so they can be reviewed in place.
   placeholder that exists to be corrected. Promoted, it follows discovery.
 - **Promotion is `/dev/intake.html`** (dev server; `POST /__intake`,
   `tools/intake.py`). It LINTS: a real name (not "Angel MK1"), a type, a real
-  flavor and lore. Promote drops the flag, writes the lore into
-  `docs/private/story/DAGLINGS_LORE_PAGE.md` as that collection number's block
-  and rebuilds `data/lore.json`. Lore drafts live in
-  `docs/private/story/intake-drafts.json`, never in the public roster.
+  flavor and lore. **The lore lives only in the lore doc**
+  (`docs/private/story/DAGLINGS_LORE_PAGE.md`), never in the public roster: a
+  provisional species' catalogue block has `` `id: 036 · provisional` ``, the
+  lore page tags it as Daglabs does, and Save rewrites it. Promote drops the
+  flag from the roster and the word from the id line, and rebuilds
+  `data/lore.json`.
 - `docs/private/story/NEW_ROSTER_2026-09.md` lists all 87 with their art paths,
   cut notes and the renders to send back. `ROSTER_EXPORT.txt` is now generated
   (`npm run roster-export`, drift-checked in `npm test`).
@@ -643,6 +645,13 @@ picker — the lists that grow with the wallet. Two rules:
 
 Order is always filter → sort → paginate, or page 3 stops meaning the third page of what you
 are looking at.
+
+**Daglabs is paged the same way**, 50 cells a page with the pager above and below the grid,
+in COLLECTION order (never sorted — every cell keeps its number), silhouettes counting as
+cells. Its type and class filters and its search (`?q=`) apply across every page. **The search
+finds a silhouette by its NUMBER only** — matching an undiscovered cell by name would light it
+up as the answer, which is the spoiler the silhouette exists to withhold.
+`scripts/clicks/daglabs-pager.mjs` asserts both, and was shown failing with each broken.
 
 Full-art cards animate their foil forever, so every paged grid also runs `watchFoils()` from
 `js/card.js`, which pauses the foil of any card scrolled out of view.

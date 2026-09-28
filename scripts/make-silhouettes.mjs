@@ -13,7 +13,8 @@
  * shape alone, on nothing, with a real alpha edge — which only the cutout has.
  *
  * INDEX: assets/daglings/silhouettes/index.json lists the ids that have one,
- * in roster order. The cutscene system and /dev/silhouettes.html read it rather
+ * in roster order, and each file's URL with a content `?v=` — art is cached
+ * by URL (sw.js), so a redrawn silhouette needs a new one. The cutscene system and /dev/silhouettes.html read it rather
  * than requesting a file and catching the 404 (the click harness fails on any
  * same-origin 404, and it should). An aggregate, so it has no sidecar record:
  * it is compared with the exact text a build would write.
@@ -26,7 +27,7 @@
 import sharp from "sharp";
 import { readFileSync, mkdirSync, existsSync } from "node:fs";
 import path from "node:path";
-import { ROOT, commit, isMain, judge, jsonMatches, jsonText, rel, save, writeIfChanged } from "./lib/freshness.mjs";
+import { ROOT, commit, hashFile, isMain, judge, jsonMatches, jsonText, rel, save, writeIfChanged } from "./lib/freshness.mjs";
 
 const CUTOUTS = path.join(ROOT, "assets", "Daglings_NoBackground");
 const OUT = path.join(ROOT, "assets", "daglings", "silhouettes");
@@ -96,7 +97,15 @@ export async function run({ check = false, force = false } = {}) {
   }
 
   const index = path.join(OUT, "index.json");
-  const want = { ids };
+  /* The URL each file is served at, versioned by its content. Read after the
+     loop, so a silhouette written this run is hashed as written. */
+  const files = {};
+  for (const id of ids) {
+    const f = path.join(OUT, `${id}.png`);
+    const h = check && !existsSync(f) ? null : hashFile(f);
+    files[id] = `assets/daglings/silhouettes/${id}.png${h ? `?v=${h.slice(0, 10)}` : ""}`;
+  }
+  const want = { ids, files };
   if (!jsonMatches(index, want)) {
     if (check) {
       made++;
