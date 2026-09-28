@@ -5629,7 +5629,7 @@
     {
       "id": "angelmk1",
       "number": 36,
-      "name": "Halobit",
+      "name": "Oculet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -5756,7 +5756,7 @@
     {
       "id": "angelmk2",
       "number": 37,
-      "name": "Seraphase",
+      "name": "Ophanix",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -5883,7 +5883,7 @@
     {
       "id": "angelmk3",
       "number": 38,
-      "name": "Archangyte",
+      "name": "Seraphyre",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -8463,7 +8463,7 @@
     {
       "id": "gnomemk2",
       "number": 58,
-      "name": "Gnomine",
+      "name": "Gnarlome",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -8592,7 +8592,7 @@
     {
       "id": "gnomemk3",
       "number": 59,
-      "name": "Gnomethyst",
+      "name": "Gnomarch",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -12006,7 +12006,7 @@
     {
       "id": "sabertoothmk2",
       "number": 85,
-      "name": "Sabertooth",
+      "name": "Drilltusk",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -12136,7 +12136,7 @@
     {
       "id": "sabertoothmk3",
       "number": 86,
-      "name": "Sabertorch",
+      "name": "Sabertorque",
       "status": "composited",
       "red": "cutout",
       "cutouts": {

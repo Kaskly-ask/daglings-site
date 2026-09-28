@@ -208,41 +208,41 @@
      Line: FINAL  <- from Dredgill
      Flavor: It surfaced mid-bite and never stopped chewing. The tunnels it leaves behind are suspiciously straight, as if it's digging toward something.
 
-036  Halobit  [PROVISIONAL]
-     Type: Surge   Classes: Tech
+036  Oculet  [PROVISIONAL]
+     Type: Coolant   Classes: Tech
      Width band: 1-4
-     Line: BASE  -> into Seraphase
-     Flavor: Its halo is a single ring of charge. It flickers when a block is late.
+     Line: BASE  -> into Ophanix
+     Flavor: One eye, four wing-blades, no body. Nobody has kept one long enough to draw it twice.
 
-037  Seraphase  [PROVISIONAL]
-     Type: Surge   Classes: Tech
+037  Ophanix  [PROVISIONAL]
+     Type: Coolant   Classes: Tech
      Width band: 5-9
-     Line: MID  <- from Halobit  -> into Archangyte
-     Flavor: Two rings now, turning opposite ways. They never touch.
+     Line: MID  <- from Oculet  -> into Seraphyre
+     Flavor: Rings within rings, each set with eyes. The rings turn; the eyes do not.
 
-038  Archangyte  [PROVISIONAL]
-     Type: Surge   Classes: Tech
+038  Seraphyre  [PROVISIONAL]
+     Type: Coolant   Classes: Tech
      Width band: 10-16
-     Line: FINAL  <- from Seraphase
-     Flavor: Six wings of light and not one of them moves. It hovers anyway.
+     Line: FINAL  <- from Ophanix
+     Flavor: A crown of eyes and gold. Every one is open. Every one is on you.
 
 039  Emberog  [PROVISIONAL]
      Type: Heat   Classes: Beast
      Width band: 1-4
      Line: BASE  -> into Pyrorog
-     Flavor: A cinder with legs. It sleeps in the ash it makes.
+     Flavor: An imp with a stub of a trident. It sleeps in the ash it makes.
 
 040  Pyrorog  [PROVISIONAL]
      Type: Heat   Classes: Beast
      Width band: 5-9
      Line: MID  <- from Emberog  -> into Balrogue
-     Flavor: The horns are the hottest part. It knows, and leads with them.
+     Flavor: Wings, trident, a string of beads. It has plans and a schedule.
 
 041  Balrogue  [PROVISIONAL]
      Type: Heat   Classes: Beast
      Width band: 10-16
      Line: FINAL  <- from Pyrorog
-     Flavor: Wings of ash and a whip of live current. It does not need either.
+     Flavor: Armoured, winged, and patient. The trident is for show. The tail is not.
 
 042  Bamblet  [PROVISIONAL]
      Type: Root   Classes: Beast
@@ -335,22 +335,22 @@
      Flavor: Tall enough to see over the tangle. Whatever it sees, it stays.
 
 057  Gnomlet  [PROVISIONAL]
-     Type: Ground   Classes: Beast
+     Type: Root   Classes: Flora
      Width band: 1-4
-     Line: BASE  -> into Gnomine
-     Flavor: Digs a hole, sits in it, and is content. Refills it when it leaves.
+     Line: BASE  -> into Gnarlome
+     Flavor: A seedling in a hat. The beard is moss. It is very serious.
 
-058  Gnomine  [PROVISIONAL]
-     Type: Ground   Classes: Beast
+058  Gnarlome  [PROVISIONAL]
+     Type: Root   Classes: Flora
      Width band: 5-9
-     Line: MID  <- from Gnomlet  -> into Gnomethyst
-     Flavor: Carries a pick it did not make. Nobody has seen it use the pick.
+     Line: MID  <- from Gnomlet  -> into Gnomarch
+     Flavor: Wood for arms, leaves for a coat, a spear of split stone. Mushrooms on the hat.
 
-059  Gnomethyst  [PROVISIONAL]
-     Type: Ground   Classes: Beast
+059  Gnomarch  [PROVISIONAL]
+     Type: Root   Classes: Flora
      Width band: 10-16
-     Line: FINAL  <- from Gnomine
-     Flavor: Grown into its own mine. The crystals on its back are the walls.
+     Line: FINAL  <- from Gnarlome
+     Flavor: An old tree that remembers being a gnome. It still wears the hat.
 
 060  Lambent  [PROVISIONAL]
      Type: Heat   Classes: Beast
@@ -416,7 +416,7 @@
      Type: Ground   Classes: Beast
      Width band: 5-9
      Line: MID  <- from Meerseek  -> into Meersentry
-     Flavor: Its eyes sweep left to right on a fixed period.
+     Flavor: Monocle, lens-staff, a pack of instruments. It is surveying you.
 
 071  Meersentry  [PROVISIONAL]
      Type: Ground   Classes: Beast
@@ -497,22 +497,22 @@
      Flavor: Faster than the rig's logging interval. Half its steps are missing.
 
 084  Fanglet  [PROVISIONAL]
-     Type: Heat   Classes: Beast
+     Type: Surge   Classes: Beast
      Width band: 1-4
-     Line: BASE  -> into Sabertooth
-     Flavor: Two teeth too big for its mouth. It grows into them.
+     Line: BASE  -> into Drilltusk
+     Flavor: Two teeth too big for its mouth. They are already threaded.
 
-085  Sabertooth  [PROVISIONAL]
-     Type: Heat   Classes: Beast
+085  Drilltusk  [PROVISIONAL]
+     Type: Surge   Classes: Beast
      Width band: 5-9
-     Line: MID  <- from Fanglet  -> into Sabertorch
-     Flavor: Patient. Watches the door. The teeth glow when something is on the other side.
+     Line: MID  <- from Fanglet  -> into Sabertorque
+     Flavor: Its teeth are drill bits and its fur is a live wire. It sharpens both on the floor.
 
-086  Sabertorch  [PROVISIONAL]
-     Type: Heat   Classes: Beast
+086  Sabertorque  [PROVISIONAL]
+     Type: Surge   Classes: Beast
      Width band: 10-16
-     Line: FINAL  <- from Sabertooth
-     Flavor: The teeth are twin flames now. It has stopped closing its mouth.
+     Line: FINAL  <- from Drilltusk
+     Flavor: The drills spin before it moves. The floor knows.
 
 087  Slugbit  [PROVISIONAL]
      Type: Coolant   Classes: Aquatic
@@ -560,7 +560,7 @@
      Type: Coolant   Classes: Tech
      Width band: 5-9
      Line: MID  <- from Spritzling  -> into Drencher
-     Flavor: Rotates. Waters. Rotates. The pattern never covers the same spot twice.
+     Flavor: A tank on legs with hose arms. Sprays both ways at once.
 
 095  Drencher  [PROVISIONAL]
      Type: Coolant   Classes: Tech
@@ -659,19 +659,19 @@
      Flavor: Thorns as long as your forearm. It is very gentle.
 
 111  Tilelet  [PROVISIONAL]
-     Type: Ground   Classes: Beast
+     Type: Ground   Classes: Tech
      Width band: 1-4
      Line: BASE  -> into Toughtile
-     Flavor: Flat, square, and content to be stepped on.
+     Flavor: A pile of paving stones that stood up. Clover grows in the joins.
 
 112  Toughtile  [PROVISIONAL]
-     Type: Ground   Classes: Beast
+     Type: Ground   Classes: Tech
      Width band: 5-9
      Line: MID  <- from Tilelet  -> into Slabbard
-     Flavor: Locks into other Toughtiles. Together they are a floor.
+     Flavor: Locks its stones tighter when hit. The clover doesn't mind.
 
 113  Slabbard  [PROVISIONAL]
-     Type: Ground   Classes: Beast
+     Type: Ground   Classes: Tech
      Width band: 10-16
      Line: FINAL  <- from Toughtile
      Flavor: A wall that decided to walk. Slowly. It is not in a hurry.

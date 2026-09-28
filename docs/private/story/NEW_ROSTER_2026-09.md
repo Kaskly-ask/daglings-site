@@ -2,7 +2,7 @@
 
 Generated at intake from `data/daglings.json`, the cut report and the asset run, 2026-09-28. **Every entry is PROVISIONAL**: placeholder name from the filename, band by stage, type guessed from the animal's name, flavor “Catalogue entry pending.”, no classes. Fill each in and promote it at `/dev/intake.html` (dev server only). Once promoted, the roster and the lore doc are the truth, and this list is history.
 
-**2026-09-28, later:** names, types, classes, flavor and lore applied from `docs/private/story/NEW_ROSTER_NAMES.md` through the intake's save path. All 87 are **still provisional**; each line's heading below shows what was applied. The lore is in `docs/private/story/intake-drafts.json` until each species is promoted.
+**2026-09-28, later:** names, types, classes, flavor and lore applied from `docs/private/story/NEW_ROSTER_NAMES.md` (final for this pass) through the intake's save path. All 87 are **still provisional**; each line's heading shows what was applied. The lore is in `docs/private/story/intake-drafts.json` until each species is promoted.
 
 Species carry no stats (CLAUDE.md, “Species vs. individuals”): a card's level, ATK and DEF are rolled per card inside the band, as for Season 1. So “stats from the band” is the band alone: **MK1 1–4, MK2 5–9, MK3 10–16**.
 
@@ -24,19 +24,19 @@ Every file above exists for all 87 (checked when this doc was written).
 
 ## Types and classes
 
-Applied from `NEW_ROSTER_NAMES.md`. The four the intake left blank were assigned there: **angel → Surge, giraffe → Root, sabertooth → Heat, therizino → Root**. That doc gives mushroom, shrub and thistling the class **"Plant"**, which is not one of the twelve (`docs/DAGLINGS_TYPES_AND_CLASSES.md`), so they carry **Flora**, its match. Change either on `/dev/intake.html`.
+Applied from `NEW_ROSTER_NAMES.md` (final for this pass) through the intake's save path. Types as that doc checks them against the blue art — including **angel → Coolant, sabertooth → Surge, gnome → Root**; giraffe and therizino are Root.
+
+Classes that are not among the twelve (`docs/DAGLINGS_TYPES_AND_CLASSES.md`) fall back as the doc says: **toughtile "Golem" → Tech**, **balrog "Demon" → Beast**, and mushroom, shrub and thistling's **"Plant" → Flora**. Construct and Corrupt are the nearest real classes to Golem and Demon if the fallbacks read wrong.
 
 Every name is unique across the whole roster (122 species, checked case-insensitively).
-
-**One conflict left as written:** Halobit (`angelmk1`, band 1–4) has lore saying it is "freed only from width-eight blocks and above". Either the lore or the band moves; nothing here chose.
 
 ## The list
 
 Numbers are collection numbers (position in `data/daglings.json`). “Cut” says which of the two cutout files arrived without transparency and had its backdrop cut out (`scripts/intake-cut.mjs`); ⚠ marks the ones on the re-export list below.
 
-### angel — Halobit (`angelmk1`) → Seraphase (`angelmk2`) → Archangyte (`angelmk3`)
+### angel — Oculet (`angelmk1`) → Ophanix (`angelmk2`) → Seraphyre (`angelmk3`)
 
-Type: **Surge** · class: **Tech**
+Type: **Coolant** · class: **Tech**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -104,9 +104,9 @@ Type: **Root** · class: **Beast**
 | 055 | `giraffemk2` | MK2 | 5–9 | real alpha / checker | — |
 | 056 | `giraffemk3` | MK3 | 10–16 | checker / checker | — |
 
-### gnome — Gnomlet (`gnomemk1`) → Gnomine (`gnomemk2`) → Gnomethyst (`gnomemk3`)
+### gnome — Gnomlet (`gnomemk1`) → Gnarlome (`gnomemk2`) → Gnomarch (`gnomemk3`)
 
-Type: **Ground** · class: **Beast**
+Type: **Root** · class: **Flora**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -194,9 +194,9 @@ Type: **Surge** · class: **Beast**
 | 082 | `roadrunnermk2` | MK2 | 5–9 | checker / checker | — |
 | 083 | `roadrunnermk3` | MK3 | 10–16 | real alpha / checker | — |
 
-### sabertooth — Fanglet (`sabertoothmk1`) → Sabertooth (`sabertoothmk2`) → Sabertorch (`sabertoothmk3`)
+### sabertooth — Fanglet (`sabertoothmk1`) → Drilltusk (`sabertoothmk2`) → Sabertorque (`sabertoothmk3`)
 
-Type: **Heat** · class: **Beast**
+Type: **Surge** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -286,7 +286,7 @@ Type: **Root** · class: **Flora**
 
 ### toughtile — Tilelet (`toughtilemk1`) → Toughtile (`toughtilemk2`) → Slabbard (`toughtilemk3`)
 
-Type: **Ground** · class: **Beast**
+Type: **Ground** · class: **Tech**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
