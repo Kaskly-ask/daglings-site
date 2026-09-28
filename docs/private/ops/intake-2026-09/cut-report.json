@@ -1,0 +1,2554 @@
+[
+ {
+  "file": "angelmk1_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1148,
+  "H": 1371,
+  "figure": 0.382,
+  "islands": 0.0024,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.903,
+  "worst": {
+   "x": 832,
+   "y": 448
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "angelmk3_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1087,
+  "H": 1446,
+  "figure": 0.645,
+  "islands": 0.0005,
+  "pockets": 14,
+  "pocketPx": 37337,
+  "greyEdge": 0.991,
+  "worst": {
+   "x": 704,
+   "y": 192
+  },
+  "reasons": [
+   "14 enclosed pure-black pocket(s) cut (37337px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "balrogmk1_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1141,
+  "H": 1378,
+  "figure": 0.512,
+  "islands": 0.0019,
+  "pockets": 4,
+  "pocketPx": 31038,
+  "greyEdge": 0.855,
+  "worst": {
+   "x": 192,
+   "y": 832
+  },
+  "reasons": [
+   "4 enclosed pure-black pocket(s) cut (31038px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "balrogmk2_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1117,
+  "H": 1408,
+  "figure": 0.589,
+  "islands": 0.0012,
+  "pockets": 4,
+  "pocketPx": 39452,
+  "greyEdge": 0.891,
+  "worst": {
+   "x": 320,
+   "y": 832
+  },
+  "reasons": [
+   "4 enclosed pure-black pocket(s) cut (39452px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "balrogmk3_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1086,
+  "H": 1448,
+  "figure": 0.739,
+  "islands": 0.0016,
+  "pockets": 6,
+  "pocketPx": 19987,
+  "greyEdge": 0.901,
+  "worst": {
+   "x": 960,
+   "y": 1216
+  },
+  "reasons": [
+   "6 enclosed pure-black pocket(s) cut (19987px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "bamboonmk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 217,
+   "hi": 254
+  },
+  "W": 1290,
+  "H": 1219,
+  "figure": 0.494,
+  "islands": 0.0001,
+  "pockets": 1,
+  "pocketPx": 7930,
+  "greyEdge": 0.004,
+  "worst": {
+   "x": 576,
+   "y": 64
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "bamboonmk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 228,
+   "hi": 254
+  },
+  "W": 1278,
+  "H": 1230,
+  "figure": 0.664,
+  "islands": 0,
+  "pockets": 1,
+  "pocketPx": 4368,
+  "greyEdge": 0.002,
+  "worst": {
+   "x": 64,
+   "y": 704
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "bamboonmk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 218,
+   "hi": 254
+  },
+  "W": 1215,
+  "H": 1295,
+  "figure": 0.719,
+  "islands": 0,
+  "pockets": 6,
+  "pocketPx": 18446,
+  "greyEdge": 0.017,
+  "worst": {
+   "x": 576,
+   "y": 192
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "codebramk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 200,
+   "hi": 254
+  },
+  "W": 1151,
+  "H": 1366,
+  "figure": 0.572,
+  "islands": 0.0003,
+  "pockets": 1,
+  "pocketPx": 1225,
+  "greyEdge": 0.016,
+  "worst": {
+   "x": 320,
+   "y": 320
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "codebramk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 230,
+   "hi": 254
+  },
+  "W": 1151,
+  "H": 1366,
+  "figure": 0.59,
+  "islands": 0,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.001,
+  "worst": {
+   "x": 1088,
+   "y": 576
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "codebramk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 223,
+   "hi": 254
+  },
+  "W": 1151,
+  "H": 1366,
+  "figure": 0.693,
+  "islands": 0,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.001,
+  "worst": {
+   "x": 1088,
+   "y": 576
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "diamondbackmk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 229,
+   "hi": 254
+  },
+  "W": 1164,
+  "H": 1351,
+  "figure": 0.508,
+  "islands": 0.0002,
+  "pockets": 1,
+  "pocketPx": 7006,
+  "greyEdge": 0.001,
+  "worst": {
+   "x": 576,
+   "y": 704
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "diamondbackmk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 231,
+   "hi": 254
+  },
+  "W": 1187,
+  "H": 1325,
+  "figure": 0.728,
+  "islands": 0,
+  "pockets": 4,
+  "pocketPx": 5459,
+  "greyEdge": 0.007,
+  "worst": {
+   "x": 1088,
+   "y": 576
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "diamondbackmk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 230,
+   "hi": 254
+  },
+  "W": 1193,
+  "H": 1319,
+  "figure": 0.752,
+  "islands": 0,
+  "pockets": 2,
+  "pocketPx": 7046,
+  "greyEdge": 0.001,
+  "worst": {
+   "x": 192,
+   "y": 576
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "dragonflymk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 222,
+   "hi": 254
+  },
+  "W": 1402,
+  "H": 1122,
+  "figure": 0.537,
+  "islands": 0,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.001,
+  "worst": {
+   "x": 960,
+   "y": 832
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "dragonflymk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 232,
+   "hi": 254
+  },
+  "W": 1402,
+  "H": 1122,
+  "figure": 0.564,
+  "islands": 0,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.001,
+  "worst": {
+   "x": 704,
+   "y": 704
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "dragonflymk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 224,
+   "hi": 254
+  },
+  "W": 1182,
+  "H": 1331,
+  "figure": 0.582,
+  "islands": 0.0001,
+  "pockets": 2,
+  "pocketPx": 32507,
+  "greyEdge": 0.033,
+  "worst": {
+   "x": 960,
+   "y": 1216
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "giraffemk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 232,
+   "hi": 254
+  },
+  "W": 1088,
+  "H": 1445,
+  "figure": 0.599,
+  "islands": 0,
+  "pockets": 3,
+  "pocketPx": 5371,
+  "greyEdge": 0.004,
+  "worst": {
+   "x": 576,
+   "y": 320
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "giraffemk3_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 212,
+   "hi": 254
+  },
+  "W": 1199,
+  "H": 1312,
+  "figure": 0.524,
+  "islands": 0.0004,
+  "pockets": 2,
+  "pocketPx": 23637,
+  "greyEdge": 0.007,
+  "worst": {
+   "x": 832,
+   "y": 64
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "giraffemk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 227,
+   "hi": 254
+  },
+  "W": 1199,
+  "H": 1312,
+  "figure": 0.552,
+  "islands": 0.0006,
+  "pockets": 3,
+  "pocketPx": 21436,
+  "greyEdge": 0.003,
+  "worst": {
+   "x": 320,
+   "y": 832
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "gnomemk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 210,
+   "hi": 254
+  },
+  "W": 1088,
+  "H": 1445,
+  "figure": 0.656,
+  "islands": 0,
+  "pockets": 1,
+  "pocketPx": 1579,
+  "greyEdge": 0.004,
+  "worst": {
+   "x": 64,
+   "y": 704
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "gnomemk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 215,
+   "hi": 254
+  },
+  "W": 1142,
+  "H": 1377,
+  "figure": 0.66,
+  "islands": 0.0009,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.01,
+  "worst": {
+   "x": 576,
+   "y": 1088
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "gnomemk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 198,
+   "hi": 244
+  },
+  "W": 1142,
+  "H": 1377,
+  "figure": 0.704,
+  "islands": 0.009,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.059,
+  "worst": {
+   "x": 1088,
+   "y": 576
+  },
+  "reasons": [
+   "0.9% of the figure dropped as backdrop-like detached pieces"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "heatsheepmk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 212,
+   "hi": 254
+  },
+  "W": 1377,
+  "H": 1142,
+  "figure": 0.684,
+  "islands": 0,
+  "pockets": 1,
+  "pocketPx": 2242,
+  "greyEdge": 0.014,
+  "worst": {
+   "x": 832,
+   "y": 960
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "heatsheepmk2_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1364,
+  "H": 1153,
+  "figure": 0.663,
+  "islands": 0.0009,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.909,
+  "worst": {
+   "x": 704,
+   "y": 64
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "heatsheepmk3_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1312,
+  "H": 1199,
+  "figure": 0.693,
+  "islands": 0.0008,
+  "pockets": 3,
+  "pocketPx": 8281,
+  "greyEdge": 0.898,
+  "worst": {
+   "x": 320,
+   "y": 320
+  },
+  "reasons": [
+   "3 enclosed pure-black pocket(s) cut (8281px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "kelpipmk1_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1156,
+  "H": 1361,
+  "figure": 0.645,
+  "islands": 0.0011,
+  "pockets": 14,
+  "pocketPx": 73010,
+  "greyEdge": 0.913,
+  "worst": {
+   "x": 704,
+   "y": 832
+  },
+  "reasons": [
+   "14 enclosed pure-black pocket(s) cut (73010px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "kelpipmk2_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1156,
+  "H": 1361,
+  "figure": 0.636,
+  "islands": 0.0013,
+  "pockets": 2,
+  "pocketPx": 6991,
+  "greyEdge": 0.913,
+  "worst": {
+   "x": 1088,
+   "y": 448
+  },
+  "reasons": [
+   "2 enclosed pure-black pocket(s) cut (6991px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "kelpipmk3_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 132
+  },
+  "tones": {
+   "lo": 142,
+   "hi": 206
+  },
+  "W": 1156,
+  "H": 1361,
+  "figure": 0.59,
+  "islands": 0.0039,
+  "pockets": 5,
+  "pocketPx": 14051,
+  "greyEdge": 0.219,
+  "worst": {
+   "x": 704,
+   "y": 448
+  },
+  "reasons": [
+   "22% of the new edge is checker-grey — creature colour close to the backdrop"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "kelpipmk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 210,
+   "hi": 252
+  },
+  "W": 1156,
+  "H": 1361,
+  "figure": 0.634,
+  "islands": 0.002,
+  "pockets": 1,
+  "pocketPx": 14538,
+  "greyEdge": 0.009,
+  "worst": {
+   "x": 832,
+   "y": 576
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "magmothmk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 136
+  },
+  "tones": {
+   "lo": 146,
+   "hi": 209
+  },
+  "W": 1334,
+  "H": 1179,
+  "figure": 0.693,
+  "islands": 0.0012,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.254,
+  "worst": {
+   "x": 1216,
+   "y": 704
+  },
+  "reasons": [
+   "25% of the new edge is checker-grey — creature colour close to the backdrop"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "magmothmk2_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 163
+  },
+  "tones": {
+   "lo": 173,
+   "hi": 246
+  },
+  "W": 1414,
+  "H": 1113,
+  "figure": 0.612,
+  "islands": 0.0009,
+  "pockets": 2,
+  "pocketPx": 1981,
+  "greyEdge": 0.287,
+  "worst": {
+   "x": 832,
+   "y": 1088
+  },
+  "reasons": [
+   "29% of the new edge is checker-grey — creature colour close to the backdrop"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "magmothmk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 167
+  },
+  "tones": {
+   "lo": 177,
+   "hi": 243
+  },
+  "W": 1414,
+  "H": 1113,
+  "figure": 0.595,
+  "islands": 0.0007,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.077,
+  "worst": {
+   "x": 832,
+   "y": 1088
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "magmothmk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 163
+  },
+  "tones": {
+   "lo": 173,
+   "hi": 234
+  },
+  "W": 1223,
+  "H": 1286,
+  "figure": 0.596,
+  "islands": 0.0008,
+  "pockets": 2,
+  "pocketPx": 3245,
+  "greyEdge": 0.065,
+  "worst": {
+   "x": 192,
+   "y": 64
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "meerseekmk1_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1087,
+  "H": 1446,
+  "figure": 0.704,
+  "islands": 0.0011,
+  "pockets": 3,
+  "pocketPx": 7170,
+  "greyEdge": 0.965,
+  "worst": {
+   "x": 704,
+   "y": 64
+  },
+  "reasons": [
+   "3 enclosed pure-black pocket(s) cut (7170px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "meerseekmk2_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 211,
+   "hi": 254
+  },
+  "W": 1105,
+  "H": 1423,
+  "figure": 0.546,
+  "islands": 0.0001,
+  "pockets": 5,
+  "pocketPx": 40512,
+  "greyEdge": 0.007,
+  "worst": {
+   "x": 960,
+   "y": 448
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "meerseekmk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 217,
+   "hi": 254
+  },
+  "W": 1105,
+  "H": 1423,
+  "figure": 0.698,
+  "islands": 0,
+  "pockets": 8,
+  "pocketPx": 37726,
+  "greyEdge": 0.203,
+  "worst": {
+   "x": 960,
+   "y": 704
+  },
+  "reasons": [
+   "20% of the new edge is checker-grey — creature colour close to the backdrop"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "meerseekmk3_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1087,
+  "H": 1446,
+  "figure": 0.759,
+  "islands": 0.0002,
+  "pockets": 3,
+  "pocketPx": 27381,
+  "greyEdge": 0.972,
+  "worst": {
+   "x": 576,
+   "y": 1088
+  },
+  "reasons": [
+   "3 enclosed pure-black pocket(s) cut (27381px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "mushroommk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 206,
+   "hi": 254
+  },
+  "W": 1324,
+  "H": 1188,
+  "figure": 0.728,
+  "islands": 0,
+  "pockets": 1,
+  "pocketPx": 2339,
+  "greyEdge": 0.093,
+  "worst": {
+   "x": 1216,
+   "y": 320
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "mushroommk2_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 178
+  },
+  "tones": {
+   "lo": 188,
+   "hi": 253
+  },
+  "W": 1312,
+  "H": 1199,
+  "figure": 0.643,
+  "islands": 0.0009,
+  "pockets": 2,
+  "pocketPx": 12503,
+  "greyEdge": 0.016,
+  "worst": {
+   "x": 576,
+   "y": 64
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "mushroommk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 177
+  },
+  "tones": {
+   "lo": 187,
+   "hi": 254
+  },
+  "W": 1312,
+  "H": 1199,
+  "figure": 0.656,
+  "islands": 0.0007,
+  "pockets": 2,
+  "pocketPx": 11170,
+  "greyEdge": 0.104,
+  "worst": {
+   "x": 576,
+   "y": 64
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "mushroommk3_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 218,
+   "hi": 252
+  },
+  "W": 1142,
+  "H": 1377,
+  "figure": 0.695,
+  "islands": 0.0001,
+  "pockets": 2,
+  "pocketPx": 11167,
+  "greyEdge": 0.005,
+  "worst": {
+   "x": 960,
+   "y": 192
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "mushroommk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 209,
+   "hi": 253
+  },
+  "W": 1142,
+  "H": 1377,
+  "figure": 0.706,
+  "islands": 0.0003,
+  "pockets": 6,
+  "pocketPx": 11577,
+  "greyEdge": 0.069,
+  "worst": {
+   "x": 1088,
+   "y": 704
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "opossummk1_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1396,
+  "H": 1127,
+  "figure": 0.661,
+  "islands": 0.0007,
+  "pockets": 4,
+  "pocketPx": 20144,
+  "greyEdge": 0.931,
+  "worst": {
+   "x": 1344,
+   "y": 704
+  },
+  "reasons": [
+   "4 enclosed pure-black pocket(s) cut (20144px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "opossummk2_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1396,
+  "H": 1127,
+  "figure": 0.671,
+  "islands": 0.0004,
+  "pockets": 4,
+  "pocketPx": 22805,
+  "greyEdge": 0.958,
+  "worst": {
+   "x": 1344,
+   "y": 704
+  },
+  "reasons": [
+   "4 enclosed pure-black pocket(s) cut (22805px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "opossummk3_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 219,
+   "hi": 254
+  },
+  "W": 1396,
+  "H": 1127,
+  "figure": 0.609,
+  "islands": 0,
+  "pockets": 2,
+  "pocketPx": 53211,
+  "greyEdge": 0.005,
+  "worst": {
+   "x": 192,
+   "y": 576
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "opossummk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 219,
+   "hi": 254
+  },
+  "W": 1396,
+  "H": 1127,
+  "figure": 0.629,
+  "islands": 0.0001,
+  "pockets": 5,
+  "pocketPx": 49369,
+  "greyEdge": 0.108,
+  "worst": {
+   "x": 320,
+   "y": 192
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "platypulsemk1_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 203,
+   "hi": 254
+  },
+  "W": 1396,
+  "H": 1127,
+  "figure": 0.692,
+  "islands": 0,
+  "pockets": 5,
+  "pocketPx": 27421,
+  "greyEdge": 0.108,
+  "worst": {
+   "x": 192,
+   "y": 448
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "platypulsemk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 218,
+   "hi": 254
+  },
+  "W": 1396,
+  "H": 1127,
+  "figure": 0.728,
+  "islands": 0.0002,
+  "pockets": 6,
+  "pocketPx": 15701,
+  "greyEdge": 0.198,
+  "worst": {
+   "x": 576,
+   "y": 64
+  },
+  "reasons": [
+   "20% of the new edge is checker-grey — creature colour close to the backdrop"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "platypulsemk2_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 201,
+   "hi": 254
+  },
+  "W": 1396,
+  "H": 1127,
+  "figure": 0.679,
+  "islands": 0.0001,
+  "pockets": 6,
+  "pocketPx": 7610,
+  "greyEdge": 0.24,
+  "worst": {
+   "x": 192,
+   "y": 448
+  },
+  "reasons": [
+   "24% of the new edge is checker-grey — creature colour close to the backdrop"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "platypulsemk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 214,
+   "hi": 254
+  },
+  "W": 1397,
+  "H": 1126,
+  "figure": 0.652,
+  "islands": 0.0005,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.024,
+  "worst": {
+   "x": 320,
+   "y": 448
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "platypulsemk3_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 212,
+   "hi": 254
+  },
+  "W": 1396,
+  "H": 1127,
+  "figure": 0.645,
+  "islands": 0,
+  "pockets": 16,
+  "pocketPx": 17993,
+  "greyEdge": 0.159,
+  "worst": {
+   "x": 576,
+   "y": 64
+  },
+  "reasons": [
+   "16% of the new edge is checker-grey — creature colour close to the backdrop"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "platypulsemk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 215,
+   "hi": 254
+  },
+  "W": 1397,
+  "H": 1126,
+  "figure": 0.662,
+  "islands": 0.0001,
+  "pockets": 3,
+  "pocketPx": 5246,
+  "greyEdge": 0.249,
+  "worst": {
+   "x": 576,
+   "y": 64
+  },
+  "reasons": [
+   "25% of the new edge is checker-grey — creature colour close to the backdrop"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "roadrunnermk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 229,
+   "hi": 254
+  },
+  "W": 1088,
+  "H": 1445,
+  "figure": 0.578,
+  "islands": 0.0005,
+  "pockets": 3,
+  "pocketPx": 5656,
+  "greyEdge": 0.072,
+  "worst": {
+   "x": 320,
+   "y": 960
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "roadrunnermk2_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 197,
+   "hi": 253
+  },
+  "W": 1088,
+  "H": 1446,
+  "figure": 0.461,
+  "islands": 0.0003,
+  "pockets": 16,
+  "pocketPx": 43836,
+  "greyEdge": 0.022,
+  "worst": {
+   "x": 192,
+   "y": 960
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "roadrunnermk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 221,
+   "hi": 254
+  },
+  "W": 1088,
+  "H": 1445,
+  "figure": 0.55,
+  "islands": 0.0002,
+  "pockets": 10,
+  "pocketPx": 21011,
+  "greyEdge": 0.068,
+  "worst": {
+   "x": 64,
+   "y": 832
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "roadrunnermk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 226,
+   "hi": 253
+  },
+  "W": 1088,
+  "H": 1445,
+  "figure": 0.657,
+  "islands": 0.0014,
+  "pockets": 2,
+  "pocketPx": 7392,
+  "greyEdge": 0.044,
+  "worst": {
+   "x": 704,
+   "y": 960
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "sabertoothmk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 219,
+   "hi": 254
+  },
+  "W": 1378,
+  "H": 1142,
+  "figure": 0.698,
+  "islands": 0.001,
+  "pockets": 7,
+  "pocketPx": 24148,
+  "greyEdge": 0.012,
+  "worst": {
+   "x": 448,
+   "y": 192
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "sabertoothmk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 217,
+   "hi": 254
+  },
+  "W": 1086,
+  "H": 1448,
+  "figure": 0.678,
+  "islands": 0.0002,
+  "pockets": 6,
+  "pocketPx": 18553,
+  "greyEdge": 0.014,
+  "worst": {
+   "x": 1088,
+   "y": 704
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "sabertoothmk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 221,
+   "hi": 254
+  },
+  "W": 1086,
+  "H": 1448,
+  "figure": 0.715,
+  "islands": 0.0012,
+  "pockets": 3,
+  "pocketPx": 38971,
+  "greyEdge": 0.013,
+  "worst": {
+   "x": 448,
+   "y": 320
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "seaslugmk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 227,
+   "hi": 254
+  },
+  "W": 1377,
+  "H": 1142,
+  "figure": 0.635,
+  "islands": 0.0001,
+  "pockets": 3,
+  "pocketPx": 4184,
+  "greyEdge": 0.006,
+  "worst": {
+   "x": 1216,
+   "y": 448
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "seaslugmk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 215,
+   "hi": 254
+  },
+  "W": 1377,
+  "H": 1142,
+  "figure": 0.608,
+  "islands": 0.0001,
+  "pockets": 3,
+  "pocketPx": 6226,
+  "greyEdge": 0.008,
+  "worst": {
+   "x": 448,
+   "y": 832
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "seaslugmk3_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1377,
+  "H": 1142,
+  "figure": 0.692,
+  "islands": 0.0009,
+  "pockets": 1,
+  "pocketPx": 5030,
+  "greyEdge": 0.864,
+  "worst": {
+   "x": 960,
+   "y": 320
+  },
+  "reasons": [
+   "1 enclosed pure-black pocket(s) cut (5030px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "shrubmk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 222,
+   "hi": 254
+  },
+  "W": 1086,
+  "H": 1448,
+  "figure": 0.597,
+  "islands": 0,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.002,
+  "worst": {
+   "x": 832,
+   "y": 1216
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "shrubmk2_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 209,
+   "hi": 254
+  },
+  "W": 1222,
+  "H": 1287,
+  "figure": 0.688,
+  "islands": 0,
+  "pockets": 3,
+  "pocketPx": 21539,
+  "greyEdge": 0.002,
+  "worst": {
+   "x": 1088,
+   "y": 448
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "shrubmk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 213,
+   "hi": 254
+  },
+  "W": 1222,
+  "H": 1287,
+  "figure": 0.712,
+  "islands": 0.0001,
+  "pockets": 2,
+  "pocketPx": 8985,
+  "greyEdge": 0.006,
+  "worst": {
+   "x": 1088,
+   "y": 576
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "shrubmk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 217,
+   "hi": 254
+  },
+  "W": 1142,
+  "H": 1377,
+  "figure": 0.729,
+  "islands": 0.0001,
+  "pockets": 4,
+  "pocketPx": 18399,
+  "greyEdge": 0.016,
+  "worst": {
+   "x": 448,
+   "y": 64
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "sprinklermk1_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1302,
+  "H": 1208,
+  "figure": 0.569,
+  "islands": 0.0013,
+  "pockets": 3,
+  "pocketPx": 25620,
+  "greyEdge": 0.933,
+  "worst": {
+   "x": 576,
+   "y": 192
+  },
+  "reasons": [
+   "3 enclosed pure-black pocket(s) cut (25620px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "sprinklermk2_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 211,
+   "hi": 254
+  },
+  "W": 1086,
+  "H": 1448,
+  "figure": 0.518,
+  "islands": 0.0003,
+  "pockets": 2,
+  "pocketPx": 13996,
+  "greyEdge": 0.013,
+  "worst": {
+   "x": 64,
+   "y": 704
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "sprinklermk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 216,
+   "hi": 254
+  },
+  "W": 1086,
+  "H": 1448,
+  "figure": 0.522,
+  "islands": 0.0002,
+  "pockets": 3,
+  "pocketPx": 14095,
+  "greyEdge": 0.007,
+  "worst": {
+   "x": 64,
+   "y": 576
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "sprinklermk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 220,
+   "hi": 254
+  },
+  "W": 1222,
+  "H": 1287,
+  "figure": 0.605,
+  "islands": 0.0008,
+  "pockets": 3,
+  "pocketPx": 19344,
+  "greyEdge": 0.006,
+  "worst": {
+   "x": 960,
+   "y": 320
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "sturgeonmk1_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1142,
+  "H": 1377,
+  "figure": 0.459,
+  "islands": 0.001,
+  "pockets": 8,
+  "pocketPx": 36780,
+  "greyEdge": 0.939,
+  "worst": {
+   "x": 320,
+   "y": 832
+  },
+  "reasons": [
+   "8 enclosed pure-black pocket(s) cut (36780px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "sturgeonmk2_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1148,
+  "H": 1371,
+  "figure": 0.701,
+  "islands": 0.0004,
+  "pockets": 4,
+  "pocketPx": 10089,
+  "greyEdge": 0.967,
+  "worst": {
+   "x": 832,
+   "y": 1216
+  },
+  "reasons": [
+   "4 enclosed pure-black pocket(s) cut (10089px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "sturgeonmk3_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 204,
+   "hi": 254
+  },
+  "W": 1142,
+  "H": 1377,
+  "figure": 0.644,
+  "islands": 0.0012,
+  "pockets": 10,
+  "pocketPx": 45998,
+  "greyEdge": 0.042,
+  "worst": {
+   "x": 192,
+   "y": 832
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "sturgeonmk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 217,
+   "hi": 253
+  },
+  "W": 1142,
+  "H": 1377,
+  "figure": 0.67,
+  "islands": 0,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.115,
+  "worst": {
+   "x": 832,
+   "y": 576
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "surgerammk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 222,
+   "hi": 254
+  },
+  "W": 1312,
+  "H": 1199,
+  "figure": 0.624,
+  "islands": 0.0003,
+  "pockets": 3,
+  "pocketPx": 3719,
+  "greyEdge": 0.028,
+  "worst": {
+   "x": 320,
+   "y": 832
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "surgerammk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 220,
+   "hi": 254
+  },
+  "W": 1312,
+  "H": 1199,
+  "figure": 0.704,
+  "islands": 0.0004,
+  "pockets": 1,
+  "pocketPx": 1088,
+  "greyEdge": 0.019,
+  "worst": {
+   "x": 64,
+   "y": 448
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "surgerammk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 226,
+   "hi": 254
+  },
+  "W": 1312,
+  "H": 1199,
+  "figure": 0.746,
+  "islands": 0.0002,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.146,
+  "worst": {
+   "x": 576,
+   "y": 64
+  },
+  "reasons": [
+   "15% of the new edge is checker-grey — creature colour close to the backdrop"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "teslamk1_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 197,
+   "hi": 253
+  },
+  "W": 1201,
+  "H": 1310,
+  "figure": 0.645,
+  "islands": 0.0024,
+  "pockets": 14,
+  "pocketPx": 45335,
+  "greyEdge": 0.087,
+  "worst": {
+   "x": 1088,
+   "y": 320
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "teslamk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 218,
+   "hi": 251
+  },
+  "W": 1200,
+  "H": 1310,
+  "figure": 0.713,
+  "islands": 0.0009,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.163,
+  "worst": {
+   "x": 192,
+   "y": 192
+  },
+  "reasons": [
+   "16% of the new edge is checker-grey — creature colour close to the backdrop"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "teslamk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 217,
+   "hi": 253
+  },
+  "W": 1199,
+  "H": 1312,
+  "figure": 0.678,
+  "islands": 0.0002,
+  "pockets": 23,
+  "pocketPx": 55225,
+  "greyEdge": 0.011,
+  "worst": {
+   "x": 832,
+   "y": 192
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "teslamk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 223,
+   "hi": 254
+  },
+  "W": 1199,
+  "H": 1312,
+  "figure": 0.788,
+  "islands": 0.0004,
+  "pockets": 4,
+  "pocketPx": 15052,
+  "greyEdge": 0.005,
+  "worst": {
+   "x": 448,
+   "y": 64
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "therizinomk1_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 223,
+   "hi": 254
+  },
+  "W": 1024,
+  "H": 1536,
+  "figure": 0.383,
+  "islands": 0.0001,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.003,
+  "worst": {
+   "x": 832,
+   "y": 1088
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "therizinomk2_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1312,
+  "H": 1199,
+  "figure": 0.542,
+  "islands": 0.0019,
+  "pockets": 2,
+  "pocketPx": 6827,
+  "greyEdge": 0.883,
+  "worst": {
+   "x": 832,
+   "y": 320
+  },
+  "reasons": [
+   "2 enclosed pure-black pocket(s) cut (6827px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "therizinomk3_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1199,
+  "H": 1312,
+  "figure": 0.529,
+  "islands": 0.0012,
+  "pockets": 2,
+  "pocketPx": 3611,
+  "greyEdge": 0.916,
+  "worst": {
+   "x": 1088,
+   "y": 1088
+  },
+  "reasons": [
+   "2 enclosed pure-black pocket(s) cut (3611px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "thistlingmk1_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1199,
+  "H": 1312,
+  "figure": 0.616,
+  "islands": 0.001,
+  "pockets": 2,
+  "pocketPx": 6290,
+  "greyEdge": 0.901,
+  "worst": {
+   "x": 64,
+   "y": 1088
+  },
+  "reasons": [
+   "2 enclosed pure-black pocket(s) cut (6290px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "thistlingmk2_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1199,
+  "H": 1312,
+  "figure": 0.755,
+  "islands": 0.0007,
+  "pockets": 2,
+  "pocketPx": 5478,
+  "greyEdge": 0.934,
+  "worst": {
+   "x": 832,
+   "y": 832
+  },
+  "reasons": [
+   "2 enclosed pure-black pocket(s) cut (5478px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "thistlingmk3_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1199,
+  "H": 1312,
+  "figure": 0.64,
+  "islands": 0.0002,
+  "pockets": 3,
+  "pocketPx": 105927,
+  "greyEdge": 0.994,
+  "worst": {
+   "x": 832,
+   "y": 832
+  },
+  "reasons": [
+   "3 enclosed pure-black pocket(s) cut (105927px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "toughtilemk1_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1204,
+  "H": 1306,
+  "figure": 0.741,
+  "islands": 0.0008,
+  "pockets": 6,
+  "pocketPx": 19070,
+  "greyEdge": 0.954,
+  "worst": {
+   "x": 832,
+   "y": 192
+  },
+  "reasons": [
+   "6 enclosed pure-black pocket(s) cut (19070px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "toughtilemk2_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1230,
+  "H": 1278,
+  "figure": 0.732,
+  "islands": 0.0005,
+  "pockets": 6,
+  "pocketPx": 20773,
+  "greyEdge": 0.965,
+  "worst": {
+   "x": 1088,
+   "y": 960
+  },
+  "reasons": [
+   "6 enclosed pure-black pocket(s) cut (20773px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "toughtilemk3_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1230,
+  "H": 1278,
+  "figure": 0.757,
+  "islands": 0.0009,
+  "pockets": 4,
+  "pocketPx": 10257,
+  "greyEdge": 0.952,
+  "worst": {
+   "x": 960,
+   "y": 192
+  },
+  "reasons": [
+   "4 enclosed pure-black pocket(s) cut (10257px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "tremboarmk1_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1312,
+  "H": 1199,
+  "figure": 0.633,
+  "islands": 0.0008,
+  "pockets": 5,
+  "pocketPx": 15618,
+  "greyEdge": 0.93,
+  "worst": {
+   "x": 1216,
+   "y": 320
+  },
+  "reasons": [
+   "5 enclosed pure-black pocket(s) cut (15618px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "tremboarmk2_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1312,
+  "H": 1199,
+  "figure": 0.725,
+  "islands": 0.0011,
+  "pockets": 2,
+  "pocketPx": 5714,
+  "greyEdge": 0.887,
+  "worst": {
+   "x": 64,
+   "y": 832
+  },
+  "reasons": [
+   "2 enclosed pure-black pocket(s) cut (5714px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "tremboarmk3_blue.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1254,
+  "H": 1254,
+  "figure": 0.626,
+  "islands": 0.0003,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.965,
+  "worst": {
+   "x": 1088,
+   "y": 704
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "tremboarmk3_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1254,
+  "H": 1254,
+  "figure": 0.628,
+  "islands": 0.0001,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.989,
+  "worst": {
+   "x": 1088,
+   "y": 704
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "triceratopsmk1_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1086,
+  "H": 1448,
+  "figure": 0.435,
+  "islands": 0.0005,
+  "pockets": 1,
+  "pocketPx": 10424,
+  "greyEdge": 0.95,
+  "worst": {
+   "x": 448,
+   "y": 320
+  },
+  "reasons": [
+   "1 enclosed pure-black pocket(s) cut (10424px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "triceratopsmk2_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1312,
+  "H": 1199,
+  "figure": 0.655,
+  "islands": 0.0005,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.986,
+  "worst": {
+   "x": 64,
+   "y": 960
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "triceratopsmk3_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1312,
+  "H": 1199,
+  "figure": 0.669,
+  "islands": 0.0007,
+  "pockets": 0,
+  "pocketPx": 0,
+  "greyEdge": 0.985,
+  "worst": {
+   "x": 704,
+   "y": 1216
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "volcamelmk1_red.png",
+  "kind": "black",
+  "band": null,
+  "tones": {
+   "lo": 0,
+   "hi": 28
+  },
+  "W": 1199,
+  "H": 1312,
+  "figure": 0.61,
+  "islands": 0.0009,
+  "pockets": 3,
+  "pocketPx": 6379,
+  "greyEdge": 0.955,
+  "worst": {
+   "x": 320,
+   "y": 320
+  },
+  "reasons": [
+   "3 enclosed pure-black pocket(s) cut (6379px) — backdrop, or a painted shadow?"
+  ],
+  "doubtful": true
+ },
+ {
+  "file": "volcamelmk2_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 215,
+   "hi": 254
+  },
+  "W": 1240,
+  "H": 1269,
+  "figure": 0.544,
+  "islands": 0.0004,
+  "pockets": 1,
+  "pocketPx": 18401,
+  "greyEdge": 0.029,
+  "worst": {
+   "x": 576,
+   "y": 320
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "volcamelmk2_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 214,
+   "hi": 254
+  },
+  "W": 1254,
+  "H": 1254,
+  "figure": 0.543,
+  "islands": 0.0018,
+  "pockets": 1,
+  "pocketPx": 19509,
+  "greyEdge": 0.014,
+  "worst": {
+   "x": 704,
+   "y": 192
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "volcamelmk3_blue.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 212,
+   "hi": 254
+  },
+  "W": 1312,
+  "H": 1199,
+  "figure": 0.586,
+  "islands": 0.0003,
+  "pockets": 3,
+  "pocketPx": 36234,
+  "greyEdge": 0.012,
+  "worst": {
+   "x": 704,
+   "y": 192
+  },
+  "reasons": [],
+  "doubtful": false
+ },
+ {
+  "file": "volcamelmk3_red.png",
+  "kind": "light",
+  "band": {
+   "chromaMax": 14,
+   "brightMin": 185
+  },
+  "tones": {
+   "lo": 215,
+   "hi": 254
+  },
+  "W": 1312,
+  "H": 1199,
+  "figure": 0.588,
+  "islands": 0.0007,
+  "pockets": 3,
+  "pocketPx": 34640,
+  "greyEdge": 0.021,
+  "worst": {
+   "x": 704,
+   "y": 192
+  },
+  "reasons": [],
+  "doubtful": false
+ }
+]
