@@ -294,10 +294,13 @@ export async function playOpeningOnce() {
 export function playSceneFor(kind, id, { lines: given = null } = {}) {
   if (kind === "opening" || kind === "complete") {
     const sc = C.cutscene(kind);
-    if (!sc) return Promise.resolve({ skipped: false });
+    /* `given` lines stage exactly as the scene's own would — which is how a
+       test scene, or a dev preview, puts any species on this stage by id. */
+    const capLines = given ?? sc?.lines;
+    if (!capLines?.length) return Promise.resolve({ skipped: false });
     return playScene({
-      beats: beatsFromCaptions(sc.lines),
-      lines: sc.lines,
+      beats: beatsFromCaptions(capLines),
+      lines: capLines,
       kind,
       background: "dag",
       label: kind === "opening" ? "Opening" : "Season One",

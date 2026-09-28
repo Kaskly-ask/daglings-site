@@ -200,7 +200,8 @@ check("progress counts what is held, and only what is held", () => {
 
   /* Every type on the roster gets a row, including one with no species held —
      the same rule the filter pills follow: the catalogue shows the whole world. */
-  const types = [...new Set(species.map((s) => s.type))];
+  // A provisional species with no type yet (type: null) belongs to no row.
+  const types = [...new Set(species.map((s) => s.type).filter(Boolean))];
   assert.equal(none.byType.length, types.length, "every type has a row even at zero");
 });
 

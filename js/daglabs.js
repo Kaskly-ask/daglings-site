@@ -341,9 +341,16 @@ function render() {
     const number = roster.indexOf(species) + 1;
     const standing = standings.get(species.id) ?? UNDISCOVERED;
 
-    const cell = el("div", `labcell${standing.discovered ? "" : " labcell--dark"}`);
+    /* A PROVISIONAL species (the 2026-09 intake: placeholder name, guessed
+       type, "Catalogue entry pending.") is shown face-up whether or not it has
+       been held. The silhouette rule keeps a FINAL species' data out of the
+       DOM so the catalogue is not a spoiler; a provisional entry's data is a
+       placeholder that exists to be looked at and corrected in place. Promote
+       it on /dev/intake.html and it follows discovery like every other. */
+    const faceUp = standing.discovered || species.provisional;
+    const cell = el("div", `labcell${faceUp ? "" : " labcell--dark"}${species.provisional ? " labcell--provisional" : ""}`);
 
-    if (!standing.discovered) {
+    if (!faceUp) {
       // No roll, no finish, no name: createCardSilhouette is handed the
       // species only so it can resolve the art file to black out.
       const card = createCardSilhouette(species, { season, number });
@@ -355,6 +362,7 @@ function render() {
 
     const card = createCard(species, rollFor(species), { finish, season, number });
     cell.append(tilted(card), buildChips(standing), buildScale(species, standing));
+    if (species.provisional) cell.append(el("p", "labcell__prov", "Provisional · placeholder data under review"));
     grid.append(cell);
     foils.observe(card);
 

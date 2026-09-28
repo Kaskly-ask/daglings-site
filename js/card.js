@@ -19,6 +19,9 @@ import { enableShowcase, openShowcase } from "./card-showcase.js";
    here, as they always have. */
 export { buildEmblem, setCardBacks, enableShowcase, openShowcase };
 
+/** What a species with no type yet prints in the type pill. */
+export const UNTYPED = "Untyped";
+
 const TYPE_COLOR = {
   Heat: "var(--t-heat)",
   Root: "var(--t-root)",
@@ -590,10 +593,14 @@ export function createCard(species, roll, opts = {}) {
   const number = String(opts.number ?? 0).padStart(3, "0");
 
   // Red and gold print the OPPOSITE type; blue prints its own.
+  /* A provisional species may not have a type yet (data/daglings.json
+     "type": null — the intake could not guess one). It prints as Untyped in a
+     neutral grey rather than as "null", and the engine already treats an
+     unknown type as neutral against all five. */
   const shownType =
-    finish.type === "opposite"
+    (finish.type === "opposite"
       ? BEATS[species.type] ?? species.type
-      : species.type;
+      : species.type) ?? UNTYPED;
 
   const card = el("article", "dc-card");
   card.classList.add(`dc-card--${finishKey}`, `dc-card--${layout}`);
@@ -609,7 +616,7 @@ export function createCard(species, roll, opts = {}) {
      (CLAUDE.md). */
   const still = opts.animate === false;
   if (still) card.classList.add("dc-card--still");
-  const typeColor = TYPE_COLOR[shownType] ?? "#fff";
+  const typeColor = TYPE_COLOR[shownType] ?? (shownType === UNTYPED ? "#8a93a6" : "#fff");
   card.style.setProperty("--frame", finish.frame);
   card.style.setProperty("--type-color", typeColor);
   /* The printed accent rule inside the border. Type colour on every finish
@@ -741,7 +748,7 @@ export function createCard(species, roll, opts = {}) {
       buildFooter(finish, season, number)
     );
 
-    frame.append(win, panel, el("div", "dc-grain"));
+    frame.append(win, panel, el("div", "dc-grain"), ...provisionalTag(species));
     return card;
   }
 
@@ -773,9 +780,18 @@ export function createCard(species, roll, opts = {}) {
   );
 
   ui.append(top, bottom);
-  frame.append(grade, ...(foil ? [foil] : []), ui, el("div", "dc-grain"));
+  frame.append(grade, ...(foil ? [foil] : []), ui, el("div", "dc-grain"), ...provisionalTag(species));
 
   return card;
+}
+
+/** Printed on the card, at the same place in both layouts, for a species the
+    intake added with placeholder data (data/daglings.json "provisional": true).
+    It is part of the card and scales with it, like every other print on it —
+    so it reads on a 90px deck-builder card and on the showcase alike. It goes
+    when the species is promoted on /dev/intake.html. */
+function provisionalTag(species) {
+  return species.provisional ? [el("div", "dc-prov", "Provisional")] : [];
 }
 
 /**

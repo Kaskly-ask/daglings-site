@@ -183,6 +183,8 @@ function siteSvg() {
 
 function speciesSvg(sp, number) {
   const colour = TYPE_COLOUR[sp.type] ?? TEAL;
+  // A provisional species may have no type yet (data/daglings.json "type": null).
+  const typeText = sp.type ?? "Untyped";
   const classes = Array.isArray(sp.classes)
     ? sp.classes.join(" · ")
     : sp.class ?? "";
@@ -191,11 +193,11 @@ function speciesSvg(sp, number) {
     ${kicker(`Daglabs · #${String(number).padStart(3, "0")}`, 72, 92)}
     <text x="72" y="196" fill="${INK}" font-family="Chakra Petch, system-ui, sans-serif"
           font-size="84" font-weight="700">${esc(sp.name)}</text>
-    <rect x="72" y="232" width="${Math.min(360, 14 + sp.type.length * 22)}" height="44"
+    <rect x="72" y="232" width="${Math.min(360, 14 + typeText.length * 22)}" height="44"
           fill="${colour}" opacity="0.16"/>
     <text x="90" y="263" fill="${colour}"
           font-family="IBM Plex Sans, system-ui, sans-serif" font-size="24"
-          font-weight="600" letter-spacing="3">${esc(sp.type.toUpperCase())}</text>
+          font-weight="600" letter-spacing="3">${esc(typeText.toUpperCase())}</text>
     <text x="72" y="330" fill="rgba(238,243,251,0.62)"
           font-family="IBM Plex Sans, system-ui, sans-serif" font-size="26">${esc(classes)}</text>
     <text x="72" y="382" fill="rgba(238,243,251,0.62)"

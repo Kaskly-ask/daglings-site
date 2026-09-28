@@ -2,3 +2,6 @@ node_modules/
 
 # Written by scripts/contact-sheet.mjs for eyeballing crops; not part of the site.
 crops-review.png
+
+# tools/serve.py imports tools/intake.py, so Python caches it here.
+__pycache__/

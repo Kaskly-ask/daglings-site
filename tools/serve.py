@@ -33,6 +33,9 @@ import subprocess
 import sys
 import threading
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import intake  # noqa: E402 - tools/intake.py, beside this file
+
 DEFAULT_PORT = 8731
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -357,7 +360,8 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):  # noqa: N802 - http.server's naming
-        if self.path.split("?")[0] != "/__placement":
+        route = self.path.split("?")[0]
+        if route not in ("/__placement", "/__intake"):
             return self.send_json(404, {"ok": False, "error": "not found"})
         # Any page in the browser can POST to localhost. It cannot send
         # application/json cross-origin without a CORS preflight this server
@@ -372,7 +376,20 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             length = -1
-        if not 0 < length <= 4096:
+        if length <= 0:
+            return self.send_json(413, {"ok": False, "error": "bad length"})
+        if route == "/__intake":
+            # tools/intake.py: provisional species only, and the promote lint.
+            if not 0 < length <= 16384:
+                return self.send_json(413, {"ok": False, "error": "bad length"})
+            try:
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                with SAVE_LOCK:
+                    status, reply = intake.handle(body)
+            except (ValueError, UnicodeDecodeError) as e:
+                return self.send_json(400, {"ok": False, "error": str(e)})
+            return self.send_json(status, reply)
+        if not length <= 4096:
             return self.send_json(413, {"ok": False, "error": "bad length"})
         try:
             body = json.loads(self.rfile.read(length).decode("utf-8"))

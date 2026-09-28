@@ -290,6 +290,40 @@ whether or not the holder has mined it.** An undiscovered entry is a silhouette 
 an absence. 014 being dark is the information; moving it or omitting it destroys the only
 thing a catalogue is for.
 
+## Provisional species — on the site, marked, and not final
+
+The 2026-09 intake added 87 species (`<animal>mk1`–`mk3`, three-stage lines) with
+**`"provisional": true`** in `data/daglings.json`: placeholder names from the
+filename, band by stage (MK1 1–4, MK2 5–9, MK3 10–16), a type guessed from the
+name or **`"type": null`**, no classes, flavor "Catalogue entry pending.". They
+are real species everywhere a species is — packs, odds, Daglabs, the deck
+builder, campaign pools, share images — so they can be reviewed in place.
+
+- **Every card of one prints a PROVISIONAL tag** (`provisionalTag()` in
+  `js/card.js`, `.dc-prov`). A null type prints **Untyped** in grey; the engine
+  already scores an unknown type as neutral, and titles give it no row.
+- **Daglabs shows a provisional species face-up, held or not** — the one
+  exception to the silhouette rule. That rule keeps a FINAL species' data out of
+  the DOM so the catalogue is not a spoiler; a provisional entry's data is a
+  placeholder that exists to be corrected. Promoted, it follows discovery.
+- **Promotion is `/dev/intake.html`** (dev server; `POST /__intake`,
+  `tools/intake.py`). It LINTS: a real name (not "Angel MK1"), a type, a real
+  flavor and lore. Promote drops the flag, writes the lore into
+  `docs/private/story/DAGLINGS_LORE_PAGE.md` as that collection number's block
+  and rebuilds `data/lore.json`. Lore drafts live in
+  `docs/private/story/intake-drafts.json`, never in the public roster.
+- `docs/private/story/NEW_ROSTER_2026-09.md` lists all 87 with their art paths,
+  cut notes and the renders to send back. `ROSTER_EXPORT.txt` is now generated
+  (`npm run roster-export`, drift-checked in `npm test`).
+- **Silhouettes**: `assets/daglings/silhouettes/<id>.png` from each blue cutout,
+  listed in `index.json` (`scripts/make-silhouettes.mjs`, in `npm run assets`);
+  sheet at `/dev/silhouettes.html`. **A scene can stage any species by roster
+  id**, in a stage direction or a `species:` cue — ids stay put through a rename.
+- **Renders without alpha** go through `scripts/intake-cut.mjs` once (border
+  flood; light checker or black; pockets cut only where they alternate at the
+  checker's period). A render with a glow painted OVER its checker cannot be cut
+  clean — flag it for a re-export, do not tune around it.
+
 ## Discovery — what Daglabs will show you
 
 A species is a **silhouette** until the connected wallet has held one. Discovery is the union
@@ -383,9 +417,10 @@ fails in a full run" (HANDOFF §27: four orphaned servers co-bound to 8731).
 
 **`battle-turn` gates since it was seeded.** Its face attack needs an empty
 rival board with an attacker spare — a state the AI has to concede — and it
-used to be excluded as flaky. Seed 3 reaches it every run (10/10, and under
-CPU load). If a rules or AI change moves that, pick another seed; see HANDOFF
-§27 before softening the assertion.
+used to be excluded as flaky. Seed 4 reaches it every run (10/10). It was seed 3
+until the 2026-09 roster intake: the generated decks deal from the roster, so a
+new species moves the game. If a rules, AI or ROSTER change moves it, pick
+another seed; see HANDOFF §27 before softening the assertion.
 
 ## The AI reads only what its player can see
 

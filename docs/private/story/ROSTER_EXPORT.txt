@@ -207,3 +207,525 @@
      Width band: 10-14
      Line: FINAL  <- from Dredgill
      Flavor: It surfaced mid-bite and never stopped chewing. The tunnels it leaves behind are suspiciously straight, as if it's digging toward something.
+
+036  Angel MK1  [PROVISIONAL]
+     Type: (none yet)   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Angel MK2
+     Flavor: Catalogue entry pending.
+
+037  Angel MK2  [PROVISIONAL]
+     Type: (none yet)   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Angel MK1  -> into Angel MK3
+     Flavor: Catalogue entry pending.
+
+038  Angel MK3  [PROVISIONAL]
+     Type: (none yet)   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Angel MK2
+     Flavor: Catalogue entry pending.
+
+039  Balrog MK1  [PROVISIONAL]
+     Type: Heat   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Balrog MK2
+     Flavor: Catalogue entry pending.
+
+040  Balrog MK2  [PROVISIONAL]
+     Type: Heat   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Balrog MK1  -> into Balrog MK3
+     Flavor: Catalogue entry pending.
+
+041  Balrog MK3  [PROVISIONAL]
+     Type: Heat   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Balrog MK2
+     Flavor: Catalogue entry pending.
+
+042  Bamboon MK1  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Bamboon MK2
+     Flavor: Catalogue entry pending.
+
+043  Bamboon MK2  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Bamboon MK1  -> into Bamboon MK3
+     Flavor: Catalogue entry pending.
+
+044  Bamboon MK3  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Bamboon MK2
+     Flavor: Catalogue entry pending.
+
+045  Codebra MK1  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Codebra MK2
+     Flavor: Catalogue entry pending.
+
+046  Codebra MK2  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Codebra MK1  -> into Codebra MK3
+     Flavor: Catalogue entry pending.
+
+047  Codebra MK3  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Codebra MK2
+     Flavor: Catalogue entry pending.
+
+048  Diamondback MK1  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Diamondback MK2
+     Flavor: Catalogue entry pending.
+
+049  Diamondback MK2  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Diamondback MK1  -> into Diamondback MK3
+     Flavor: Catalogue entry pending.
+
+050  Diamondback MK3  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Diamondback MK2
+     Flavor: Catalogue entry pending.
+
+051  Dragonfly MK1  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Dragonfly MK2
+     Flavor: Catalogue entry pending.
+
+052  Dragonfly MK2  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Dragonfly MK1  -> into Dragonfly MK3
+     Flavor: Catalogue entry pending.
+
+053  Dragonfly MK3  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Dragonfly MK2
+     Flavor: Catalogue entry pending.
+
+054  Giraffe MK1  [PROVISIONAL]
+     Type: (none yet)   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Giraffe MK2
+     Flavor: Catalogue entry pending.
+
+055  Giraffe MK2  [PROVISIONAL]
+     Type: (none yet)   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Giraffe MK1  -> into Giraffe MK3
+     Flavor: Catalogue entry pending.
+
+056  Giraffe MK3  [PROVISIONAL]
+     Type: (none yet)   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Giraffe MK2
+     Flavor: Catalogue entry pending.
+
+057  Gnome MK1  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Gnome MK2
+     Flavor: Catalogue entry pending.
+
+058  Gnome MK2  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Gnome MK1  -> into Gnome MK3
+     Flavor: Catalogue entry pending.
+
+059  Gnome MK3  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Gnome MK2
+     Flavor: Catalogue entry pending.
+
+060  Heatsheep MK1  [PROVISIONAL]
+     Type: Heat   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Heatsheep MK2
+     Flavor: Catalogue entry pending.
+
+061  Heatsheep MK2  [PROVISIONAL]
+     Type: Heat   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Heatsheep MK1  -> into Heatsheep MK3
+     Flavor: Catalogue entry pending.
+
+062  Heatsheep MK3  [PROVISIONAL]
+     Type: Heat   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Heatsheep MK2
+     Flavor: Catalogue entry pending.
+
+063  Kelpip MK1  [PROVISIONAL]
+     Type: Coolant   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Kelpip MK2
+     Flavor: Catalogue entry pending.
+
+064  Kelpip MK2  [PROVISIONAL]
+     Type: Coolant   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Kelpip MK1  -> into Kelpip MK3
+     Flavor: Catalogue entry pending.
+
+065  Kelpip MK3  [PROVISIONAL]
+     Type: Coolant   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Kelpip MK2
+     Flavor: Catalogue entry pending.
+
+066  Magmoth MK1  [PROVISIONAL]
+     Type: Heat   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Magmoth MK2
+     Flavor: Catalogue entry pending.
+
+067  Magmoth MK2  [PROVISIONAL]
+     Type: Heat   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Magmoth MK1  -> into Magmoth MK3
+     Flavor: Catalogue entry pending.
+
+068  Magmoth MK3  [PROVISIONAL]
+     Type: Heat   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Magmoth MK2
+     Flavor: Catalogue entry pending.
+
+069  Meerseek MK1  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Meerseek MK2
+     Flavor: Catalogue entry pending.
+
+070  Meerseek MK2  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Meerseek MK1  -> into Meerseek MK3
+     Flavor: Catalogue entry pending.
+
+071  Meerseek MK3  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Meerseek MK2
+     Flavor: Catalogue entry pending.
+
+072  Mushroom MK1  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Mushroom MK2
+     Flavor: Catalogue entry pending.
+
+073  Mushroom MK2  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Mushroom MK1  -> into Mushroom MK3
+     Flavor: Catalogue entry pending.
+
+074  Mushroom MK3  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Mushroom MK2
+     Flavor: Catalogue entry pending.
+
+075  Opossum MK1  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Opossum MK2
+     Flavor: Catalogue entry pending.
+
+076  Opossum MK2  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Opossum MK1  -> into Opossum MK3
+     Flavor: Catalogue entry pending.
+
+077  Opossum MK3  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Opossum MK2
+     Flavor: Catalogue entry pending.
+
+078  Platypulse MK1  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Platypulse MK2
+     Flavor: Catalogue entry pending.
+
+079  Platypulse MK2  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Platypulse MK1  -> into Platypulse MK3
+     Flavor: Catalogue entry pending.
+
+080  Platypulse MK3  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Platypulse MK2
+     Flavor: Catalogue entry pending.
+
+081  Roadrunner MK1  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Roadrunner MK2
+     Flavor: Catalogue entry pending.
+
+082  Roadrunner MK2  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Roadrunner MK1  -> into Roadrunner MK3
+     Flavor: Catalogue entry pending.
+
+083  Roadrunner MK3  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Roadrunner MK2
+     Flavor: Catalogue entry pending.
+
+084  Sabertooth MK1  [PROVISIONAL]
+     Type: (none yet)   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Sabertooth MK2
+     Flavor: Catalogue entry pending.
+
+085  Sabertooth MK2  [PROVISIONAL]
+     Type: (none yet)   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Sabertooth MK1  -> into Sabertooth MK3
+     Flavor: Catalogue entry pending.
+
+086  Sabertooth MK3  [PROVISIONAL]
+     Type: (none yet)   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Sabertooth MK2
+     Flavor: Catalogue entry pending.
+
+087  Seaslug MK1  [PROVISIONAL]
+     Type: Coolant   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Seaslug MK2
+     Flavor: Catalogue entry pending.
+
+088  Seaslug MK2  [PROVISIONAL]
+     Type: Coolant   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Seaslug MK1  -> into Seaslug MK3
+     Flavor: Catalogue entry pending.
+
+089  Seaslug MK3  [PROVISIONAL]
+     Type: Coolant   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Seaslug MK2
+     Flavor: Catalogue entry pending.
+
+090  Shrub MK1  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Shrub MK2
+     Flavor: Catalogue entry pending.
+
+091  Shrub MK2  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Shrub MK1  -> into Shrub MK3
+     Flavor: Catalogue entry pending.
+
+092  Shrub MK3  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Shrub MK2
+     Flavor: Catalogue entry pending.
+
+093  Sprinkler MK1  [PROVISIONAL]
+     Type: Coolant   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Sprinkler MK2
+     Flavor: Catalogue entry pending.
+
+094  Sprinkler MK2  [PROVISIONAL]
+     Type: Coolant   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Sprinkler MK1  -> into Sprinkler MK3
+     Flavor: Catalogue entry pending.
+
+095  Sprinkler MK3  [PROVISIONAL]
+     Type: Coolant   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Sprinkler MK2
+     Flavor: Catalogue entry pending.
+
+096  Sturgeon MK1  [PROVISIONAL]
+     Type: Coolant   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Sturgeon MK2
+     Flavor: Catalogue entry pending.
+
+097  Sturgeon MK2  [PROVISIONAL]
+     Type: Coolant   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Sturgeon MK1  -> into Sturgeon MK3
+     Flavor: Catalogue entry pending.
+
+098  Sturgeon MK3  [PROVISIONAL]
+     Type: Coolant   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Sturgeon MK2
+     Flavor: Catalogue entry pending.
+
+099  Surgeram MK1  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Surgeram MK2
+     Flavor: Catalogue entry pending.
+
+100  Surgeram MK2  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Surgeram MK1  -> into Surgeram MK3
+     Flavor: Catalogue entry pending.
+
+101  Surgeram MK3  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Surgeram MK2
+     Flavor: Catalogue entry pending.
+
+102  Tesla MK1  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Tesla MK2
+     Flavor: Catalogue entry pending.
+
+103  Tesla MK2  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Tesla MK1  -> into Tesla MK3
+     Flavor: Catalogue entry pending.
+
+104  Tesla MK3  [PROVISIONAL]
+     Type: Surge   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Tesla MK2
+     Flavor: Catalogue entry pending.
+
+105  Therizino MK1  [PROVISIONAL]
+     Type: (none yet)   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Therizino MK2
+     Flavor: Catalogue entry pending.
+
+106  Therizino MK2  [PROVISIONAL]
+     Type: (none yet)   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Therizino MK1  -> into Therizino MK3
+     Flavor: Catalogue entry pending.
+
+107  Therizino MK3  [PROVISIONAL]
+     Type: (none yet)   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Therizino MK2
+     Flavor: Catalogue entry pending.
+
+108  Thistling MK1  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Thistling MK2
+     Flavor: Catalogue entry pending.
+
+109  Thistling MK2  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Thistling MK1  -> into Thistling MK3
+     Flavor: Catalogue entry pending.
+
+110  Thistling MK3  [PROVISIONAL]
+     Type: Root   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Thistling MK2
+     Flavor: Catalogue entry pending.
+
+111  Toughtile MK1  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Toughtile MK2
+     Flavor: Catalogue entry pending.
+
+112  Toughtile MK2  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Toughtile MK1  -> into Toughtile MK3
+     Flavor: Catalogue entry pending.
+
+113  Toughtile MK3  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Toughtile MK2
+     Flavor: Catalogue entry pending.
+
+114  Tremboar MK1  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Tremboar MK2
+     Flavor: Catalogue entry pending.
+
+115  Tremboar MK2  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Tremboar MK1  -> into Tremboar MK3
+     Flavor: Catalogue entry pending.
+
+116  Tremboar MK3  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Tremboar MK2
+     Flavor: Catalogue entry pending.
+
+117  Triceratops MK1  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Triceratops MK2
+     Flavor: Catalogue entry pending.
+
+118  Triceratops MK2  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Triceratops MK1  -> into Triceratops MK3
+     Flavor: Catalogue entry pending.
+
+119  Triceratops MK3  [PROVISIONAL]
+     Type: Ground   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Triceratops MK2
+     Flavor: Catalogue entry pending.
+
+120  Volcamel MK1  [PROVISIONAL]
+     Type: Heat   Classes: (none yet)
+     Width band: 1-4
+     Line: BASE  -> into Volcamel MK2
+     Flavor: Catalogue entry pending.
+
+121  Volcamel MK2  [PROVISIONAL]
+     Type: Heat   Classes: (none yet)
+     Width band: 5-9
+     Line: MID  <- from Volcamel MK1  -> into Volcamel MK3
+     Flavor: Catalogue entry pending.
+
+122  Volcamel MK3  [PROVISIONAL]
+     Type: Heat   Classes: (none yet)
+     Width band: 10-16
+     Line: FINAL  <- from Volcamel MK2
+     Flavor: Catalogue entry pending.

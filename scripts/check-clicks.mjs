@@ -46,6 +46,7 @@ const DEFAULT_JOBS = 3;
 const FLOWS = [
   "pack-reveal.mjs",
   "story-staging.mjs",
+  "scene-provisional.mjs",
   "story-reward.mjs",
   "shop-agegate.mjs",
   "journal.mjs",

@@ -42,7 +42,9 @@ export const name = "battle: draw, play, attack a card, attack the face, end tur
  * scripts/check-clicks.mjs battle-turn` tries one) rather than loosening the
  * check.
  */
-const SEED = Number(process.env.BATTLE_TURN_SEED) || 3;
+/* 4 since the 2026-09 roster intake: with 122 species the dealt decks changed
+   and seed 3 stopped reaching an empty rival board. 4 reaches it 10/10. */
+const SEED = Number(process.env.BATTLE_TURN_SEED) || 4;
 
 /* Nothing here asserts an animation, and under reduced motion a hit applies
    at once instead of behind 900–1250ms of animation. */
