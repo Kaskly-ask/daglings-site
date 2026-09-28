@@ -1,7 +1,11 @@
 /**
  * DAGLINGS — battle simulator.
  *
- *   node scripts/battle-sim.mjs [--blocks N] [--ramp 2,2,3,3,4] [--evolve-div D] [--banking] [--json out.json]
+ *   node scripts/battle-sim.mjs [--economy flat2|ramp-short|ramp-4x3] [--blocks N] [--ramp 2,2,3,3,4]
+ *       [--evolve-div D] [--banking] [--games 1000] [--roster-games 250] [--json out.json]
+ *
+ * Minutes: seat 0 is modelled as the human (Medium plays its moves), seat 1 as
+ * the Medium AI, through scripts/lib/turn-time.mjs.
  *
  * The economy flags are the block-economy experiment (RULES "Open decisions";
  * scripts/economy-stats.mjs). With none of them this is the sim it always was.
@@ -35,7 +39,8 @@ const jsonOut = (() => { const i = ARGS.indexOf("--json"); return i >= 0 ? ARGS[
 const stats = new EconomyStats();
 console.log(`battle-sim: ${ECON.label}`);
 
-const GAMES = 1000;
+const intFlag = (name, d) => { const i = ARGS.indexOf(`--${name}`); return i >= 0 ? Number(ARGS[i + 1]) : d; };
+const GAMES = intFlag("games", 1000);
 const errs = {};
 const turns = [];
 const wins = [0, 0, 0]; // p0, p1, draw
@@ -52,8 +57,11 @@ for (let g = 0; g < GAMES; g++) {
   if (g < 200) for (const id in s.cards) fin[s.cards[id].finish]++;
 
   let guard = 0;
+  stats.onGameStart(0);
   while (!s.over && guard++ < 20000) {
+    const t0 = performance.now();
     const a = AI.next(s, s.active, aiOpts);
+    const ms = performance.now() - t0;
     const r = E.dispatch(s, a);
     if (r.error) {
       // Strip the "Cardname: " prefix so the same refusal counts as one entry.
@@ -61,7 +69,7 @@ for (let g = 0; g < GAMES; g++) {
       errs[key] = (errs[key] || 0) + 1;
       s = E.dispatch(s, { type: 'endTurn', player: s.active }).state;
     } else {
-      stats.onAction(s, a);
+      stats.onAction(s, a, r, ms);
       s = r.state;
       actions++;
     }
@@ -111,7 +119,7 @@ console.log('deterministic', run(42) === run(42));
     readFileSync(fileURLToPath(new URL("../data/daglings.json", import.meta.url)), "utf8")
   );
   const pool = registerRoster(roster);
-  const ROSTER_GAMES = 250;
+  const ROSTER_GAMES = intFlag("roster-games", 250);
   const rErrs = {};
   const rTurns = [];
   const rWins = [0, 0, 0];
@@ -127,15 +135,18 @@ console.log('deterministic', run(42) === run(42));
       rules: ECON.rules,
     });
     let guard = 0;
+    rStats.onGameStart(0);
     while (!s.over && guard++ < 20000) {
+      const t0 = performance.now();
       const a = AI.next(s, s.active, aiOpts);
+      const ms = performance.now() - t0;
       const r = E.dispatch(s, a);
       if (r.error) {
         const key = r.error.replace(/^[A-Z][a-z]+: /, '');
         rErrs[key] = (rErrs[key] || 0) + 1;
         s = E.dispatch(s, { type: 'endTurn', player: s.active }).state;
       } else {
-        rStats.onAction(s, a);
+        rStats.onAction(s, a, r, ms);
         s = r.state;
       }
       for (const pl of s.players) if (pl.bank < 0) throw new Error('negative bank (roster)');

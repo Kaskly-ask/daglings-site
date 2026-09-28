@@ -336,3 +336,67 @@ node scripts/ai-arena.mjs 500 --tiers medium+bank,hard+bank --ramp 2,2,3,3,4 --j
 
 Run six at a time on a shared 12-core machine, the whole set took about four
 hours; Ultra is most of it.
+
+---
+
+## Round 2 — CUT SHORT (2026-09-28)
+
+**This run was stopped by the owner before it finished, and is not to be
+restarted until there are real turn timings.** What it produced is kept here
+as found; nothing below is a finished measurement, and the round-2 brief's
+main runs (the 1000-game sim and the full arena for the three economies,
+ramp-4x3 tuning, the Hard/Ultra retune) did **not** complete.
+
+### What was built (uncommitted at the stop, committed with this note)
+
+- `scripts/lib/turn-time.mjs` — a turn-time model: estimated wall-clock
+  minutes for a human-vs-AI game from its action list. Page delays and
+  animation durations are read from `js/battle-page.js` and `css/battle.css`
+  at import, with their file:line. The **human decision constant is the
+  owner's value: 6 s for every action** (draw, play, attack, change mode,
+  flip, discard, end turn), in one named object (`DECISION_S`) so measured
+  numbers can replace it.
+- `scripts/economy-stats.mjs`, `scripts/battle-sim.mjs`,
+  `scripts/ai-arena.mjs` — minutes and deck-out rate in the stats, and
+  `--economy flat2 | ramp-short | ramp-4x3` presets.
+- No engine or AI change was made; no retune was started. The default-game
+  fingerprint, banking hidden-information and replay tests pass unchanged.
+
+### Partial results
+
+**Scout runs of ramp-4x3-family variants** (Medium vs Medium, real roster,
+**200 games each**; the placeholder-pool figures were 10 games each and are
+not reported). Minutes use the 6 s constant; **the AI's think time is 0 in
+these** (the sim does not time it) — negligible at Medium (~1.5 ms a decision),
+not for Ultra.
+
+| ramp (per player's turn, last value holds) | median turns | p90 turns | median min | p90 min | first-player win | deck-out | median / p90 level | 10+ plays | games with a 10+ card |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2×8, 3×4, 4 | 37 | 56 | 8.9 | 12.9 | 60% | 0% | 2 / 7 | 5.5% | 71% |
+| 2×6, 3×6, 4 | 37 | 54 | 8.5 | 12.5 | 55% | 0% | 3 / 6 | 5.4% | 73% |
+| 2×5, 3×5, 4 | 35 | 50 | 8.3 | 11.9 | 59% | 0% | 3 / 7 | 5.4% | 78.5% |
+| 2×6, 3×3, 4×3, 5 | 36 | 55 | 8.8 | 13.0 | 59.6% | 1% | 3 / 9 | 9.7% | 86.5% |
+| **2×4, 3×4, 4×4, 5** (ramp-4x3 with a ceiling of 5) | 34 | 51 | 8.2 | 12.0 | 60.3% | 0.5% | 3 / 9 | 9.7% | 87% |
+
+**Arena, Easy vs Medium, 500 games each** (the only arena rows that finished):
+ramp-4x3 **44.1%**, ramp-short **42.2%** (round 1's flat-2 baseline: 44.4%).
+The Hard and Ultra rows, and every flat-2 row, were still running at the stop.
+
+### What these partial numbers suggest — not a conclusion
+
+- Every variant scouted lands at a **median of 8–9 estimated minutes**, below
+  the 10–12 target, with the owner's 6 s constant. Real decision times will move
+  this directly: human decisions are ~83% of the modelled time (e.g. 7.6 of 9.1 mean
+  minutes), so the target should be judged with measured numbers, as planned.
+- **A ceiling of 5 is what makes level-10+ cards common** (86–87% of games,
+  9.7% of plays) — the ceiling-4 variants stay at 71–78.5%.
+- **First-player advantage is high in every variant (55–60%)** — worth watching
+  whichever ramp is picked; round 1 measured 54.7% for flat 2.
+- Samples are 200 games: ±~7 points on the win rates.
+
+### To resume
+
+Run the three presets and the ceiling-5 variant through the full 1000-game sim
+and the arena (the commands are in the round-1 section, plus
+`--economy <preset>`), with the owner's measured turn timings in `DECISION_S`
+and the AI's measured think time included; then the retune.

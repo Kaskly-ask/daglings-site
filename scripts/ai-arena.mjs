@@ -2,7 +2,11 @@
  * DAGLINGS — AI tier arena.
  *
  *   node scripts/ai-arena.mjs [games] [--tiers easy,hard,ultra] [--budget 400]
- *       [--blocks N] [--ramp 2,2,3,3,4] [--evolve-div D] [--banking] [--json out.json]
+ *       [--economy flat2|ramp-short|ramp-4x3] [--blocks N] [--ramp 2,2,3,3,4]
+ *       [--evolve-div D] [--banking] [--json out.json]
+ *
+ * Minutes (scripts/lib/turn-time.mjs): the MEDIUM seat is modelled as the
+ * human and the tier's seat as the AI, with the tier's own measured think time.
  *
  * The economy flags are the block-economy experiment (scripts/economy-stats.mjs):
  * the three rules apply to every game, `--banking` turns banking on for EVERY
@@ -68,8 +72,9 @@ const roster = JSON.parse(
 const pool = registerRoster(roster);
 
 /** One game. `tiers[0]` is player 0. Returns 0, 1, or null for a draw. */
-function play(tiers, seed, stats) {
+function play(tiers, seed, stats, humanSeat) {
   const seats = tiers.map(seat);
+  stats.onGameStart(humanSeat);
   let s = E.newGame({
     seed,
     names: [tiers[0], tiers[1]],
@@ -85,7 +90,8 @@ function play(tiers, seed, stats) {
     const a = AI.next(s, p, seats[p].banking
       ? { tier: seats[p].tier, budget: BUDGET, banking: true }
       : { tier: seats[p].tier, budget: BUDGET });
-    ms += performance.now() - t0;
+    const dt = performance.now() - t0;
+    ms += dt;
     decisions++;
     const r = E.dispatch(s, a);
     if (r.error) {
@@ -94,7 +100,7 @@ function play(tiers, seed, stats) {
         (illegal[`${tiers[p]}: ${r.error.replace(/^[A-Z][a-z]+: /, "")}`] || 0) + 1;
       s = E.dispatch(s, { type: "endTurn", player: s.active }).state;
     } else {
-      stats.onAction(s, a);
+      stats.onAction(s, a, r, dt);
       s = r.state;
     }
   }
@@ -124,7 +130,7 @@ for (const tier of TIERS) {
     const asFirst = g % 2 === 0;
     const line = asFirst ? [tier, BASE] : [BASE, tier];
     const seed = g * 7919 + 101;
-    const r = play(line, seed, stats);
+    const r = play(line, seed, stats, asFirst ? 1 : 0);
     turns += r.turns;
     decisions += r.decisions;
     ms += r.ms;
