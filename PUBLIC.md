@@ -28,6 +28,11 @@ listed here, if an entry below matches nothing, or if a file's heading and its
 
 A trailing `/` means every file under that folder.
 
+Reviewed at v60 (2026-10-01), after the seven overnight branches and the 2026-09
+intake merged: every file they added has a line here, each overnight report and
+design doc its own; the 87 provisional species' art is under `assets/` (not in the
+mirror) and their source names doc stays untracked.
+
 ## PUBLIC
 
 **The site.** Served to every visitor already.

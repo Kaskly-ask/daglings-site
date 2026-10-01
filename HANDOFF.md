@@ -1061,9 +1061,10 @@ CLAUDE.md).
 
 ## 16. Where things stand — read this first
 
-### Current state (sw.js v51)
+### Current state (sw.js v60, 2026-10-01)
 
-All on `main`, all deployed on daglings.com. Newest last.
+All on `main`, all deployed on daglings.com. Newest last; **the v52–v60 run is
+at the end of this list.**
 
 **Card art (§34 has the detail).** The one-size mass-box fit is retired. A
 cutout is now placed **as the generator framed it**: full art puts the whole
@@ -1150,8 +1151,38 @@ classifies every file, private docs live in `docs/private/{story,ops}/`, a
 `docs/private/ops/DESIGN_ONCHAIN_CARDS.md` is the design for a card as a
 covenant UTXO on Kaspa L1 (no code yet).
 
-`npm test` is **23 gating click flows**, `battle-turn` included since it was
-seeded, plus the unit checks, in about 1m45s. The intermittent failures were
+**v52–v60: the overnight branches merged, the 87, and the seed fix.** One
+merge per bump, the full suite and the deploy confirmed after each, every
+merged branch deleted (local and origin):
+- **v52 `intake/mk-lines`** — 87 new species (29 three-stage lines, `<animal>mk1-3`),
+  `"provisional": true`, on the site everywhere with a PROVISIONAL tag; the red
+  rule corrected (a red is the red-block variant in its own palette, never
+  inverted; the card says "Red block"; a delivered `_red` is never recoloured
+  and the 23 auto-reds are listed in `composites.json` → `needsRealArt.red`);
+  Daglabs paged at 50 with search; the 87 on the lore page, tagged; the
+  intake page `/dev/intake.html`; silhouettes. CLAUDE.md "Provisional species".
+- **v53 `refactor/site-css-split`** — page CSS in `css/{home,daglabs,deck,trade}.css`.
+- **v54 `design/onchain-cards-v2`** — docs only.
+- **v55 `scale/roster-150`** without its lazy-build Daglabs (the pager replaced
+  it) — the deck builder's Find box, `ASSET_JOBS`, `npm run perf:roster`, §38.
+- **v56 `design/starter-decks`** — three lists, `available: false`.
+- **v57 `feat/trap-cards`** — 8 traps behind `CONFIG.traps` (false), dev-only UI.
+- **v58 `exp/block-economy`** — four candidate fixes behind per-game flags, all
+  off; the ramp is NOT the default. Joined with traps in the engine, match log,
+  AI search, sim and arena.
+- **v59 the seed fix** — 256-bit deal seed on a 128-bit generator, never in the
+  AI's view (forged at every ply in `battle-rules.test.mjs`); `/__assets.json`
+  answers at once (`pending` while the first check runs), which ended the
+  cold-server click-flow timeouts.
+- **v60 the second names pass** — `NEW_ROSTER_NAMES.md` re-applied (types:
+  dragonfly and seaslug Heat, triceratops and kelpip Root).
+
+Fingerprints moved on the way, each with its reason beside it: the
+battle-turn seed (now 1), the trap tests' seeds, `roster-scale.test`'s
+below-the-cap proof (now on Season 1's 35), and `battle-economy.test`'s roster
+and Easy hashes. None of the bars was lowered.
+
+`npm test` is **27 gating click flows** plus the unit checks, about 1m20s. The intermittent failures were
 orphaned dev servers co-bound to :8731 (§27); the harness now starts its own
 server on a free port.
 
@@ -1172,10 +1203,15 @@ before touching the code.
 
 Ordered by how likely they are to matter.
 
-1. ~~**`battle-turn` does not gate**~~ — **done 2026-09-27** (§27). No dev hook
-   was needed: the only luck was the deal, `Math.random()` in `newGame()`, and
-   the flow now seeds it before the page loads. Seed 3 reaches the empty rival
-   board every run. Every click-driven flow gates.
+1. **The 87 are provisional.** Promote each at `/dev/intake.html` when its art
+   and copy are final. Seven renders need a re-export with true transparency
+   and 51 cut sides need `art_feather` or a regeneration —
+   `docs/private/story/NEW_ROSTER_2026-09.md` lists both. 23 Season 1 species
+   still show an auto-red placeholder (`needsRealArt.red`).
+1a. **In flight, not on main:** the battle and menu music (a branch), the
+   lore-page lazy still cards (`perf:lore`), the 20-gear trap set behind
+   `CONFIG.traps` with an opt-in "Rig gear (beta)" toggle, and the campaign
+   decks from `docs/private/story/DESIGN_CAMPAIGN_DECKS.md`.
 2. **The battle board cannot show type or stats on a phone.** Four slots across
    a 390px screen, each cell 1.4x the card to allow the defence rotation, puts
    the ceiling at ~53px — and pushing toward it is what reintroduced horizontal
