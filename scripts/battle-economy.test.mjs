@@ -59,7 +59,11 @@ function playOut(s, tiers, opts = {}) {
   const GOLDEN = {
     fresh: "c1baf3b342ac114a",
     placeholderMedium: "87f2865e3c7f8638",
-    placeholderHardEasy: "fc4f2f8da97637a8",
+    /* fc4f2f8da97637a8 until the 256-bit seed fix: Easy's misplays were seeded
+       from s.seed, which the AI's view no longer holds (js/ai-view.js), so they
+       now seed from public state alone and Easy plays differently. Medium-v-Medium
+       above is unmoved — the engine and the other tiers did not change. */
+    placeholderHardEasy: "0b8ff311c6bae215",
     roster: "1a16c18dd353ae3f",
   };
 

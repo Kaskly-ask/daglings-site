@@ -419,10 +419,19 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
 
         Absent in production, where the fetch simply fails and the banner
         never appears.
+
+        ANSWERS AT ONCE. It used to wait for the full content-hash art check,
+        which on a fresh server takes 3-17 s under load — and every dev
+        affordance (isDevServer(), the banner, the trade toggle, Story's dev
+        tools) waits on this response, so click flows timed out on a cold
+        server. Now a check still running answers {pending: true} and the
+        banner asks again; the answer itself is unchanged.
         """
-        status = ART_STATUS.get()
+        status = ART_STATUS.get(wait=0)
+        pending = status.get("unknown") == "the check is still running"
         body = json.dumps({"stale": status["stale"], "ok": status["ok"],
-                           **({"unknown": status["unknown"]} if "unknown" in status else {})}).encode("utf-8")
+                           **({"pending": True} if pending else {}),
+                           **({"unknown": status["unknown"]} if "unknown" in status and not pending else {})}).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))

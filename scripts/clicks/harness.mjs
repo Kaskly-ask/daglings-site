@@ -311,6 +311,18 @@ export async function seedAndHurry(page, seed, { hurry = true } = {}) {
     (seed, hurry) => {
       let x = seed >>> 0;
       Math.random = () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+      /* The deal seed comes from crypto.getRandomValues now (256 bits,
+         js/battle-engine.js newSeed), so a seeded flow pins that too — from
+         its own stream, so the deal and every Math.random use stay apart. */
+      let y = (seed ^ 0x6a09e667) >>> 0;
+      crypto.getRandomValues = (arr) => {
+        const bytes = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
+        for (let i = 0; i < bytes.length; i++) {
+          y = (Math.imul(y, 1664525) + 1013904223) >>> 0;
+          bytes[i] = y >>> 24;
+        }
+        return arr;
+      };
       if (!hurry) return;
       const st = window.setTimeout;
       window.setTimeout = function (f, ms, ...a) {

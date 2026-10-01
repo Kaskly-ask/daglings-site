@@ -123,7 +123,22 @@ export function registerSpecies(key, def) {
   return def;
 }
 
-/* ---------------- RNG (mulberry32) ---------------- */
+/* ---------------- RNG ----------------
+   TWO GENERATORS, chosen by the seed's shape, never by a flag.
+
+   A DEAL SEED is 256 bits: 64 lowercase hex characters, from newSeed() (the
+   platform's CSPRNG). It drives xoshiro128**, whose state is 128 bits, folded
+   from the seed's eight 32-bit words. The old deal seed was 32 bits with 32 bits
+   of state: anyone who had seen their opening hand could search all 2^32 deals
+   offline and read the rival's hand and both draw orders (docs/private/ops/
+   DESIGN_ONCHAIN_CARDS.md §9e). 2^128 is not searchable.
+
+   A NUMBER seed keeps mulberry32 exactly as it was, so every recorded game,
+   test fixture and fallback-deck build replays bit for bit. Only fresh deals
+   use the 256-bit path — js/battle-page.js asks newSeed() for every game.
+
+   state.rng is a number (mulberry32) or a four-word array (xoshiro128**); the
+   AI never sees either (js/ai-view.js replaces both). */
 function step(a) {
   a = (a + 0x6d2b79f5) >>> 0;
   let t = a;
@@ -131,7 +146,56 @@ function step(a) {
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return [a, ((t ^ (t >>> 14)) >>> 0) / 4294967296];
 }
-function rand(s) { const [a, r] = step(s.rng); s.rng = a; return r; }
+const rotl = (x, k) => ((x << k) | (x >>> (32 - k))) >>> 0;
+/** xoshiro128**: one draw from a four-word state, in place. */
+function stepX(st) {
+  const r = Math.imul(rotl(Math.imul(st[1], 5) >>> 0, 7), 9) >>> 0;
+  const t = (st[1] << 9) >>> 0;
+  st[2] = (st[2] ^ st[0]) >>> 0;
+  st[3] = (st[3] ^ st[1]) >>> 0;
+  st[1] = (st[1] ^ st[2]) >>> 0;
+  st[0] = (st[0] ^ st[3]) >>> 0;
+  st[2] = (st[2] ^ t) >>> 0;
+  st[3] = rotl(st[3], 11);
+  return r / 4294967296;
+}
+const SEED256 = /^[0-9a-f]{64}$/;
+/** Is this a 256-bit deal seed (64 lowercase hex characters)? */
+export const isSeed256 = (seed) => typeof seed === "string" && SEED256.test(seed);
+/** A fresh 256-bit deal seed from the platform's CSPRNG. */
+export function newSeed() {
+  const b = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(b);
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+/** The 128-bit generator state a 256-bit seed folds to (never all zero). */
+function stateOf(seed) {
+  const w = [];
+  for (let i = 0; i < 8; i++) w.push(parseInt(seed.slice(i * 8, i * 8 + 8), 16) >>> 0);
+  const st = [0, 1, 2, 3].map((i) => (w[i] ^ rotl(w[i + 4], 13)) >>> 0);
+  if (!(st[0] | st[1] | st[2] | st[3])) st[0] = 0x9e3779b9;
+  for (let i = 0; i < 8; i++) stepX(st); // warm up past the seed's own words
+  return st;
+}
+/**
+ * A 32-bit number drawn from a deal seed, for the things that still take one —
+ * the fallback deck's per-card rolls (buildDeck, battle-pool's deckFor). A
+ * number seed gives `(seed ^ salt) >>> 0`, exactly the old derivation; a 256-bit
+ * seed gives one word of its own generator, salted. It shapes a GENERATED
+ * deck's rolls only: the deal itself — shuffles, draws, every random effect —
+ * runs on the full 128-bit state.
+ */
+export function subSeed(seed, salt) {
+  if (!isSeed256(seed)) return ((seed >>> 0) ^ (salt >>> 0)) >>> 0;
+  const st = stateOf(seed);
+  st[0] = (st[0] ^ (salt >>> 0)) >>> 0;
+  for (let i = 0; i < 4; i++) stepX(st);
+  return Math.floor(stepX(st) * 4294967296) >>> 0;
+}
+function rand(s) {
+  if (Array.isArray(s.rng)) return stepX(s.rng);
+  const [a, r] = step(s.rng); s.rng = a; return r;
+}
 export function makeRng(seed) { let a = seed >>> 0; return () => { const [n, r] = step(a); a = n; return r; }; }
 
 /* ---------------- Card rolls (booster rules, RULES §3b) ----------------
@@ -807,14 +871,15 @@ export function normaliseRules(rules) {
   return Object.keys(out).length ? out : null;
 }
 
-export function newGame({ seed = (Math.random() * 2 ** 32) >>> 0, names = ['Player 1', 'Player 2'], decks, rules, traps = CONFIG.traps } = {}) {
+export function newGame({ seed = newSeed(), names = ['Player 1', 'Player 2'], decks, rules, traps = CONFIG.traps } = {}) {
   const r = normaliseRules(rules);
-  const s = { seed, rng: seed >>> 0, turn: 1, active: 0, phase: 'draw', winner: null, over: false, draw: false, discardDue: null, nextId: 1,
+  if (typeof seed === 'string' && !isSeed256(seed)) throw new Error('a deal seed is a number or 64 lowercase hex characters');
+  const s = { seed, rng: isSeed256(seed) ? stateOf(seed) : seed >>> 0, turn: 1, active: 0, phase: 'draw', winner: null, over: false, draw: false, discardDue: null, nextId: 1,
     players: names.map((name) => ({ name, life: CONFIG.startLife, bank: 0, deck: [], hand: [], board: [], grave: [] })),
     cards: {}, log: [], events: [] };
   if (r) s.rules = r;
   for (let p = 0; p < 2; p++) {
-    const list = decks && decks[p] ? decks[p] : buildDeck((seed ^ (0x9e3779b9 * (p + 1))) >>> 0);
+    const list = decks && decks[p] ? decks[p] : buildDeck(subSeed(seed, (0x9e3779b9 * (p + 1)) >>> 0));
     for (const spec of list) { const c = makeCard(s, spec, p); s.players[p].deck.push(c.id); }
     shuffle(s, s.players[p].deck);
     for (let i = 0; i < CONFIG.startHand; i++) draw(s, p);

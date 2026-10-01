@@ -32,6 +32,7 @@ import { connect, getHoldings, getAddress, getState } from "./wallet.js";
 import { activeDeckSpecs } from "./decks.js";
 import { mint } from "./mint.js";
 import { rollFor } from "./roll.js";
+import { subSeed } from "./battle-engine.js";
 import { tilted } from "./tilt.js";
 import * as C from "./campaign.js";
 import {
@@ -697,7 +698,10 @@ function loanerNoReward(d) {
  */
 function reward(d, seed) {
   return new Promise((resolve) => {
-    const options = C.rewardOptions(d, seed >>> 0, rollFor, speciesById);
+    /* A 256-bit deal seed is a string, and the reward pick takes a 32-bit draw
+       from it. A number seed (a duel recorded before) picks exactly as it did. */
+    const pick = typeof seed === "string" ? subSeed(seed, 0x52455744) : (seed ?? 0) >>> 0;
+    const options = C.rewardOptions(d, pick, rollFor, speciesById);
     if (!options.length) return resolve();
 
     const root = el("div", "dg-reward");

@@ -171,8 +171,19 @@ export function redact(state, viewer) {
       if (isTrapHidden(s.trapCards[id], viewer)) s.trapCards[id].trap = null;
     }
   }
+  /* THE SEED AND THE GENERATOR STATE ARE HIDDEN INFORMATION TOO. Re-running
+     the deal from either reveals every card above, so the view holds neither:
+     no seed, and a FIXED public generator state of the same shape, so a search
+     that dispatches a random effect still runs — on a stream that says nothing
+     about the real one. scripts/battle-rules.test.mjs rewrites both and asserts
+     every tier decides the same. */
+  delete s.seed;
+  s.rng = Array.isArray(s.rng) ? [...PUBLIC_RNG] : PUBLIC_RNG[0];
   return s;
 }
+
+/** The generator state the AI's view carries instead of the real one. */
+const PUBLIC_RNG = Object.freeze([0x9e3779b9, 0x243f6a88, 0xb7e15162, 0x6a09e667]);
 
 /**
  * Every card id the viewer may not read, for the test and for assertions.

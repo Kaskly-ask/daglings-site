@@ -162,7 +162,12 @@ export function next(s, p, opts = {}) {
  * taken, so folding them in gives both.
  */
 function decisionSeed(s, p) {
-  let h = (0x9e3779b9 ^ (s.seed >>> 0)) >>> 0;
+  /* PUBLIC STATE ONLY. This used to start from `s.seed`, which the AI's view no
+     longer holds (js/ai-view.js) — a seed is the whole deal. What follows is all
+     on the board: the turn, the next card id, both players' life, bank and pile
+     sizes. Two different games still reach different seeds, because their
+     public histories differ. */
+  let h = 0x9e3779b9 >>> 0;
   h = Math.imul(h ^ s.turn, 0x85ebca6b);
   h = Math.imul(h ^ p, 0xc2b2ae35);
   h = Math.imul(h ^ s.nextId, 0x27d4eb2f);

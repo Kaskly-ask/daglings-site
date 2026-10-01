@@ -404,9 +404,10 @@ Things to know before writing one:
   `open()` already proves the page booted (the nav is injected by each page's
   entry module) and waits for the network to go quiet; a fixed `wait()` is
   only for a negative that needs a window to show itself in.
-- **A battle is seeded** with `seedAndHurry(page, seed)` — the page's only
-  randomness is `Math.random()` at the deal, and the engine and AI are
-  deterministic from there, so a seeded flow plays the same game every run.
+- **A battle is seeded** with `seedAndHurry(page, seed)`, which pins both
+  `Math.random()` and `crypto.getRandomValues()` (the 256-bit deal seed comes
+  from the latter), and the engine and AI are deterministic from there, so a
+  seeded flow plays the same game every run.
 - **`export const reducedMotion = true`** when a flow asserts nothing about
   motion; the runner emulates `prefers-reduced-motion`. `pack-reveal` (the
   wind-up) and `story-staging` (holds, typewriter) run at full motion.
@@ -424,10 +425,10 @@ fails in a full run" (HANDOFF §27: four orphaned servers co-bound to 8731).
 
 **`battle-turn` gates since it was seeded.** Its face attack needs an empty
 rival board with an attacker spare — a state the AI has to concede — and it
-used to be excluded as flaky. Seed 4 reaches it every run (10/10). It was seed 3
-until the 2026-09 roster intake: the generated decks deal from the roster, so a
-new species moves the game. If a rules, AI or ROSTER change moves it, pick
-another seed; see HANDOFF §27 before softening the assertion.
+used to be excluded as flaky. Seed 1 reaches it every run (10/10). It was seed 3,
+then 4 after the 2026-09 roster intake (the generated decks deal from the roster),
+then 1 when deals moved to the 256-bit seed. If a rules, AI, ROSTER or SEED change
+moves it, pick another seed; see HANDOFF §27 before softening the assertion.
 
 ## The AI reads only what its player can see
 
@@ -451,7 +452,14 @@ running `dispatch` on cloned states.
   tiers choose the same move. It has been verified against a real leak — do not
   weaken it.
 - **No `Math.random` in the decision path.** Easy's misplays are seeded off the
-  state so a game replays identically.
+  PUBLIC state so a game replays identically.
+- **The deal seed is 256 bits and the AI never holds it.** `newSeed()` in
+  `js/battle-engine.js` (64 hex characters, from the CSPRNG) drives xoshiro128**
+  (128-bit state); a 32-bit seed could be searched offline from one's own opening
+  hand. A NUMBER seed keeps the old mulberry32, so recorded games and fixtures
+  replay exactly. `redact()` deletes `seed` and swaps `rng` for a fixed public
+  state, and `battle-rules.test.mjs` forges both at every ply and asserts every
+  tier answers the same (verified failing with the seed let back in).
 - **Cap the search in WORK, never in time.** `STATE_BUDGET` in `js/ai-search.js`
   is a count of evaluated states, and a wall clock must never come back. A clock
   makes the move a function of the machine: the same position on a slower phone

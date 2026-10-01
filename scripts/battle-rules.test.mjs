@@ -976,3 +976,59 @@ for (const [atk, def, expect] of [[3, 5, 'attacker dies'], [5, 5, 'nothing'], [7
     console.log(`ai replay with traps ok — 4 tiers, ${checkedAll} AI decisions re-asked, ${setAll} traps set, ${sprung} sprung`);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   THE DEAL SEED IS 256 BITS, AND THE AI NEVER HOLDS IT.
+
+   A 32-bit seed could be recovered offline from one's own opening hand
+   (DESIGN_ONCHAIN_CARDS §9e), and it, or the generator state, re-runs the deal
+   and reveals every hidden card. So: a fresh deal seed is 64 hex characters on
+   a 128-bit generator; a number seed still deals exactly as before; the AI's
+   view carries no seed and a fixed public generator state; and rewriting the
+   real seed and stream does not move any tier's decision.
+   --------------------------------------------------------------------------- */
+{
+  const AI = await import('../js/battle-ai.js');
+  const { redact } = await import('../js/ai-view.js');
+  const roster = JSON.parse(readFileSync(new URL('data/daglings.json', root), 'utf8'));
+  const { registerRoster } = await import('../js/battle-pool.js');
+  const pool = registerRoster(roster);
+  const decks = [pool.deckFor(11), pool.deckFor(12)];
+  const hands = (g) => g.players.map((pl) => pl.hand.map((id) => g.cards[id].species));
+
+  const seed = E.newSeed();
+  assert(E.isSeed256(seed), 'newSeed gives 64 lowercase hex characters');
+  assert.notEqual(seed, E.newSeed(), 'two fresh seeds differ');
+  const a = E.newGame({ seed, decks }), b = E.newGame({ seed, decks });
+  assert.deepEqual(hands(a), hands(b), 'the same 256-bit seed deals the same game');
+  assert(Array.isArray(a.rng) && a.rng.length === 4, 'a 256-bit seed runs the 128-bit generator');
+  const other = E.newGame({ seed: seed.slice(0, 63) + (seed[63] === '0' ? '1' : '0'), decks });
+  assert.notDeepEqual(hands(other), hands(a), 'one bit of seed changes the deal');
+  assert.equal(typeof E.newGame({ seed: 12345, decks }).rng, 'number', 'a number seed keeps the old generator');
+  assert.throws(() => E.newGame({ seed: 'abc', decks }), /deal seed/);
+
+  // The view: no seed, and a generator state that is not the real one.
+  const view = redact(a, 1);
+  assert(!('seed' in view), "the AI's view holds no seed");
+  assert.notDeepEqual(view.rng, a.rng, "the AI's view holds no real generator state");
+  assert.deepEqual(redact(other, 1).rng, view.rng, 'and the stand-in is the same for every game');
+
+  /* EVERY decision of a game, not one position: Easy misplays three times in
+     ten, so one position can pass with Easy reading the seed and simply not
+     misplaying there (it did, on the first draft of this check). At each ply
+     the real seed and stream are rewritten and every tier must answer the same. */
+  let g = a, compared = 0;
+  for (let i = 0; i < 60 && !g.over; i++) {
+    const who = g.discardDue != null ? g.discardDue : g.active;
+    const forged = structuredClone(g);
+    forged.seed = E.newSeed();
+    forged.rng = [1 + i, 2, 3, 4];
+    for (const tier of AI.TIERS.map((t) => t.id)) {
+      assert.deepEqual(AI.next(forged, who, { tier }), AI.next(g, who, { tier }), `${tier} moved when the seed changed (ply ${i})`);
+      compared++;
+    }
+    g = E.dispatch(g, AI.next(g, who, { tier: 'easy' })).state;
+  }
+  assert(compared >= 120, `only ${compared} decisions compared`);
+  console.log('deal seed ok — 256 bits, 128-bit generator, never in the AI\'s view, every tier unmoved by it');
+}

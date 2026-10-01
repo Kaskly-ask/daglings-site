@@ -207,7 +207,7 @@ function freshUI() {
  * then traded a card out of it would play a stranger's cards and wonder why.
  */
 function playerDeck(seed) {
-  const generated = () => pool?.deckFor(seed ^ 0x51ed270b);
+  const generated = () => pool?.deckFor(E.subSeed(seed, 0x51ed270b));
   if (!wallet.connected) {
     /* THE LOANER, AND IT IS NAMED NOW. This branch has always dealt a playable
        deck to a wallet-less player — which is the right behaviour and is why
@@ -250,14 +250,16 @@ function newGame() {
      campaign duel the server issues it — a player who picks their own seed
      picks their own opening hand, and picks it again until they like it. The
      match log records whichever seed was used, so swapping the source later
-     changes this line and nothing downstream (HANDOFF; js/match-log.js). */
-  const seed = (Math.random() * 2 ** 32) >>> 0;
+     changes this line and nothing downstream (HANDOFF; js/match-log.js).
+     256 BITS, from the platform's CSPRNG (js/battle-engine.js newSeed): a
+     32-bit seed could be searched offline from one's own opening hand. */
+  const seed = E.newSeed();
   const mine = pool ? playerDeck(seed) : { specs: undefined, note: null };
   deckNote = mine.note;
   deckName = mine.name ?? null;
   deckLoaner = !!mine.loaner;
   const decks = pool
-    ? [mine.specs, campaign ? campaign.deck.cards : pool.deckFor(seed ^ 0x9e3779b9)]
+    ? [mine.specs, campaign ? campaign.deck.cards : pool.deckFor(E.subSeed(seed, 0x9e3779b9))]
     : undefined;
   barks = T ? T.newBarkMemory() : null;
   barkCtx = campaign && Story?.barkContext ? Story.barkContext(campaign.id) : { rotation: 0, heard: new Set() };
@@ -788,7 +790,7 @@ function render() {
      as "no deck" rather than as "a deck that is not yours". */
   const playing = deckName ?? (deckLoaner ? LOANER_DECK_NAME : null);
   $("dg-seed").textContent =
-    `Seed ${S.seed} · turn ${S.turn}` + (playing ? ` · playing "${playing}"` : "");
+    `Seed ${String(S.seed).slice(0, 12)}… · turn ${S.turn}` + (playing ? ` · playing "${playing}"` : "");
   const noteEl = $("dg-decknote");
   noteEl.textContent = deckNote ?? "";
   noteEl.hidden = !deckNote;

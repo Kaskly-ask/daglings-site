@@ -64,7 +64,8 @@ export function newLog({ seed, decks, names, aiPlayer = 1, tier = null, rules = 
   const r = E.normaliseRules(rules);
   const log = {
     v: r || banking ? LOG_VERSION_RULES : LOG_VERSION,
-    seed: seed >>> 0,
+    // A 256-bit deal seed is recorded whole; a number seed as it always was.
+    seed: E.isSeed256(seed) ? seed : seed >>> 0,
     names: names ? [...names] : undefined,
     decks: decks ? decks.map((d) => d.map((spec) => ({ ...spec }))) : undefined,
     ...(traps ? { traps: true } : {}),

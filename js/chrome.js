@@ -376,7 +376,7 @@ function buildVoidField({ count, peak, size }) {
  * fails, and nothing renders — so this costs a 404 in prod and catches the
  * "why is the old art still showing" trap in dev.
  */
-async function warnIfStaleArt() {
+async function warnIfStaleArt(tries = 0) {
   let report;
   try {
     const res = await fetch("/__assets.json", { cache: "no-store" });
@@ -384,6 +384,12 @@ async function warnIfStaleArt() {
     report = await res.json();
   } catch {
     return; // not the dev server; nothing to say
+  }
+  /* The dev server answers at once and says `pending` while its first art
+     check runs (tools/serve.py), so ask again rather than wait on the request. */
+  if (report?.pending) {
+    if (tries < 30) setTimeout(() => warnIfStaleArt(tries + 1), 2000);
+    return;
   }
   if (!report?.stale?.length) return;
 
