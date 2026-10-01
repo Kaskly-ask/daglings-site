@@ -109,7 +109,8 @@ export function titlesFor(species, standings) {
 
   /* Types in roster order rather than alphabetical, so the panel reads the same
      way as the filter row on the page. */
-  const types = [...new Set(species.map((s) => s.type))];
+  // A provisional species with no type yet belongs to no type's set.
+  const types = [...new Set(species.map((s) => s.type).filter(Boolean))];
   const byType = types.map((type) => {
     const of = species.filter((s) => s.type === type);
     const n = of.filter((s) => held(s.id)).length;

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Roster intake</title>
+<meta name="color-scheme" content="dark">
+<base href="/">
+<link rel="icon" href="data:,">
+<!--
+  DEV ONLY. Fill in a PROVISIONAL species (data/daglings.json "provisional":
+  true) — name, type, classes, band, flavor, lore — and Save it or Promote it.
+  Saving writes the roster and a private lore draft; promoting also drops the
+  flag, writes the lore into the lore page's source doc and rebuilds
+  data/lore.json. Both go through POST /__intake, which only tools/serve.py
+  answers (tools/intake.py holds the rules and the lint).
+
+  THE LINT: a species promotes only with a real name (not the "Angel MK1"
+  filename placeholder), a type, a flavor that is not "Catalogue entry
+  pending.", and lore. The page checks it as you type; the server checks it
+  again and refuses.
+
+  Same rules as /dev/composites.html: not in the nav, not precached (dev/ is
+  outside the service worker's list), gated on /__assets.json, and blocked on
+  the live site by _redirects.
+-->
+<link rel="stylesheet" href="css/card.css">
+<style>
+  :root { --bg: #0a0e16; --panel: #0f1622; --line: #1f2a3a; --text: #d8e2ee; --muted: #8595aa; --teal: #5ff2d0; --amber: #ffb23f; --bad: #ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "IBM Plex Sans", system-ui, sans-serif; }
+  header { padding: 14px 16px 8px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; }
+  h1 { font: 600 19px/1.2 "Chakra Petch", system-ui, sans-serif; margin: 0; }
+  header p { margin: 0; color: var(--muted); max-width: 70ch; }
+  .tabs { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .tab { background: #111827; color: var(--text); border: 1px solid var(--line); padding: 3px 10px; font: inherit; cursor: pointer; }
+  .tab[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  main { padding: 0 16px 40px; display: grid; gap: 14px; }
+  .line { border: 1px solid var(--line); background: var(--panel); padding: 12px; }
+  .line > h2 { font: 600 15px/1.2 "Chakra Petch", system-ui, sans-serif; margin: 0 0 10px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+  .entry { display: grid; grid-template-columns: 170px 1fr; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .entry:first-of-type { border-top: 0; }
+  .entry__card { width: 170px; }
+  form { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; align-content: start; }
+  label { display: grid; gap: 3px; color: var(--muted); font-size: 12px; }
+  label.wide { grid-column: 1 / -1; }
+  input, select, textarea { font: inherit; color: var(--text); background: #0b111b; border: 1px solid var(--line); padding: 5px 7px; width: 100%; }
+  textarea { min-height: 3.4em; resize: vertical; }
+  .band { display: flex; gap: 6px; }
+  .count { justify-self: end; font-size: 11px; }
+  .lint { grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; font-size: 12.5px; }
+  .lint li { color: var(--amber); }
+  .lint li.ok { color: var(--teal); }
+  .actions { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button.act { background: #111827; color: var(--text); border: 1px solid var(--line); padding: 6px 14px; font: 600 13px/1 "Chakra Petch", system-ui, sans-serif; cursor: pointer; }
+  button.act--promote { border-color: var(--teal); color: var(--teal); }
+  button.act:disabled { opacity: 0.4; cursor: not-allowed; }
+  .status { font-size: 12.5px; color: var(--muted); }
+  .status.bad { color: var(--bad); }
+  .gate { padding: 24px 16px; color: var(--muted); }
+  @media (max-width: 560px) { .entry { grid-template-columns: 1fr; } .entry__card { width: 150px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Roster intake</h1>
+  <p>Provisional species, grouped by evolution line. Save keeps the entry provisional; Promote makes it final and needs a real name, a type, flavor and lore.</p>
+  <div class="tabs" id="filters"></div>
+  <span class="status" id="summary"></span>
+</header>
+<main id="lines"></main>
+<script type="module" src="dev/intake.js"></script>
+</body>
+</html>

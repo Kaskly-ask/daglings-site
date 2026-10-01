@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Silhouette sheet</title>
+<meta name="color-scheme" content="dark">
+<base href="/">
+<link rel="icon" href="data:,">
+<!--
+  DEV ONLY. Every species' silhouette (assets/daglings/silhouettes/<id>.png,
+  written by scripts/make-silhouettes.mjs from the blue cutout) on one screen,
+  in collection order, on the cutscene's void and on a light ground — the light
+  one is where a stray pixel of backdrop left in a cutout shows up as ink.
+  ?only=provisional narrows it to the 2026-09 intake.
+
+  Same rules as the other dev pages: not in the nav, not precached, gated on
+  /__assets.json, blocked on the live site by _redirects.
+-->
+<style>
+  :root { --bg: #0a0e16; --line: #1f2a3a; --text: #d8e2ee; --muted: #8595aa; --teal: #5ff2d0; --amber: #ffb23f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 "IBM Plex Sans", system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; padding: 10px 16px 6px; }
+  h1 { font: 600 17px/1.2 "Chakra Petch", system-ui, sans-serif; margin: 0; }
+  header p { margin: 0; color: var(--muted); }
+  header label { color: var(--muted); display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+  .sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; padding: 6px 16px 16px; }
+  figure { margin: 0; }
+  .stage { aspect-ratio: 1; display: grid; place-items: center; padding: 8px; border: 1px solid var(--line);
+    background: radial-gradient(circle at 50% 40%, #16324a, var(--bg) 70%); }
+  body.light .stage { background: #e9eef5; }
+  body.light .stage img { filter: none; }
+  /* On the void the ink is lit from behind, as a cutscene stands it. */
+  .stage img { max-width: 100%; max-height: 100%; filter: drop-shadow(0 0 6px rgba(95, 242, 208, 0.55)); }
+  figcaption { color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+  figcaption b { color: var(--text); font-weight: 600; }
+  .prov { color: var(--amber); }
+  .gate { padding: 24px 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Silhouettes</h1>
+  <p id="summary"></p>
+  <label><input type="checkbox" id="light"> light ground</label>
+</header>
+<main class="sheet" id="sheet"></main>
+<script type="module">
+  import { isDevServer } from "./js/dev.js";
+
+  const sheet = document.getElementById("sheet");
+  if (!(await isDevServer())) {
+    document.body.replaceChildren(Object.assign(document.createElement("p"), { className: "gate", textContent: "Dev server only (python tools/serve.py)." }));
+  } else {
+    const only = new URLSearchParams(location.search).get("only");
+    const [roster, index] = await Promise.all([
+      fetch("data/daglings.json", { cache: "no-store" }).then((r) => r.json()),
+      fetch("assets/daglings/silhouettes/index.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { ids: [] })),
+    ]);
+    const has = new Set(index.ids);
+    const bust = Date.now();
+    let shown = 0;
+    roster.forEach((sp, i) => {
+      if (only === "provisional" && !sp.provisional) return;
+      if (!has.has(sp.id)) return;
+      shown++;
+      const fig = document.createElement("figure");
+      const stage = document.createElement("div");
+      stage.className = "stage";
+      const img = new Image();
+      img.alt = sp.name;
+      img.loading = "lazy";
+      img.src = `assets/daglings/silhouettes/${sp.id}.png?t=${bust}`;
+      stage.append(img);
+      const cap = document.createElement("figcaption");
+      cap.innerHTML = `${String(i + 1).padStart(3, "0")} · <b></b> <span></span>`;
+      cap.querySelector("b").textContent = sp.id;
+      if (sp.provisional) Object.assign(cap.querySelector("span"), { className: "prov", textContent: "provisional" });
+      fig.append(stage, cap);
+      sheet.append(fig);
+    });
+    const missing = roster.filter((s) => !has.has(s.id)).map((s) => s.id);
+    document.getElementById("summary").textContent =
+      `${shown} shown · ${roster.length} species · no cutout, no silhouette: ${missing.join(", ") || "none"}`;
+    document.getElementById("light").addEventListener("change", (e) => document.body.classList.toggle("light", e.target.checked));
+  }
+</script>
+</body>
+</html>

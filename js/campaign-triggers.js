@@ -35,7 +35,7 @@
 
 /** Every trigger a doc line may name, as a pattern. The build check's set. */
 export const TRIGGERS =
-  /^(start|idle|signature|play:[a-z-]+|lost:[a-z-]+|lost|kill|player-wide|red-enters|finishing-blow|attacked-direct|low-life|player-low-life|double-team|rush|reveal|freeze|drain|guard|burn|blocks|flip|shift)$/;
+  /^(start|idle|signature|play:[a-z0-9-]+|lost:[a-z0-9-]+|lost|kill|player-wide|red-enters|finishing-blow|attacked-direct|low-life|player-low-life|double-team|rush|reveal|freeze|drain|guard|burn|blocks|flip|shift)$/;
 
 /** Flags a doc line may carry, `- low-life [first-ever] → …`. */
 export const FLAGS = ["first-ever"];

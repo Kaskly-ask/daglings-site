@@ -138,6 +138,18 @@
   color: var(--ink);
 }
 
+/* A provisional entry's tag: the amber Daglabs uses on the same species' cell. */
+.lore__prov {
+  align-self: center;
+  flex: none;
+  padding: 2px 8px;
+  border: 1px dashed #ffb23f;
+  color: #ffb23f;
+  font-size: 0.5em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
 /* The collection number, which is also the block's id and the key a future
    audio clip hangs off. Monospace so the 35 of them form a column. */
 .lore__num {

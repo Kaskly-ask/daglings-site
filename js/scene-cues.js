@@ -92,12 +92,21 @@ export function cueProblems(cue) {
 
 /**
  * Longest names first, so "Carapace" is not found inside "Carapex"'s line.
+ *
+ * A species is found by its NAME and by its ROSTER ID. The id is what stays
+ * put: the 2026-09 intake added species whose names are placeholders ("Angel
+ * MK1") until /dev/intake.html promotes them, so a scene written against
+ * `angelmk1` keeps staging the same creature through the rename. An id is
+ * matched as a whole word only, never pluralised — nobody writes "angelmk1s".
  * @param {object[]} roster  data/daglings.json species
  */
 export function speciesIndex(roster) {
-  return [...roster]
-    .sort((a, b) => b.name.length - a.name.length)
-    .map((sp) => ({ sp, re: nameRe(sp.name) }));
+  const out = [];
+  for (const sp of roster) {
+    out.push({ sp, re: nameRe(sp.name), len: sp.name.length });
+    if (sp.id !== sp.name.toLowerCase()) out.push({ sp, re: new RegExp(`\\b${escape(sp.id)}\\b`, "i"), len: sp.id.length });
+  }
+  return out.sort((a, b) => b.len - a.len);
 }
 
 /** The first species a piece of text names, or null. */

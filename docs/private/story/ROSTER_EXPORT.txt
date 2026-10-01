@@ -207,3 +207,525 @@
      Width band: 10-14
      Line: FINAL  <- from Dredgill
      Flavor: It surfaced mid-bite and never stopped chewing. The tunnels it leaves behind are suspiciously straight, as if it's digging toward something.
+
+036  Oculet  [PROVISIONAL]
+     Type: Coolant   Classes: Mythic
+     Width band: 1-4
+     Line: BASE  -> into Ophanix
+     Flavor: One eye, four wing-blades, no body. Nobody has kept one long enough to draw it twice.
+
+037  Ophanix  [PROVISIONAL]
+     Type: Coolant   Classes: Mythic
+     Width band: 5-9
+     Line: MID  <- from Oculet  -> into Seraphyre
+     Flavor: Rings within rings, each set with eyes. The rings turn; the eyes do not.
+
+038  Seraphyre  [PROVISIONAL]
+     Type: Coolant   Classes: Mythic
+     Width band: 10-16
+     Line: FINAL  <- from Ophanix
+     Flavor: A crown of eyes and gold. Every one is open. Every one is on you.
+
+039  Emberog  [PROVISIONAL]
+     Type: Heat   Classes: Mythic
+     Width band: 1-4
+     Line: BASE  -> into Pyrorog
+     Flavor: An imp with a stub of a trident. It sleeps in the ash it makes.
+
+040  Pyrorog  [PROVISIONAL]
+     Type: Heat   Classes: Mythic
+     Width band: 5-9
+     Line: MID  <- from Emberog  -> into Balrogue
+     Flavor: Wings, trident, a string of beads. It has plans and a schedule.
+
+041  Balrogue  [PROVISIONAL]
+     Type: Heat   Classes: Mythic
+     Width band: 10-16
+     Line: FINAL  <- from Pyrorog
+     Flavor: Armoured, winged, and patient. The trident is for show. The tail is not.
+
+042  Bamblet  [PROVISIONAL]
+     Type: Root   Classes: Beast
+     Width band: 1-4
+     Line: BASE  -> into Bamboon
+     Flavor: Chews one stalk a day and keeps the empty stem.
+
+043  Bamboon  [PROVISIONAL]
+     Type: Root   Classes: Beast
+     Width band: 5-9
+     Line: MID  <- from Bamblet  -> into Bambrute
+     Flavor: Swings from anything vertical. Swings from nothing, sometimes.
+
+044  Bambrute  [PROVISIONAL]
+     Type: Root   Classes: Beast
+     Width band: 10-16
+     Line: FINAL  <- from Bamboon
+     Flavor: A grove that walks. The stalks on its back are still growing.
+
+045  Codelet  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 1-4
+     Line: BASE  -> into Codebra
+     Flavor: Coils in a figure eight and hums. The hum is a checksum.
+
+046  Codebra  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 5-9
+     Line: MID  <- from Codelet  -> into Cobrayte
+     Flavor: Hood spread, it shows a pattern. The pattern changes each block.
+
+047  Cobrayte  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 10-16
+     Line: FINAL  <- from Codebra
+     Flavor: Strikes faster than the rig can log it. The log shows the bite, not the strike.
+
+048  Gravelback  [PROVISIONAL]
+     Type: Ground   Classes: Beast
+     Width band: 1-4
+     Line: BASE  -> into Shaleback
+     Flavor: Rolls in grit until the grit stays on. Then it is armour.
+
+049  Shaleback  [PROVISIONAL]
+     Type: Ground   Classes: Beast
+     Width band: 5-9
+     Line: MID  <- from Gravelback  -> into Diamondback
+     Flavor: The rattle is layered stone. It warns twice, then not at all.
+
+050  Diamondback  [PROVISIONAL]
+     Type: Ground   Classes: Beast
+     Width band: 10-16
+     Line: FINAL  <- from Shaleback
+     Flavor: Every scale a facet. Light goes in and does not come back out.
+
+051  Sparkfly  [PROVISIONAL]
+     Type: Surge   Classes: Insect
+     Width band: 1-4
+     Line: BASE  -> into Dragonvolt
+     Flavor: Hovers over rigs and lands on the warm one.
+
+052  Dragonvolt  [PROVISIONAL]
+     Type: Surge   Classes: Insect
+     Width band: 5-9
+     Line: MID  <- from Sparkfly  -> into Dragonflux
+     Flavor: Four wings, four frequencies. You hear it before the lights dim.
+
+053  Dragonflux  [PROVISIONAL]
+     Type: Surge   Classes: Insect
+     Width band: 10-16
+     Line: FINAL  <- from Dragonvolt
+     Flavor: Wings you can see through, carrying a current you cannot.
+
+054  Sproutneck  [PROVISIONAL]
+     Type: Root   Classes: Beast
+     Width band: 1-4
+     Line: BASE  -> into Boughraffe
+     Flavor: Reaches for whatever is highest. In the tangle, that is always more tangle.
+
+055  Boughraffe  [PROVISIONAL]
+     Type: Root   Classes: Beast
+     Width band: 5-9
+     Line: MID  <- from Sproutneck  -> into Canopraffe
+     Flavor: Its neck branches. The branches have leaves. The leaves face one way.
+
+056  Canopraffe  [PROVISIONAL]
+     Type: Root   Classes: Beast
+     Width band: 10-16
+     Line: FINAL  <- from Boughraffe
+     Flavor: Tall enough to see over the tangle. Whatever it sees, it stays.
+
+057  Gnomlet  [PROVISIONAL]
+     Type: Root   Classes: Flora
+     Width band: 1-4
+     Line: BASE  -> into Gnarlome
+     Flavor: A seedling in a hat. The beard is moss. It is very serious.
+
+058  Gnarlome  [PROVISIONAL]
+     Type: Root   Classes: Flora
+     Width band: 5-9
+     Line: MID  <- from Gnomlet  -> into Gnomarch
+     Flavor: Wood for arms, leaves for a coat, a spear of split stone. Mushrooms on the hat.
+
+059  Gnomarch  [PROVISIONAL]
+     Type: Root   Classes: Flora
+     Width band: 10-16
+     Line: FINAL  <- from Gnarlome
+     Flavor: An old tree that remembers being a gnome. It still wears the hat.
+
+060  Lambent  [PROVISIONAL]
+     Type: Heat   Classes: Beast
+     Width band: 1-4
+     Line: BASE  -> into Emberwool
+     Flavor: Glows faintly through its wool. Warmer to hold than it should be.
+
+061  Emberwool  [PROVISIONAL]
+     Type: Heat   Classes: Beast
+     Width band: 5-9
+     Line: MID  <- from Lambent  -> into Pyrofleece
+     Flavor: Shears itself when it overheats. The wool keeps burning.
+
+062  Pyrofleece  [PROVISIONAL]
+     Type: Heat   Classes: Beast
+     Width band: 10-16
+     Line: FINAL  <- from Emberwool
+     Flavor: A slow walking furnace with a kind face. Do not stand behind it.
+
+063  Kelpip  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
+     Width band: 1-4
+     Line: BASE  -> into Kelprift
+     Flavor: A frond with eyes. Sways in a current nobody else can feel.
+
+064  Kelprift  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
+     Width band: 5-9
+     Line: MID  <- from Kelpip  -> into Kelpsire
+     Flavor: Roots into any surface and drinks cold from it.
+
+065  Kelpsire  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
+     Width band: 10-16
+     Line: FINAL  <- from Kelprift
+     Flavor: A forest of fronds with one mind. Everything in it moves together.
+
+066  Cindermoth  [PROVISIONAL]
+     Type: Heat   Classes: Insect
+     Width band: 1-4
+     Line: BASE  -> into Magmoth
+     Flavor: Drawn to the hottest rig in the room. Sits on it. Does not burn.
+
+067  Magmoth  [PROVISIONAL]
+     Type: Heat   Classes: Insect
+     Width band: 5-9
+     Line: MID  <- from Cindermoth  -> into Calderwing
+     Flavor: Wings of cooling lava, cracked where it flexes them.
+
+068  Calderwing  [PROVISIONAL]
+     Type: Heat   Classes: Insect
+     Width band: 10-16
+     Line: FINAL  <- from Magmoth
+     Flavor: Its wingspan makes the air shimmer. Landing is an event.
+
+069  Meerseek  [PROVISIONAL]
+     Type: Ground   Classes: Beast
+     Width band: 1-4
+     Line: BASE  -> into Meerscan
+     Flavor: Stands up to look. Never at you. Always past you.
+
+070  Meerscan  [PROVISIONAL]
+     Type: Ground   Classes: Beast
+     Width band: 5-9
+     Line: MID  <- from Meerseek  -> into Meersentry
+     Flavor: Monocle, lens-staff, a pack of instruments. It is surveying you.
+
+071  Meersentry  [PROVISIONAL]
+     Type: Ground   Classes: Beast
+     Width band: 10-16
+     Line: FINAL  <- from Meerscan
+     Flavor: Never sits. Never sleeps. Somebody has to keep watch.
+
+072  Sporelet  [PROVISIONAL]
+     Type: Root   Classes: Flora
+     Width band: 1-4
+     Line: BASE  -> into Fungling
+     Flavor: A cap on legs. Sheds spores that glow for a block and fade.
+
+073  Fungling  [PROVISIONAL]
+     Type: Root   Classes: Flora
+     Width band: 5-9
+     Line: MID  <- from Sporelet  -> into Myceliarch
+     Flavor: Grows a ring of smaller caps around itself. They face inward.
+
+074  Myceliarch  [PROVISIONAL]
+     Type: Root   Classes: Flora
+     Width band: 10-16
+     Line: FINAL  <- from Fungling
+     Flavor: Threads run from it into the floor. Nobody has found where they end.
+
+075  Possling  [PROVISIONAL]
+     Type: Root   Classes: Beast
+     Width band: 1-4
+     Line: BASE  -> into Mossum
+     Flavor: Plays dead when startled. Stays dead longer than is comfortable.
+
+076  Mossum  [PROVISIONAL]
+     Type: Root   Classes: Beast
+     Width band: 5-9
+     Line: MID  <- from Possling  -> into Rotossum
+     Flavor: Moss grows on it while it plays dead. It does not mind.
+
+077  Rotossum  [PROVISIONAL]
+     Type: Root   Classes: Beast
+     Width band: 10-16
+     Line: FINAL  <- from Mossum
+     Flavor: A machine gone to mulch and thriving. Mushrooms bloom along its spine.
+
+078  Platypip  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 1-4
+     Line: BASE  -> into Platypulse
+     Flavor: Its bill senses current. It bites the live one.
+
+079  Platypulse  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 5-9
+     Line: MID  <- from Platypip  -> into Platyvolt
+     Flavor: Sends a pulse from its tail and reads what comes back.
+
+080  Platyvolt  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 10-16
+     Line: FINAL  <- from Platypulse
+     Flavor: Every spur is charged. It is very polite about it.
+
+081  Zipling  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 1-4
+     Line: BASE  -> into Roadrunner
+     Flavor: Runs the length of the rig room and back before you have named it.
+
+082  Roadrunner  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 5-9
+     Line: MID  <- from Zipling  -> into Sonicrun
+     Flavor: Leaves a heat trail. The trail is straight. It is always straight.
+
+083  Sonicrun  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 10-16
+     Line: FINAL  <- from Roadrunner
+     Flavor: Faster than the rig's logging interval. Half its steps are missing.
+
+084  Fanglet  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 1-4
+     Line: BASE  -> into Drilltusk
+     Flavor: Two teeth too big for its mouth. They are already threaded.
+
+085  Drilltusk  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 5-9
+     Line: MID  <- from Fanglet  -> into Sabertorque
+     Flavor: Its teeth are drill bits and its fur is a live wire. It sharpens both on the floor.
+
+086  Sabertorque  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 10-16
+     Line: FINAL  <- from Drilltusk
+     Flavor: The drills spin before it moves. The floor knows.
+
+087  Slugbit  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
+     Width band: 1-4
+     Line: BASE  -> into Nudibyte
+     Flavor: Small, slow, and colour-coded. The colours mean something to it.
+
+088  Nudibyte  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
+     Width band: 5-9
+     Line: MID  <- from Slugbit  -> into Nudibrine
+     Flavor: Frills like a data plot. The plot changes with the chain.
+
+089  Nudibrine  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
+     Width band: 10-16
+     Line: FINAL  <- from Nudibyte
+     Flavor: Trails cold water that was not there. Floors frost where it passes.
+
+090  Shrublet  [PROVISIONAL]
+     Type: Root   Classes: Flora
+     Width band: 1-4
+     Line: BASE  -> into Hedgeling
+     Flavor: A hedge with a face. Rustles when nobody is near.
+
+091  Hedgeling  [PROVISIONAL]
+     Type: Root   Classes: Flora
+     Width band: 5-9
+     Line: MID  <- from Shrublet  -> into Thicketon
+     Flavor: Grows into whatever shape the room allows. Prefers corners.
+
+092  Thicketon  [PROVISIONAL]
+     Type: Root   Classes: Flora
+     Width band: 10-16
+     Line: FINAL  <- from Hedgeling
+     Flavor: A wall of thorns that walks slowly and apologises with its eyes.
+
+093  Spritzling  [PROVISIONAL]
+     Type: Coolant   Classes: Tech
+     Width band: 1-4
+     Line: BASE  -> into Sprinkler
+     Flavor: Mists whatever is nearest. Prefers rigs. Rigs do not prefer it.
+
+094  Sprinkler  [PROVISIONAL]
+     Type: Coolant   Classes: Tech
+     Width band: 5-9
+     Line: MID  <- from Spritzling  -> into Drencher
+     Flavor: A tank on legs with hose arms. Sprays both ways at once.
+
+095  Drencher  [PROVISIONAL]
+     Type: Coolant   Classes: Tech
+     Width band: 10-16
+     Line: FINAL  <- from Sprinkler
+     Flavor: Rain indoors. It is sorry about the paperwork.
+
+096  Roelet  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
+     Width band: 1-4
+     Line: BASE  -> into Sturgill
+     Flavor: Bottom of the tank, always. Turns over a pebble a day.
+
+097  Sturgill  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
+     Width band: 5-9
+     Line: MID  <- from Roelet  -> into Sturgeonaut
+     Flavor: Armoured plates along its back. Old. Older than the tank.
+
+098  Sturgeonaut  [PROVISIONAL]
+     Type: Coolant   Classes: Aquatic
+     Width band: 10-16
+     Line: FINAL  <- from Sturgill
+     Flavor: Swims through the tangle like it is water. Comes back with nothing.
+
+099  Rambit  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 1-4
+     Line: BASE  -> into Surgeram
+     Flavor: Butts anything with a charge. The charge goes into the horns.
+
+100  Surgeram  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 5-9
+     Line: MID  <- from Rambit  -> into Voltram
+     Flavor: Horns like coils. It lowers them before a wide run.
+
+101  Voltram  [PROVISIONAL]
+     Type: Surge   Classes: Beast
+     Width band: 10-16
+     Line: FINAL  <- from Surgeram
+     Flavor: Every strand of wool stands on end. It has never once been still.
+
+102  Coilet  [PROVISIONAL]
+     Type: Surge   Classes: Tech
+     Width band: 1-4
+     Line: BASE  -> into Teslet
+     Flavor: A coil that learned to sit up. Sparks when it is pleased.
+
+103  Teslet  [PROVISIONAL]
+     Type: Surge   Classes: Tech
+     Width band: 5-9
+     Line: MID  <- from Coilet  -> into Teslarch
+     Flavor: Arcs between its own coils. Reads as noise on every rig nearby.
+
+104  Teslarch  [PROVISIONAL]
+     Type: Surge   Classes: Tech
+     Width band: 10-16
+     Line: FINAL  <- from Teslet
+     Flavor: A standing arc with a body somewhere inside it. Do not touch.
+
+105  Scythling  [PROVISIONAL]
+     Type: Root   Classes: Dinosaur
+     Width band: 1-4
+     Line: BASE  -> into Therizine
+     Flavor: Claws longer than its arms. Uses them to comb the tangle for shoots.
+
+106  Therizine  [PROVISIONAL]
+     Type: Root   Classes: Dinosaur
+     Width band: 5-9
+     Line: MID  <- from Scythling  -> into Therizinaur
+     Flavor: Reaches into the tangle and pulls out things that are not shoots.
+
+107  Therizinaur  [PROVISIONAL]
+     Type: Root   Classes: Dinosaur
+     Width band: 10-16
+     Line: FINAL  <- from Therizine
+     Flavor: Slow, tall, and armed like a harvest. It only harvests one thing.
+
+108  Thistling  [PROVISIONAL]
+     Type: Root   Classes: Flora
+     Width band: 1-4
+     Line: BASE  -> into Bristleburr
+     Flavor: Small, bristled, and offended by everything.
+
+109  Bristleburr  [PROVISIONAL]
+     Type: Root   Classes: Flora
+     Width band: 5-9
+     Line: MID  <- from Thistling  -> into Thornhulk
+     Flavor: Sticks to what it touches. Lets go when the block finishes.
+
+110  Thornhulk  [PROVISIONAL]
+     Type: Root   Classes: Flora
+     Width band: 10-16
+     Line: FINAL  <- from Bristleburr
+     Flavor: Thorns as long as your forearm. It is very gentle.
+
+111  Tilelet  [PROVISIONAL]
+     Type: Ground   Classes: Construct
+     Width band: 1-4
+     Line: BASE  -> into Toughtile
+     Flavor: A pile of paving stones that stood up. Clover grows in the joins.
+
+112  Toughtile  [PROVISIONAL]
+     Type: Ground   Classes: Construct
+     Width band: 5-9
+     Line: MID  <- from Tilelet  -> into Slabbard
+     Flavor: Locks its stones tighter when hit. The clover doesn't mind.
+
+113  Slabbard  [PROVISIONAL]
+     Type: Ground   Classes: Construct
+     Width band: 10-16
+     Line: FINAL  <- from Toughtile
+     Flavor: A wall that decided to walk. Slowly. It is not in a hurry.
+
+114  Tremblet  [PROVISIONAL]
+     Type: Ground   Classes: Beast
+     Width band: 1-4
+     Line: BASE  -> into Tremboar
+     Flavor: Stamps. The floor answers. It stamps again.
+
+115  Tremboar  [PROVISIONAL]
+     Type: Ground   Classes: Beast
+     Width band: 5-9
+     Line: MID  <- from Tremblet  -> into Quakeboar
+     Flavor: Charges at walls. Walls generally lose.
+
+116  Quakeboar  [PROVISIONAL]
+     Type: Ground   Classes: Beast
+     Width band: 10-16
+     Line: FINAL  <- from Tremboar
+     Flavor: Every step is a tremor. It has learned to tiptoe. Mostly.
+
+117  Hornlet  [PROVISIONAL]
+     Type: Ground   Classes: Dinosaur
+     Width band: 1-4
+     Line: BASE  -> into Tricerabyte
+     Flavor: Three horns, one of them still a bump. Proud of all three.
+
+118  Tricerabyte  [PROVISIONAL]
+     Type: Ground   Classes: Dinosaur
+     Width band: 5-9
+     Line: MID  <- from Hornlet  -> into Triceratank
+     Flavor: Frill plated like a circuit board. It hums when it is warm.
+
+119  Triceratank  [PROVISIONAL]
+     Type: Ground   Classes: Dinosaur
+     Width band: 10-16
+     Line: FINAL  <- from Tricerabyte
+     Flavor: Nothing moves it. Nothing needs to. It moves when it decides.
+
+120  Camelt  [PROVISIONAL]
+     Type: Heat   Classes: Beast
+     Width band: 1-4
+     Line: BASE  -> into Volcamel
+     Flavor: Its hump is warm. It shares. Sit near it in winter.
+
+121  Volcamel  [PROVISIONAL]
+     Type: Heat   Classes: Beast
+     Width band: 5-9
+     Line: MID  <- from Camelt  -> into Calderamel
+     Flavor: Two humps, both smoking. Crosses the rig room like a desert.
+
+122  Calderamel  [PROVISIONAL]
+     Type: Heat   Classes: Beast
+     Width band: 10-16
+     Line: FINAL  <- from Volcamel
+     Flavor: The humps are calderas now. It is patient the way mountains are.

@@ -73,6 +73,20 @@ export function sceneManifest() {
   return manifestP;
 }
 
+let silhouettesP = null;
+
+/**
+ * assets/daglings/silhouettes/index.json — every species with a silhouette,
+ * in collection order, and each file's versioned URL (scripts/make-silhouettes.mjs).
+ * A failure is an empty list, and the flicker falls back to the scene cutouts.
+ */
+export function silhouetteIndex() {
+  silhouettesP ??= fetch("assets/daglings/silhouettes/index.json")
+    .then((r) => (r.ok ? r.json() : { ids: [] }))
+    .catch(() => ({ ids: [] }));
+  return silhouettesP;
+}
+
 /** The cutout entry for a species, preferring the blue variant. */
 const figureOf = (man, id, variant = "blue") =>
   man.creatures?.[id]?.[variant] ?? Object.values(man.creatures?.[id] ?? {})[0] ?? null;
@@ -257,6 +271,11 @@ export function playScene(o) {
     sound.preload(...sound.SCENE_SAMPLE_NAMES);
 
     let man = {};
+    /* The silhouette index, for the flicker beat. Asked for at once, never
+       waited on: the flicker is several beats in, and without it the beat
+       draws the cutouts instead. */
+    let sil = { ids: [] };
+    silhouetteIndex().then((s) => (sil = s ?? sil));
     let i = -1;
     let typing = null;   // the interval while characters are appearing
     let holding = null;  // the timeout of a held beat before a line
@@ -446,15 +465,19 @@ export function playScene(o) {
     /** Flickering silhouettes in the tangle — the chain catching others. */
     const setFlicker = (b) => {
       if (b.flicker && !flicker.childElementCount) {
-        /* Every cutout the manifest has, minus the one on stage, taken at a
-           fixed stride — a fixed pick rather than a random one, so two
-           viewings of the opening look the same. */
-        const ids = Object.keys(man.creatures ?? {}).filter((id) => id !== b.species?.id);
+        /* The WHOLE ROSTER, in collection order, minus the one on stage — every
+           species with a silhouette file, new ones included — taken at a fixed
+           stride: a fixed pick rather than a random one, so two viewings of
+           the opening look the same. Without the silhouette index (a failed
+           fetch) it falls back to the scene cutouts, as it used to. */
+        const fromSil = (sil.ids ?? []).length > 0;
+        const ids = (fromSil ? sil.ids : Object.keys(man.creatures ?? {})).filter((id) => id !== b.species?.id);
         const n = Math.min(7, ids.length);
         for (let k = 0; k < n; k++) {
           const id = ids[Math.floor((k * ids.length) / n)];
           const img = el("img", "dg-cut__ghost");
-          img.src = pick(figureOf(man, id), 160);
+          img.src = fromSil ? sil.files?.[id] ?? `assets/daglings/silhouettes/${id}.png` : pick(figureOf(man, id), 160);
+          img.dataset.species = id;
           img.alt = "";
           img.style.setProperty("--k", String(k));
           img.style.setProperty("--x", `${4 + ((k * 37) % 84)}%`);

@@ -61,7 +61,7 @@ The card picks `square/` when it exists and falls back to `sq/` otherwise, decid
 |---|---|---|---|---|---|---|
 | Blue plain | **windowed** | blue variant, square crop (`sq/`) | dark navy #10151f | own type | — | none |
 | Blue holo | full art | blue variant | dark navy | own type | — (HOLO in footer) | rainbow |
-| Red | full art | red/inverted variant | red-shift #170f14 | OPPOSITE type | HOLOGRAPHIC (red) | rainbow (always) |
+| Red | full art | red-block variant (its own palette, not inverted) | red-shift #170f14 | OPPOSITE type | HOLOGRAPHIC (red) | rainbow (always) |
 | Gold | full art | red variant + gold grade | gold trim #f2c94c, gold stats | OPPOSITE type | HOLOGRAPHIC (gold) | GOLD foil (exclusive) |
 | **Purple** | full art | red variant + **violet grade** | violet trim #b06cf0, violet stats | OPPOSITE type | HOLOGRAPHIC (purple) | **VIOLET foil (exclusive)** |
 
@@ -114,7 +114,7 @@ Game-client note: reproduce as shader (bands + glare, additive over art); tilt/p
 
 - **Card art is composited.** For any species with a transparent cutout in `assets/Daglings_NoBackground/`, the full-art blue, the windowed square and the red are written by `scripts/composite-cards.mjs` onto the master voids in `assets/masterbackgroundimage/` (HANDOFF §34). The bullets below describe the generated-with-void art that species without a cutout still use.
 - Art is generated per the locked style header (DAGLINGS_ART_PROMPT.md), void included — the card needs no separate background asset.
-- Red variant art: generated via the red modifier prompt (inverted palette, red void).
+- Red variant art: the red-block variant, generated via the red modifier prompt in a palette of its own (not an inversion, not necessarily red). The red void is the compositor's master, and a delivered `_red` cutout is never recoloured. Only a species with no `_red` file gets the hue-flipped **auto-red**, and that is a placeholder listed as needing real art (`needsRealArt` in `assets/daglings/composites.json`).
 - Blue holo: blue art + rainbow foil. Red: red art + rainbow foil. Gold: red art + gold grade + gold foil.
 
 ## 5. The card back

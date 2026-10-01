@@ -22,7 +22,10 @@
  *
  *  2. COPIES. The 50-card play deck of RULES §7. Until the wallet supplies a
  *     real deck, one is generated: every species once, and a second copy of
- *     the fifteen cheapest, which is 35 + 15 = 50 exactly.
+ *     the fifteen cheapest, which is 35 + 15 = 50 exactly. PAST FIFTY SPECIES
+ *     "every species once" is no longer a deck — it was 150 cards at a 150
+ *     roster — so each deal takes fifty species instead, one from each
+ *     fiftieth of the roster ordered by cost (see `spreadKeys`).
  *
  *  3. BANDS as the engine wants them. The roster writes `{ min, max }`; the
  *     engine wants `[lo, hi]`.
@@ -31,7 +34,7 @@
  * the real ones — no invented lineage here.
  */
 
-import { registerSpecies, buildDeck } from "./battle-engine.js";
+import { registerSpecies, buildDeck, makeRng } from "./battle-engine.js";
 
 /** RULES §7: the play deck is 50 cards. */
 export const DECK_SIZE = 50;
@@ -93,6 +96,35 @@ function assignCopies(roster) {
 }
 
 /**
+ * FIFTY SPECIES FOR ONE DEAL, when the roster has more than fifty.
+ *
+ * Only reached past DECK_SIZE species, so at 35 nothing here runs and every
+ * deal is what it always was. The roster is ordered by band floor (ties on
+ * roster order) and cut into fifty equal slices; the deal takes one species
+ * from each slice, chosen by a generator seeded from the deal's own seed. So
+ * the deck keeps the roster's cost curve — a deck of fifty picked uniformly
+ * from 150 could come out all deep and sit in hand — and a deal replays from
+ * its seed like everything else here.
+ *
+ * @param {Array} roster
+ * @param {number} seed
+ * @returns {string[]} DECK_SIZE species ids
+ */
+function spreadKeys(roster, seed) {
+  const byCost = roster
+    .map((sp, i) => ({ id: sp.id, min: sp.band.min, i }))
+    .sort((a, b) => a.min - b.min || a.i - b.i);
+  const rng = makeRng((seed ^ 0x5ca1ab1e) >>> 0);
+  const out = [];
+  for (let k = 0; k < DECK_SIZE; k++) {
+    const lo = Math.floor((k * byCost.length) / DECK_SIZE);
+    const hi = Math.floor(((k + 1) * byCost.length) / DECK_SIZE);
+    out.push(byCost[lo + Math.floor(rng() * (hi - lo))].id);
+  }
+  return out;
+}
+
+/**
  * Register the roster with the engine and hand back what the page needs.
  *
  * @param {Array} roster  data/daglings.json, as loadRoster() returns it
@@ -122,6 +154,7 @@ export function registerRoster(roster) {
        but with different seeds, exactly as buildDeck's own callers do. */
     // buildDeck(seed, keys) — the old middle `rates` argument is gone; rates
   // live in js/roll.js now. See the note above rollCard in battle-engine.js.
-  deckFor: (seed) => buildDeck(seed >>> 0, keys),
+  deckFor: (seed) =>
+    buildDeck(seed >>> 0, roster.length > DECK_SIZE ? spreadKeys(roster, seed >>> 0) : keys),
   };
 }

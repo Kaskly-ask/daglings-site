@@ -38,6 +38,7 @@ import { loadRoster } from "./data.js";
 import { mountChrome } from "./chrome.js";
 import { connect, getHoldings, subscribe as onWallet } from "./wallet.js";
 import { recordHoldings, UNDISCOVERED } from "./discovery.js";
+import { buildPager, pageFromUrl, setPageInUrl, slicePage } from "./paginate.js";
 import { subscribe as onTrades } from "./trade.js";
 import { el } from "./dom.js";
 import { TYPES } from "./types.js";
@@ -91,7 +92,7 @@ const FINISH_NOTE = {
   plain:
     "Consensus, and the only windowed layout — full art is exclusive to holo finishes.",
   holo: "The same canonical block, surfaced with a foil on it.",
-  red: "The chain ran red the block it was mined. Every red is holo, and prints the type its species normally beats.",
+  red: "Freed from a block the chain ran red. It comes up different from its blue-block form — its own colours, sometimes its own markings — and the red void is what marks it. Every red is holo, and prints the type its species normally beats.",
   gold: "The rarest state of a red: a true extreme roll inside gold's level window. No unique art — a red under a gold grade.",
   purple:
     "The apex: a red at the maximum level exactly with a true extreme roll — purple instead of gold, not above it.",
@@ -99,7 +100,7 @@ const FINISH_NOTE = {
 
 /** The finishes a card can be held in — purple is not yet reachable. */
 const CHIP_FINISHES = ["plain", "holo", "red", "gold"];
-const CHIP_LABEL = { plain: "Blue", holo: "Holo", red: "Red", gold: "Gold" };
+const CHIP_LABEL = { plain: "Blue", holo: "Holo", red: "Red block", gold: "Gold" };
 
 /** The full block-width scale. Sixteen, because Kaspa's max parents is 16. */
 const MAX_LEVEL = 16;
@@ -116,6 +117,9 @@ const typeRow = document.getElementById("type-filters");
 const classRow = document.getElementById("class-filters");
 const tabRow = document.getElementById("finish-tabs");
 const noteEl = document.getElementById("finish-note");
+const findEl = document.getElementById("daglabs-find");
+const pagerTop = document.getElementById("daglabs-pager-top");
+const pagerBottom = document.getElementById("daglabs-pager-bottom");
 
 let roster = [];
 /** The published pull rates, once the roster is in. See noteFor(). */
@@ -124,6 +128,8 @@ let season = 1;
 let finish = "plain";
 let typeFilter = null;
 let classFilter = null;
+/** The search box's words, lowercased. In the URL as `?q=`. */
+let query = (new URLSearchParams(location.search).get("q") ?? "").trim().toLowerCase();
 
 /** Map<speciesId, Standing>. Empty until a wallet is connected. */
 let standings = new Map();
@@ -237,7 +243,27 @@ function wireGroup(row, onPick) {
     }
     btn.setAttribute("aria-pressed", String(!isOn));
     onPick(isOn ? null : btn.dataset.value);
+    // Page 1 of a new filter is not somewhere you have been: replace, not push.
+    setPageInUrl(1, { replace: true });
     render();
+  });
+}
+
+/** The search box: filters across every page, and lives in the URL as `?q=`. */
+function wireFind() {
+  findEl.value = query;
+  let timer = 0;
+  findEl.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      query = findEl.value.trim().toLowerCase();
+      const url = new URL(location.href);
+      if (query) url.searchParams.set("q", findEl.value.trim());
+      else url.searchParams.delete("q");
+      url.searchParams.delete("page");
+      history.replaceState(null, "", url);
+      render();
+    }, 120);
   });
 }
 
@@ -325,25 +351,72 @@ function playReveal(cell, card) {
 }
 
 /* ---------------------------------------------------------------- render */
+/**
+ * Does the search box's text match this entry?
+ *
+ * A cell you can SEE (held, or provisional and so face-up) answers to its
+ * name, id, type, class and collection number. A SILHOUETTE answers to its
+ * number only: matching an undiscovered cell by name would light it up as the
+ * answer to "Carapex", which is the spoiler the silhouette exists to withhold
+ * (CLAUDE.md, Discovery). Every word typed must match something.
+ */
+function matchesQuery(species, number, faceUp) {
+  if (!query) return true;
+  const nnn = String(number).padStart(3, "0");
+  const hay = faceUp
+    ? [species.name, species.id, species.type ?? "", ...classesOf(species), nnn, String(number)]
+    : [nnn, String(number)];
+  const text = hay.join(" ").toLowerCase();
+  return query.split(/\s+/).every((w) => text.includes(w.replace(/^#/, "")));
+}
+
+/**
+ * THE GRID IS PAGED, 50 to a page (js/paginate.js, the same pager the deck
+ * builder uses), because 122 full cards is a slow page to build and a long one
+ * to scroll. Order is filter -> page, in COLLECTION ORDER, so page 3 is the
+ * third page of what is being looked at and every cell keeps its number.
+ * Silhouettes are cells like any other and count toward a page.
+ */
 function render() {
-  const shown = roster.filter(
-    (s) =>
+  const shown = roster.filter((s, i) => {
+    const standing = standings.get(s.id) ?? UNDISCOVERED;
+    return (
       (typeFilter === null || s.type === typeFilter) &&
-      (classFilter === null || classesOf(s).includes(classFilter))
-  );
+      (classFilter === null || classesOf(s).includes(classFilter)) &&
+      matchesQuery(s, i + 1, standing.discovered || !!s.provisional)
+    );
+  });
+  const state = slicePage(shown, pageFromUrl());
+  // ?page=99 on a short result: show the last page and put the URL right.
+  if (state.clamped) setPageInUrl(state.page, { replace: true });
 
   foils.disconnect();
   grid.replaceChildren();
 
+  const go = (n) => {
+    setPageInUrl(n);
+    render();
+    pagerTop.scrollIntoView({ block: "start", behavior: "auto" });
+  };
+  pagerTop.replaceChildren(buildPager(state, go, { label: "Daglabs pages, top", noun: "species" }) ?? "");
+  pagerBottom.replaceChildren(buildPager(state, go, { label: "Daglabs pages, bottom", noun: "species" }) ?? "");
+
   const justRevealed = [];
 
-  for (const species of shown) {
+  for (const species of state.items) {
     const number = roster.indexOf(species) + 1;
     const standing = standings.get(species.id) ?? UNDISCOVERED;
 
-    const cell = el("div", `labcell${standing.discovered ? "" : " labcell--dark"}`);
+    /* A PROVISIONAL species (the 2026-09 intake: placeholder name, guessed
+       type, "Catalogue entry pending.") is shown face-up whether or not it has
+       been held. The silhouette rule keeps a FINAL species' data out of the
+       DOM so the catalogue is not a spoiler; a provisional entry's data is a
+       placeholder that exists to be looked at and corrected in place. Promote
+       it on /dev/intake.html and it follows discovery like every other. */
+    const faceUp = standing.discovered || species.provisional;
+    const cell = el("div", `labcell${faceUp ? "" : " labcell--dark"}${species.provisional ? " labcell--provisional" : ""}`);
 
-    if (!standing.discovered) {
+    if (!faceUp) {
       // No roll, no finish, no name: createCardSilhouette is handed the
       // species only so it can resolve the art file to black out.
       const card = createCardSilhouette(species, { season, number });
@@ -355,6 +428,7 @@ function render() {
 
     const card = createCard(species, rollFor(species), { finish, season, number });
     cell.append(tilted(card), buildChips(standing), buildScale(species, standing));
+    if (species.provisional) cell.append(el("p", "labcell__prov", "Provisional · not yet final"));
     grid.append(cell);
     foils.observe(card);
 
@@ -586,6 +660,9 @@ if (roster.length) {
   buildTabs();
   buildFilters();
   syncTabs();
+  wireFind();
+  // Back and Forward step through pages; the page is read from the URL.
+  addEventListener("popstate", () => render());
 
   onWallet(async (state) => {
     wallet = state;

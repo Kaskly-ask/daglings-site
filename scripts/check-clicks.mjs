@@ -46,6 +46,7 @@ const DEFAULT_JOBS = 3;
 const FLOWS = [
   "pack-reveal.mjs",
   "story-staging.mjs",
+  "scene-provisional.mjs",
   "story-reward.mjs",
   "shop-agegate.mjs",
   "journal.mjs",
@@ -64,6 +65,7 @@ const FLOWS = [
   "trade-picker.mjs",
   "deck-lists.mjs",
   "daglabs-titles.mjs",
+  "daglabs-pager.mjs",
   "story-dev.mjs",
   "battle-sheets.mjs",
   "battle-play-modes.mjs",

@@ -1934,6 +1934,31 @@
 }
 
 /* ==========================================================================
+   PROVISIONAL TAG
+   On a species the 2026-09 intake added with placeholder data. A slanted
+   amber strip across the art's upper right, under the LV hex: above the ink,
+   below nothing, and in cqw like everything else, so it is the same tag at
+   every size. Dashed rather than solid so it reads as a note on the card,
+   not as a finish or a rarity.
+   ========================================================================== */
+.dc-card .dc-prov {
+  position: absolute;
+  top: 21%;
+  right: 3.5cqw;
+  z-index: 7;
+  pointer-events: none;
+  padding: 0.7cqw 2cqw;
+  border: 0.45cqw dashed #1a1200;
+  background: #ffb23f;
+  color: #1a1200;
+  font: 700 3.4cqw/1 "Chakra Petch", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  box-shadow: 0 0.6cqw 1.6cqw rgb(0 0 0 / 0.45);
+}
+
+/* ==========================================================================
    A card is the SAME CARD at every size
 
    There are no compact tiers. `.dc-card` is a container and every length on

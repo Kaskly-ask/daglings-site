@@ -31,10 +31,18 @@
  * `npm run assets`.
  *
  * ---------------------------------------------------------------- AUTO-RED --
- * A species with a blue cutout and no red one still gets a red card, derived
- * from the blue cutout (`autoRed` below) and flagged "auto-red" in the
- * manifest. It is a FIRST PASS, there so a red pull never shows a blue creature
- * under a RED ART MISSING banner — drop a real `_red.png` cutout in and it
+ * A RED IS THE RED-BLOCK VARIANT, IN WHATEVER PALETTE THE ARTIST DELIVERED. A
+ * Dagling freed from a red block comes up different — its own colours, sometimes
+ * its own markings — not necessarily red and never inverted by rule; the red
+ * void is what marks it (DAGLINGS_LORE.md §6). So a delivered `<id>_red.png`
+ * cutout is composited exactly as it arrives. NOTHING HERE RECOLOURS IT; the
+ * plan below throws if a hue move is ever asked of a delivered red.
+ *
+ * A species with a blue cutout and NO red one still gets a red card, derived
+ * from the blue cutout by a hue mirror (`autoRed` below). It is a PLACEHOLDER,
+ * not a design: there so a red pull never shows a blue creature under a RED ART
+ * MISSING banner. Every one is flagged "auto-red" on its entry and listed in
+ * the manifest's `needsRealArt.red`; drop a real `_red.png` cutout in and it
  * replaces the derivation on the next run.
  *
  * ---------------------------------------------------------------- PLACEMENT --
@@ -578,6 +586,10 @@ export async function run({ check = false, force = false, only = null } = {}) {
       { layout: "window", src: files.blue, auto: false, report: blueReport, file: blueFile },
       { layout: "red", src: files.red ?? files.blue, auto: !files.red, report: redReport, file: redFile },
     ].filter((p) => !(p.layout === "red" && handMadeRed));
+    // The rule in the header, enforced: a delivered red is never recoloured.
+    if (plan.some((p) => p.auto && p.src !== files.blue)) {
+      throw new Error(`${id}: a hue move was planned on a delivered _red cutout — never recolour a delivered red`);
+    }
     if (handMadeRed) entry.art.red = `assets/daglings/${redFile}`;
     for (const p of plan) {
       const layout = LAYOUTS[p.layout];
@@ -667,6 +679,12 @@ export async function run({ check = false, force = false, only = null } = {}) {
     ),
     alphaFailures,
     orphans,
+    /* Placeholders that stand in for art nobody has delivered yet. An auto-red is
+       the blue cutout hue-flipped; the real red-block variant replaces it. */
+    needsRealArt: {
+      red: entries.filter((e) => e.red === "auto-red").map((e) => e.id),
+      about: "auto-red: no _red cutout was delivered, so the red card shows the blue cutout hue-flipped as a placeholder. Needs the real red-block variant.",
+    },
     species: entries,
   };
   const manifestText = () => jsonText(manifest);
@@ -680,7 +698,7 @@ export async function run({ check = false, force = false, only = null } = {}) {
     const old = entries.filter((e) => e.status === "old-art");
     const names = (l) => l.map((e) => e.id).join(", ") || "-";
     console.log(`\n  composited  ${comp.length}   ${names(comp)}`);
-    console.log(`  auto-red    ${auto.length}   ${names(auto)}`);
+    console.log(`  auto-red    ${auto.length}   ${names(auto)}   (placeholders — need real red-block art)`);
     if (kept.length) console.log(`  red kept    ${kept.length}   ${names(kept)}   (hand-made red, no _red cutout)`);
     console.log(`  old art     ${old.length}   ${names(old)}`);
     console.log(

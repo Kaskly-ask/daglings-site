@@ -31,6 +31,7 @@ export const STEPS = [
   "composite-cards",
   "make-square",
   "make-thumbs",
+  "make-silhouettes",
   "cut-pack",
   "cut-deck",
   "cut-cardbacks",

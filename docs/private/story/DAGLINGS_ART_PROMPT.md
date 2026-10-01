@@ -41,7 +41,9 @@ One paragraph, immediately after the header, in this order:
 ## Red variant modifier
 
 Append to any creature block:
-> Red variant: the creature's palette is inverted. It looks subtly wrong, like something that escaped deletion — same silhouette, same design, the other side of itself. Same plain flat solid background as the header, no red void, no blocks.
+> Red variant: the same creature, freed from a red block, and it came up different — give it a palette of its own (not an inversion of its usual colours, and not necessarily red) and, where it suits the creature, slightly different markings. Same silhouette, same design. Same plain flat solid background as the header, no red void, no blocks.
+
+(The red void is what marks a red card, not the creature's colour. A delivered `_red` render is used in whatever palette it arrives in; nothing recolours it.)
 
 (The red void is the compositor's master, applied after the cut. It used to be asked of the generator, which baked it into the art.)
 

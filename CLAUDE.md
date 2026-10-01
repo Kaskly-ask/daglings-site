@@ -290,6 +290,43 @@ whether or not the holder has mined it.** An undiscovered entry is a silhouette 
 an absence. 014 being dark is the information; moving it or omitting it destroys the only
 thing a catalogue is for.
 
+## Provisional species — on the site, marked, and not final
+
+The 2026-09 intake added 87 species (`<animal>mk1`–`mk3`, three-stage lines) with
+**`"provisional": true`** in `data/daglings.json`: band by stage (MK1 1–4, MK2
+5–9, MK3 10–16), and names, types, classes, flavor and lore applied from
+`docs/private/story/NEW_ROSTER_NAMES.md` through the intake's save path (the
+lore as drafts until promotion). A type can still be **`"type": null`**. They
+are real species everywhere a species is — packs, odds, Daglabs, the deck
+builder, campaign pools, share images — so they can be reviewed in place.
+
+- **Every card of one prints a PROVISIONAL tag** (`provisionalTag()` in
+  `js/card.js`, `.dc-prov`). A null type prints **Untyped** in grey; the engine
+  already scores an unknown type as neutral, and titles give it no row.
+- **Daglabs shows a provisional species face-up, held or not** — the one
+  exception to the silhouette rule. That rule keeps a FINAL species' data out of
+  the DOM so the catalogue is not a spoiler; a provisional entry's data is a
+  placeholder that exists to be corrected. Promoted, it follows discovery.
+- **Promotion is `/dev/intake.html`** (dev server; `POST /__intake`,
+  `tools/intake.py`). It LINTS: a real name (not "Angel MK1"), a type, a real
+  flavor and lore. **The lore lives only in the lore doc**
+  (`docs/private/story/DAGLINGS_LORE_PAGE.md`), never in the public roster: a
+  provisional species' catalogue block has `` `id: 036 · provisional` ``, the
+  lore page tags it as Daglabs does, and Save rewrites it. Promote drops the
+  flag from the roster and the word from the id line, and rebuilds
+  `data/lore.json`.
+- `docs/private/story/NEW_ROSTER_2026-09.md` lists all 87 with their art paths,
+  cut notes and the renders to send back. `ROSTER_EXPORT.txt` is now generated
+  (`npm run roster-export`, drift-checked in `npm test`).
+- **Silhouettes**: `assets/daglings/silhouettes/<id>.png` from each blue cutout,
+  listed in `index.json` (`scripts/make-silhouettes.mjs`, in `npm run assets`);
+  sheet at `/dev/silhouettes.html`. **A scene can stage any species by roster
+  id**, in a stage direction or a `species:` cue — ids stay put through a rename.
+- **Renders without alpha** go through `scripts/intake-cut.mjs` once (border
+  flood; light checker or black; pockets cut only where they alternate at the
+  checker's period). A render with a glow painted OVER its checker cannot be cut
+  clean — flag it for a re-export, do not tune around it.
+
 ## Discovery — what Daglabs will show you
 
 A species is a **silhouette** until the connected wallet has held one. Discovery is the union
@@ -383,9 +420,10 @@ fails in a full run" (HANDOFF §27: four orphaned servers co-bound to 8731).
 
 **`battle-turn` gates since it was seeded.** Its face attack needs an empty
 rival board with an attacker spare — a state the AI has to concede — and it
-used to be excluded as flaky. Seed 3 reaches it every run (10/10, and under
-CPU load). If a rules or AI change moves that, pick another seed; see HANDOFF
-§27 before softening the assertion.
+used to be excluded as flaky. Seed 4 reaches it every run (10/10). It was seed 3
+until the 2026-09 roster intake: the generated decks deal from the roster, so a
+new species moves the game. If a rules, AI or ROSTER change moves it, pick
+another seed; see HANDOFF §27 before softening the assertion.
 
 ## The AI reads only what its player can see
 
@@ -607,6 +645,13 @@ picker — the lists that grow with the wallet. Two rules:
 
 Order is always filter → sort → paginate, or page 3 stops meaning the third page of what you
 are looking at.
+
+**Daglabs is paged the same way**, 50 cells a page with the pager above and below the grid,
+in COLLECTION order (never sorted — every cell keeps its number), silhouettes counting as
+cells. Its type and class filters and its search (`?q=`) apply across every page. **The search
+finds a silhouette by its NUMBER only** — matching an undiscovered cell by name would light it
+up as the answer, which is the spoiler the silhouette exists to withhold.
+`scripts/clicks/daglabs-pager.mjs` asserts both, and was shown failing with each broken.
 
 Full-art cards animate their foil forever, so every paged grid also runs `watchFoils()` from
 `js/card.js`, which pauses the foil of any card scrolled out of view.
@@ -947,10 +992,19 @@ red (red is always full-art); gold and purple stay CSS grades over the red.
   safe area, centre of mass, cut shift and fade). The old fit's 6% shift toward
   a cut side is what threw the windowed cards off-centre, toward their cuts.
   `crop_y` is unrelated and still only frames the `sq/` fallback crop.
-- **Auto-red.** A species with no `_red` cutout gets a red derived from its
-  blue one by a hue *mirror* (blue ↔ red), lightness kept — never a photo
-  negative — flagged `auto-red`. A red portrait somebody made by hand is
-  **kept**, not overwritten by a guess. A `_red` cutout replaces either.
+- **A red is the red-block variant, in whatever palette the artist delivered.**
+  A Dagling freed from a red block comes up different (its own colours,
+  sometimes its own markings), not necessarily red and **never inverted by
+  rule** — the red void is what marks it (DAGLINGS_LORE.md §6). So a delivered
+  `_red` cutout is composited as it arrives and **never recoloured**; the plan
+  throws if a hue move is ever asked of one. The card and Daglabs call the
+  finish **"Red block"**, not "Red".
+- **Auto-red is a placeholder.** A species with no `_red` cutout gets a red
+  derived from its blue one by a hue *mirror* (blue ↔ red), lightness kept —
+  never a photo negative — flagged `auto-red` and listed in
+  `composites.json` → `needsRealArt.red` as needing real art. A red portrait
+  somebody made by hand is **kept**, not overwritten by a guess. A `_red`
+  cutout replaces either.
 - **Freshness** is the pipeline's one content-hash rule (below): each
   composite's record in `sources.json` beside it holds the hashes of its
   cutout, its master and `scripts/lib/placement.mjs`, plus its recipe (the

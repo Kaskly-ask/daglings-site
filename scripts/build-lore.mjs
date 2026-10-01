@@ -17,7 +17,11 @@
  *   { sections: [ { numeral, title, kind, intro, blocks: [id...] } ],
  *     blocks:   [ { id, title, text, audio } ] }
  *
- * Blocks are `{ id, title, text, audio }` and nothing else. `audio` is null
+ * Blocks are `{ id, title, text, audio }` and nothing else — plus
+ * `provisional: true` on a catalogue entry whose id line says so
+ * (`` `id: 036 · provisional` ``): a species the 2026-09 intake added that is
+ * not final yet. The page tags it, as Daglabs does; promoting the species on
+ * /dev/intake.html drops the word from the doc, and the flag with it. `audio` is null
  * for every block today; setting it to a path is the entire step that makes a
  * play button appear beside that block on the page (js/lore.js) — see
  * `.lore__play` there. Nothing else has to change.
@@ -95,9 +99,12 @@ function build() {
     const line = lines[i];
 
     // `id: xxx` on its own line names the block the previous heading opened.
-    const id = line.match(/^`id:\s*([A-Za-z0-9-]+)`\s*$/);
+    const id = line.match(/^`id:\s*([A-Za-z0-9-]+)(\s*·\s*provisional)?`\s*$/);
     if (id) {
-      if (block) block.id = id[1];
+      if (block) {
+        block.id = id[1];
+        if (id[2]) block.provisional = true;
+      }
       buf = []; // anything before the id line was the heading, not prose
       continue;
     }
