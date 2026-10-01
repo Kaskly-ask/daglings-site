@@ -364,11 +364,11 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     # RANGE. SimpleHTTPRequestHandler ignores Range and answers 200 with the
-    # whole file, and Chromium treats a medium served that way as UNSEEKABLE:
-    # setting currentTime on the music element was silently dropped, so the
-    # menu track restarted at zero on every page change here while Cloudflare
-    # (which answers 206) resumed it. Safari will not play media without 206 at
-    # all. One "bytes=a-b" range is all a media element asks for.
+    # whole file, and Chromium treats a medium served that way as unseekable.
+    # So does CLOUDFLARE PAGES -- which is why js/music.js plays every track
+    # from a blob and never streams one. This is here so that any other media
+    # element behaves locally as it would on a server that does answer 206;
+    # scripts/clicks/music.mjs puts Cloudflare's 200 back for its own check.
     def send_range(self) -> bool:
         m = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", "").strip())
         path = pathlib.Path(self.translate_path(self.path))

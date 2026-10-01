@@ -15,7 +15,21 @@
  * What it cannot check: that anything is AUDIBLE — headless Edge has no ears and
  * no iOS. The element's state and the requests are the evidence here.
  */
+import { readFileSync } from "node:fs";
 import { open, resetState, until, wait, report } from "./harness.mjs";
+
+const ROOT = new URL("../../", import.meta.url);
+/* Serve the music as PRODUCTION does: Cloudflare Pages ignores Range and
+   answers 200 with the whole file. tools/serve.py answers 206, which is kinder
+   than the real site, and the resume once passed here and failed there. */
+const likeCloudflare = (page) => page.__routes.unshift({
+  match: (url) => /\/assets\/music\/[^?]+\.(m4a|ogg)(\?|$)/.test(new URL(url).pathname + "?"),
+  handle: (req) => {
+    const path = new URL(req.url()).pathname.slice(1);
+    req.respond({ status: 200, contentType: path.endsWith(".ogg") ? "audio/ogg" : "audio/mp4",
+      body: readFileSync(new URL(path, ROOT)) });
+  },
+});
 
 export const name = "music: no request before a gesture, toggle, alternate, menu carries on";
 export const reducedMotion = true;
@@ -38,6 +52,7 @@ export async function run(page) {
   const r = report(name);
   await resetState(page);
   watch(page);
+  likeCloudflare(page);
 
   // --- 1. no request before a gesture -----------------------------------------
   await open(page, "battle.html");
@@ -55,10 +70,11 @@ export async function run(page) {
   }, { timeout: 12000 });
   r.expect(!!playing, "one tap on the board starts the music", JSON.stringify(await st(page)));
   r.expect(musicReqs(page).some((p) => p.endsWith("manifest.json")), "the manifest is fetched after the tap", musicReqs(page).join(" "));
-  // The element's own source, not the request log: under a 206 the media stack's
-  // fetch is not always reported to the page's request event.
-  const src = (await st(page)).pos?.src ?? "";
-  r.expect(/\/assets\/music\/[a-z-]+\.(m4a|ogg)\?v=/.test(src), "and one track is loaded", src);
+  // The track is fetched whole and played from a blob (js/music.js says why),
+  // so the request log holds its real URL.
+  const file = (await st(page)).pos?.file ?? "";
+  r.expect(musicReqs(page).some((p) => /\.(m4a|ogg)$/.test(p)) && /\.(m4a|ogg)\?v=/.test(file),
+    "and one track, fetched and loaded", `${musicReqs(page).join(" ")} | ${file}`);
   const first = playing?.title;
   const now = (await until(page, (t) => {
     const s = document.querySelector("#dg-sound .dg-sound__now")?.textContent ?? "";

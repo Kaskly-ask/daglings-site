@@ -980,11 +980,14 @@ not chosen, with a 1 s crossfade at the seam; the waveform of every seam is in
   half volume during her intro, and it comes up to full at the deal.
 - **The menu track continues across home and deck** through sessionStorage
   (`daglings.music.menu.v1`); the battle page takes over and the menu resumes on
-  return. Resuming is a `#t=` media fragment, which needs the server to answer
-  **Range** with 206: Cloudflare does, and `tools/serve.py` does now — without
-  it Chromium treats the medium as unseekable and silently drops the seek.
-- **The service worker never touches `/assets/music/` or a Range request** —
-  a cached 200 answering a Range is what Safari refuses to play.
+  return.
+- **A track is fetched whole and played from a blob URL, never streamed.**
+  Cloudflare Pages ignores Range and answers 200 with the whole file; Safari
+  will not reliably play a source that does not answer 206, and Chromium treats
+  one as unseekable, so the resume was silently dropped. The click check serves
+  the music exactly as Cloudflare does (`tools/serve.py` answers 206, which is
+  kinder than production) and was verified failing on the streaming version.
+- **The service worker never touches `/assets/music/` or a Range request.**
 - Prefs are `daglings.music.v1` (`on`, `volume`, default 25%): the battle
   page's Sound box (toggle, slider, Now playing) and the menu pages' footer
   toggle write the same one. It pauses with the tab hidden and fades out on game

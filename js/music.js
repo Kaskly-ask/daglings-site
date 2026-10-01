@@ -77,7 +77,7 @@ export function state() {
 }
 /** Where the element is, for the menu's continuity and the click check. */
 export function position() {
-  return el ? { id: current?.id ?? null, t: el.currentTime, paused: el.paused, src: el.currentSrc || el.src } : null;
+  return el ? { id: current?.id ?? null, t: el.currentTime, paused: el.paused, file: current?.file ?? null } : null;
 }
 export function subscribe(fn) {
   listeners.add(fn);
@@ -158,6 +158,30 @@ function arm(target = document) {
 
 // ------------------------------------------------------------------ play --
 
+/* A TRACK IS FETCHED WHOLE AND PLAYED FROM A BLOB URL, never streamed from its
+   own URL. Cloudflare Pages ignores Range and answers every media request 200
+   with the whole file. Safari probes media with a Range request and will not
+   reliably play a source that does not answer 206, and Chromium treats such a
+   source as unseekable, so the menu's resume was silently dropped. A blob is in
+   memory: seekable everywhere, no Range involved. The tracks are 2-5 MB, and the
+   fade-in covers the wait. */
+const blobs = new Map();
+function fetchBlob(url) {
+  if (!blobs.has(url)) {
+    blobs.set(url, fetch(url)
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => (b ? URL.createObjectURL(b) : null))
+      .catch(() => null));
+  }
+  return blobs.get(url);
+}
+
+/** Seek once the element knows its duration. */
+function seekWhenReady(t) {
+  if (el.readyState >= 1) el.currentTime = t;
+  else el.addEventListener("loadedmetadata", () => { el.currentTime = t; }, { once: true });
+}
+
 function pickSource(t) {
   const mp4 = el.canPlayType('audio/mp4; codecs="mp4a.40.2"');
   return mp4 ? t.m4a ?? t.ogg : t.ogg ?? t.m4a;
@@ -167,8 +191,15 @@ function onError() {
   // The chosen format would not play: try the other one once.
   if (!current || current.triedOther) return;
   current.triedOther = true;
-  const other = el.src.includes(".m4a") ? current.track.ogg : current.track.m4a;
-  if (other) { el.src = other; el.play().catch(() => {}); }
+  const mine = current;
+  const other = mine.file === mine.track.m4a ? mine.track.ogg : mine.track.m4a;
+  if (!other) return;
+  mine.file = other;
+  fetchBlob(other).then((src) => {
+    if (!src || current !== mine) return;
+    el.src = src;
+    if (prefs.on && !ducked) el.play().then(() => ramp(target(), FADE_IN)).catch(() => {});
+  });
 }
 
 function target() { return prefs.on && !ducked && !document.hidden ? prefs.volume * level : 0; }
@@ -201,13 +232,16 @@ async function apply() {
   if (!track) return;
   if (!current || current.id !== id) {
     if (current?.kind === "menu") saveMenuPos();
-    current = { id, kind: want.kind, title: track.title, track };
-    /* The menu track resumes where the last page left it, by MEDIA FRAGMENT
-       (#t=), not by a seek on loadedmetadata: a one-shot listener caught the
-       blessing clip's pending event instead and the track started at zero. */
     const t = want.kind === "menu" ? menuResumeAt(id, track.loop?.seconds) : 0;
-    el.src = pickSource(track) + (t > 0.05 ? `#t=${t.toFixed(2)}` : "");
+    const mine = { id, kind: want.kind, title: track.title, track, file: pickSource(track) };
+    current = mine;
+    const src = await fetchBlob(mine.file);
+    if (current !== mine) return; // something else was asked for meanwhile
+    if (!src) { onError(); return; }
+    el.src = src;
     if (gain) gain.gain.value = 0; else el.volume = 0;
+    if (t > 0.05) seekWhenReady(t);
+    mine.ready = true;
   }
   try { await el.play(); } catch { return; }
   if (actx && actx.state !== "running") actx.resume().catch(() => {});
@@ -223,7 +257,8 @@ function stopNow() {
 // -------------------------------------------------- the menu's continuity --
 
 function saveMenuPos() {
-  if (!el || current?.kind !== "menu") return;
+  // Not while its blob is still on the way: the element would report 0.
+  if (!el || current?.kind !== "menu" || !current.ready || el.readyState < 1) return;
   try {
     sessionStorage.setItem(POS_KEY, JSON.stringify({ id: current.id, t: el.currentTime, at: Date.now() }));
   } catch { /* not kept */ }
