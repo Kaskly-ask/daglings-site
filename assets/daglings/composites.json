@@ -6403,7 +6403,7 @@
     {
       "id": "bamboonmk1",
       "number": 42,
-      "name": "Bamblet",
+      "name": "Kendling",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -6657,7 +6657,7 @@
     {
       "id": "bamboonmk3",
       "number": 44,
-      "name": "Bambrute",
+      "name": "Bamboshi",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -6784,7 +6784,7 @@
     {
       "id": "codebramk1",
       "number": 45,
-      "name": "Codelet",
+      "name": "Bytecoil",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7042,7 +7042,7 @@
     {
       "id": "codebramk3",
       "number": 47,
-      "name": "Cobrayte",
+      "name": "Cryptobra",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7172,7 +7172,7 @@
     {
       "id": "diamondbackmk1",
       "number": 48,
-      "name": "Gravelback",
+      "name": "Rattlebit",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7299,7 +7299,7 @@
     {
       "id": "diamondbackmk2",
       "number": 49,
-      "name": "Shaleback",
+      "name": "Gatlesnake",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7553,7 +7553,7 @@
     {
       "id": "dragonflymk1",
       "number": 51,
-      "name": "Sparkfly",
+      "name": "Searwing",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7682,7 +7682,7 @@
     {
       "id": "dragonflymk2",
       "number": 52,
-      "name": "Dragonvolt",
+      "name": "Dragonflare",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7815,7 +7815,7 @@
     {
       "id": "dragonflymk3",
       "number": 53,
-      "name": "Dragonflux",
+      "name": "Dragonpyre",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -7949,7 +7949,7 @@
     {
       "id": "giraffemk1",
       "number": 54,
-      "name": "Sproutneck",
+      "name": "Saplaffe",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -8332,7 +8332,7 @@
     {
       "id": "gnomemk1",
       "number": 57,
-      "name": "Gnomlet",
+      "name": "Gnomoss",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -8851,7 +8851,7 @@
     {
       "id": "heatsheepmk2",
       "number": 61,
-      "name": "Emberwool",
+      "name": "Smoulderam",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -8988,7 +8988,7 @@
     {
       "id": "heatsheepmk3",
       "number": 62,
-      "name": "Pyrofleece",
+      "name": "Magmutton",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -9252,7 +9252,7 @@
     {
       "id": "kelpipmk2",
       "number": 64,
-      "name": "Kelprift",
+      "name": "Kelpanchor",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -9382,7 +9382,7 @@
     {
       "id": "kelpipmk3",
       "number": 65,
-      "name": "Kelpsire",
+      "name": "Kelpnought",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -10447,7 +10447,7 @@
     {
       "id": "mushroommk2",
       "number": 73,
-      "name": "Fungling",
+      "name": "Fungrizzly",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -10710,7 +10710,7 @@
     {
       "id": "opossummk1",
       "number": 75,
-      "name": "Possling",
+      "name": "Possbit",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -11367,7 +11367,7 @@
     {
       "id": "platypulsemk3",
       "number": 80,
-      "name": "Platyvolt",
+      "name": "Voltypus",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -11498,7 +11498,7 @@
     {
       "id": "roadrunnermk1",
       "number": 81,
-      "name": "Zipling",
+      "name": "Dashlet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -11752,7 +11752,7 @@
     {
       "id": "roadrunnermk3",
       "number": 83,
-      "name": "Sonicrun",
+      "name": "Terahertz",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -11879,7 +11879,7 @@
     {
       "id": "sabertoothmk1",
       "number": 84,
-      "name": "Fanglet",
+      "name": "Bitfang",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -12532,7 +12532,7 @@
     {
       "id": "seaslugmk3",
       "number": 89,
-      "name": "Nudibrine",
+      "name": "Magmabranch",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -12662,7 +12662,7 @@
     {
       "id": "shrubmk1",
       "number": 90,
-      "name": "Shrublet",
+      "name": "Sprigling",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -12791,7 +12791,7 @@
     {
       "id": "shrubmk2",
       "number": 91,
-      "name": "Hedgeling",
+      "name": "Shearhedge",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -13045,7 +13045,7 @@
     {
       "id": "sprinklermk1",
       "number": 93,
-      "name": "Spritzling",
+      "name": "Drizzlet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -13314,7 +13314,7 @@
     {
       "id": "sprinklermk3",
       "number": 95,
-      "name": "Drencher",
+      "name": "Deluger",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -14091,7 +14091,7 @@
     {
       "id": "surgerammk3",
       "number": 101,
-      "name": "Voltram",
+      "name": "Ramperage",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -14480,7 +14480,7 @@
     {
       "id": "teslamk3",
       "number": 104,
-      "name": "Teslarch",
+      "name": "Teslarc",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -14736,7 +14736,7 @@
     {
       "id": "therizinomk2",
       "number": 106,
-      "name": "Therizine",
+      "name": "Reapraptor",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -15400,7 +15400,7 @@
     {
       "id": "toughtilemk1",
       "number": 111,
-      "name": "Tilelet",
+      "name": "Cobblet",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -16053,7 +16053,7 @@
     {
       "id": "tremboarmk3",
       "number": 116,
-      "name": "Quakeboar",
+      "name": "Seismoar",
       "status": "composited",
       "red": "cutout",
       "cutouts": {
@@ -16307,7 +16307,7 @@
     {
       "id": "triceratopsmk2",
       "number": 118,
-      "name": "Tricerabyte",
+      "name": "Tricerafern",
       "status": "composited",
       "red": "cutout",
       "cutouts": {

@@ -263,8 +263,11 @@ const deckPair = (seed) => [pool.deckFor(seed ^ 0x51ed270b), pool.deckFor(seed ^
   /* 1a16c18dd353ae3f at 35 species. The 2026-09 intake (122) deals different
      decks, so the default games are different games: 3c5c1fcef263686a, and
      shown identical with the economy code removed (main at 5412ad5, before
-     the merge) — the hash moved with the roster, not with the experiment. */
-  assert.equal(h(rs), "3c5c1fcef263686a", "default roster games (Medium, Hard, Ultra) changed");
+     the merge) — the hash moved with the roster, not with the experiment.
+     c653c2858a810690 after the second names pass, which changed four types
+     (dragonfly and seaslug to Heat, triceratops and kelpip to Root):
+     the merge was data only, and types change combat. */
+  assert.equal(h(rs), "c653c2858a810690", "default roster games (Medium, Hard, Ultra) changed");
 }
 
 /* BANKING READS ONLY WHAT ITS PLAYER CAN SEE — the battle-rules tamper test,

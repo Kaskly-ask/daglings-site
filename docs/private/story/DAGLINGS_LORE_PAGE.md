@@ -220,7 +220,7 @@ Miners on red blocks report it arriving hotter than the block.
 `id: 041 · provisional`
 The catalogue's largest Heat entry. Its shadow is measurably warmer than the floor.
 
-### 042 · Bamblet
+### 042 · Kendling
 `id: 042 · provisional`
 The stems are stacked in the order they were chewed. It notices if one is moved.
 
@@ -228,11 +228,11 @@ The stems are stacked in the order they were chewed. It notices if one is moved.
 `id: 043 · provisional`
 Has been found hanging in the tangle from a strand that was not there a moment before.
 
-### 044 · Bambrute
+### 044 · Bamboshi
 `id: 044 · provisional`
 The new stalks lean the way the Dredgmaw tunnels point.
 
-### 045 · Codelet
+### 045 · Bytecoil
 `id: 045 · provisional`
 Its markings read as valid hex. Nobody has found what they decode to.
 
@@ -240,15 +240,15 @@ Its markings read as valid hex. Nobody has found what they decode to.
 `id: 046 · provisional`
 The hood pattern has been photographed matching the parent set of the block it came from.
 
-### 047 · Cobrayte
+### 047 · Cryptobra
 `id: 047 · provisional`
 Has never appeared in two logs at once. Miners say it chooses one.
 
-### 048 · Gravelback
+### 048 · Rattlebit
 `id: 048 · provisional`
 Its scales are sorted by hardness, softest at the tail.
 
-### 049 · Shaleback
+### 049 · Gatlesnake
 `id: 049 · provisional`
 Sheds one plate per season. Daglabs keeps the plates in a drawer nobody opens.
 
@@ -256,19 +256,19 @@ Sheds one plate per season. Daglabs keeps the plates in a drawer nobody opens.
 `id: 050 · provisional`
 The only Dagling whose weight increases in the catalogue from one season to the next.
 
-### 051 · Sparkfly
+### 051 · Searwing
 `id: 051 · provisional`
 Found more often on rigs mining width-twelve and above.
 
-### 052 · Dragonvolt
+### 052 · Dragonflare
 `id: 052 · provisional`
 Its wingbeat has been matched to the block rate. It slows when the chain does.
 
-### 053 · Dragonflux
+### 053 · Dragonpyre
 `id: 053 · provisional`
 Has been seen holding position over the same block for a full run.
 
-### 054 · Sproutneck
+### 054 · Saplaffe
 `id: 054 · provisional`
 Grows a hand-width for every season it is held.
 
@@ -280,7 +280,7 @@ The leaves face the same direction as the Gauge, on the same days.
 `id: 056 · provisional`
 Miners say it looks down at them the way they look at a Pinchill.
 
-### 057 · Gnomlet
+### 057 · Gnomoss
 `id: 057 · provisional`
 Grows a mushroom on its hat for every season it is held.
 
@@ -296,11 +296,11 @@ The rings in its bark count the wide runs since it was freed.
 `id: 060 · provisional`
 Rigs it sleeps near run three degrees hotter.
 
-### 061 · Emberwool
+### 061 · Smoulderam
 `id: 061 · provisional`
 The shorn wool is kept as tinder at three mines. It has never gone out.
 
-### 062 · Pyrofleece
+### 062 · Magmutton
 `id: 062 · provisional`
 Its fleece brightens before a wide run. Okoro has asked to borrow it.
 
@@ -308,11 +308,11 @@ Its fleece brightens before a wide run. Okoro has asked to borrow it.
 `id: 063 · provisional`
 Sways toward the same point the Dredgmaw tunnels converge on.
 
-### 064 · Kelprift
+### 064 · Kelpanchor
 `id: 064 · provisional`
-Tanks it lives in frost from the bottom up.
+Nobody has found what the chain was anchored to.
 
-### 065 · Kelpsire
+### 065 · Kelpnought
 `id: 065 · provisional`
 Every frond turns at once. Ember Colt has asked to time it.
 
@@ -344,7 +344,7 @@ Duane has a tape of one standing through an entire season.
 `id: 072 · provisional`
 Spores have been found on the far side of the building from the jar.
 
-### 073 · Fungling
+### 073 · Fungrizzly
 `id: 073 · provisional`
 The ring's diameter matches the width of the block it was freed from.
 
@@ -352,7 +352,7 @@ The ring's diameter matches the width of the block it was freed from.
 `id: 074 · provisional`
 Tam says the threads are counting something. He will not say what.
 
-### 075 · Possling
+### 075 · Possbit
 `id: 075 · provisional`
 Its "dead" state matches the chain's idle heartbeat to the second.
 
@@ -372,11 +372,11 @@ Has correctly picked the live wire in nine of nine tests.
 `id: 079 · provisional`
 Its pulses have been recorded arriving at the rig before the tail moves.
 
-### 080 · Platyvolt
+### 080 · Voltypus
 `id: 080 · provisional`
 The politest Dagling in the catalogue and the most dangerous to shake hands with.
 
-### 081 · Zipling
+### 081 · Dashlet
 `id: 081 · provisional`
 Its lap time is constant. It is one block long.
 
@@ -384,11 +384,11 @@ Its lap time is constant. It is one block long.
 `id: 082 · provisional`
 The trails point the same way as the tunnels. Varga has drawn them on the map.
 
-### 083 · Sonicrun
+### 083 · Terahertz
 `id: 083 · provisional`
 The only Dagling to appear in a block before the block appeared.
 
-### 084 · Fanglet
+### 084 · Bitfang
 `id: 084 · provisional`
 Its teeth turn a quarter-turn a day. Nobody has seen them move.
 
@@ -408,15 +408,15 @@ Its colours cycle in a fixed sequence. The sequence has no repeats yet.
 `id: 088 · provisional`
 Its frill pattern has matched the block width chart three times.
 
-### 089 · Nudibrine
+### 089 · Magmabranch
 `id: 089 · provisional`
-The frost patterns are the same every time. Daglabs has traced one.
+The crack patterns are the same every time. Daglabs has traced one.
 
-### 090 · Shrublet
+### 090 · Sprigling
 `id: 090 · provisional`
 Rustles two seconds before the Kiwatt crackles. Rask disputes this.
 
-### 091 · Hedgeling
+### 091 · Shearhedge
 `id: 091 · provisional`
 Every one at Daglabs has grown toward the same corner.
 
@@ -424,7 +424,7 @@ Every one at Daglabs has grown toward the same corner.
 `id: 092 · provisional`
 Has blocked the same corridor three times. The corridor leads to the archive.
 
-### 093 · Spritzling
+### 093 · Drizzlet
 `id: 093 · provisional`
 Its mist is colder than the water it is made of.
 
@@ -432,7 +432,7 @@ Its mist is colder than the water it is made of.
 `id: 094 · provisional`
 The pattern, mapped, is a spiral converging on one point.
 
-### 095 · Drencher
+### 095 · Deluger
 `id: 095 · provisional`
 Its rain has fallen upward twice. Both times during a wide run.
 
@@ -456,7 +456,7 @@ Rigs it headbutts run faster for a block.
 `id: 100 · provisional`
 Lowers its horns four seconds before the Kiwatt crackles.
 
-### 101 · Voltram
+### 101 · Ramperage
 `id: 101 · provisional`
 Its charge, measured, matches the current draw of the rig that freed it.
 
@@ -468,7 +468,7 @@ Sparks in time with the block rate.
 `id: 103 · provisional`
 The noise, decoded, is the last block's hash. Twice.
 
-### 104 · Teslarch
+### 104 · Teslarc
 `id: 104 · provisional`
 The arc bends toward the archive on wide-run days.
 
@@ -476,7 +476,7 @@ The arc bends toward the archive on wide-run days.
 `id: 105 · provisional`
 Combs the same patch of tangle every day. The patch has never regrown.
 
-### 106 · Therizine
+### 106 · Reapraptor
 `id: 106 · provisional`
 Has pulled out three fragments Daglabs cannot place. They are in the archive.
 
@@ -496,7 +496,7 @@ Its burrs have been found on the Rejected's plates. Nobody saw it get there.
 `id: 110 · provisional`
 Has never injured anything. Has never needed to.
 
-### 111 · Tilelet
+### 111 · Cobblet
 `id: 111 · provisional`
 Its shell tiles are the same size as the blocks on the arena floor.
 
@@ -516,7 +516,7 @@ Its stamp registers on the seismograph Varga keeps for the tunnels.
 `id: 115 · provisional`
 Has broken into two tunnels. Both were already pointing at it.
 
-### 116 · Quakeboar
+### 116 · Seismoar
 `id: 116 · provisional`
 The one time it did not tiptoe, three rigs restarted.
 
@@ -524,7 +524,7 @@ The one time it did not tiptoe, three rigs restarted.
 `id: 117 · provisional`
 The third horn grows only in wide-run seasons.
 
-### 118 · Tricerabyte
+### 118 · Tricerafern
 `id: 118 · provisional`
 The frill's traces match a layout Daglabs found in the genesis logs.
 
@@ -543,6 +543,7 @@ Leaves a trail of cooled slag. The trail is always straight.
 ### 122 · Calderamel
 `id: 122 · provisional`
 Has erupted once. Daglabs recorded it. The recording is in the archive, sealed.
+
 ---
 
 ## IV. THE NAMED ONES
