@@ -98,7 +98,95 @@ export function score(s, p) {
     if (biggest > E.effAtk(c)) exposure += c.level * 1.4;
   }
 
-  return life + board + hand + bank - exposure;
+  const base = life + board + hand + bank - exposure;
+  // Absent unless the game was dealt with traps: a trap-less score is the old score, exactly.
+  return s.trapCards ? base + trapTerm(s, p) : base;
+}
+
+/* ======================================================================
+   Traps — what Hard and Ultra know about them, and what they do not
+
+   THEY NEVER KNOW WHICH TRAP AN OPPOSING SLOT HOLDS. js/ai-view.js has turned
+   every hidden trap into `trap: null` before any of this runs, and in the
+   engine a null trap never fires — so a simulated attack sails through an
+   opposing trap as if it were not there. Left alone, that would make the search
+   blind to traps rather than merely ignorant of them.
+
+   So two terms put back what IS public:
+
+   - A SET TRAP IS WORTH SOMETHING to whoever set it (`TRAP_WORTH` per trap, both
+     sides). That is what makes Hard spend a spare block on one of its own, and
+     what makes an opposing trap count against a position.
+   - AN ACTION INTO SET TRAPS CARRIES A RISK: the chance that at least one of
+     the k face-down traps answers that action's trigger, times what a trap of
+     that kind typically costs. The chance is counted from the opponent's trap
+     pile as a player could count it — the starter set is public, and so is
+     every trap they have already sprung — and from k, the number of set slots,
+     which the board shows. Neither reads a hidden trap. Rewriting every hidden
+     trap cannot move this number, and scripts/battle-rules.test.mjs checks that.
+   ====================================================================== */
+
+/** Score units per set trap. A block is worth 0.5 and a trap costs one. */
+let TRAP_WORTH = 2;
+
+/**
+ * Blocks banked before a trap is even considered as a move.
+ *
+ * A one-ply score cannot see what a banked block buys NEXT turn, so any trap
+ * worth more than the block it costs gets set every turn — and measured, that
+ * loses: Hard setting ~7 traps a game won 57–59% against Medium, against 67%
+ * with traps off. The same surplus rule that was the best of four for Medium
+ * (docs/private/ops/DESIGN_TRAPS.md §9) is applied here as a gate on enumeration.
+ */
+let TRAP_SURPLUS = 4;
+
+/** Tuning hooks for scripts/ai-arena.mjs (`--trap-worth`, `--trap-surplus`). Not used by the site. */
+export function setTrapWorth(w) {
+  TRAP_WORTH = Math.max(0, Number(w));
+}
+export function setTrapSurplus(n) {
+  TRAP_SURPLUS = Math.max(0, Number(n));
+}
+
+/** What a sprung trap of each trigger typically costs its victim, in score units. */
+const TRAP_COST = { attack: 6, direct: 15, play: 4, evolve: 6 };
+
+const setCount = (pl) => pl.trapSlots.reduce((n, x) => n + (x ? 1 : 0), 0);
+
+function trapTerm(s, p) {
+  return (setCount(s.players[p]) - setCount(s.players[1 - p])) * TRAP_WORTH;
+}
+
+/** Which trigger an action would spring, if any. */
+function triggerOf(a) {
+  if (a.type === "attack") return a.target === "player" ? "direct" : "attack";
+  if (a.type === "play") return a.sacrifice ? "evolve" : "play";
+  return null;
+}
+
+/**
+ * The expected cost of `a` from traps `p` cannot see.
+ *
+ * Reads the opponent's SPENT traps (public) and the NUMBER of set slots
+ * (public). The unknown traps are treated as a draw from what is left of the
+ * starter set, every one alike — the same "one identical prior" the view uses,
+ * as a probability instead of a card.
+ */
+export function trapRisk(s, p, a) {
+  if (!s.trapCards) return 0;
+  const T = triggerOf(a);
+  if (!T) return 0;
+  const opp = s.players[1 - p];
+  const k = setCount(opp);
+  if (!k) return 0;
+  const left = E.TRAP_SET.slice();
+  for (const id of opp.trapSpent) {
+    const i = left.indexOf(s.trapCards[id].trap);
+    if (i >= 0) left.splice(i, 1);
+  }
+  if (!left.length) return 0;
+  const f = left.filter((key) => E.TRAPS[key].trigger === T).length / left.length;
+  return (1 - (1 - f) ** k) * TRAP_COST[T];
 }
 
 /* ======================================================================
@@ -117,6 +205,7 @@ function legal(s, a) {
     case "changeMode": return !E.checkChangeMode(s, a);
     case "flip": return !E.checkFlip(s, a);
     case "discard": return !E.checkDiscard(s, a);
+    case "setTrap": return !E.checkSetTrap(s, a);
     default: return true;
   }
 }
@@ -197,6 +286,14 @@ export function actions(s, p) {
     }
   }
 
+  // ---- traps (only in a game dealt with them) ---------------------------
+  if (s.trapCards && me.bank >= TRAP_SURPLUS) {
+    for (const cardId of me.trapHand) {
+      const a = { type: "setTrap", player: p, cardId };
+      if (legal(s, a)) out.push(a);
+    }
+  }
+
   out.push({ type: "endTurn", player: p });
   return out;
 }
@@ -213,6 +310,8 @@ export function key(a) {
     a.rush ? "rush" : "",
     a.useAbility ? "ab" : "",
     a.sacrifice ?? "",
+    // Only a trap action carries a slot; absent, the key is the old key exactly.
+    ...(a.slot != null ? [`slot${a.slot}`] : []),
   ].join("|");
 }
 
@@ -307,7 +406,7 @@ export function hard(s, p, b = budget(STATE_BUDGET)) {
     if (!b.take()) break;
     const next = step(s, a);
     if (!next) continue;
-    const v = score(next, p);
+    const v = s.trapCards ? score(next, p) - trapRisk(s, p, a) : score(next, p);
     const k = key(a);
     if (v > bestScore || (v === bestScore && k < bestKey)) {
       best = a;
@@ -433,7 +532,8 @@ export function ultra(s, p, states = STATE_BUDGET) {
     if (!b.take()) break;
     const next = step(s, a);
     if (!next) continue;
-    scored.push({ a, next, k: key(a), immediate: score(next, p) });
+    const risk = s.trapCards ? trapRisk(s, p, a) : 0;
+    scored.push({ a, next, k: key(a), risk, immediate: s.trapCards ? score(next, p) - risk : score(next, p) });
   }
   if (!scored.length) return { type: "endTurn", player: p };
   scored.sort((x, y) => y.immediate - x.immediate || (x.k < y.k ? -1 : 1));
@@ -441,6 +541,12 @@ export function ultra(s, p, states = STATE_BUDGET) {
   // ---- every candidate's turn, played out ---------------------------------
   const plans = [];
   for (const cand of scored.slice(0, BEAM)) {
+    if (s.trapCards) {
+      // The risk of every move in the plan, not only the first.
+      const { end, risk } = rollout(cand.next, p, b, true);
+      plans.push({ ...cand, end, own: score(end, p) - cand.risk - risk });
+      continue;
+    }
     const end = rollout(cand.next, p, b);
     plans.push({ ...cand, end, own: score(end, p) });
   }
@@ -475,21 +581,24 @@ export function ultra(s, p, states = STATE_BUDGET) {
  * trust, because a policy that somehow never ends its own turn would otherwise
  * hang the page rather than play badly.
  */
-function rollout(s, p, b) {
+function rollout(s, p, b, withRisk = false) {
   let cur = s;
+  let risk = 0;
+  const out = (end) => (withRisk ? { end, risk } : end);
   for (let i = 0; i < MAX_PLIES; i++) {
     if (cur.over || cur.active !== p || cur.discardDue === 1 - p) break;
     if (b.left <= 0) break;
     const a = hard(cur, p, b);
     if (a.type === "endTurn") {
       const done = step(cur, a);
-      return done ?? cur;
+      return out(done ?? cur);
     }
     const next = step(cur, a);
     if (!next) break;
+    if (withRisk) risk += trapRisk(cur, p, a);
     cur = next;
   }
   // Ran out of plies or budget: end the turn so the reply is asked of a real
   // position rather than of a half-played one.
-  return step(cur, { type: "endTurn", player: p }) ?? cur;
+  return out(step(cur, { type: "endTurn", player: p }) ?? cur);
 }

@@ -38,17 +38,33 @@ export const LOG_VERSION = 1;
  * @param {string[]} [o.names]
  * @param {number} [o.aiPlayer]  which seat the AI held
  * @param {string} [o.tier]      which brain it held it with
+ * @param {boolean} [o.traps]    the game was dealt with trap cards (an
+ *                               experiment; CONFIG.traps in the engine). It is an
+ *                               INPUT like the seed — the same actions replay to a
+ *                               different game without it — so it is recorded,
+ *                               and only when true, so a trap-less record is the
+ *                               record it always was.
  */
-export function newLog({ seed, decks, names, aiPlayer = 1, tier = null }) {
+export function newLog({ seed, decks, names, aiPlayer = 1, tier = null, traps = false }) {
   return {
     v: LOG_VERSION,
     seed: seed >>> 0,
     names: names ? [...names] : undefined,
     decks: decks ? decks.map((d) => d.map((spec) => ({ ...spec }))) : undefined,
+    ...(traps ? { traps: true } : {}),
     ai: { player: aiPlayer, tier },
     actions: [],
   };
 }
+
+/** The newGame options a record describes. */
+const gameOf = (log) => ({
+  seed: log.seed,
+  names: log.names,
+  decks: log.decks,
+  // Explicit either way, so a record never inherits whatever CONFIG.traps says today.
+  traps: !!log.traps,
+});
 
 /**
  * Write down an action that the engine ACCEPTED.
@@ -74,7 +90,7 @@ export function toJSON(log) {
  *   `at` is the index of the action that failed, or the length if none did.
  */
 export function replay(log) {
-  let s = E.newGame({ seed: log.seed, names: log.names, decks: log.decks });
+  let s = E.newGame(gameOf(log));
   for (let i = 0; i < log.actions.length; i++) {
     const r = E.dispatch(s, log.actions[i]);
     if (r.error) return { state: s, ok: false, error: r.error, at: i };
@@ -102,7 +118,7 @@ export function replay(log) {
  * @returns {{ ok: boolean, error: string|null, at: number, checked: number }}
  */
 export function replayWithAI(log, ai) {
-  let s = E.newGame({ seed: log.seed, names: log.names, decks: log.decks });
+  let s = E.newGame(gameOf(log));
   let checked = 0;
   for (let i = 0; i < log.actions.length; i++) {
     const want = log.actions[i];
@@ -141,6 +157,7 @@ function same(a, b) {
     !!a.faceDown === !!b.faceDown &&
     !!a.rush === !!b.rush &&
     !!a.useAbility === !!b.useAbility &&
-    (a.sacrifice ?? null) === (b.sacrifice ?? null)
+    (a.sacrifice ?? null) === (b.sacrifice ?? null) &&
+    (a.slot ?? null) === (b.slot ?? null)
   );
 }

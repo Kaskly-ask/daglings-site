@@ -134,6 +134,8 @@ A trailing `/` means every file under that folder.
 - `docs/private/ops/REPORT_ROSTER_SCALE.md` — overnight item 5: the roster at 150, what changed and what needs a decision.
 - `docs/private/ops/DESIGN_STARTERS.md` — the three starter lists: method, arena results, every iteration.
 - `docs/private/ops/REPORT_STARTERS.md` — overnight item 6: the starter lists, the balance results and what is left before sale.
+- `docs/private/ops/DESIGN_TRAPS.md` — trap cards: the experiment behind `CONFIG.traps` (off), rules text, hidden-information argument, AI.
+- `docs/private/ops/REPORT_TRAPS.md` — overnight item 4: trap cards, what shipped and the sim results.
 - `docs/private/ops/PACK_ASSET.md`
 - `docs/private/ops/RESEARCH_CAMPAIGN_WRITING.md`
 - `docs/private/ops/RESEARCH_TCG_RETENTION.md`

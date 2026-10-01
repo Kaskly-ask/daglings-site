@@ -116,6 +116,18 @@ function loadMode() {
 }
 
 let mode = loadMode();
+
+/* ---- trap cards: a dev-only experiment ----------------------------------
+   `?traps=1` on the dev server deals QUICK duels with trap cards
+   (CONFIG.traps in the engine, which ships off; design in
+   docs/private/ops/DESIGN_TRAPS.md). Gated on isDevServer() like every other
+   dev affordance, so the query string does nothing on daglings.com. A Story
+   duel never has traps: it can mint a card, and its rules are not an
+   experiment. Resolved once at boot, before the first deal. */
+const wantTraps = new URLSearchParams(location.search).get("traps") === "1";
+let trapsDev = false;
+/** True once renderTraps has drawn over the static placeholders. */
+let trapsDrawn = false;
 let storyMounted = false;
 /** The campaign duelist this game is against, or null. */
 let campaign = null;
@@ -250,11 +262,14 @@ function newGame() {
   barks = T ? T.newBarkMemory() : null;
   barkCtx = campaign && Story?.barkContext ? Story.barkContext(campaign.id) : { rotation: 0, heard: new Set() };
   bubble(null);
+  const traps = trapsDev && !campaign;
   S = E.newGame({
     seed,
     names: ["You", campaign ? campaign.name : "Rival"],
     // Outside the campaign the rival draws a generated deck from the same pool.
     decks,
+    // Only when on, so a trap-less deal is the call it always was.
+    ...(traps ? { traps: true } : {}),
   });
   /* Every duel writes itself down. Nothing on this page reads it back yet —
      the campaign will hand it to a server, which replays it rather than
@@ -267,6 +282,7 @@ function newGame() {
     names: ["You", campaign ? campaign.name : "Rival"],
     aiPlayer: CPU,
     tier: gameTier,
+    traps,
   });
   if (campaign) matchLog.duelist = campaign.id;
   ui = freshUI();
@@ -577,6 +593,7 @@ root.addEventListener("click", (e) => {
     case "mode": return act({ type: "changeMode", player: HUMAN, cardId: d.id });
     case "flip": return act({ type: "flip", player: HUMAN, cardId: d.id });
     case "play": return onPlayOption(d.opt);
+    case "set-trap": if (myTurn()) act({ type: "setTrap", player: HUMAN, cardId: d.id }); return;
     case "close-sheet":
       /* THE BACKDROP CARRIES THIS TOO, so "did the reader click the backdrop,
          or something inside the panel that simply has no action of its own?"
@@ -759,6 +776,7 @@ function render() {
   renderHuds();
   renderPiles();
   renderBoards();
+  renderTraps();
   renderHand();
   renderLane();
   renderLog();
@@ -1186,6 +1204,70 @@ function renderBoards() {
   }
 }
 
+/**
+ * The trap rows. Nothing happens here in a game without traps — the static
+ * placeholders in battle.html stay exactly as they were.
+ *
+ * A RIVAL'S SET TRAP CARRIES NOTHING. Same rule as a card back (CLAUDE.md, "A
+ * card back may never say which card it is"): the cell is the word "Set" and a
+ * neutral hatch, with no id, no data attribute, no title and no class that
+ * differs by trap. What it says is what the board says to everyone — that a
+ * trap is there. Your own set traps show their name, because they are yours.
+ */
+function renderTraps() {
+  const on = E.trapsOn(S);
+  if (!on && !trapsDrawn) return;
+  trapsDrawn = on;
+  for (const p of [0, 1]) {
+    const row = $(`dg-traps-${p}`);
+    const side = $(`dg-traphand-${p}`);
+    if (!row || !side) continue;
+    const who = p === HUMAN ? "Your" : "Rival's";
+    if (!on) {
+      row.setAttribute("aria-label", `${who} trap slots (coming later)`);
+      row.replaceChildren(...[0, 1, 2, 3].map(() => el("div", "dg-trap", "Trap")));
+      side.replaceChildren();
+      side.classList.remove("dg-traphand");
+      continue;
+    }
+    const pl = S.players[p];
+    row.setAttribute("aria-label", `${who} trap slots`);
+    row.replaceChildren(
+      ...pl.trapSlots.map((id) => {
+        if (!id) return el("div", "dg-trap", "Empty");
+        const cell = el("div", "dg-trap is-set", "Set");
+        if (p === HUMAN) {
+          const t = E.TRAPS[S.trapCards[id].trap];
+          cell.append(el("small", "dg-trap__name", t.name));
+          cell.title = `${t.name} (${t.type}) — ${t.text}`;
+        } else {
+          cell.setAttribute("aria-label", "A face-down trap");
+        }
+        return cell;
+      })
+    );
+    side.classList.add("dg-traphand");
+    if (p !== HUMAN) {
+      side.replaceChildren(el("span", "dg-traphand__count", `Trap hand ${pl.trapHand.length} · pile ${pl.trapDeck.length}`));
+      continue;
+    }
+    const buttons = pl.trapHand.map((id) => {
+      const t = E.TRAPS[S.trapCards[id].trap];
+      const err = myTurn() ? E.checkSetTrap(S, { type: "setTrap", player: HUMAN, cardId: id }) : "Not your turn.";
+      const b = el("button", "dg-traphand__btn btn btn--small cut");
+      b.type = "button";
+      b.dataset.act = "set-trap";
+      b.dataset.id = id;
+      b.disabled = !!err;
+      b.title = `${t.name} (${t.type}) — ${E.TRIGGER_LABEL[t.trigger]}. ${t.text}${err ? `
+${err}` : ""}`;
+      b.append(`Set ${t.name}`, el("small", null, `${t.type} · ${E.TRIGGER_LABEL[t.trigger]} · ${E.CONFIG.trapCost}`));
+      return b;
+    });
+    side.replaceChildren(el("span", "dg-traphand__count", `Traps · pile ${pl.trapDeck.length}`), ...buttons);
+  }
+}
+
 function renderHand() {
   const nodes = S.players[HUMAN].hand.map((id) => {
     const c = card(id);
@@ -1508,6 +1590,7 @@ try {
    deck built or activated mid-game is picked up by the NEXT new game. The
    only deal this drives is the first one. */
 let dealt = false;
+if (wantTraps) trapsDev = await isDevServer().catch(() => false);
 onWallet(async (state) => {
   wallet = state;
   holdings = state.connected ? await getHoldings() : [];

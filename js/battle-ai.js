@@ -86,8 +86,21 @@ export const BUDGET = STATE_BUDGET;
 /* Easy's handicaps, as switches the heuristic reads rather than a second copy
    of the heuristic. A separate easy AI would drift from the medium one the
    first time either was touched. */
-const EASY = { doubleTeam: false, rush: false, probe: () => 0, mistakeRate: 0.3 };
+/* TRAPS (only in a game dealt with them — CONFIG.traps). Easy ignores them
+   entirely: it never sets one and never plays around one. Medium follows one
+   simple rule — set a trap only out of a real SURPLUS, `trapBank` (4) or more
+   blocks banked when it would otherwise end its turn — and, like Easy, attacks
+   as if opposing traps were not there. Only Hard and Ultra weigh them
+   (js/ai-search.js, trapRisk), and only by count.
+
+   The 4 is measured, not chosen (300 games each, Medium with a rule against
+   Medium that never sets one, traps on, roster pool): setting a trap with ANY
+   leftover block won 42.6%; with 3+ banked 48.3%; with 4+ banked 52.5%. A
+   block not spent on a Dagling is dear — docs/private/ops/DESIGN_TRAPS.md §9. */
+const EASY = { doubleTeam: false, rush: false, probe: () => 0, mistakeRate: 0.3, traps: false };
 const MEDIUM = {
+  traps: true,
+  trapBank: 4,
   doubleTeam: true,
   rush: true,
   // The medium probe: only swing at a face-down card with something big
@@ -253,6 +266,13 @@ export function heuristic(s, p, T = MEDIUM) {
     if (c.mode === 'attack' && E.effAtk(c) < threat && E.effDef(c) > E.effAtk(c)) {
       const a = { type: 'changeMode', player: p, cardId: c.id };
       if (ok(a)) return a;
+    }
+  }
+  // 5. Traps: a surplus left over at the end of the turn becomes a set trap.
+  if (T.traps && s.trapCards && me.bank >= T.trapBank) {
+    for (const cardId of me.trapHand) {
+      const a = { type: 'setTrap', player: p, cardId };
+      if (!E.checkSetTrap(s, a)) return a;
     }
   }
   return { type: 'endTurn', player: p };

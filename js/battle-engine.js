@@ -26,7 +26,7 @@ export const CONFIG = {
   maxHand: 7,              // over 7 after a draw → must discard down to 7 before anything else
   evolveCost: (l) => Math.ceil(l / 2), // sacrifice the previous form → half price (rounded up; OPEN)
   blocksPerTurn: 2,
-  maxBoard: 4,             // 4 monster slots (plus 4 trap slots, not in the game yet)
+  maxBoard: 4,             // 4 monster slots (plus 4 trap slots — see the TRAPS block below)
   typeBonus: 0.33,         // ±33% of attacker's attack
   rounding: 'halfUp',      // OPEN — but 0.33×n never lands on .5 for n ≤ 49, so moot in practice
   firstPlayerDraws: true,  // UNDECIDED
@@ -34,6 +34,19 @@ export const CONFIG = {
   faceDownTriggersOnPlay: false, // set cards don't fire on-play abilities
   freezeStopsCurrentAttack: false, // a Freeze fired on reveal hits the attacker's NEXT attack; the one in progress still resolves
   maxTurns: 300,           // safety valve: game is a draw after this
+  /* TRAP CARDS — AN EXPERIMENT, OFF BY DEFAULT. With `traps` false nothing below
+     is read, newGame builds no trap state and dispatch refuses `setTrap` exactly
+     as it refused it before traps existed, so a game is byte-for-byte the game
+     it always was. A game is dealt with traps by `newGame({ traps: true })`, and
+     the choice is then carried IN THE STATE (`s.trapCards`), never re-read from
+     here — so flipping this flag can never change a game already in progress,
+     and a match log replays with whatever its game was dealt with.
+     Design note: docs/private/ops/DESIGN_TRAPS.md. */
+  traps: false,
+  trapCost: 1,             // blocks to set one trap, paid when it is set (never when it fires)
+  maxTraps: 4,             // the 4 trap slots RULES §7 already draws on the table
+  trapsPerTurn: 1,         // one trap set per turn — the bank is 2 a turn and a Dagling needs it more
+  trapHand: 2,             // traps held ready, refilled from the trap pile on each draw
   /* NO `rates` AND NO `levelDecay` HERE ANY MORE. Both were second copies of
      numbers that belong to js/roll.js (PULL_RATES, EXTREME_RATE, LEVEL_BIAS,
      SPLIT_SAMPLES) and both had drifted away from it. Tune card rolls there;
@@ -327,6 +340,175 @@ function applyEffect(s, src, ab, targetId, ctx = {}) {
   }
 }
 
+/* ---------------- Traps (experimental; CONFIG.traps) ----------------
+   A trap is not a Dagling. It has no level, no stats and no roll, lives in its
+   own zones (trap pile → trap hand → a trap slot → spent) and never enters the
+   deck, hand, board or graveyard a Dagling uses — so the 50-card deck rule
+   (RULES §7) and every count over those zones are untouched by it.
+
+   THE FOUR TRIGGERS, all on the OPPONENT's action, never the owner's:
+     attack  — an attack is declared against one of your Daglings
+     direct  — an attack is declared against you (your board is empty)
+     play    — a Dagling is played that is not an evolution
+     evolve  — a Dagling is played by sacrificing its previous form
+   The pairs are disjoint on purpose, so one event is one trigger.
+
+   NO CHAINS, NO INTERRUPTS (RULES §7, §9). A trap is not a decision made at
+   trigger time: it fires by itself, and only ONE fires per event — the first
+   set trap, in slot order, whose trigger matches. A trap's effect never
+   triggers another trap. That keeps the "on reveal, without chains" shape the
+   rules already give the ability that was the trap mechanic until now.
+
+   Every effect is a primitive the rules already have (§9) and a small flat
+   number (§9's core rule: nothing scales off a stat). Each type's traps use its
+   own signature: Heat burns, Root takes blocks, Ground guards, Surge flips,
+   Coolant freezes. Numbers are PROVISIONAL, like every ability magnitude. */
+export const TRAPS = {
+  backdraft:   { name: 'Backdraft',     type: 'Heat',    trigger: 'attack',
+    text: "When a Dagling of yours is attacked: the attacking player takes 3 damage. The attack still resolves." },
+  cinderwake:  { name: 'Cinder Wake',   type: 'Heat',    trigger: 'direct',
+    text: 'When you are attacked directly: the attacking player takes 5 damage first.' },
+  taproot:     { name: 'Taproot',       type: 'Root',    trigger: 'play',
+    text: 'When your opponent plays a Dagling (not an evolution): steal up to 2 of their banked blocks; if they have none, gain 1.' },
+  bedrockbrace:{ name: 'Bedrock Brace', type: 'Ground',  trigger: 'attack',
+    text: 'When a Dagling of yours is attacked: it gets +3 to the number it fights with (ATK in attack mode, DEF in defense mode) this turn, and it has Guard for this attack — a second attacker is pushed out and keeps its attack.' },
+  tripwire:    { name: 'Tripwire',      type: 'Surge',   trigger: 'attack',
+    text: 'When a Dagling of yours is attacked: flip the first attacker into defense mode. It has still spent its attack; if no attacker is left, the attack fizzles and nothing is revealed.' },
+  staticsnap:  { name: 'Static Snap',   type: 'Surge',   trigger: 'play',
+    text: 'When your opponent plays a Dagling (not an evolution): flip it — a face-down card turns face-up in attack mode, a face-up card switches mode.' },
+  rimelock:    { name: 'Rime Lock',     type: 'Coolant', trigger: 'attack',
+    text: 'When a Dagling of yours is attacked: freeze every attacker. This attack resolves; each skips its next one and cannot change mode.' },
+  coldsnap:    { name: 'Cold Snap',     type: 'Coolant', trigger: 'evolve',
+    text: "When your opponent evolves a Dagling: freeze the evolved form through its owner's next turn." },
+};
+
+/** The starter set: each player's trap pile when traps are on, one of each. */
+export const TRAP_SET = Object.keys(TRAPS);
+
+export const TRIGGER_LABEL = { attack: 'On attack', direct: 'On direct attack', play: 'On play', evolve: 'On evolve' };
+
+/** Are traps part of THIS game? Read from the state, never from CONFIG. */
+export const trapsOn = (s) => !!s.trapCards;
+
+function moveTrap(s, id, zone, slot = null) {
+  const t = s.trapCards[id], pl = s.players[t.owner];
+  if (t.zone === 'set') pl.trapSlots[pl.trapSlots.indexOf(id)] = null;
+  else { const from = t.zone === 'trapDeck' ? pl.trapDeck : t.zone === 'trapHand' ? pl.trapHand : pl.trapSpent;
+    const i = from.indexOf(id); if (i >= 0) from.splice(i, 1); }
+  if (zone === 'set') pl.trapSlots[slot] = id;
+  else (zone === 'trapDeck' ? pl.trapDeck : zone === 'trapHand' ? pl.trapHand : pl.trapSpent).push(id);
+  t.zone = zone;
+  t.setTurn = zone === 'set' ? s.turn : null;
+}
+
+function drawTrap(s, p) {
+  const pl = s.players[p];
+  if (pl.trapHand.length >= CONFIG.trapHand || !pl.trapDeck.length) return;
+  moveTrap(s, pl.trapDeck[pl.trapDeck.length - 1], 'trapHand');
+}
+
+/**
+ * Build both trap piles. Runs AFTER both Dagling decks are dealt, so turning
+ * traps on deals the same Daglings, in the same order, as turning them off.
+ *
+ * IDS ARE HANDED OUT AFTER THE SHUFFLE, so an id says where a trap sat in the
+ * pile and nothing about which trap it is — otherwise `tr3` would be Tripwire in
+ * every game and an id would be a fingerprint on a face-down card.
+ */
+function dealTraps(s) {
+  s.trapCards = {};
+  for (let p = 0; p < 2; p++) {
+    Object.assign(s.players[p], { trapDeck: [], trapHand: [], trapSlots: Array(CONFIG.maxTraps).fill(null), trapSpent: [], trapSetTurn: null, trapSetCount: 0 });
+    const keys = TRAP_SET.slice();
+    shuffle(s, keys);
+    keys.forEach((key, i) => {
+      const id = `x${p}${i}`;
+      s.trapCards[id] = { id, owner: p, trap: key, zone: 'trapDeck', setTurn: null };
+      s.players[p].trapDeck.push(id);
+    });
+    for (let i = 0; i < CONFIG.trapHand; i++) drawTrap(s, p);
+  }
+}
+
+/**
+ * Spring the first of `owner`'s set traps that answers `trigger`.
+ *
+ * A trap whose identity is unknown — `trap: null`, which is what js/ai-view.js
+ * turns every hidden trap into — matches nothing and never fires. That is what
+ * makes the AI's search legal here too: in its model an opposing trap is inert,
+ * so a simulated attack cannot find out what the real one does.
+ *
+ * @returns {object|null} ctx, possibly with `atks` narrowed, or null if none fired
+ */
+function fireTrap(s, owner, trigger, ctx) {
+  if (!s.trapCards) return null;
+  const pl = s.players[owner];
+  const id = pl.trapSlots.find((x) => x && TRAPS[s.trapCards[x].trap]?.trigger === trigger);
+  if (!id) return null;
+  const key = s.trapCards[id].trap, T = TRAPS[key], opp = 1 - owner;
+  moveTrap(s, id, 'trapSpent');
+  const head = `${poss(s, owner, true)} trap springs — ${T.name}`;
+  switch (key) {
+    case 'backdraft': case 'cinderwake': {
+      const n = key === 'backdraft' ? 3 : 5;
+      damage(s, opp, n); hit(s, { player: opp, n });
+      event(s, owner, `${head}: ${obj(s, opp)} ${vb(s, opp, 'takes', 'take')} ${n}.`); break;
+    }
+    case 'taproot': {
+      const k = Math.min(2, s.players[opp].bank);
+      s.players[opp].bank -= k; s.players[owner].bank += k || 1;
+      event(s, owner, k ? `${head}: ${k} block${k === 1 ? '' : 's'} stolen.` : `${head}: nothing to steal, +1 block.`); break;
+    }
+    case 'bedrockbrace': {
+      const t = s.cards[ctx.target], stat = t.mode === 'attack' ? 'atk' : 'def';
+      t.shifts.push({ stat, n: 3, exp: s.turn });
+      let extra = '';
+      if (ctx.atks.length === 2) { ctx.atks[1].attackedTurn = null; extra = ` ${ctx.atks[1].name} is pushed out of the double-team.`; ctx.atks = [ctx.atks[0]]; }
+      event(s, owner, `${head}: the defender braces, +3 ${stat.toUpperCase()} this turn.${extra}`); break;
+    }
+    case 'tripwire': {
+      const c = ctx.atks[0]; c.mode = 'defense';
+      ctx.atks = ctx.atks.slice(1);
+      event(s, owner, `${head}: ${c.name} is flipped into defense mode.`); break;
+    }
+    case 'staticsnap': {
+      const c = s.cards[ctx.played];
+      if (c.faceDown) { c.faceDown = false; c.mode = 'attack'; } else c.mode = c.mode === 'attack' ? 'defense' : 'attack';
+      event(s, owner, `${head}: ${c.name} is flipped into ${c.mode} mode.`); break;
+    }
+    case 'rimelock':
+      for (const c of ctx.atks) c.frozenUntil = s.turn + 2; // its owner's NEXT turn; this attack resolves (RULES §8)
+      event(s, owner, `${head}: ${ctx.atks.map((c) => c.name).join(' and ')} ${ctx.atks.length > 1 ? 'are' : 'is'} frozen — ${ctx.atks.length > 1 ? 'each skips its' : 'it skips its'} next attack.`); break;
+    case 'coldsnap': {
+      const c = s.cards[ctx.played]; c.frozenUntil = s.turn + 2;
+      event(s, owner, `${head}: ${c.name} is frozen through ${poss(s, opp)} next turn.`); break;
+    }
+  }
+  return ctx;
+}
+
+export function checkSetTrap(s, a) {
+  if (!s.trapCards) return 'Unknown action.';
+  const p = a.player, pl = s.players[p], t = s.trapCards[a.cardId];
+  if (!t || t.owner !== p || t.zone !== 'trapHand') return "That trap isn't in your hand.";
+  if (pl.trapSetTurn === s.turn && pl.trapSetCount >= CONFIG.trapsPerTurn) return `Already set ${CONFIG.trapsPerTurn === 1 ? 'a trap' : `${CONFIG.trapsPerTurn} traps`} this turn.`;
+  const slot = a.slot ?? pl.trapSlots.indexOf(null);
+  if (slot < 0) return `All ${CONFIG.maxTraps} trap slots are full.`;
+  if (!Number.isInteger(slot) || slot >= CONFIG.maxTraps || pl.trapSlots[slot] != null) return 'Pick an empty trap slot.';
+  if (pl.bank < CONFIG.trapCost) return `Needs ${CONFIG.trapCost} block${CONFIG.trapCost === 1 ? '' : 's'} — you have ${pl.bank}.`;
+  return null;
+}
+
+function doSetTrap(s, a) {
+  const pl = s.players[a.player];
+  pl.bank -= CONFIG.trapCost;
+  moveTrap(s, a.cardId, 'set', a.slot ?? pl.trapSlots.indexOf(null));
+  pl.trapSetCount = pl.trapSetTurn === s.turn ? pl.trapSetCount + 1 : 1;
+  pl.trapSetTurn = s.turn;
+  // The log is public, so it says THAT a trap was set and never which.
+  event(s, a.player, `${pname(s, a.player)} set a trap.`);
+}
+
 /* ---------------- Validation (pure) ---------------- */
 // Evolution: `evolvesFrom` on a species names the form directly before it. Only that form can be
 // sacrificed (no skipping stages). Base cost halves; Rush still adds the full level.
@@ -435,6 +617,8 @@ function doPlay(s, a) {
   if (c.faceDown) log(s, p, `${pname(s, p)} set a card face-down.`);
   else event(s, p, `${pname(s, p)} played ${c.name} (Lv ${c.level}) in ${c.mode} mode${c.rush ? ' with Rush' : ''}.`);
   if (a.useAbility) applyEffect(s, c, c.ability, a.target);
+  // A trap answers the play once it has fully resolved, ability included.
+  if (s.trapCards && c.zone === 'board') fireTrap(s, 1 - p, a.sacrifice ? 'evolve' : 'play', { played: c.id });
 }
 
 function doDiscard(s, a) {
@@ -468,6 +652,7 @@ function doAttack(s, a) {
   });
 
   if (a.target === 'player') {
+    if (s.trapCards) { fireTrap(s, o, 'direct', { atks }); if (s.winner != null) return; }
     const c = atks[0], n = effAtk(c);
     damage(s, o, n); hit(s, { player: o, n });
     event(s, p, `${c.name} hits ${obj(s, o)} directly for ${n}.`);
@@ -475,6 +660,16 @@ function doAttack(s, a) {
   }
 
   const t = s.cards[a.target];
+  /* A trap answers the DECLARATION, before anything is revealed: an attack it
+     stops (Tripwire) never reaches the face-down card it was aimed at. */
+  if (s.trapCards) {
+    const ctx = fireTrap(s, o, 'attack', { atks, target: t.id });
+    if (s.winner != null) return;
+    if (ctx) {
+      atks = ctx.atks.filter((c) => c.zone === 'board' && c.mode === 'attack');
+      if (!atks.length) { event(s, p, 'The attack fizzles.'); return; }
+    }
+  }
   if (t.faceDown) {
     t.faceDown = false;
     event(s, o, `Revealed: ${t.name} — ${t.type}, ${effAtk(t)}/${effDef(t)}.`);
@@ -526,6 +721,7 @@ function startTurn(s) {
 function doDraw(s, a) {
   const p = a.player;
   if (!(s.turn === 1 && !CONFIG.firstPlayerDraws)) draw(s, p);
+  if (s.trapCards) drawTrap(s, p);
   s.players[p].bank += CONFIG.blocksPerTurn;
   s.phase = 'main';
   log(s, p, `${pname(s, p)} ${vb(s, p, 'draws and gains', 'draw and gain')} ${CONFIG.blocksPerTurn} blocks.`);
@@ -541,7 +737,7 @@ function doEndTurn(s) {
 }
 
 /* ---------------- Public API ---------------- */
-export function newGame({ seed = (Math.random() * 2 ** 32) >>> 0, names = ['Player 1', 'Player 2'], decks } = {}) {
+export function newGame({ seed = (Math.random() * 2 ** 32) >>> 0, names = ['Player 1', 'Player 2'], decks, traps = CONFIG.traps } = {}) {
   const s = { seed, rng: seed >>> 0, turn: 1, active: 0, phase: 'draw', winner: null, over: false, draw: false, discardDue: null, nextId: 1,
     players: names.map((name) => ({ name, life: CONFIG.startLife, bank: 0, deck: [], hand: [], board: [], grave: [] })),
     cards: {}, log: [], events: [] };
@@ -551,6 +747,7 @@ export function newGame({ seed = (Math.random() * 2 ** 32) >>> 0, names = ['Play
     shuffle(s, s.players[p].deck);
     for (let i = 0; i < CONFIG.startHand; i++) draw(s, p);
   }
+  if (traps) dealTraps(s);
   startTurn(s);
   s.events = [];
   return s;
@@ -573,11 +770,13 @@ export function dispatch(state, action) {
     case 'flip': err = checkFlip(state, action); break;
     case 'attack': err = checkAttack(state, action); break;
     case 'endTurn': break;
+    // With traps off this is 'Unknown action.', exactly as before traps existed.
+    case 'setTrap': err = checkSetTrap(state, action); break;
     default: err = 'Unknown action.';
   }
   if (err) return { state, events: [], hits: [], error: err };
   const s = structuredClone(state); s.events = []; s.hits = [];
-  ({ play: doPlay, changeMode: doChangeMode, flip: doFlip, attack: doAttack, endTurn: doEndTurn, discard: doDiscard, draw: doDraw })[action.type](s, action);
+  ({ play: doPlay, changeMode: doChangeMode, flip: doFlip, attack: doAttack, endTurn: doEndTurn, discard: doDiscard, draw: doDraw, setTrap: doSetTrap })[action.type](s, action);
   if (s.winner != null) { s.over = true; log(s, s.winner, `${pname(s, s.winner)} ${vb(s, s.winner, 'wins', 'win')}.`); }
   const hits = s.hits; delete s.hits;
   return { state: s, events: s.events, hits, error: null };
