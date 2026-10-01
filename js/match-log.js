@@ -27,6 +27,18 @@ import * as E from "./battle-engine.js";
 export const LOG_VERSION = 1;
 
 /**
+ * Version 2 is version 1 plus the block-economy experiment's two inputs:
+ * `rules` (the per-game rules newGame was given — js/battle-engine.js
+ * RULE_KEYS) and `ai.banking` (whether the AI saved blocks, js/ai-bank.js).
+ *
+ * A log that carries neither is written as v1, byte for byte what it always
+ * was, so nothing the site records today changes. A log that carries either is
+ * v2, and a reader that only knows v1 must refuse it rather than replay it:
+ * ignoring `rules` would replay a different game and call it the same one.
+ */
+export const LOG_VERSION_RULES = 2;
+
+/**
  * Start a record.
  *
  * @param {object} o
@@ -44,10 +56,14 @@ export const LOG_VERSION = 1;
  *                               different game without it — so it is recorded,
  *                               and only when true, so a trap-less record is the
  *                               record it always was.
+
+ * @param {object} [o.rules]     the per-game rules newGame was given, if any
+ * @param {boolean} [o.banking]  whether the AI banked (js/ai-bank.js)
  */
-export function newLog({ seed, decks, names, aiPlayer = 1, tier = null, traps = false }) {
-  return {
-    v: LOG_VERSION,
+export function newLog({ seed, decks, names, aiPlayer = 1, tier = null, rules = null, banking = false, traps = false }) {
+  const r = E.normaliseRules(rules);
+  const log = {
+    v: r || banking ? LOG_VERSION_RULES : LOG_VERSION,
     seed: seed >>> 0,
     names: names ? [...names] : undefined,
     decks: decks ? decks.map((d) => d.map((spec) => ({ ...spec }))) : undefined,
@@ -55,6 +71,17 @@ export function newLog({ seed, decks, names, aiPlayer = 1, tier = null, traps = 
     ai: { player: aiPlayer, tier },
     actions: [],
   };
+  if (r) log.rules = r;
+  if (banking) log.ai.banking = true;
+  return log;
+}
+
+/** The game a record starts from. Refuses a version it does not know. */
+function startOf(log) {
+  if (log.v != null && log.v !== LOG_VERSION && log.v !== LOG_VERSION_RULES) {
+    throw new Error(`match log version ${log.v} is not one this replayer knows`);
+  }
+  return E.newGame(gameOf(log));
 }
 
 /** The newGame options a record describes. */
@@ -62,6 +89,7 @@ const gameOf = (log) => ({
   seed: log.seed,
   names: log.names,
   decks: log.decks,
+  rules: log.rules,
   // Explicit either way, so a record never inherits whatever CONFIG.traps says today.
   traps: !!log.traps,
 });
@@ -90,7 +118,7 @@ export function toJSON(log) {
  *   `at` is the index of the action that failed, or the length if none did.
  */
 export function replay(log) {
-  let s = E.newGame(gameOf(log));
+  let s = startOf(log);
   for (let i = 0; i < log.actions.length; i++) {
     const r = E.dispatch(s, log.actions[i]);
     if (r.error) return { state: s, ok: false, error: r.error, at: i };
@@ -118,12 +146,14 @@ export function replay(log) {
  * @returns {{ ok: boolean, error: string|null, at: number, checked: number }}
  */
 export function replayWithAI(log, ai) {
-  let s = E.newGame(gameOf(log));
+  let s = startOf(log);
   let checked = 0;
   for (let i = 0; i < log.actions.length; i++) {
     const want = log.actions[i];
     if (log.ai && want.player === log.ai.player) {
-      const got = ai.next(s, log.ai.player, { tier: log.ai.tier });
+      const got = ai.next(s, log.ai.player, log.ai.banking
+        ? { tier: log.ai.tier, banking: true }
+        : { tier: log.ai.tier });
       if (!same(got, want)) {
         return {
           ok: false,

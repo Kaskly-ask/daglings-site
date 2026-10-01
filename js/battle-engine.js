@@ -26,6 +26,18 @@ export const CONFIG = {
   maxHand: 7,              // over 7 after a draw → must discard down to 7 before anything else
   evolveCost: (l) => Math.ceil(l / 2), // sacrifice the previous form → half price (rounded up; OPEN)
   blocksPerTurn: 2,
+  /* THE BLOCK ECONOMY'S EXPERIMENT FLAGS (RULES "Open decisions"). Every one
+     defaults to today's rule, and none is read from here during a game: a
+     game reads them from its OWN state (`s.rules`, set by newGame's `rules`
+     argument), because a rule that changes play has to travel with the match
+     log or a replay would play a different game. See RULE_KEYS below.
+       blockRamp      null | number[] — income on a player's 1st, 2nd, … OWN
+                      turn; the last entry holds. [2,2,3,3,4] is candidate b.
+                      Overrides blocksPerTurn when set.
+       evolveDivisor  evolution pays ceil(level / d). 2 is today's "half,
+                      rounded up"; 3 is candidate c, the steeper discount. */
+  blockRamp: null,
+  evolveDivisor: 2,
   maxBoard: 4,             // 4 monster slots (plus 4 trap slots — see the TRAPS block below)
   typeBonus: 0.33,         // ±33% of attacker's attack
   rounding: 'halfUp',      // OPEN — but 0.33×n never lands on .5 for n ≤ 49, so moot in practice
@@ -215,6 +227,38 @@ export const effAtk = (c) => Math.max(0, c.atk + c.shifts.filter((x) => x.stat =
 export const effDef = (c) => Math.max(0, c.def + c.shifts.filter((x) => x.stat === 'def').reduce((a, x) => a + x.n, 0));
 export const hasGuard = (c) => !!(c.ability && c.ability.prim === 'guard');
 export const isFrozen = (s, c) => c.frozenUntil != null && s.turn <= c.frozenUntil;
+
+/* ---------------- The economy, per game ----------------
+   The rules a game was started with live in `s.rules` — and ONLY when they
+   differ from CONFIG. A default game carries no `rules` key at all, so its
+   state (and everything hashed, logged or cloned from it) is byte-for-byte
+   what it was before these flags existed. */
+export const RULE_KEYS = ['blocksPerTurn', 'blockRamp', 'evolveDivisor'];
+const rule = (s, k) => (s && s.rules && s.rules[k] !== undefined ? s.rules[k] : CONFIG[k]);
+
+/** A player's own-turn count at game turn `turn`: 1 on their first turn, 2 on their second… */
+export const ownTurn = (turn) => Math.floor((turn + 1) / 2);
+
+/**
+ * Blocks of income on a player's `n`th own turn (1-based).
+ * Both seats get the same schedule — the ramp is by OWN turn, not game turn,
+ * so the second player is not a step behind on it.
+ */
+export function incomeAt(s, n) {
+  const ramp = rule(s, 'blockRamp');
+  if (Array.isArray(ramp) && ramp.length) return ramp[Math.min(Math.max(1, n), ramp.length) - 1];
+  return rule(s, 'blocksPerTurn');
+}
+/** What the active player banks with this turn's draw. */
+export const incomeNow = (s) => incomeAt(s, ownTurn(s.turn));
+
+/** What an evolution costs in this game: ceil(level / evolveDivisor). */
+export function evolveCost(s, level) {
+  /* The default path calls CONFIG.evolveCost itself rather than re-deriving
+     it, so a game with no rules is decided by exactly the code it always was. */
+  if (!(s && s.rules && s.rules.evolveDivisor !== undefined)) return CONFIG.evolveCost(level);
+  return Math.ceil(level / s.rules.evolveDivisor);
+}
 
 function roundHalf(x) {
   const f = Math.floor(x), frac = x - f;
@@ -518,7 +562,7 @@ export function evoCandidates(s, p, c) {
   const from = evolvesFrom(c);
   return from ? s.players[p].board.filter((id) => s.cards[id].species === from) : [];
 }
-export const playCost = (c, a) => (a.sacrifice ? CONFIG.evolveCost(c.level) : c.level) + (a.rush ? c.level : 0) + (a.useAbility && c.ability ? c.ability.cost : 0);
+export const playCost = (c, a, s = null) => (a.sacrifice ? evolveCost(s, c.level) : c.level) + (a.rush ? c.level : 0) + (a.useAbility && c.ability ? c.ability.cost : 0);
 
 export function checkPlay(s, a, { skipTarget = false } = {}) {
   const p = a.player, me = s.players[p], c = s.cards[a.cardId];
@@ -544,7 +588,7 @@ export function checkPlay(s, a, { skipTarget = false } = {}) {
       if (!skipTarget && !ts.includes(a.target)) return 'Choose a valid target.';
     }
   }
-  const cost = playCost(c, a);
+  const cost = playCost(c, a, s);
   if (cost > me.bank) return `Needs ${cost} blocks — you have ${me.bank}.`;
   return null;
 }
@@ -606,7 +650,7 @@ export function checkChangeMode(s, a) {
 /* ---------------- Actions ---------------- */
 function doPlay(s, a) {
   const c = s.cards[a.cardId], p = a.player;
-  s.players[p].bank -= playCost(c, a);
+  s.players[p].bank -= playCost(c, a, s);
   if (a.sacrifice) {
     const v = s.cards[a.sacrifice];
     moveCard(s, v.id, 'grave');
@@ -722,9 +766,10 @@ function doDraw(s, a) {
   const p = a.player;
   if (!(s.turn === 1 && !CONFIG.firstPlayerDraws)) draw(s, p);
   if (s.trapCards) drawTrap(s, p);
-  s.players[p].bank += CONFIG.blocksPerTurn;
+  const income = incomeNow(s);
+  s.players[p].bank += income;
   s.phase = 'main';
-  log(s, p, `${pname(s, p)} ${vb(s, p, 'draws and gains', 'draw and gain')} ${CONFIG.blocksPerTurn} blocks.`);
+  log(s, p, `${pname(s, p)} ${vb(s, p, 'draws and gains', 'draw and gain')} ${income} blocks.`);
 }
 
 function doEndTurn(s) {
@@ -737,10 +782,37 @@ function doEndTurn(s) {
 }
 
 /* ---------------- Public API ---------------- */
-export function newGame({ seed = (Math.random() * 2 ** 32) >>> 0, names = ['Player 1', 'Player 2'], decks, traps = CONFIG.traps } = {}) {
+/**
+ * Validate and normalise a `rules` object: unknown keys THROW (a typo must not
+ * silently play the default game), and keys equal to CONFIG are dropped, so
+ * `{}` and `{ blocksPerTurn: 2 }` both mean "no rules" and give an identical
+ * state to passing nothing. Returns null when nothing differs.
+ */
+export function normaliseRules(rules) {
+  if (rules == null) return null;
+  if (typeof rules !== 'object' || Array.isArray(rules)) throw new Error('rules must be an object');
+  const out = {};
+  for (const k of Object.keys(rules)) {
+    if (!RULE_KEYS.includes(k)) throw new Error(`unknown rule "${k}" (known: ${RULE_KEYS.join(', ')})`);
+    const v = rules[k];
+    if (k === 'blockRamp') {
+      if (v == null) continue;
+      if (!Array.isArray(v) || !v.length || !v.every((n) => Number.isInteger(n) && n >= 0)) throw new Error('blockRamp must be a non-empty array of non-negative integers');
+      out[k] = v.slice();
+    } else {
+      if (!Number.isInteger(v) || v < (k === 'evolveDivisor' ? 1 : 0)) throw new Error(`${k} must be an integer${k === 'evolveDivisor' ? ' ≥ 1' : ' ≥ 0'}`);
+      if (v !== CONFIG[k]) out[k] = v;
+    }
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+export function newGame({ seed = (Math.random() * 2 ** 32) >>> 0, names = ['Player 1', 'Player 2'], decks, rules, traps = CONFIG.traps } = {}) {
+  const r = normaliseRules(rules);
   const s = { seed, rng: seed >>> 0, turn: 1, active: 0, phase: 'draw', winner: null, over: false, draw: false, discardDue: null, nextId: 1,
     players: names.map((name) => ({ name, life: CONFIG.startLife, bank: 0, deck: [], hand: [], board: [], grave: [] })),
     cards: {}, log: [], events: [] };
+  if (r) s.rules = r;
   for (let p = 0; p < 2; p++) {
     const list = decks && decks[p] ? decks[p] : buildDeck((seed ^ (0x9e3779b9 * (p + 1))) >>> 0);
     for (const spec of list) { const c = makeCard(s, spec, p); s.players[p].deck.push(c.id); }

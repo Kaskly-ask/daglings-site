@@ -41,6 +41,7 @@
 
 import * as E from "./battle-engine.js";
 import { redact } from "./ai-view.js";
+import { bankPlan, keeps } from "./ai-bank.js";
 import {
   hard,
   ultra,
@@ -120,15 +121,31 @@ const MEDIUM = {
  * @param {number} [opts.budget]  Ultra's cap in evaluated states; ignored by
  *                                the others. Changing it changes what the AI
  *                                plays, so a replay has to use the same one.
+ * @param {boolean} [opts.banking] EXPERIMENT, off by default: save blocks for
+ *                                a deeper play (js/ai-bank.js). It changes
+ *                                what the AI plays, so a match log records it
+ *                                beside the tier and a replay passes it back.
  */
 export function next(s, p, opts = {}) {
   const tier = isTier(opts.tier) ? opts.tier : DEFAULT_TIER;
   const view = redact(s, p);
+  /* With banking off, `plan` is null and every tier is called exactly as it
+     always was — the argument is not even passed. */
+  const plan = opts.banking ? bankPlan(view, p) : null;
+  if (!plan) {
+    switch (tier) {
+      case "easy": return easy(view, p);
+      case "hard": return hard(view, p);
+      case "ultra": return ultra(view, p, opts.budget ?? BUDGET);
+      default: return heuristic(view, p, MEDIUM);
+    }
+  }
+  const allow = (st, a) => keeps(plan, st, a);
   switch (tier) {
-    case "easy": return easy(view, p);
-    case "hard": return hard(view, p);
-    case "ultra": return ultra(view, p, opts.budget ?? BUDGET);
-    default: return heuristic(view, p, MEDIUM);
+    case "easy": return easy(view, p, allow);
+    case "hard": return hard(view, p, undefined, allow);
+    case "ultra": return ultra(view, p, opts.budget ?? BUDGET, allow);
+    default: return heuristic(view, p, MEDIUM, allow);
   }
 }
 
@@ -156,8 +173,8 @@ function decisionSeed(s, p) {
   return h >>> 0;
 }
 
-function easy(s, p) {
-  const a = heuristic(s, p, EASY);
+function easy(s, p, allow = null) {
+  const a = heuristic(s, p, EASY, allow);
   /* THE MISTAKE IS A SUBSTITUTION, not noise everywhere. Easy plays the wrong
      CARD three times in ten; it does not attack at random, because an
      opponent that throws its board away is not easy, it is broken, and a
@@ -168,7 +185,7 @@ function easy(s, p) {
 
   // Every legal play it could have made instead — enumerated by the same code
   // the searching tiers use, minus Rush, which Easy never takes.
-  const alts = legalActions(s, p).filter((x) => x.type === "play" && !x.rush);
+  const alts = legalActions(s, p, allow).filter((x) => x.type === "play" && !x.rush);
   if (alts.length < 2) return a;
   return alts[Math.floor(rng() * alts.length)];
 }
@@ -177,7 +194,7 @@ function easy(s, p) {
    The heuristic — Medium, and Easy with the switches off
    ====================================================================== */
 
-export function heuristic(s, p, T = MEDIUM) {
+export function heuristic(s, p, T = MEDIUM, allow = null) {
   const me = s.players[p], opp = s.players[1 - p];
   const C = (id) => s.cards[id];
   const mine = me.board.map(C), theirs = opp.board.map(C);
@@ -189,7 +206,7 @@ export function heuristic(s, p, T = MEDIUM) {
     const far = hand[0].level - me.bank > 4 ? hand[0] : hand[hand.length - 1];
     return { type: 'discard', player: p, cardId: far.id };
   }
-  const ok = (a) => (a.type === 'play' ? !E.checkPlay(s, a) : a.type === 'attack' ? !E.checkAttack(s, a) : !E.checkChangeMode(s, a));
+  const ok = (a) => (a.type === 'play' ? !E.checkPlay(s, a) && (!allow || allow(s, a)) : a.type === 'attack' ? !E.checkAttack(s, a) : !E.checkChangeMode(s, a));
 
   const boardFull = mine.length >= E.CONFIG.maxBoard;
   const bigInHand = me.hand.map(C).some((h) => h.level <= me.bank && h.level > Math.min(...mine.map((c) => c.level)));
@@ -282,12 +299,12 @@ function choosePlay(s, p, mine, theirs, faceUpEnemies, ok, T) {
   const me = s.players[p];
   const hand = me.hand.map((id) => s.cards[id]);
   const sacFor = (c) => { const ids = E.evoCandidates(s, p, c); return ids.length ? ids.map((id) => s.cards[id]).sort((x, y) => x.level - y.level)[0].id : null; };
-  const baseCost = (c) => (sacFor(c) ? E.CONFIG.evolveCost(c.level) : c.level);
+  const baseCost = (c) => (sacFor(c) ? E.evolveCost(s, c.level) : c.level);
   const affordable = hand.filter((c) => baseCost(c) <= me.bank).sort((a, b) => b.level - a.level);
   if (!affordable.length) return null;
   // Bank for a big card that becomes affordable next turn.
   const maxL = Math.max(...hand.map((c) => c.level));
-  if (maxL > me.bank && maxL <= me.bank + 2 && maxL - affordable[0].level >= 4 && !hand.some((c) => c.level === maxL && sacFor(c))) return null;
+  if (maxL > me.bank && maxL <= me.bank + E.incomeAt(s, E.ownTurn(s.turn) + 1) && maxL - affordable[0].level >= 4 && !hand.some((c) => c.level === maxL && sacFor(c))) return null;
 
   for (const c of affordable) {
     const ab = c.ability;

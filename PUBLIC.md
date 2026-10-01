@@ -47,7 +47,7 @@ A trailing `/` means every file under that folder.
 - `sw.js`
 - `_headers`
 - `css/`
-- `js/` — including the engine (`battle-engine.js`), the pack roll (`roll.js`), the odds (`odds.js`), the match log (`match-log.js`), the AI and its hidden-information rule (`battle-ai.js`, `ai-search.js`, `ai-view.js`), and the wallet, trade and mint **stubs**, which are fakes by design (CLAUDE.md) and hold no key and no real address.
+- `js/` — including the engine (`battle-engine.js`), the pack roll (`roll.js`), the odds (`odds.js`), the match log (`match-log.js`), the AI and its hidden-information rule (`battle-ai.js`, `ai-search.js`, `ai-view.js`, and the experimental banking plan `ai-bank.js`), and the wallet, trade and mint **stubs**, which are fakes by design (CLAUDE.md) and hold no key and no real address.
 
 **Runtime data the site loads.** Public by being served.
 
@@ -72,6 +72,8 @@ A trailing `/` means every file under that folder.
 - `scripts/notes.test.mjs`
 - `scripts/battle-sim.mjs`
 - `scripts/ai-arena.mjs`
+- `scripts/economy-stats.mjs` — the block-economy experiment's flags and played-level statistics, shared by the sim and the arena.
+- `scripts/battle-economy.test.mjs` — the economy flags: the default game unchanged, each flag doing what it claims, banking hidden-information and replay.
 
 **Repo furniture.**
 
@@ -122,6 +124,7 @@ A trailing `/` means every file under that folder.
 
 **Audits, design and research.** Moved to `docs/private/ops/`.
 
+- `docs/private/ops/REPORT_BLOCK_ECONOMY.md` — the block-economy experiment: the four candidate fixes measured, and the recommendation.
 - `docs/private/ops/AUDIT_2026-09.md` — includes the regulatory must-do checklist for paid packs.
 - `docs/private/ops/AUDIT_SWEEP_2026-09.md`
 - `docs/private/ops/AUDIT_CUTSCENES.md`

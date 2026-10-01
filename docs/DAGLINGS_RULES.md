@@ -353,6 +353,18 @@ the top of `js/battle-engine.js`, so each can be tried with `npm run arena`:
 Measure before and after on the same numbers: median, p90, and how often a
 level 10+ card is played at all.
 
+**Measured (branch `exp/block-economy`), default unchanged.** All four are now
+switches that default to today's game: `rules.blocksPerTurn`, `rules.blockRamp`
+and `rules.evolveDivisor` passed to `newGame` (carried in the game state and the
+match log, so a duel under them still replays), and `banking` passed to the AI.
+`npm run sim -- --ramp 2,2,3,3,4` and `npm run arena -- --ramp 2,2,3,3,4` (also
+`--blocks N`, `--evolve-div D`, `--banking`) measure any of them. The decks
+themselves have a median level of 2-3, so the median played level barely moves
+under any fix; the top of the curve does. On the real roster the **2/2/3/3/4
+ramp** took p90 played level from 5 to 8 and plays at level 10+ from 0.8% to
+7.8%, with shorter games; it is the recommended candidate, pending a retune of
+the Ultra AI, which stops beating Hard under it. Not yet decided.
+
 ## Open Items (summary)
 
 - ~~Rounding rule for .5~~ — **closed, moot.** 0.33 × n never lands on .5 for
