@@ -1,0 +1,763 @@
+/* ==========================================================================
+   DAGLINGS — My Deck (deck.html)
+   Linked by deck.html ONLY, straight after css/site.css and before anything else.
+   Every rule here was cut out of site.css, which every page loads, because no
+   other page can ever match it.
+
+   IT IS STILL site.css, IN site.css's ORDER. These rules keep the relative
+   order they had there, and each section's share of the late MOBILE PASS came
+   with it, still last. What changed is that everything here now comes after
+   EVERYTHING left in site.css — which is only the same cascade because no rule
+   left there ties with a rule here, on specificity, for the same element and
+   property. That was checked rule by rule when the file was cut; see
+   docs/private/ops/REPORT_SITE_CSS_SPLIT.md. So, when editing:
+     - a rule that another page can match belongs in site.css, not here;
+     - a rule in site.css may be overridden from here at EQUAL specificity only
+       on purpose: this file wins every tie now, where the old order might not;
+     - an override of a rule here goes below it, here.
+   ========================================================================== */
+
+/* ==========================================================================
+   NICKNAMES AND FIELD NOTES — this page's share of it. The section opens in css/site.css.
+   ========================================================================== */
+
+.deck-cell__nick {
+  display: block;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+.deck-cell__id {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.deck-cell__note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.noteedit {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(4, 7, 12, 0.88);
+  backdrop-filter: blur(3px);
+}
+.noteedit__box { width: min(460px, 100%); }
+.noteedit__kicker {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 20px;
+  letter-spacing: 0.01em;
+}
+.noteedit__serial {
+  margin: 2px 0 0;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  color: var(--faint);
+}
+.noteedit__form { margin-top: 18px; }
+.noteedit__form .care__label { margin-top: 14px; }
+.noteedit__form .care__label:first-child { margin-top: 0; }
+.noteedit__input,
+.noteedit__area {
+  display: block;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font: 400 15px/1.5 "IBM Plex Sans", system-ui, sans-serif;
+  resize: vertical;
+}
+.noteedit__rule {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  color: var(--faint);
+}
+.noteedit__said {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--t-surge);
+  background: rgba(255, 210, 63, 0.07);
+  font-size: 13px;
+  color: #ffe9a8;
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .noteedit__input { min-height: 44px; }
+}
+@media (max-width: 768px) {
+  .deck-cell__note,
+  .noteedit__rule,
+  .noteedit__said { font-size: max(14px, 1em); }
+  .deck-cell__id { font-size: 12px; }
+}
+
+/* ==========================================================================
+   COMMUNITY DECKS — this page's share of it. The section opens in css/site.css.
+   ========================================================================== */
+
+.lists__head { margin: 0 0 22px; }
+.lists__title {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+}
+.lists__lead { margin: 8px 0 0; max-width: 58ch; font-size: 14px; color: var(--muted); }
+.lists__deck { margin: 0; }
+.lists__deck > .framed__in { --pad-y: clamp(16px, 1.8vw, 22px); --pad-x: clamp(16px, 1.8vw, 22px); }
+.lists__name {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 19px;
+  letter-spacing: 0.01em;
+}
+.lists__by {
+  margin: 4px 0 0;
+  font: 600 12px/1 "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.lists__blurb { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+
+.lists__count {
+  margin: 18px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.lists__count strong {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.lists__meter {
+  height: 6px;
+  margin: 8px 0 0;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+.lists__meter-fill { display: block; height: 100%; background: var(--teal); }
+
+/* The species in the list. A card you are short of is dimmed — a thing to look
+   out for, not a thing to go and buy. */
+.lists__strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lists__chip { position: relative; line-height: 0; }
+.lists__art { width: 34px; height: 34px; object-fit: cover; display: block; }
+.lists__chip.is-short { opacity: 0.35; }
+.lists__x {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  padding: 0 3px;
+  background: rgba(10, 14, 22, 0.8);
+  font: 600 9px/1.5 "IBM Plex Sans", system-ui, sans-serif;
+  color: var(--ink);
+}
+.lists__deck .btn { margin-top: 20px; }
+.lists__hint { margin: 10px 0 0; font-size: 12.5px; color: var(--faint); }
+.lists__none { margin: 0; color: var(--muted); }
+.lists__note {
+  margin: 24px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  max-width: 62ch;
+  font-size: 12.5px;
+  color: var(--faint);
+}
+
+@media (max-width: 768px) {
+  .lists__lead,
+  .lists__blurb,
+  .lists__count,
+  .lists__hint,
+  .lists__note { font-size: max(14px, 1em); }
+}
+
+/* ==========================================================================
+   Deck builder — this page's share of it. The section opens in css/site.css.
+   ========================================================================== */
+
+.builder__bar { margin-bottom: 18px; }
+.builder__bar .framed__in {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  --pad-y: clamp(16px, 2.2vw, 22px);
+  --pad-x: clamp(16px, 2.2vw, 22px);
+}
+/* A column flex container stretches its children, which turns the one CTA in
+   the empty state into a bar across the panel. The rows below still want the
+   full width, so this is per-button rather than align-items on the column. */
+.builder__bar .framed__in > .btn { align-self: flex-start; }
+.builder__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.builder__row--status { justify-content: space-between; }
+.builder__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.builder__note { margin: 0; color: var(--muted); font-size: 14px; }
+
+.builder__select {
+  --c: 8px;
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink);
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 14px;
+}
+
+/* The count and the verdict read as one object: a number and what it means. */
+.builder__status {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.builder__count {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+}
+.builder__status.is-ok .builder__count { color: var(--teal); }
+/* Amber, not chain red — an unfinished deck is a work in progress, not an
+   error, and red is reserved for chain references. */
+.builder__status.is-bad .builder__count { color: var(--t-surge); }
+
+/* --- panes --------------------------------------------------------------- */
+
+.builder__panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(18px, 2.4vw, 30px);
+  align-items: start;
+}
+.pane { min-width: 0; }
+.pane__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.pane__head h3 { font-size: clamp(17px, 2vw, 21px); }
+.pane__count {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.pane__count.is-ok { color: var(--teal); }
+.pane__count.is-bad { color: var(--t-surge); }
+
+/* The sticky count only exists for the stacked layout, where the deck pane
+   is a scroll away from the collection you are adding from. */
+.builder__sticky { display: none; }
+
+@media (max-width: 1080px) {
+  .builder__panes { grid-template-columns: 1fr; }
+  .builder__sticky {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    background: rgba(7, 11, 18, 0.92);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line);
+  }
+  .builder__sticky b {
+    font-family: "Chakra Petch", system-ui, sans-serif;
+    font-size: 20px;
+  }
+  .builder__sticky span { font-size: 13px; color: var(--muted); }
+  .builder__sticky.is-ok b { color: var(--teal); }
+  .builder__sticky.is-bad b { color: var(--t-surge); }
+}
+
+/* --- cards in the panes -------------------------------------------------- */
+
+/* ==========================================================================
+   Save, and My decks — this page's share of it. The section opens in css/site.css.
+   ========================================================================== */
+
+/* SAVE. Three states, and the difference between them has to be readable at a
+   glance or the button is decoration: nothing to save (quiet, disabled), an
+   edit outstanding (teal, with a dot), just saved (filled, for a second). */
+.dksave { position: relative; }
+.dksave.is-dirty { color: var(--ink); border-color: var(--teal); }
+.dksave.is-saved { background: rgba(73, 224, 192, 0.18); color: var(--ink); }
+
+/* UNSAVED MEANS AT RISK, so it is said in words as well as by the dot. A
+   50/50 deck with an outstanding edit is not the deck the battle tab will
+   play, and "Ready to play" on its own beside it would say the opposite. */
+.builder__unsaved,
+.builder__sticky-unsaved {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f2c94c;
+}
+.builder__sticky-unsaved {
+  margin-inline-start: auto;
+  padding: 2px 8px;
+  border: 1px solid rgba(242, 201, 76, 0.5);
+}
+.builder__sticky.is-dirty { border-color: rgba(242, 201, 76, 0.5); }
+
+/* The dot is the part that is visible out of the corner of an eye. */
+.dksave__dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+.builder__dev {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px dashed rgba(242, 201, 76, 0.5);
+  background: rgba(242, 201, 76, 0.06);
+}
+
+.builder__dev-tag {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: #f2c94c;
+}
+
+/* --- the decks panel ------------------------------------------------------
+   ONE COMPONENT, TWO LAYOUTS. Docked as a third column on a wide screen; a
+   drawer over the page below 1100px. Written as the docked case, with the
+   drawer as the override, because docked is the simpler box. */
+
+.dkdecks {
+  display: none;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  align-self: start;
+}
+
+.builder__panes.is-decks-open .dkdecks { display: block; }
+
+.dkdecks__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.dkdecks__head h3 { margin: 0; font-size: 16px; }
+.dkdecks__n {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.dkdecks__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.dkdecks__row {
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+}
+.dkdecks__row.is-open { border-color: var(--teal); background: rgba(73, 224, 192, 0.06); }
+
+/* The NAME is the control that opens the deck — the row cannot be one, because
+   it carries three buttons of its own and a button cannot contain buttons. */
+.dkdecks__name {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.dkdecks__name:hover { color: var(--teal); }
+
+.dkdecks__meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+  font-size: 11.5px;
+  color: var(--faint);
+}
+.dkdecks__count { font-family: "Chakra Petch", system-ui, sans-serif; font-weight: 700; }
+.dkdecks__count.is-ok { color: var(--teal); }
+.dkdecks__count.is-bad { color: #f2c94c; }
+.dkdecks__active {
+  padding: 1px 6px;
+  border: 1px solid rgba(73, 224, 192, 0.5);
+  color: var(--teal);
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dkdecks__acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.dkdecks__new { margin-top: 12px; width: 100%; }
+.dkdecks__scrim { display: none; }
+@media (max-width: 1099px) {
+  /* A DRAWER. Fixed, so it is not inside the panes grid's flow, and the scrim
+     appears with it — tapping outside to close is the gesture everyone tries
+     before they look for a button. */
+  .builder__panes.is-decks-open .dkdecks {
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(340px, 86vw);
+    overflow-y: auto;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+    border-right: 1px solid var(--teal);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+  }
+  .dkdecks__scrim {
+    display: block;
+    position: fixed;
+    z-index: 39;
+    inset: 0;
+    background: rgba(4, 7, 12, 0.6);
+  }
+}
+
+@media (min-width: 1100px) {
+  /* Docked: the panes grid grows a first column for it. */
+  .builder__panes.is-decks-open {
+    grid-template-columns: 260px minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.dkgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(104px, 13vw, 150px), 1fr));
+  gap: 12px;
+  /* Inserting one card at its sorted position moves every card after it. With
+     the grid contained, that relayout stops at the grid: it cannot walk out
+     into the pane, the summary below it, the two-column panes grid and the
+     page. `style` as well as `layout`, because a counter or a font-relative
+     unit changing inside would otherwise escape the same way. */
+  contain: layout style;
+}
+
+/* ONE CARD'S WORK STOPS AT ITS OWN BOX, and the ones off screen do none.
+   ======================================================================
+   The deck builder is the only grid on the site that holds a hundred cards at
+   once and changes one of them on every tap, and two things made that cost
+   grow with the deck:
+
+   `contain: layout paint style` — inserting a card into the deck grid at its
+   sorted position moves every card after it, and without containment that
+   invalidation walks back out into the pane, the two-column `.builder__panes`
+   grid, and the page. Contained, a card's internal layout and paint cannot
+   escape its own box, so a tap dirties the grid and stops.
+
+   `content-visibility: auto` — a card scrolled out of view is not laid out,
+   not styled and not painted at all. On a phone, ninety cards in two panes is
+   most of a metre of page that nobody is looking at; this is what makes the
+   fiftieth card cost what the first did. `contain-intrinsic-size` gives the
+   skipped cards a placeholder height so the scrollbar and the page length stay
+   honest — 5/7 of the column width for the card's aspect ratio, plus the
+   serial line under it.
+
+   NOT applied to `.dc-card` itself: the card component is shared by every
+   surface on the site, and paint containment there would clip the battle
+   board's lunge and the showcase's spin, which deliberately draw outside the
+   card's box. This belongs to the grid that has the problem. */
+.dkcard {
+  position: relative;
+  min-width: 0;
+  contain: layout paint style;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 100% auto 210px;
+}
+.dkcard .tilt-scene { position: relative; }
+.dkcard__serial {
+  margin: 5px 0 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: var(--faint);
+  text-align: center;
+}
+/* A card already in the deck stays VISIBLE in the collection — hiding it
+   makes "where did that card go" unanswerable — and is marked instead. */
+.dkcard.is-in .tilt-scene { opacity: 0.55; }
+.dkcard__in,
+.dkcard__trade {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  padding: 3px 8px;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Sits low, over the stats block: the name chip at the top of a card this
+   small is the only thing making it identifiable, and covering that to say
+   "in deck" trades the answer for the label. */
+.dkcard__in {
+  bottom: 26%;
+  background: var(--teal);
+  color: #04120e;
+}
+.dkcard__trade {
+  bottom: 8px;
+  background: rgba(7, 11, 18, 0.9);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.dkcard__view {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 5;
+  padding: 2px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(6, 10, 18, 0.88);
+  color: var(--ink);
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.dkcard .tilt-scene:hover .dkcard__view,
+.dkcard__view:focus-visible { opacity: 1; }
+.dkcard__view:hover { background: rgba(73, 224, 192, 0.2); }
+.dkcard--gone {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 5 / 7;
+  border: 1px dashed var(--line);
+  color: var(--faint);
+  font-size: 11px;
+}
+
+/* --- cards the wallet no longer holds ------------------------------------ */
+
+.dkgone {
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border-left: 2px solid var(--t-surge);
+  background: rgba(255, 210, 63, 0.07);
+}
+.dkgone h4 {
+  margin: 0 0 4px;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 14px;
+  color: #ffe9a8;
+}
+.dkgone p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.dkgone__list { display: flex; flex-direction: column; gap: 6px; }
+.dkgone__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.dkgone__name { flex: 1 1 auto; font-size: 13px; }
+.dkgone__serial {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--faint);
+}
+
+/* --- grouped deck pane --------------------------------------------------- */
+
+.dkgroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 10px;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.dkgroup__n {
+  padding: 1px 7px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+/* --- summary ------------------------------------------------------------- */
+
+.dksummary { margin-top: 20px; }
+.dksummary .framed__in {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  --pad-y: clamp(16px, 2.2vw, 22px);
+  --pad-x: clamp(16px, 2.2vw, 22px);
+}
+.dksummary h4 {
+  margin: 0;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.dkstat__title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.dkstat__row {
+  display: grid;
+  grid-template-columns: 72px 1fr 28px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 5px;
+  font-size: 12.5px;
+}
+.dkstat__key { color: var(--muted); }
+.dkstat__bar {
+  height: 9px;
+  background: linear-gradient(
+    90deg,
+    var(--tone) 0 var(--w),
+    rgba(255, 255, 255, 0.05) var(--w) 100%
+  );
+}
+.dkstat__n {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  text-align: right;
+  color: var(--ink);
+}
+
+/* The same 1-16 scale as the footer and Daglabs, at summary scale. */
+.dkcurve {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 52px;
+}
+.dkcurve i {
+  flex: 1;
+  height: var(--h);
+  background: rgba(255, 255, 255, 0.06);
+}
+.dkcurve i.is-on {
+  background: rgba(73, 224, 192, 0.5);
+  border-top: 1px solid var(--teal);
+}
+.dkcurve__ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--faint);
+}
+
+.dkshape { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dkshape__cell {
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border-top: 2px solid var(--tone);
+  text-align: center;
+}
+.dkshape__cell b {
+  display: block;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 22px;
+  color: var(--ink);
+}
+.dkshape__cell span { font-size: 11px; color: var(--faint); }
+
+/* ==========================================================================
+   MOBILE PASS — this page's share of it. The section opens in css/site.css.
+   ========================================================================== */
+
+/* --- tap targets ---------------------------------------------------------
+   `min-height` plus inline-flex rather than padding: padding on a chamfered
+   (.cut) element pushes the clip-path, and several of these are chamfered. */
+@media (max-width: 768px), (pointer: coarse) {
+  .dkcard__view {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+.builder__sticky { top: env(safe-area-inset-top, 0px); }
+
+/* --- hover-only affordances need a touch equivalent ---------------------- */
+@media (hover: none) {
+  /* The deck builder's View button is the only way to see a card up close
+     there, and it was revealed on hover. */
+  .dkcard__view { opacity: 0.9; }
+}

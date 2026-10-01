@@ -4,6 +4,13 @@
    Every corner in the INTERFACE is a chamfer — buttons, panels, pills, the
    pack's bay (see .cut). Cards are the exception: they are rounded like
    die-cut physical cards. Cards are objects, interface is interface.
+
+   SHARED RULES ONLY. Every page links this file; a rule only one page can
+   match lives in that page's own file instead — css/home.css, daglabs.css,
+   deck.css, trade.css — linked straight after this one, which is why a
+   section here may open with its banner and continue there. Each of those
+   files keeps its rules in this file's original order; its header says what
+   that costs when editing.
    ========================================================================== */
 
 :root {
@@ -357,31 +364,6 @@ a { color: inherit; }
   overflow: hidden;
 }
 
-/* The hero has no block layer of its own any more — the page-wide field in
-   .pagevoid runs behind it and every other section, as one continuous field. */
-
-.hero__inner {
-  flex: 1;
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  align-items: center;
-  gap: clamp(32px, 6vw, 88px);
-  padding: clamp(32px, 6vh, 80px) 0 clamp(48px, 8vh, 96px);
-}
-@media (max-width: 900px) {
-  .hero__inner { grid-template-columns: 1fr; }
-}
-
-.eyebrow {
-  margin: 0 0 22px;
-  font-size: 12px;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--teal);
-}
-
 .hero h1 {
   /* The min has to fit the longest line ("IN THE CHAIN.") on one line at the
      narrowest phone, or the headline pushes the grid — and with it the whole
@@ -392,41 +374,6 @@ a { color: inherit; }
   text-transform: uppercase;
 }
 .hero h1 .thin { color: var(--faint); }
-
-.lede {
-  max-width: 47ch;
-  margin: 30px 0 0;
-  font-size: clamp(16px, 1.5vw, 19px);
-  color: var(--muted);
-}
-
-/* The one hard product fact in the hero. Set apart from the lede and keyed
-   teal, because it is the sentence that has to survive someone reading only
-   the top of the page. */
-.hero__mint {
-  max-width: 47ch;
-  margin: 18px 0 0;
-  padding-left: 14px;
-  border-left: 2px solid var(--teal);
-  font-size: clamp(14px, 1.25vw, 16px);
-  color: rgba(238, 243, 251, 0.82);
-}
-
-/* The CTA row. No flex: the buttons are inline-flex, so they sit side by side on
-   their own and wrap when there is no room. The row was flex once, to hold two
-   buttons, and lost it when the hero was down to one — worth knowing because the
-   hero has two again (the catalogue and the free duel) and needed nothing back. */
-.cta { margin-top: 40px; }
-
-/* The orientation line, under the hero's buttons. One sentence per system.
-   Quieter than .hero__mint and with no teal rule down its side: that one is the
-   hard product fact and should stay the louder of the two. */
-.hero__onboard {
-  max-width: 47ch;
-  margin: 18px 0 0;
-  font-size: clamp(13.5px, 1.15vw, 15px);
-  color: var(--muted);
-}
 
 .btn {
   --c: 8px;
@@ -452,55 +399,6 @@ a { color: inherit; }
   color: #04120e;
 }
 .btn--primary:hover { background: #63efd0; }
-
-/* Barely-there teal glow behind the hero card, so it sits in light rather
-   than on flat black. Static paint on a pseudo-element; nothing animates. */
-.hero__card {
-  position: relative;
-  justify-self: center;
-  width: min(380px, 100%);
-}
-.hero__card::before {
-  content: "";
-  position: absolute;
-  inset: -22% -18%;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(
-    50% 42% at 50% 44%,
-    rgba(73, 224, 192, 0.1),
-    rgba(63, 217, 255, 0.045) 46%,
-    transparent 72%
-  );
-}
-@media (max-width: 900px) {
-  .hero__card { margin-top: 8px; }
-}
-/* --- hero flip control ---------------------------------------------------
-   Under the card and hard against its right edge. The card sits inside
-   .hero__card, so aligning to that box aligns to the card. */
-.hero__cardbar {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 14px;
-}
-.hero__flip {
-  --c: 7px;
-  min-height: 38px;
-  padding: 9px 16px;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--muted);
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background 0.16s, color 0.16s;
-}
-.hero__flip:hover { background: rgba(255, 255, 255, 0.11); color: var(--ink); }
-.hero__flip[aria-pressed="true"] { color: var(--teal); }
 
 .caption {
   margin: 20px 0 0;
@@ -537,80 +435,6 @@ a { color: inherit; }
    ========================================================================== */
 
 .section { position: relative; padding: clamp(80px, 12vh, 150px) 0; }
-/* The Tangling sits on the same micro-texture language as the card frame:
-   a fine diagonal weave, a couple of percent lighter than its ground, plus a
-   barely-there teal glow behind the headline. Both are static paint — no
-   animation, nothing to recompute on scroll. */
-#tangling::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    radial-gradient(
-      44% 34% at 22% 24%,
-      rgba(73, 224, 192, 0.055),
-      transparent 72%
-    ),
-    repeating-linear-gradient(
-      45deg,
-      rgba(255, 255, 255, 0.017) 0 1px,
-      transparent 1px 9px
-    ),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(255, 255, 255, 0.012) 0 1px,
-      transparent 1px 9px
-    );
-}
-
-/* --- the width line ------------------------------------------------------
-   The 1-16 block-width scale as environmental graphic, echoing the footer's.
-   Pure CSS: a rule plus 16 ticks from a repeating gradient. */
-.widthline {
-  position: relative;
-  height: 30px;
-  margin: clamp(34px, 4.5vw, 56px) 0 0;
-}
-.widthline::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(73, 224, 192, 0.26) 6%,
-    rgba(73, 224, 192, 0.26) 94%,
-    transparent
-  );
-}
-.widthline::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(50% - 5px);
-  height: 11px;
-  /* 100/16 = 6.25% per tick. */
-  background: repeating-linear-gradient(
-    90deg,
-    rgba(73, 224, 192, 0.3) 0 1px,
-    transparent 1px 6.25%
-  );
-}
-.widthline__n {
-  position: absolute;
-  top: calc(50% + 10px);
-  font-size: 10px;
-  letter-spacing: 0.18em;
-  color: rgba(73, 224, 192, 0.32);
-}
-.widthline__n--lo { left: 0; }
-.widthline__n--hi { right: 0; }
 
 /* --- the chain, running -------------------------------------------------
    js/dag-flow.js paints it, up in the Tangled section; the ruler above reads
@@ -629,36 +453,6 @@ a { color: inherit; }
   mask: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
 }
 
-/* The marker. --w is the live width, 1-16, written by js/home.js; the ticks
-   are one per 6.25%, so the centre of width n sits at (n - 0.5) x 6.25%.
-   The transition on `left` is the whole point — it slides between widths
-   instead of teleporting, which is what ties it to the chain above. */
-.widthline__mark {
-  position: absolute;
-  top: calc(50% - 9px);
-  left: calc((var(--w, 1) - 0.5) * 6.25%);
-  width: 2px;
-  height: 19px;
-  background: var(--teal);
-  box-shadow: 0 0 10px rgba(73, 224, 192, 0.55);
-  transform: translateX(-1px);
-  transition: left 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-.widthline__mark b {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 5px);
-  transform: translateX(-50%);
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--teal);
-}
-@media (prefers-reduced-motion: reduce) {
-  .widthline__mark { transition: none; }
-}
-
 .section__head { max-width: 62ch; margin-bottom: clamp(38px, 5vw, 62px); }
 .kicker {
   margin: 0 0 16px;
@@ -675,9 +469,7 @@ a { color: inherit; }
   margin: 20px 0 0;
   color: var(--muted);
   font-size: clamp(15px, 1.4vw, 18px);
-}
-
-/* ==========================================================================
+}/* ==========================================================================
    NICKNAMES AND FIELD NOTES
    ==========================================================================
    Research rec 15. js/notes.js has the reasoning; the short version is §4's —
@@ -689,40 +481,6 @@ a { color: inherit; }
    S1-000117 is not, but the serial is what the ledger, the trade page and the
    decklists actually use — hiding it would make a card hard to identify at the
    moment somebody most needs to. */
-.deck-cell__nick {
-  display: block;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 14px;
-  letter-spacing: 0.01em;
-  color: var(--ink);
-}
-.deck-cell__id {
-  display: block;
-  margin-top: 2px;
-  font-size: 11px;
-  color: var(--faint);
-}
-/* The same pair on a trade row. One rule for both surfaces would need a shared
-   class on two components that are otherwise unrelated; two small rules that
-   agree is the cheaper honesty here. */
-.mini__nick {
-  display: block;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 12px;
-  color: var(--ink);
-}
-.mini__id { display: block; font-size: 10px; color: var(--faint); }
-@media (max-width: 768px) {
-  .mini__nick { font-size: 13px; }
-  .mini__id { font-size: 11px; }
-}
-
-.deck-cell__note {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--muted);
-}
 /* A quiet control. Naming a card is an offer, not a task. */
 .deck-cell__name {
   margin-top: 6px;
@@ -736,71 +494,12 @@ a { color: inherit; }
   cursor: pointer;
 }
 .deck-cell__name:hover { color: var(--teal); }
-
-.noteedit {
-  position: fixed;
-  inset: 0;
-  z-index: 210;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgba(4, 7, 12, 0.88);
-  backdrop-filter: blur(3px);
-}
-.noteedit__box { width: min(460px, 100%); }
-.noteedit__kicker {
-  margin: 0;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 20px;
-  letter-spacing: 0.01em;
-}
-.noteedit__serial {
-  margin: 2px 0 0;
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 12px;
-  color: var(--faint);
-}
-.noteedit__form { margin-top: 18px; }
-.noteedit__form .care__label { margin-top: 14px; }
-.noteedit__form .care__label:first-child { margin-top: 0; }
-.noteedit__input,
-.noteedit__area {
-  display: block;
-  width: 100%;
-  margin: 8px 0 0;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--ink);
-  font: 400 15px/1.5 "IBM Plex Sans", system-ui, sans-serif;
-  resize: vertical;
-}
-.noteedit__rule {
-  margin: 14px 0 0;
-  font-size: 12.5px;
-  color: var(--faint);
-}
-.noteedit__said {
-  margin: 12px 0 0;
-  padding: 8px 10px;
-  border-left: 2px solid var(--t-surge);
-  background: rgba(255, 210, 63, 0.07);
-  font-size: 13px;
-  color: #ffe9a8;
-}
 @media (max-width: 768px), (pointer: coarse) {
   .deck-cell__name { min-height: 44px; display: inline-flex; align-items: center; }
-  .noteedit__input { min-height: 44px; }
 }
 @media (max-width: 768px) {
-  .deck-cell__note,
-  .deck-cell__name,
-  .noteedit__rule,
-  .noteedit__said { font-size: max(14px, 1em); }
-  .deck-cell__id { font-size: 12px; }
-}
-
-/* ==========================================================================
+  .deck-cell__name { font-size: max(14px, 1em); }
+}/* ==========================================================================
    COMMUNITY DECKS
    ==========================================================================
    Curated lists with a "you own X/50" overlay. js/decklists.js has the reasoning;
@@ -810,96 +509,11 @@ a { color: inherit; }
    THE METER IS NEUTRAL, not a progress bar toward a purchase. Teal for what you
    hold, a flat track for the rest — no red, no "missing", nothing that reads as a
    deficit to be corrected. Nothing here links to the shop. */
-.lists__head { margin: 0 0 22px; }
-.lists__title {
-  margin: 0;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 17px;
-  letter-spacing: 0.02em;
-}
-.lists__lead { margin: 8px 0 0; max-width: 58ch; font-size: 14px; color: var(--muted); }
 
 .lists {
   display: grid;
   gap: 18px;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-}
-.lists__deck { margin: 0; }
-.lists__deck > .framed__in { --pad-y: clamp(16px, 1.8vw, 22px); --pad-x: clamp(16px, 1.8vw, 22px); }
-.lists__name {
-  margin: 0;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 19px;
-  letter-spacing: 0.01em;
-}
-.lists__by {
-  margin: 4px 0 0;
-  font: 600 12px/1 "IBM Plex Sans", system-ui, sans-serif;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
-.lists__blurb { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
-
-.lists__count {
-  margin: 18px 0 0;
-  font-size: 13.5px;
-  color: var(--muted);
-}
-.lists__count strong {
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-.lists__meter {
-  height: 6px;
-  margin: 8px 0 0;
-  background: rgba(255, 255, 255, 0.07);
-  overflow: hidden;
-}
-.lists__meter-fill { display: block; height: 100%; background: var(--teal); }
-
-/* The species in the list. A card you are short of is dimmed — a thing to look
-   out for, not a thing to go and buy. */
-.lists__strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.lists__chip { position: relative; line-height: 0; }
-.lists__art { width: 34px; height: 34px; object-fit: cover; display: block; }
-.lists__chip.is-short { opacity: 0.35; }
-.lists__x {
-  position: absolute;
-  right: 1px;
-  bottom: 1px;
-  padding: 0 3px;
-  background: rgba(10, 14, 22, 0.8);
-  font: 600 9px/1.5 "IBM Plex Sans", system-ui, sans-serif;
-  color: var(--ink);
-}
-.lists__deck .btn { margin-top: 20px; }
-.lists__hint { margin: 10px 0 0; font-size: 12.5px; color: var(--faint); }
-.lists__none { margin: 0; color: var(--muted); }
-.lists__note {
-  margin: 24px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-  max-width: 62ch;
-  font-size: 12.5px;
-  color: var(--faint);
-}
-
-@media (max-width: 768px) {
-  .lists__lead,
-  .lists__blurb,
-  .lists__count,
-  .lists__hint,
-  .lists__note { font-size: max(14px, 1em); }
 }
 
 /* ==========================================================================
@@ -914,11 +528,7 @@ a { color: inherit; }
    feature is not doing that. The number is large because it is the subject, and
    that is the only emphasis in here. */
 .journal { margin: 0; max-width: 62ch; }
-/* On the home page it is a section of its own, so it takes the column's full
-   width like every other section there. Battle keeps the reading measure. */
-#journal-band .journal { max-width: none; }
 .journal > .framed__in { --pad-y: clamp(22px, 2.6vw, 32px); --pad-x: clamp(22px, 2.6vw, 32px); }
-#journal-band[hidden] { display: none; }
 .journal__kicker {
   margin: 0;
   font: 600 12px/1 "IBM Plex Sans", system-ui, sans-serif;
@@ -1036,17 +646,6 @@ a { color: inherit; }
    to know the gate exists. */
 :root[data-agegated] [data-gated-hide] { display: none !important; }
 
-/* Trading, closed by self-exclusion. The shop's limits panel promises this in as
-   many words ("Trading is closed too"), so it has to actually happen — see
-   render() in js/trade-page.js. */
-.trade__closed {
-  margin: 0;
-  max-width: 58ch;
-  font-size: 15px;
-  color: var(--muted);
-}
-@media (max-width: 768px) { .trade__closed { font-size: max(14px, 1em); } }
-
 /* The veil: fixed, dimmed, and centring on both axes. `overflow-y: auto` on the
    VEIL rather than the panel, so a panel taller than a short phone scrolls as a
    whole instead of clipping its buttons. Safe-area insets are added to the
@@ -1145,123 +744,6 @@ a { color: inherit; }
    implying a payout is coming. */
 .titles { margin: 34px 0 0; }
 .titles > .framed__in { --pad-y: clamp(22px, 2.6vw, 32px); --pad-x: clamp(22px, 2.6vw, 32px); }
-.titles__h {
-  margin: 0;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 15px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-.titles__count {
-  margin: 8px 0 0;
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 13px;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.titles__types {
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.titles__type {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  font-size: 12.5px;
-  color: var(--muted);
-}
-/* A completed type is marked, not celebrated — a teal hairline and nothing
-   else. */
-.titles__type.is-complete {
-  border-color: rgba(73, 224, 192, 0.45);
-  color: var(--ink);
-}
-.titles__type-name {
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  letter-spacing: 0.04em;
-}
-.titles__type-count {
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-variant-numeric: tabular-nums;
-  color: var(--faint);
-}
-.titles__type.is-complete .titles__type-count { color: var(--kaspa-teal, #49e0c0); }
-
-.titles__sub {
-  margin: 22px 0 0;
-  font: 600 11px/1 "IBM Plex Sans", system-ui, sans-serif;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
-.titles__list {
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 6px;
-}
-.titles__item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
-.titles__name {
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 14.5px;
-  letter-spacing: 0.02em;
-  color: var(--ink);
-}
-.titles__why { font-size: 12.5px; color: var(--faint); }
-
-/* The binder share. A plain control rather than a primary button: sharing is a
-   thing to offer, not a thing to push. */
-.titles__share {
-  margin: 22px 0 0;
-  padding: 10px 18px;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--ink);
-  font: 600 12px/1 "IBM Plex Sans", system-ui, sans-serif;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  cursor: pointer;
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-}
-.titles__share:hover { background: rgba(255, 255, 255, 0.1); }
-.titles__share:disabled { opacity: 0.6; cursor: default; }
-@media (max-width: 768px), (pointer: coarse) {
-  .titles__share {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-}
-@media (max-width: 768px) { .titles__share { font-size: 13px; } }
-.titles__none { margin: 16px 0 0; font-size: 13.5px; color: var(--muted); }
-
-/* The "this is worth nothing" sentence. Quiet but at body size — it is a
-   statement of fact a reader should be able to read, not a disclaimer. */
-.titles__note {
-  margin: 20px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-  max-width: 64ch;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-@media (max-width: 768px) {
-  .titles__why,
-  .titles__type,
-  .titles__type-count,
-  .titles__note,
-  .titles__count { font-size: 14px; }
-}
 /* The plain-spoken line under the lore. Deliberately quiet, deliberately
    present: the tangle is the story, the card game is the product. */
 .note {
@@ -1281,35 +763,6 @@ a { color: inherit; }
   gap: 16px;
   margin-bottom: clamp(30px, 4vw, 48px);
 }
-.filters__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-.filters__label {
-  font-size: 11px;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--faint);
-  width: 68px;
-  flex: none;
-}
-
-/* Daglabs' search. It sits in the filters' column and takes the row's width. */
-.labfind {
-  flex: 1 1 220px;
-  max-width: 420px;
-  min-width: 0;
-  padding: 9px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-}
-.labfind:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
-.labfind__note { font-size: 12px; color: var(--faint); }
 
 /* --- finish tabs (roster) ------------------------------------------------ */
 
@@ -1337,12 +790,6 @@ a { color: inherit; }
 .tab.is-current {
   color: #04120e;
   background: var(--teal);
-}
-.tabs__note {
-  max-width: 68ch;
-  margin: 0 0 clamp(26px, 3.5vw, 40px);
-  font-size: 14px;
-  color: var(--faint);
 }
 
 /* Chamfered like everything else, so no border: clip-path would cut its
@@ -1443,9 +890,7 @@ a { color: inherit; }
   padding: 60px 0;
   color: var(--faint);
   font-size: 15px;
-}
-
-/* ==========================================================================
+}/* ==========================================================================
    Daglabs — the catalogue
    Every species keeps its cell whether it is lit or dark, so a dark entry has
    to be the same SIZE as a lit one. The chips and the width scale sit in the
@@ -1453,6 +898,7 @@ a { color: inherit; }
    takes their place, which is why it is given the same margin.
    ========================================================================== */
 
+<<<<<<< HEAD
 .labcount {
   font-family: "Chakra Petch", system-ui, sans-serif;
   font-size: 15px;
@@ -1476,14 +922,6 @@ a { color: inherit; }
   font-style: italic;
   letter-spacing: 0.04em;
   color: var(--faint);
-}
-/* A provisional species' cell says so under the card, in the tag's amber. */
-.labcell__prov {
-  margin: 0;
-  font: 600 11.5px/1.3 "Chakra Petch", sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #ffb23f;
 }
 
 /* --- finishes held ------------------------------------------------------- */
@@ -1612,6 +1050,8 @@ a { color: inherit; }
   .glitch i { animation: none; opacity: 0.45; }
 }
 
+=======
+>>>>>>> refactor/site-css-split
 /* ==========================================================================
    6. Footer
    ========================================================================== */
@@ -1899,559 +1339,20 @@ a { color: inherit; }
   text-transform: uppercase;
   color: var(--faint);
 }
-.sortbar .pill { padding: 7px 14px; font-size: 11px; }
-
-/* ==========================================================================
+.sortbar .pill { padding: 7px 14px; font-size: 11px; }/* ==========================================================================
    Deck builder
    ========================================================================== */
 
-.builder__bar { margin-bottom: 18px; }
-.builder__bar .framed__in {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  --pad-y: clamp(16px, 2.2vw, 22px);
-  --pad-x: clamp(16px, 2.2vw, 22px);
-}
-/* A column flex container stretches its children, which turns the one CTA in
-   the empty state into a bar across the panel. The rows below still want the
-   full width, so this is per-button rather than align-items on the column. */
-.builder__bar .framed__in > .btn { align-self: flex-start; }
-.builder__row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.builder__row--status { justify-content: space-between; }
-.builder__actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.builder__note { margin: 0; color: var(--muted); font-size: 14px; }
-
-.builder__select {
-  --c: 8px;
-  flex: 1 1 260px;
-  min-width: 0;
-  padding: 11px 14px;
-  border: 1px solid var(--line);
-  background: var(--panel-2);
-  color: var(--ink);
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 14px;
-}
-
-/* The count and the verdict read as one object: a number and what it means. */
-.builder__status {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  font-size: 13.5px;
-  color: var(--muted);
-}
-.builder__count {
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 22px;
-  letter-spacing: 0.04em;
-}
-.builder__status.is-ok .builder__count { color: var(--teal); }
-/* Amber, not chain red — an unfinished deck is a work in progress, not an
-   error, and red is reserved for chain references. */
-.builder__status.is-bad .builder__count { color: var(--t-surge); }
-
-.btn.is-on { background: var(--teal); color: #04120e; }
-
-/* --- panes --------------------------------------------------------------- */
-
-.builder__panes {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(18px, 2.4vw, 30px);
-  align-items: start;
-}
-.pane { min-width: 0; }
-.pane__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.pane__head h3 { font-size: clamp(17px, 2vw, 21px); }
-.pane__count {
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 14px;
-  letter-spacing: 0.06em;
-  color: var(--faint);
-}
-.pane__count.is-ok { color: var(--teal); }
-.pane__count.is-bad { color: var(--t-surge); }
-
-/* The sticky count only exists for the stacked layout, where the deck pane
-   is a scroll away from the collection you are adding from. */
-.builder__sticky { display: none; }
-
-@media (max-width: 1080px) {
-  .builder__panes { grid-template-columns: 1fr; }
-  .builder__sticky {
-    position: sticky;
-    top: 0;
-    z-index: 6;
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    margin-bottom: 14px;
-    padding: 10px 14px;
-    background: rgba(7, 11, 18, 0.92);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    border-bottom: 1px solid var(--line);
-  }
-  .builder__sticky b {
-    font-family: "Chakra Petch", system-ui, sans-serif;
-    font-size: 20px;
-  }
-  .builder__sticky span { font-size: 13px; color: var(--muted); }
-  .builder__sticky.is-ok b { color: var(--teal); }
-  .builder__sticky.is-bad b { color: var(--t-surge); }
-}
-
-/* --- cards in the panes -------------------------------------------------- */
-
-/* ==========================================================================
+.btn.is-on { background: var(--teal); color: #04120e; }/* ==========================================================================
    Save, and My decks
    ========================================================================== */
-
-/* SAVE. Three states, and the difference between them has to be readable at a
-   glance or the button is decoration: nothing to save (quiet, disabled), an
-   edit outstanding (teal, with a dot), just saved (filled, for a second). */
-.dksave { position: relative; }
-.dksave.is-dirty { color: var(--ink); border-color: var(--teal); }
-.dksave.is-saved { background: rgba(73, 224, 192, 0.18); color: var(--ink); }
-
-/* UNSAVED MEANS AT RISK, so it is said in words as well as by the dot. A
-   50/50 deck with an outstanding edit is not the deck the battle tab will
-   play, and "Ready to play" on its own beside it would say the opposite. */
-.builder__unsaved,
-.builder__sticky-unsaved {
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #f2c94c;
-}
-.builder__sticky-unsaved {
-  margin-inline-start: auto;
-  padding: 2px 8px;
-  border: 1px solid rgba(242, 201, 76, 0.5);
-}
-.builder__sticky.is-dirty { border-color: rgba(242, 201, 76, 0.5); }
-
-/* The dot is the part that is visible out of the corner of an eye. */
-.dksave__dot {
-  position: absolute;
-  top: -3px;
-  right: -3px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--teal);
-  box-shadow: 0 0 0 2px var(--panel);
-}
-
-.builder__dev {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border: 1px dashed rgba(242, 201, 76, 0.5);
-  background: rgba(242, 201, 76, 0.06);
-}
-
-.builder__dev-tag {
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  color: #f2c94c;
-}
-
-/* --- the decks panel ------------------------------------------------------
-   ONE COMPONENT, TWO LAYOUTS. Docked as a third column on a wide screen; a
-   drawer over the page below 1100px. Written as the docked case, with the
-   drawer as the override, because docked is the simpler box. */
-
-.dkdecks {
-  display: none;
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  align-self: start;
-}
-
-.builder__panes.is-decks-open .dkdecks { display: block; }
-
-.dkdecks__head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.dkdecks__head h3 { margin: 0; font-size: 16px; }
-.dkdecks__n {
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 12px;
-  color: var(--faint);
-}
 /* The drawer needs a way out that is not the scrim; docked, there is nothing
    to close, so the control is not there to be confusing. */
 .dkdecks__close { display: none; margin-inline-start: auto; }
 
-.dkdecks__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.dkdecks__row {
-  padding: 10px;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.02);
-}
-.dkdecks__row.is-open { border-color: var(--teal); background: rgba(73, 224, 192, 0.06); }
-
-/* The NAME is the control that opens the deck — the row cannot be one, because
-   it carries three buttons of its own and a button cannot contain buttons. */
-.dkdecks__name {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-}
-.dkdecks__name:hover { color: var(--teal); }
-
-.dkdecks__meta {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 4px 0 8px;
-  font-size: 11.5px;
-  color: var(--faint);
-}
-.dkdecks__count { font-family: "Chakra Petch", system-ui, sans-serif; font-weight: 700; }
-.dkdecks__count.is-ok { color: var(--teal); }
-.dkdecks__count.is-bad { color: #f2c94c; }
-.dkdecks__active {
-  padding: 1px 6px;
-  border: 1px solid rgba(73, 224, 192, 0.5);
-  color: var(--teal);
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.dkdecks__acts { display: flex; flex-wrap: wrap; gap: 6px; }
-.dkdecks__new { margin-top: 12px; width: 100%; }
-.dkdecks__scrim { display: none; }
-
 @media (max-width: 1099px) {
-  /* A DRAWER. Fixed, so it is not inside the panes grid's flow, and the scrim
-     appears with it — tapping outside to close is the gesture everyone tries
-     before they look for a button. */
-  .builder__panes.is-decks-open .dkdecks {
-    position: fixed;
-    z-index: 40;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: min(340px, 86vw);
-    overflow-y: auto;
-    padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
-    border-right: 1px solid var(--teal);
-    box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
-  }
   .dkdecks__close { display: inline-flex; }
-  .dkdecks__scrim {
-    display: block;
-    position: fixed;
-    z-index: 39;
-    inset: 0;
-    background: rgba(4, 7, 12, 0.6);
-  }
 }
-
-@media (min-width: 1100px) {
-  /* Docked: the panes grid grows a first column for it. */
-  .builder__panes.is-decks-open {
-    grid-template-columns: 260px minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
-.dkgrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(clamp(104px, 13vw, 150px), 1fr));
-  gap: 12px;
-  /* Inserting one card at its sorted position moves every card after it. With
-     the grid contained, that relayout stops at the grid: it cannot walk out
-     into the pane, the summary below it, the two-column panes grid and the
-     page. `style` as well as `layout`, because a counter or a font-relative
-     unit changing inside would otherwise escape the same way. */
-  contain: layout style;
-}
-
-/* ONE CARD'S WORK STOPS AT ITS OWN BOX, and the ones off screen do none.
-   ======================================================================
-   The deck builder is the only grid on the site that holds a hundred cards at
-   once and changes one of them on every tap, and two things made that cost
-   grow with the deck:
-
-   `contain: layout paint style` — inserting a card into the deck grid at its
-   sorted position moves every card after it, and without containment that
-   invalidation walks back out into the pane, the two-column `.builder__panes`
-   grid, and the page. Contained, a card's internal layout and paint cannot
-   escape its own box, so a tap dirties the grid and stops.
-
-   `content-visibility: auto` — a card scrolled out of view is not laid out,
-   not styled and not painted at all. On a phone, ninety cards in two panes is
-   most of a metre of page that nobody is looking at; this is what makes the
-   fiftieth card cost what the first did. `contain-intrinsic-size` gives the
-   skipped cards a placeholder height so the scrollbar and the page length stay
-   honest — 5/7 of the column width for the card's aspect ratio, plus the
-   serial line under it.
-
-   NOT applied to `.dc-card` itself: the card component is shared by every
-   surface on the site, and paint containment there would clip the battle
-   board's lunge and the showcase's spin, which deliberately draw outside the
-   card's box. This belongs to the grid that has the problem. */
-.dkcard {
-  position: relative;
-  min-width: 0;
-  contain: layout paint style;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 100% auto 210px;
-}
-.dkcard .tilt-scene { position: relative; }
-.dkcard__serial {
-  margin: 5px 0 0;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 9.5px;
-  letter-spacing: 0.1em;
-  color: var(--faint);
-  text-align: center;
-}
-/* A card already in the deck stays VISIBLE in the collection — hiding it
-   makes "where did that card go" unanswerable — and is marked instead. */
-.dkcard.is-in .tilt-scene { opacity: 0.55; }
-.dkcard__in,
-.dkcard__trade {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 4;
-  padding: 3px 8px;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  pointer-events: none;
-}
-/* Sits low, over the stats block: the name chip at the top of a card this
-   small is the only thing making it identifiable, and covering that to say
-   "in deck" trades the answer for the label. */
-.dkcard__in {
-  bottom: 26%;
-  background: var(--teal);
-  color: #04120e;
-}
-.dkcard__trade {
-  bottom: 8px;
-  background: rgba(7, 11, 18, 0.9);
-  border: 1px solid var(--line);
-  color: var(--muted);
-}
-.dkcard__view {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  z-index: 5;
-  padding: 2px 7px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(6, 10, 18, 0.88);
-  color: var(--ink);
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-.dkcard .tilt-scene:hover .dkcard__view,
-.dkcard__view:focus-visible { opacity: 1; }
-.dkcard__view:hover { background: rgba(73, 224, 192, 0.2); }
-.dkcard--gone {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 5 / 7;
-  border: 1px dashed var(--line);
-  color: var(--faint);
-  font-size: 11px;
-}
-
-/* --- cards the wallet no longer holds ------------------------------------ */
-
-.dkgone {
-  margin-bottom: 18px;
-  padding: 14px 16px;
-  border-left: 2px solid var(--t-surge);
-  background: rgba(255, 210, 63, 0.07);
-}
-.dkgone h4 {
-  margin: 0 0 4px;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 14px;
-  color: #ffe9a8;
-}
-.dkgone p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
-.dkgone__list { display: flex; flex-direction: column; gap: 6px; }
-.dkgone__row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 7px 10px;
-  background: rgba(255, 255, 255, 0.03);
-}
-.dkgone__name { flex: 1 1 auto; font-size: 13px; }
-.dkgone__serial {
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: var(--faint);
-}
-
-/* --- grouped deck pane --------------------------------------------------- */
-
-.dkgroup {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 18px 0 10px;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.dkgroup__n {
-  padding: 1px 7px;
-  background: rgba(255, 255, 255, 0.07);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-}
-
-/* --- summary ------------------------------------------------------------- */
-
-.dksummary { margin-top: 20px; }
-.dksummary .framed__in {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  --pad-y: clamp(16px, 2.2vw, 22px);
-  --pad-x: clamp(16px, 2.2vw, 22px);
-}
-.dksummary h4 {
-  margin: 0;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 13px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.dkstat__title {
-  margin: 0 0 8px;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
-.dkstat__row {
-  display: grid;
-  grid-template-columns: 72px 1fr 28px;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 5px;
-  font-size: 12.5px;
-}
-.dkstat__key { color: var(--muted); }
-.dkstat__bar {
-  height: 9px;
-  background: linear-gradient(
-    90deg,
-    var(--tone) 0 var(--w),
-    rgba(255, 255, 255, 0.05) var(--w) 100%
-  );
-}
-.dkstat__n {
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  text-align: right;
-  color: var(--ink);
-}
-
-/* The same 1-16 scale as the footer and Daglabs, at summary scale. */
-.dkcurve {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 52px;
-}
-.dkcurve i {
-  flex: 1;
-  height: var(--h);
-  background: rgba(255, 255, 255, 0.06);
-}
-.dkcurve i.is-on {
-  background: rgba(73, 224, 192, 0.5);
-  border-top: 1px solid var(--teal);
-}
-.dkcurve__ends {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 4px;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: var(--faint);
-}
-
-.dkshape { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.dkshape__cell {
-  padding: 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border-top: 2px solid var(--tone);
-  text-align: center;
-}
-.dkshape__cell b {
-  display: block;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 22px;
-  color: var(--ink);
-}
-.dkshape__cell span { font-size: 11px; color: var(--faint); }
 
 /* --- empty state --------------------------------------------------------- */
 
@@ -2505,46 +1406,10 @@ a { color: inherit; }
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
   background: rgba(0, 0, 0, 0.35);
   padding: 2px 7px;
-}
-/* ==========================================================================
+}/* ==========================================================================
    Trading
    Copy rule: offers and swaps. Neither side pays; nothing is bought or sold.
    ========================================================================== */
-
-.tradebar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: clamp(24px, 3vw, 36px);
-}
-
-/* Dev-only: stands in for a second person. Never ships. */
-.devbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 22px;
-  padding: 9px 14px;
-  background: rgba(73, 224, 192, 0.07);
-  border-left: 2px solid var(--teal);
-  font-size: 12px;
-  color: var(--muted);
-}
-.devbar strong { color: var(--teal); letter-spacing: 0.16em; font-size: 11px; }
-.devbar__btn {
-  --c: 6px;
-  border: 0;
-  padding: 5px 12px;
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--muted);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-.devbar__btn.is-current { background: var(--teal); color: #04120e; font-weight: 600; }
-.devbar__note { color: var(--faint); }
 
 /* --- board --------------------------------------------------------------- */
 
@@ -2560,51 +1425,15 @@ a { color: inherit; }
 @media (max-width: 860px) {
   .listing .framed__in { grid-template-columns: 1fr; }
 }
-.listing__head {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
-.listing__who { font-family: ui-monospace, Consolas, monospace; color: var(--teal); }
-.listing__cards { display: flex; flex-wrap: wrap; gap: 12px; }
-.listing__seeking p { margin: 4px 0 0; color: var(--ink); font-size: 15px; }
-.listing__label {
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
 
 /* --- mini cards ---------------------------------------------------------- */
 
 .mini { width: 118px; }
 .mini .dc-card { width: 118px; }
-.mini__serial {
-  margin: 6px 0 0;
-  text-align: center;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  color: var(--faint);
-}
-.mini--gone {
-  width: 118px;
-  padding: 20px 8px;
-  background: rgba(255, 255, 255, 0.04);
-  font-size: 10px;
-  color: var(--faint);
-  text-align: center;
-}
 .mini[role="button"] { cursor: pointer; }
 .mini[role="button"] .dc-card { transition: transform 0.14s ease-out; }
 .mini[role="button"]:hover .dc-card { transform: translateY(-4px); }
 .mini.is-selected .dc-card { outline: 2px solid var(--teal); outline-offset: 3px; }
-.mini.is-selected .mini__serial { color: var(--teal); }
 
 .picker {
   display: flex;
@@ -2613,66 +1442,6 @@ a { color: inherit; }
   margin-bottom: clamp(22px, 3vw, 32px);
 }
 
-/* The picker pages, but a selection does not — so say how many are held,
-   or paging away from your chosen cards reads as losing them. */
-.picker__tally {
-  margin: 0 0 4px;
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  color: var(--teal);
-}
-
-/* --- create -------------------------------------------------------------- */
-
-.createform { max-width: 620px; }
-.createform .framed__in { --pad-y: clamp(22px, 2.6vw, 32px); --pad-x: clamp(22px, 2.6vw, 32px); }
-.createform__label {
-  display: block;
-  margin-bottom: 10px;
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.createform__input {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  background: rgba(0, 0, 0, 0.35);
-  color: var(--ink);
-  font: inherit;
-}
-.createform__input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-.createform__count {
-  display: block;
-  margin-top: 6px;
-  font-size: 11px;
-  color: var(--faint);
-}
-.createform__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
-
-/* --- trade room ---------------------------------------------------------- */
-
-.statusbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: clamp(20px, 2.6vw, 30px);
-  padding: 13px 18px;
-  background: rgba(255, 255, 255, 0.045);
-  border-left: 3px solid var(--faint);
-  font-size: 14.5px;
-}
-.statusbar__dot { width: 8px; height: 8px; background: currentColor; flex: none; }
-.statusbar--good { border-left-color: var(--teal); color: var(--teal); }
-.statusbar--act { border-left-color: var(--teal); color: var(--teal); }
-.statusbar--warn { border-left-color: #ffd166; color: #ffd166; }
-.statusbar--bad { border-left-color: var(--chain-red); color: var(--chain-red); }
-.statusbar--good span:last-child,
-.statusbar--act span:last-child,
-.statusbar--warn span:last-child,
-.statusbar--bad span:last-child { color: var(--ink); }
-
 .room {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2680,78 +1449,7 @@ a { color: inherit; }
 }
 @media (max-width: 800px) { .room { grid-template-columns: 1fr; } }
 
-.sidepanel .framed__in { --pad-y: clamp(18px, 2.2vw, 26px); --pad-x: clamp(18px, 2.2vw, 26px); height: 100%; }
-.sidepanel__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.sidepanel__head h3 { font-size: 15px; letter-spacing: 0.2em; text-transform: uppercase; }
-.sidepanel__who {
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 11px;
-  color: var(--faint);
-}
-.sigstate {
-  margin: 12px 0 16px;
-  display: inline-block;
-  padding: 5px 12px;
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--faint);
-}
-.sigstate.is-signed { background: color-mix(in srgb, var(--teal) 18%, transparent); color: var(--teal); }
-.sidepanel__cards { display: flex; flex-wrap: wrap; gap: 14px; }
-.sidepanel__none { margin: 0; color: var(--faint); font-size: 14px; }
-.sidepanel__slot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-
-.chipbtn {
-  --c: 5px;
-  border: 0;
-  padding: 4px 10px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--muted);
-  font: inherit;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.chipbtn:hover { background: rgba(255, 255, 255, 0.16); color: var(--ink); }
-
-.room__actions,
-.room__done { display: flex; flex-wrap: wrap; gap: 14px; margin-top: clamp(22px, 3vw, 32px); }
-
 .attach { margin-top: clamp(28px, 3.5vw, 44px); }
-.attach__title {
-  margin-bottom: 14px;
-  font-size: 13px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-/* The settlement moment: both sides visibly cross before the panels
-   re-render with the cards swapped. */
-.room--swapping .sidepanel--maker { animation: swap-left 720ms ease-in-out; }
-.room--swapping .sidepanel--taker { animation: swap-right 720ms ease-in-out; }
-@keyframes swap-left {
-  0% { transform: translate3d(0, 0, 0); }
-  45% { transform: translate3d(14%, -8px, 0); }
-  100% { transform: translate3d(0, 0, 0); }
-}
-@keyframes swap-right {
-  0% { transform: translate3d(0, 0, 0); }
-  45% { transform: translate3d(-14%, 8px, 0); }
-  100% { transform: translate3d(0, 0, 0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .room--swapping .sidepanel--maker,
-  .room--swapping .sidepanel--taker { animation: none; }
-}
 
 /* --- My Deck: in-trade badge --------------------------------------------- */
 
@@ -2788,30 +1486,6 @@ a { color: inherit; }
    ========================================================================== */
 
 .story { position: relative; overflow: hidden; }
-
-/* Card one side, story the other. The CARD IS FIRST IN THE DOM on purpose:
-   mobile stacks card-above-copy, and source order is what gives that for
-   free. Desktop alternation is done by placing the grid items instead of by
-   reordering, so the reading order never depends on the viewport. */
-.story__split {
-  display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  gap: clamp(30px, 5vw, 76px);
-  align-items: center;
-}
-.story__card { grid-column: 1; grid-row: 1; margin: 0; justify-self: center; width: min(360px, 100%); }
-.story__copy { grid-column: 2; grid-row: 1; max-width: 58ch; }
-.story--flip .story__card { grid-column: 2; }
-.story--flip .story__copy { grid-column: 1; }
-
-.story__copy h2 { margin: 0 0 22px; }
-.story__copy p {
-  margin: 0 0 18px;
-  color: var(--muted);
-  font-size: clamp(15px, 1.35vw, 17.5px);
-  line-height: 1.65;
-}
-.story__copy p:last-child { margin-bottom: 0; }
 /* The line that lands the section. Lifted out of the body colour so it reads
    as the closing beat rather than another paragraph. */
 /* The beat after "almost". A link, because it is pointing somewhere — the
@@ -2826,110 +1500,10 @@ a { color: inherit; }
   color: #c9a6ff;
   text-decoration-color: #b08cf0;
 }
-
-.story__close {
-  color: var(--ink);
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: clamp(17px, 1.7vw, 21px) !important;
-  line-height: 1.4 !important;
-}
-
-/* --- the tints ---------------------------------------------------------- */
-
-/* Red: the void running the wrong colour. Sits under the content, over the
-   field, and is pure paint -- nothing here animates. */
-.story--red::before,
-.story--gold::before,
-.story--rumor::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-.story--red::before {
-  background:
-    radial-gradient(120% 90% at 50% 40%, rgba(255, 64, 64, 0.11), transparent 62%),
-    linear-gradient(180deg, rgba(60, 6, 10, 0.34), rgba(28, 4, 8, 0.5));
-}
-.story--gold::before {
-  background:
-    radial-gradient(110% 85% at 50% 38%, rgba(242, 201, 76, 0.1), transparent 60%),
-    linear-gradient(180deg, rgba(48, 36, 6, 0.3), rgba(24, 18, 4, 0.46));
-}
-/* Violet at the EDGES only, so the middle stays genuinely dark and the
-   section reads as mostly nothing -- which is the point of it. */
-.story--rumor::before {
-  background:
-    radial-gradient(70% 60% at 50% 50%, transparent 38%, rgba(140, 72, 220, 0.14) 100%),
-    linear-gradient(180deg, rgba(10, 4, 20, 0.62), rgba(6, 3, 14, 0.78));
-}
 .story > .wrap { position: relative; z-index: 1; }
-.story--red .glitch { z-index: 0; }
-
-/* --- burned ---------------------------------------------------------------
-   The one section on this page whose figure is a NUMBER rather than a card,
-   so `.story__card` is carrying a counter instead of a 5:7 box. It keeps the
-   class because it keeps the slot: same grid cell, same alternation, same
-   stacking order on a phone.
-
-   Deliberately NOT tinted. Every other tinted section here is tinted for the
-   colour of a card — red blocks, gold, the violet rumor — and this one is
-   about a transaction, not a finish. A teal wash would also put the burn in
-   the same visual family as the chain itself, which is the wrong reading:
-   this is the one thing the chain lets go of. */
-.burn-figure {
-  display: grid;
-  justify-items: start;
-  width: 100%;
-}
-.burn-figure .burn { padding-left: clamp(0px, 2vw, 24px); }
-
-@media (max-width: 900px) {
-  /* Under the copy rather than beside it, and the counter is the beat the
-     section lands on, so it keeps the left edge the paragraphs have. */
-  .story--burn .story__split { grid-template-columns: minmax(0, 1fr); }
-  .story--burn .story__card,
-  .story--burn .story__copy { grid-column: 1; justify-self: stretch; width: 100%; }
-  .story--burn .story__card { grid-row: 2; margin-top: 8px; }
-  .story--burn .story__copy { grid-row: 1; }
-  .burn-figure .burn { padding-left: 0; }
-}
-
-/* --- the rumor ----------------------------------------------------------- */
-
-.story--rumor { padding: clamp(150px, 26vh, 300px) 0; }
-/* --- the names -----------------------------------------------------------
-   A short block directly under the hero, answering the two words the hero
-   just used. Set quieter and narrower than a section head on purpose: it is
-   a footnote to the hero, not the page's second argument. */
-.names-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
-  gap: clamp(24px, 4vw, 64px);
-  align-items: center;
-}
-.names { max-width: 58ch; }
-.names__line {
-  margin: 0;
-  color: var(--muted);
-  font-size: clamp(15px, 1.4vw, 18px);
-  line-height: 1.7;
-}
-
-/* ==========================================================================
+.names { max-width: 58ch; }/* ==========================================================================
    The chain record — a card and its on-chain record, wired together
    ========================================================================== */
-
-.mined-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-  gap: clamp(28px, 4vw, 64px);
-  align-items: center;
-}
-/* The head's own bottom margin is the gap between a section head and its
-   content; inside this grid the gap does that job. */
-.mined-grid .section__head { margin-bottom: 0; }
 
 .record {
   position: relative;
@@ -2938,120 +1512,8 @@ a { color: inherit; }
   gap: clamp(26px, 3.4vw, 54px);
   align-items: center;
 }
-/* Slightly off-square, so it reads as a specimen laid on a bench rather than
-   a product shot. The pointer tilt still runs inside it — separate element,
-   separate transform. */
-.record__card { transform: rotate(-4deg); }
-
-/* The wires sit over everything and catch nothing. overflow:visible so a line
-   that leaves the box on its way round is not clipped. */
-.record__wires {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 2;
-  overflow: visible;
-  pointer-events: none;
-}
-.record__wire {
-  fill: none;
-  stroke: rgba(73, 224, 192, 0.26);
-  stroke-width: 1;
-}
-.record__dot { fill: var(--teal); }
-
-/* One pulse, once, after the rows have finished typing. The dash is a short
-   segment chased along the whole path by its offset; --len is the path's own
-   length, measured in js/home.js. */
-.record__pulse {
-  fill: none;
-  stroke: var(--teal);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-dasharray: 16 9999;
-  opacity: 0;
-}
-.record.is-live .record__pulse {
-  animation: record-pulse 1100ms ease-out 980ms both;
-}
-@keyframes record-pulse {
-  0% { opacity: 0; stroke-dashoffset: 16px; }
-  10% { opacity: 1; }
-  88% { opacity: 1; }
-  100% { opacity: 0; stroke-dashoffset: calc(var(--len, 400px) * -1); }
-}
-
-/* --- the panel ----------------------------------------------------------- */
-
-.record__side { min-width: 0; }
-.record__panel .framed__in { --pad-y: clamp(14px, 1.7vw, 20px); --pad-x: clamp(15px, 1.9vw, 22px); }
-.record__title {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0 0 14px;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.record__rows {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 7px clamp(14px, 1.6vw, 22px);
-  margin: 0;
-  /* Monospace is not decoration here: the type-in below is a width animation
-     in `ch`, which is only exact in a fixed-pitch font. */
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: clamp(10.5px, 1vw, 12.5px);
-  line-height: 1.5;
-}
-.record__rows dt {
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
-.record__rows dd {
-  margin: 0;
-  min-width: 0;
-  color: var(--ink);
-}
-/* Not wired to a chain yet — dimmed and italic so it cannot be mistaken for
-   a live reading. See the TODO in js/home.js. */
-.record__rows dd.is-todo { color: var(--faint); font-style: italic; }
-
-.record__val {
-  display: inline-block;
-  width: var(--ch);
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  vertical-align: bottom;
-}
-/* Typed in on arrival, once. The width is already --ch without the
-   animation, so switching it off leaves the rows simply present. */
-.record.is-live .record__val {
-  animation: record-type 360ms steps(20, end) both;
-  animation-delay: calc(140ms + var(--i, 0) * 95ms);
-}
-@keyframes record-type {
-  from { width: 0; }
-  to { width: var(--ch); }
-}
-
-.record__note {
-  margin: 12px 0 0;
-  font-size: 12.5px;
-  letter-spacing: 0.02em;
-  color: var(--faint);
-}
 
 @media (max-width: 1040px) {
-  .mined-grid { grid-template-columns: 1fr; }
-  .mined-grid .section__head { margin-bottom: 0; }
 
   /* THE RECORD DOES NOT STACK, AT ANY WIDTH.
      It is one figure — a card with lines running to the rows that describe
@@ -3076,135 +1538,13 @@ a { color: inherit; }
     gap: 20px;
     align-items: start;
   }
-  /* The -4deg jaunt is charm the row can no longer afford: it costs width the
-     card needs and skews the box every wire is measured from. Flat here. */
-  .record__card { transform: none; }
-  /* Room back for the value column. At 12px monospace the longest row is
-     SPECIES + a 14-character value, which needs ~195px of the ~228px the
-     panel gets at 390 — the padding is where the slack comes from. */
-  .record__panel .framed__in { --pad-y: 12px; --pad-x: 11px; }
-  .record__rows { gap: 6px 9px; }
-  .record__title { gap: 7px; }
   .record__title .kaspamark__logo { width: 12px; height: 12px; }
-  .record__note { margin-top: 9px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .record.is-live .record__val { animation: none; }
-  .record__pulse { display: none; }
-}
-
-/* --- the name fan --------------------------------------------------------
-   Three real cards, overlapped and splayed. The species and finishes are
-   fixed in index.html; this only places them.
-
-   THREE TRANSFORM LAYERS, and they have to stay separate or the last one
-   declared wins: the SLOT carries the fan (rotate + offset), the FLOAT
-   carries the idle drift, and .tilt inside carries the pointer tilt. Putting
-   any two on one element means the tilt cancels the fan, or the float does.
-   The rotation is a custom property so the stacked layout can flatten it
-   without !important. */
-.namefan {
-  --fan-w: clamp(116px, 13vw, 184px);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  /* Rotated boxes still occupy their unrotated footprint, so the corners
-     need somewhere to go. */
-  padding: clamp(16px, 2.6vw, 34px) 0;
-}
-.namefan__slot {
-  flex: 0 0 auto;
-  width: var(--fan-w);
-  transform: rotate(var(--fan-rot, 0deg)) translateY(var(--fan-y, 0px));
-}
-.namefan__slot + .namefan__slot { margin-left: calc(var(--fan-w) * -0.4); }
-
-/* Source order is blue, holo, red — so the holo sits in the middle and on
-   top, and the colour split reads outward from it. */
-.namefan__slot:nth-child(1) { --fan-rot: -8deg; --fan-y: 12px; z-index: 1; }
-.namefan__slot:nth-child(2) { --fan-rot: 0deg;  --fan-y: -10px; z-index: 3; }
-.namefan__slot:nth-child(3) { --fan-rot: 8deg;  --fan-y: 12px; z-index: 2; }
-
-/* A few pixels over six seconds. The negative delays start the three at
-   different points in the same cycle, so the fan breathes instead of the
-   whole thing moving as one slab. */
-.namefan__float { animation: namefan-float 6s ease-in-out infinite; }
-.namefan__slot:nth-child(1) .namefan__float { animation-delay: -0.4s; }
-.namefan__slot:nth-child(2) .namefan__float { animation-delay: -2.6s; }
-.namefan__slot:nth-child(3) .namefan__float { animation-delay: -4.4s; }
-@keyframes namefan-float {
-  50% { transform: translateY(-7px); }
-}
-
-/* Stacked: the fan becomes a row under the text, smaller and flat. The
-   overlap drops to a hair so it reads as three cards side by side rather
-   than a splayed hand. */
-@media (max-width: 900px) {
-  .names-grid { grid-template-columns: 1fr; }
-  .namefan {
-    /* AS LARGE AS THREE WILL FIT, which is what decides this number: the
-       cards in the section about what the cards are called have to be big
-       enough for their names to be read.
-       The row is 2.76 card-widths wide (three cards less two 12% overlaps),
-       so 32vw lands at 115px on a 360 and 138px on a 430 and still clears the
-       wrap's gutters. Three cards cannot reach 150px here — that needs 414px
-       of row inside a 358px one — so the choice is three readable cards or two
-       larger ones, and the fan is a fan. */
-    --fan-w: clamp(96px, 32vw, 150px);
-    justify-content: flex-start;
-    padding-bottom: 0;
-  }
-  /* THE FAN STAYS FANNED HERE, AND THERE IS DELIBERATELY NO RULE FLATTENING
-     IT. The rotations and the vertical offsets above — -8/0/+8deg and
-     +12/-10/+12px, outer cards riding low the way a held fan does — apply at
-     every width. Only the SIZE and the OVERLAP change on a phone.
-
-     This block used to carry `.namefan__slot { --fan-rot: 0deg; --fan-y: 0px }`
-     and that rule never once took effect: a media query adds no specificity,
-     so at (0,1,0) it lost to the `.namefan__slot:nth-child(1..3)` at (0,2,0)
-     that set the fan. Every phone had always seen the fanned version. When
-     that was finally noticed and the rule was made to win, the flattened row
-     it produced turned out to be the wrong look — so the rule was deleted
-     rather than repaired, and what shipped by accident for months is now what
-     ships on purpose.
-
-     **Do not "fix" this by adding a flattening rule.** If you do, it needs
-     `:nth-child(n)` or heavier to have any effect at all — which is the tell
-     that you are fighting an intentional design rather than a bug. */
-  .namefan__slot + .namefan__slot { margin-left: calc(var(--fan-w) * -0.12); }
-}
-
-/* The float goes, and js/tilt.js already declines to attach the pointer tilt
-   under the same query — so both halves of the movement stop together. */
-@media (prefers-reduced-motion: reduce) {
-  .namefan__float { animation: none; }
-}
-
-.rumor { max-width: 60ch; margin-inline: auto; text-align: center; }
-.rumor .kicker { color: #b08cf0; }
-.rumor__line {
-  margin: 0;
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-size: clamp(21px, 2.8vw, 36px);
-  line-height: 1.32;
-  letter-spacing: -0.01em;
-  color: rgba(238, 243, 251, 0.9);
-}
-.rumor__sig {
-  margin: clamp(34px, 5vw, 60px) 0 0;
-  font-size: 12.5px;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: rgba(176, 140, 240, 0.62);
 }
 
 /* --- the landing --------------------------------------------------------- */
 
 .enter { max-width: 64ch; }
 .enter h2 { margin: 0 0 20px; }
-.enter__lede { margin: 0 0 30px; color: var(--muted); font-size: clamp(15px, 1.4vw, 18px); }
-.enter .cta { display: flex; flex-wrap: wrap; gap: 14px; }
 
 /* --- reveal on scroll ---------------------------------------------------- */
 
@@ -3221,16 +1561,6 @@ a { color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   [data-reveal] { opacity: 1; transform: none; transition: none; }
-}
-
-@media (max-width: 880px) {
-  .story__split { grid-template-columns: 1fr; }
-  .story__card,
-  .story__copy,
-  .story--flip .story__card,
-  .story--flip .story__copy { grid-column: 1; }
-  .story__card { grid-row: 1; margin-bottom: clamp(24px, 5vw, 40px); }
-  .story__copy { grid-row: 2; }
 }
 
 /* --- the evolution bands, under the width chart --------------------------
@@ -3290,54 +1620,8 @@ a { color: inherit; }
 }
 .band.is-dim { opacity: 0.38; }
 .band.is-lit { background: rgba(255, 255, 255, 0.04); }
-.band.is-lit .band__chip {
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.5),
-    0 0 18px color-mix(in srgb, var(--band-accent) 45%, transparent),
-    0 10px 26px rgba(0, 0, 0, 0.45);
-}
 @media (prefers-reduced-motion: reduce) {
   .band { transition: none; }
-}
-
-.band__chip {
-  position: relative;
-  width: clamp(64px, 7vw, 92px);
-  aspect-ratio: 1;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #05070c;
-  border: 1px solid var(--band-accent);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 10px 26px rgba(0, 0, 0, 0.45);
-}
-.band__chip img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-/* The real card, parked at the chip's exact box so the showcase's fly-in
-   measures the chip and the card appears to grow out of it. Invisible while
-   parked -- the showcase MOVES it into the overlay, out of this opacity, so
-   it is only ever unseen here. pointer-events off: the button is the target
-   and the click is forwarded in code. (opacity < 1 flattens preserve-3d, but
-   only while parked, where nothing is drawn.) */
-.band__host {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.band__name {
-  font-family: "Chakra Petch", system-ui, sans-serif;
-  font-weight: 700;
-  font-size: clamp(13px, 1.25vw, 16px);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--band-accent);
-}
-.band__w {
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--faint);
 }
 
 /* Mobile: chart above, chips stacked below in band order. The grid template
@@ -3352,11 +1636,7 @@ a { color: inherit; }
     text-align: left;
     padding: 14px 0 16px;
   }
-  .band__chip { grid-row: span 2; }
-  .band__name { align-self: end; }
-  .band__w { align-self: start; }
 }
-
 
 /* ==========================================================================
    MOBILE PASS
@@ -3390,10 +1670,8 @@ a { color: inherit; }
   .pager__num,
   .foot__links a,
   .story__link,
-  .hero__flip,
   a.foot__built,
-  .dg-view,
-  .dkcard__view {
+  .dg-view {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
@@ -3410,18 +1688,9 @@ a { color: inherit; }
 /* --- type floor ---------------------------------------------------------- */
 @media (max-width: 768px) {
   /* Prose: 14px floor. */
-  .lede,
   .section__head p,
-  .names__line,
-  .story__copy p,
-  .enter__lede,
   .note,
-  .hero__mint,
-  .hero__onboard,
-  .record__note,
-  .labcell__hint,
   .empty,
-  .tabs__note,
   .scale__note,
   .shop__note,
   .inv__count,
@@ -3435,11 +1704,9 @@ a { color: inherit; }
   .btn--small { font-size: 13px; }
 
   /* Labels: 12px floor, and they keep their tracking. */
-  .eyebrow,
   .kicker,
   .wallet__btn,
   .pill,
-  .filters__label,
   .foot__built,
   .caption,
   .pager__count { font-size: max(12px, 1em); }
@@ -3447,14 +1714,6 @@ a { color: inherit; }
   /* The wordmark's second half. Brand text, so it stays a label, but not
      below the 12px floor. */
   .brand__secondary { font-size: 12px; }
-  /* Same treatment for the flip control: a tracked uppercase label, lifted to
-     the floor rather than to `1em`, which would inherit the body's 16px and
-     make a small secondary control shout. */
-  .hero__flip { font-size: 12px; }
-
-  /* The ledger panel is monospace and its width animation is in `ch`, so the
-     size change carries through to the type-in without any other change. */
-  .record__rows { font-size: 12px; }
 }
 
 /* --- iOS safe areas ------------------------------------------------------
@@ -3512,18 +1771,9 @@ html {
     max(4vmin, env(safe-area-inset-left, 0px));
 }
 .foot { padding-bottom: env(safe-area-inset-bottom, 0px); }
-.builder__sticky { top: env(safe-area-inset-top, 0px); }
 @media (max-width: 960px) {
   .nav__links { margin-right: env(safe-area-inset-right, 0px); }
 }
-
-/* --- hover-only affordances need a touch equivalent ---------------------- */
-@media (hover: none) {
-  /* The deck builder's View button is the only way to see a card up close
-     there, and it was revealed on hover. */
-  .dkcard__view { opacity: 0.9; }
-}
-
 
 /* ==========================================================================
    Install prompt (js/pwa.js)
@@ -3586,7 +1836,6 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .installbar { transition: none; opacity: 1; transform: none; }
 }
-
 
 /* ==========================================================================
    Kaspa mark
