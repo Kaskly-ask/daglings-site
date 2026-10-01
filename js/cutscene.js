@@ -267,6 +267,9 @@ export function playScene(o) {
     root.append(skip);
 
     document.body.append(root);
+    /* Told, not reached into: js/music.js fades out under a scene's typewriter
+       (and keeps a duelist's own track under their intro). */
+    dispatchEvent(new CustomEvent("dg:scene", { detail: { open: true, kind: o.kind ?? null, duelist: o.duelist?.id ?? null } }));
     document.body.classList.add("dg-cut-open");
     sound.preload(...sound.SCENE_SAMPLE_NAMES);
 
@@ -293,6 +296,7 @@ export function playScene(o) {
       const bye = () => {
         root.remove();
         document.body.classList.remove("dg-cut-open");
+        dispatchEvent(new CustomEvent("dg:scene", { detail: { open: false, kind: o.kind ?? null, duelist: o.duelist?.id ?? null } }));
         resolve({ skipped });
       };
       if (reduced()) bye();

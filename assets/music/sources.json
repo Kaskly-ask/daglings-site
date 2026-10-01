@@ -1,0 +1,13 @@
+{
+  "about": "Written by scripts/lib/freshness.mjs. What each derivative in this folder was built from: the content hashes of its inputs, its recipe, and its own hash. It is current iff all of them still match. Do not edit by hand; run npm run assets.",
+  "files": {
+    "controlled-low-end.m4a": {"by":"make-music","hash":"40a91f0f26353390","inputs":{"assets/BattleMusic/controlled-low-end.mp3":"d224281aede44fa6"},"recipe":{"RECIPE":3,"RATE":48000,"XFADE":1,"MIN_LOOP_S":60,"LEVEL_COST":0.06,"kind":"m4a","enc":["-c:a","aac","-b:a","160k","-movflags","+faststart"]}},
+    "controlled-low-end.ogg": {"by":"make-music","hash":"af5522ffd0f5d940","inputs":{"assets/BattleMusic/controlled-low-end.mp3":"d224281aede44fa6"},"recipe":{"RECIPE":3,"RATE":48000,"XFADE":1,"MIN_LOOP_S":60,"LEVEL_COST":0.06,"kind":"ogg","enc":["-c:a","libvorbis","-q:a","4"]}},
+    "duel-in-the-dark.m4a": {"by":"make-music","hash":"dab52f135b2c27e3","inputs":{"assets/BattleMusic/duel-in-the-dark.mp3":"eba6b79177404f10"},"recipe":{"RECIPE":3,"RATE":48000,"XFADE":1,"MIN_LOOP_S":60,"LEVEL_COST":0.06,"kind":"m4a","enc":["-c:a","aac","-b:a","160k","-movflags","+faststart"]}},
+    "duel-in-the-dark.ogg": {"by":"make-music","hash":"903ffeb3b3b24004","inputs":{"assets/BattleMusic/duel-in-the-dark.mp3":"eba6b79177404f10"},"recipe":{"RECIPE":3,"RATE":48000,"XFADE":1,"MIN_LOOP_S":60,"LEVEL_COST":0.06,"kind":"ogg","enc":["-c:a","libvorbis","-q:a","4"]}},
+    "mining-rig-den.m4a": {"by":"make-music","hash":"f6a9b758a44e6385","inputs":{"assets/BattleMusic/mining-rig-den.mp3":"095c372303d9fe67"},"recipe":{"RECIPE":3,"RATE":48000,"XFADE":1,"MIN_LOOP_S":60,"LEVEL_COST":0.06,"kind":"m4a","enc":["-c:a","aac","-b:a","160k","-movflags","+faststart"]}},
+    "mining-rig-den.ogg": {"by":"make-music","hash":"fa491852a748f013","inputs":{"assets/BattleMusic/mining-rig-den.mp3":"095c372303d9fe67"},"recipe":{"RECIPE":3,"RATE":48000,"XFADE":1,"MIN_LOOP_S":60,"LEVEL_COST":0.06,"kind":"ogg","enc":["-c:a","libvorbis","-q:a","4"]}},
+    "ticking-clocks.m4a": {"by":"make-music","hash":"0d9dd1753c46293b","inputs":{"assets/BattleMusic/ticking-clocks.mp3":"979878d3ec0b6c8b"},"recipe":{"RECIPE":3,"RATE":48000,"XFADE":1,"MIN_LOOP_S":60,"LEVEL_COST":0.06,"kind":"m4a","enc":["-c:a","aac","-b:a","160k","-movflags","+faststart"]}},
+    "ticking-clocks.ogg": {"by":"make-music","hash":"7456f0d155e0942e","inputs":{"assets/BattleMusic/ticking-clocks.mp3":"979878d3ec0b6c8b"},"recipe":{"RECIPE":3,"RATE":48000,"XFADE":1,"MIN_LOOP_S":60,"LEVEL_COST":0.06,"kind":"ogg","enc":["-c:a","libvorbis","-q:a","4"]}}
+  }
+}

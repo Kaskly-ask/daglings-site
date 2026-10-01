@@ -20,6 +20,7 @@
  * so they cannot share a parameter.
  */
 
+import * as music from "./music.js";
 import { createCard, setArtManifest, watchFoils } from "./card.js";
 import { tilted } from "./tilt.js";
 import { loadRoster } from "./data.js";
@@ -47,6 +48,7 @@ const buildPane = document.getElementById("deck-build");
 const listsPane = document.getElementById("deck-lists");
 
 mountChrome("deck");
+music.menu();
 
 const TABS = [
   { id: "cards", label: "My cards" },

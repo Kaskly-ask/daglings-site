@@ -1057,6 +1057,21 @@ a { color: inherit; }
    ========================================================================== */
 
 .foot { padding: clamp(60px, 8vh, 96px) 0 48px; }
+/* The menu pages' music toggle (js/music.js), under the footer on the two
+   pages that play the menu track. Quiet: it is a setting, not a feature. */
+.musictoggle {
+  display: block;
+  margin: -28px auto 36px;
+  padding: 7px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--faint);
+  font: 600 11px/1 "Chakra Petch", system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.musictoggle[aria-pressed="true"] { color: var(--teal); border-color: rgba(95, 242, 208, 0.4); }
 
 .scale__head {
   display: flex;

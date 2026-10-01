@@ -33,6 +33,7 @@ import { activeDeckSpecs } from "./decks.js";
 import { mint } from "./mint.js";
 import { rollFor } from "./roll.js";
 import { subSeed } from "./battle-engine.js";
+import * as music from "./music.js";
 import { tilted } from "./tilt.js";
 import * as C from "./campaign.js";
 import {
@@ -313,6 +314,10 @@ export function playSceneFor(kind, id, { lines: given = null } = {}) {
      still decides how they are staged. */
   const lines = given ?? d?.scenes?.[kind];
   if (!lines?.length) return Promise.resolve({ skipped: false });
+  /* A duelist with a track of their own (Wren's) has it start under the
+     intro at half volume; the deal brings it to full (js/music.js). Called
+     before the scene, inside the click that opened it. */
+  if ((kind === "intro" || kind === "rematch") && d?.id) music.duelistIntro(d.id);
   const label = {
     intro: `${d.name} — before the duel`,
     rematch: `${d.name} — before the duel`,

@@ -4,6 +4,7 @@
  * daglabs.html; this page sells the world, that one shows the cards.
  */
 
+import * as music from "./music.js";
 import { createCard, FINISHES, squareThumbUrl, watchFoils } from "./card.js";
 import { rollFor } from "./roll.js";
 import { loadRoster } from "./data.js";
@@ -19,6 +20,7 @@ const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 
 mountChrome("home");
+music.menu();
 
 /* The pointer tilt lives in js/tilt.js. home.js used to carry its own copy
    — it was the second of four — and the hero now needs the pause handle that

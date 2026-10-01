@@ -30,7 +30,7 @@
 /* Bump on any deploy that changes a shell file. css/js are cache-first and
    carry no content hash (only art does), so an installed reader keeps serving
    the old chrome.js until the cache name changes underneath them. */
-const VERSION = "v60";
+const VERSION = "v61-music";
 const SHELL = `daglings-shell-${VERSION}`;
 const RUNTIME = `daglings-runtime-${VERSION}`;
 
@@ -134,6 +134,7 @@ const SHELL_FILES = [
   "./js/shop-page.js",
   "./js/scene-cues.js",
   "./js/sound.js",
+  "./js/music.js",
   "./js/store.js",
   "./js/story.js",
   "./js/stub-ledger.js",
@@ -300,6 +301,12 @@ self.addEventListener("fetch", (event) => {
   // Someone else's origin is not ours to cache — fonts, and anything a future
   // embed pulls in. Let the browser handle it.
   if (url.origin !== self.location.origin) return;
+  /* MUSIC IS NOT OURS TO CACHE. A media element asks for byte RANGES and Safari
+     needs a 206 back; cacheFirst would answer a whole 200 (and the Cache API
+     refuses to store a 206 at all), so on iOS the track would never play.
+     Music and any ranged request go straight to the network — music is simply
+     not available offline. */
+  if (url.pathname.startsWith("/assets/music/") || request.headers.has("range")) return;
 
   if (isChainRead(url)) {
     event.respondWith(networkFirst(request, RUNTIME));

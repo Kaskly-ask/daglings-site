@@ -293,6 +293,31 @@ function playSample(
   return true;
 }
 
+/**
+ * Create or resume the context INSIDE a user gesture, and play one silent
+ * sample through it.
+ *
+ * iOS keeps a context that was created or resumed outside a touch handler
+ * suspended — and on the battle page the first sound is asked for after an
+ * `await`, a timer or an animation frame, never inside the tap itself, so on
+ * an iPhone every effect was silent. Call this SYNCHRONOUSLY from the handler
+ * (js/music.js wires it to the first tap on a page, together with the music
+ * element). The silent sample is what actually opens output on older iOS.
+ */
+export function unlock() {
+  const ac = audio();
+  if (!ac) return;
+  try {
+    const b = ac.createBuffer(1, 1, 22050);
+    const s = ac.createBufferSource();
+    s.buffer = b;
+    s.connect(ac.destination);
+    s.start(0);
+  } catch {
+    /* nothing to unlock with; the effects fall silent, the page still works */
+  }
+}
+
 export function isEnabled() {
   return enabled;
 }

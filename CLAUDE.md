@@ -955,6 +955,41 @@ The audio toggle lives on the opening overlay, persists in `localStorage`, and
 turning it off closes the context — which invalidates every decoded buffer, so
 they are dropped and re-decoded from the kept bytes if it is turned back on.
 
+## Music
+
+`js/music.js`, one `<audio>` element per page. Battle duels play the two battle
+tracks (a random first pick, then alternating — never the same twice running),
+home and the deck builder play the menu track, Wren's campaign duel plays hers.
+**Which track plays where is `assets/BattleMusic/playlists.json`**; the sources
+beside it are looped by `scripts/make-music.mjs` (in `npm run assets`) into
+`assets/music/<id>.m4a` + `.ogg` and a manifest. The loop points are searched,
+not chosen, with a 1 s crossfade at the seam; the waveform of every seam is in
+`docs/private/ops/music-seams/`. **Those were checked by eye, never by ear.**
+
+- **Nothing is fetched before a gesture.** Not the manifest, not a track. The
+  battle page starts on the first tap on the board, the menu pages on the first
+  tap anywhere. `scripts/clicks/music.mjs` asserts zero requests until then.
+- **iOS: one tap unlocks both.** Inside that first touch handler, `unlockNow()`
+  resumes the sfx AudioContext (`sound.unlock()`), creates the music context,
+  and "blesses" the element with a silent `play()`; the element is
+  `playsinline`. Volume goes through a GainNode, because iOS ignores
+  `element.volume`. `navigator.audioSession.type = "ambient"` honours the
+  silent switch where the browser supports it.
+- **Never under a cutscene** — a `dg:scene` event from `js/cutscene.js` ducks it
+  to zero. **One exception:** a duelist with her own track (Wren) starts it at
+  half volume during her intro, and it comes up to full at the deal.
+- **The menu track continues across home and deck** through sessionStorage
+  (`daglings.music.menu.v1`); the battle page takes over and the menu resumes on
+  return. Resuming is a `#t=` media fragment, which needs the server to answer
+  **Range** with 206: Cloudflare does, and `tools/serve.py` does now — without
+  it Chromium treats the medium as unseekable and silently drops the seek.
+- **The service worker never touches `/assets/music/` or a Range request** —
+  a cached 200 answering a Range is what Safari refuses to play.
+- Prefs are `daglings.music.v1` (`on`, `volume`, default 25%): the battle
+  page's Sound box (toggle, slider, Now playing) and the menu pages' footer
+  toggle write the same one. It pauses with the tab hidden and fades out on game
+  over.
+
 ## Asset pipeline
 
 The **site** has no build step — it is static files and vanilla ES modules. The **art** does
