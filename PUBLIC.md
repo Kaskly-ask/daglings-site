@@ -126,7 +126,8 @@ A trailing `/` means every file under that folder.
 - `docs/private/ops/DAGLINGS_CARD_SPEC.md`
 - `docs/private/ops/DAGLINGS_PROJECT_BRIEF.md`
 - `docs/private/ops/DESIGN_DAILY_SIGHTING.md`
-- `docs/private/ops/DESIGN_ONCHAIN_CARDS.md` — a card as a covenant UTXO on Kaspa L1, and the testnet-10 prototype plan.
+- `docs/private/ops/DESIGN_ONCHAIN_CARDS.md` — a card as a covenant UTXO on Kaspa L1, evolution as a covenant transition, wager escrow, and the testnet-10 prototype plan.
+- `docs/private/ops/REPORT_ONCHAIN_V2.md` — overnight item 2: what the v2 design added, and its findings.
 - `docs/private/ops/REPORT_SITE_CSS_SPLIT.md` — overnight item 7: how site.css was split per page, and the proof the cascade did not change.
 - `docs/private/ops/PACK_ASSET.md`
 - `docs/private/ops/RESEARCH_CAMPAIGN_WRITING.md`
