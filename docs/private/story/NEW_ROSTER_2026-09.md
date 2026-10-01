@@ -24,9 +24,9 @@ Every file above exists for all 87 (checked when this doc was written).
 
 ## Types and classes
 
-Applied from `NEW_ROSTER_NAMES.md` (final for this pass) through the intake's save path. Types as that doc checks them against the blue art — including **angel → Coolant, sabertooth → Surge, gnome → Root**; giraffe and therizino are Root.
+Applied from `NEW_ROSTER_NAMES.md` (the full art pass) through the intake's save path. Types as that doc checks them against the art — among them **angel → Coolant, sabertooth → Surge, gnome → Root, dragonfly → Heat, seaslug → Heat, triceratops → Root, kelpip → Root**; giraffe and therizino are Root.
 
-Classes that are not among the twelve (`docs/DAGLINGS_TYPES_AND_CLASSES.md`) were replaced: toughtile's "Golem" is **Construct** and balrog's "Demon" is **Mythic**, and the angel line is **Mythic** too (your call, 2026-09-28), and mushroom, shrub and thistling's **"Plant"** is **Flora**.
+Classes: toughtile is **Construct**, balrog and angel are **Mythic** (your call, 2026-09-28, over the doc's Golem/Demon fallbacks); mushroom is **Beast**; shrub and thistling's **"Plant"**, which is not one of the twelve, is **Flora**.
 
 Every name is unique across the whole roster (122 species, checked case-insensitively).
 
@@ -54,7 +54,7 @@ Type: **Heat** · class: **Mythic**
 | 040 | `balrogmk2` | MK2 | 5–9 | real alpha / black | — |
 | 041 | `balrogmk3` | MK3 | 10–16 | real alpha / black | — |
 
-### bamboon — Bamblet (`bamboonmk1`) → Bamboon (`bamboonmk2`) → Bambrute (`bamboonmk3`)
+### bamboon — Kendling (`bamboonmk1`) → Bamboon (`bamboonmk2`) → Bamboshi (`bamboonmk3`)
 
 Type: **Root** · class: **Beast**
 
@@ -64,7 +64,7 @@ Type: **Root** · class: **Beast**
 | 043 | `bamboonmk2` | MK2 | 5–9 | real alpha / checker | — |
 | 044 | `bamboonmk3` | MK3 | 10–16 | real alpha / checker | — |
 
-### codebra — Codelet (`codebramk1`) → Codebra (`codebramk2`) → Cobrayte (`codebramk3`)
+### codebra — Bytecoil (`codebramk1`) → Codebra (`codebramk2`) → Cryptobra (`codebramk3`)
 
 Type: **Surge** · class: **Beast**
 
@@ -74,7 +74,7 @@ Type: **Surge** · class: **Beast**
 | 046 | `codebramk2` | MK2 | 5–9 | real alpha / checker | — |
 | 047 | `codebramk3` | MK3 | 10–16 | real alpha / checker | — |
 
-### diamondback — Gravelback (`diamondbackmk1`) → Shaleback (`diamondbackmk2`) → Diamondback (`diamondbackmk3`)
+### diamondback — Rattlebit (`diamondbackmk1`) → Gatlesnake (`diamondbackmk2`) → Diamondback (`diamondbackmk3`)
 
 Type: **Ground** · class: **Beast**
 
@@ -84,9 +84,9 @@ Type: **Ground** · class: **Beast**
 | 049 | `diamondbackmk2` | MK2 | 5–9 | real alpha / checker | — |
 | 050 | `diamondbackmk3` | MK3 | 10–16 | real alpha / checker | — |
 
-### dragonfly — Sparkfly (`dragonflymk1`) → Dragonvolt (`dragonflymk2`) → Dragonflux (`dragonflymk3`)
+### dragonfly — Searwing (`dragonflymk1`) → Dragonflare (`dragonflymk2`) → Dragonpyre (`dragonflymk3`)
 
-Type: **Surge** · class: **Insect**
+Type: **Heat** · class: **Insect**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -94,7 +94,7 @@ Type: **Surge** · class: **Insect**
 | 052 | `dragonflymk2` | MK2 | 5–9 | real alpha / checker | full: top; red: top |
 | 053 | `dragonflymk3` | MK3 | 10–16 | real alpha / checker | window: right; red: bottom |
 
-### giraffe — Sproutneck (`giraffemk1`) → Boughraffe (`giraffemk2`) → Canopraffe (`giraffemk3`)
+### giraffe — Saplaffe (`giraffemk1`) → Boughraffe (`giraffemk2`) → Canopraffe (`giraffemk3`)
 
 Type: **Root** · class: **Beast**
 
@@ -104,7 +104,7 @@ Type: **Root** · class: **Beast**
 | 055 | `giraffemk2` | MK2 | 5–9 | real alpha / checker | — |
 | 056 | `giraffemk3` | MK3 | 10–16 | checker / checker | — |
 
-### gnome — Gnomlet (`gnomemk1`) → Gnarlome (`gnomemk2`) → Gnomarch (`gnomemk3`)
+### gnome — Gnomoss (`gnomemk1`) → Gnarlome (`gnomemk2`) → Gnomarch (`gnomemk3`)
 
 Type: **Root** · class: **Flora**
 
@@ -114,7 +114,7 @@ Type: **Root** · class: **Flora**
 | 058 | `gnomemk2` | MK2 | 5–9 | real alpha / checker | — |
 | 059 | `gnomemk3` | MK3 | 10–16 | real alpha / checker | red: top |
 
-### heatsheep — Lambent (`heatsheepmk1`) → Emberwool (`heatsheepmk2`) → Pyrofleece (`heatsheepmk3`)
+### heatsheep — Lambent (`heatsheepmk1`) → Smoulderam (`heatsheepmk2`) → Magmutton (`heatsheepmk3`)
 
 Type: **Heat** · class: **Beast**
 
@@ -124,9 +124,9 @@ Type: **Heat** · class: **Beast**
 | 061 | `heatsheepmk2` | MK2 | 5–9 | real alpha / black | full: bottom; red: top, bottom |
 | 062 | `heatsheepmk3` | MK3 | 10–16 | real alpha / black | red: top |
 
-### kelpip — Kelpip (`kelpipmk1`) → Kelprift (`kelpipmk2`) → Kelpsire (`kelpipmk3`)
+### kelpip — Kelpip (`kelpipmk1`) → Kelpanchor (`kelpipmk2`) → Kelpnought (`kelpipmk3`)
 
-Type: **Coolant** · class: **Aquatic**
+Type: **Root** · class: **Aquatic**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -154,9 +154,9 @@ Type: **Ground** · class: **Beast**
 | 070 | `meerseekmk2` | MK2 | 5–9 | checker / checker | full: bottom; window: left; red: top, bottom |
 | 071 | `meerseekmk3` | MK3 | 10–16 | real alpha / black | window: left |
 
-### mushroom — Sporelet (`mushroommk1`) → Fungling (`mushroommk2`) → Myceliarch (`mushroommk3`)
+### mushroom — Sporelet (`mushroommk1`) → Fungrizzly (`mushroommk2`) → Myceliarch (`mushroommk3`)
 
-Type: **Root** · class: **Flora**
+Type: **Root** · class: **Beast**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -164,7 +164,7 @@ Type: **Root** · class: **Flora**
 | 073 | `mushroommk2` | MK2 | 5–9 | checker / checker | — |
 | 074 | `mushroommk3` | MK3 | 10–16 | checker / checker | full: top, bottom; red: top, bottom |
 
-### opossum — Possling (`opossummk1`) → Mossum (`opossummk2`) → Rotossum (`opossummk3`)
+### opossum — Possbit (`opossummk1`) → Mossum (`opossummk2`) → Rotossum (`opossummk3`)
 
 Type: **Root** · class: **Beast**
 
@@ -174,7 +174,7 @@ Type: **Root** · class: **Beast**
 | 076 | `opossummk2` | MK2 | 5–9 | real alpha / black | red: top |
 | 077 | `opossummk3` | MK3 | 10–16 | checker / checker | — |
 
-### platypulse — Platypip (`platypulsemk1`) → Platypulse (`platypulsemk2`) → Platyvolt (`platypulsemk3`)
+### platypulse — Platypip (`platypulsemk1`) → Platypulse (`platypulsemk2`) → Voltypus (`platypulsemk3`)
 
 Type: **Surge** · class: **Beast**
 
@@ -184,7 +184,7 @@ Type: **Surge** · class: **Beast**
 | 079 | `platypulsemk2` | MK2 | 5–9 | checker ⚠ / checker | full: top; red: top |
 | 080 | `platypulsemk3` | MK3 | 10–16 | checker ⚠ / checker ⚠ | — |
 
-### roadrunner — Zipling (`roadrunnermk1`) → Roadrunner (`roadrunnermk2`) → Sonicrun (`roadrunnermk3`)
+### roadrunner — Dashlet (`roadrunnermk1`) → Roadrunner (`roadrunnermk2`) → Terahertz (`roadrunnermk3`)
 
 Type: **Surge** · class: **Beast**
 
@@ -194,7 +194,7 @@ Type: **Surge** · class: **Beast**
 | 082 | `roadrunnermk2` | MK2 | 5–9 | checker / checker | — |
 | 083 | `roadrunnermk3` | MK3 | 10–16 | real alpha / checker | — |
 
-### sabertooth — Fanglet (`sabertoothmk1`) → Drilltusk (`sabertoothmk2`) → Sabertorque (`sabertoothmk3`)
+### sabertooth — Bitfang (`sabertoothmk1`) → Drilltusk (`sabertoothmk2`) → Sabertorque (`sabertoothmk3`)
 
 Type: **Surge** · class: **Beast**
 
@@ -204,9 +204,9 @@ Type: **Surge** · class: **Beast**
 | 085 | `sabertoothmk2` | MK2 | 5–9 | real alpha / checker | — |
 | 086 | `sabertoothmk3` | MK3 | 10–16 | real alpha / checker | window: left, right |
 
-### seaslug — Slugbit (`seaslugmk1`) → Nudibyte (`seaslugmk2`) → Nudibrine (`seaslugmk3`)
+### seaslug — Slugbit (`seaslugmk1`) → Nudibyte (`seaslugmk2`) → Magmabranch (`seaslugmk3`)
 
-Type: **Coolant** · class: **Aquatic**
+Type: **Heat** · class: **Aquatic**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|
@@ -214,7 +214,7 @@ Type: **Coolant** · class: **Aquatic**
 | 088 | `seaslugmk2` | MK2 | 5–9 | real alpha / checker | — |
 | 089 | `seaslugmk3` | MK3 | 10–16 | real alpha / black | red: top |
 
-### shrub — Shrublet (`shrubmk1`) → Hedgeling (`shrubmk2`) → Thicketon (`shrubmk3`)
+### shrub — Sprigling (`shrubmk1`) → Shearhedge (`shrubmk2`) → Thicketon (`shrubmk3`)
 
 Type: **Root** · class: **Flora**
 
@@ -224,7 +224,7 @@ Type: **Root** · class: **Flora**
 | 091 | `shrubmk2` | MK2 | 5–9 | checker / checker | — |
 | 092 | `shrubmk3` | MK3 | 10–16 | real alpha / checker | — |
 
-### sprinkler — Spritzling (`sprinklermk1`) → Sprinkler (`sprinklermk2`) → Drencher (`sprinklermk3`)
+### sprinkler — Drizzlet (`sprinklermk1`) → Sprinkler (`sprinklermk2`) → Deluger (`sprinklermk3`)
 
 Type: **Coolant** · class: **Tech**
 
@@ -244,7 +244,7 @@ Type: **Coolant** · class: **Aquatic**
 | 097 | `sturgeonmk2` | MK2 | 5–9 | real alpha / black | red: top |
 | 098 | `sturgeonmk3` | MK3 | 10–16 | checker / checker | — |
 
-### surgeram — Rambit (`surgerammk1`) → Surgeram (`surgerammk2`) → Voltram (`surgerammk3`)
+### surgeram — Rambit (`surgerammk1`) → Surgeram (`surgerammk2`) → Ramperage (`surgerammk3`)
 
 Type: **Surge** · class: **Beast**
 
@@ -254,7 +254,7 @@ Type: **Surge** · class: **Beast**
 | 100 | `surgerammk2` | MK2 | 5–9 | real alpha / checker | — |
 | 101 | `surgerammk3` | MK3 | 10–16 | real alpha / checker ⚠ | — |
 
-### tesla — Coilet (`teslamk1`) → Teslet (`teslamk2`) → Teslarch (`teslamk3`)
+### tesla — Coilet (`teslamk1`) → Teslet (`teslamk2`) → Teslarc (`teslamk3`)
 
 Type: **Surge** · class: **Tech**
 
@@ -264,7 +264,7 @@ Type: **Surge** · class: **Tech**
 | 103 | `teslamk2` | MK2 | 5–9 | real alpha / checker | — |
 | 104 | `teslamk3` | MK3 | 10–16 | real alpha / checker | red: top |
 
-### therizino — Scythling (`therizinomk1`) → Therizine (`therizinomk2`) → Therizinaur (`therizinomk3`)
+### therizino — Scythling (`therizinomk1`) → Reapraptor (`therizinomk2`) → Therizinaur (`therizinomk3`)
 
 Type: **Root** · class: **Dinosaur**
 
@@ -284,7 +284,7 @@ Type: **Root** · class: **Flora**
 | 109 | `thistlingmk2` | MK2 | 5–9 | real alpha / black | red: top |
 | 110 | `thistlingmk3` | MK3 | 10–16 | real alpha / black | window: right; red: top |
 
-### toughtile — Tilelet (`toughtilemk1`) → Toughtile (`toughtilemk2`) → Slabbard (`toughtilemk3`)
+### toughtile — Cobblet (`toughtilemk1`) → Toughtile (`toughtilemk2`) → Slabbard (`toughtilemk3`)
 
 Type: **Ground** · class: **Construct**
 
@@ -294,7 +294,7 @@ Type: **Ground** · class: **Construct**
 | 112 | `toughtilemk2` | MK2 | 5–9 | real alpha / black | — |
 | 113 | `toughtilemk3` | MK3 | 10–16 | real alpha / black | full: bottom; red: top |
 
-### tremboar — Tremblet (`tremboarmk1`) → Tremboar (`tremboarmk2`) → Quakeboar (`tremboarmk3`)
+### tremboar — Tremblet (`tremboarmk1`) → Tremboar (`tremboarmk2`) → Seismoar (`tremboarmk3`)
 
 Type: **Ground** · class: **Beast**
 
@@ -304,9 +304,9 @@ Type: **Ground** · class: **Beast**
 | 115 | `tremboarmk2` | MK2 | 5–9 | real alpha / black | red: top, bottom |
 | 116 | `tremboarmk3` | MK3 | 10–16 | black / black | — |
 
-### triceratops — Hornlet (`triceratopsmk1`) → Tricerabyte (`triceratopsmk2`) → Triceratank (`triceratopsmk3`)
+### triceratops — Hornlet (`triceratopsmk1`) → Tricerafern (`triceratopsmk2`) → Triceratank (`triceratopsmk3`)
 
-Type: **Ground** · class: **Dinosaur**
+Type: **Root** · class: **Dinosaur**
 
 | # | id | stage | band | cut (blue / red) | placement notes |
 |---|---|---|---|---|---|

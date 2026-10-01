@@ -438,7 +438,7 @@
     },
     {
       "id": "042",
-      "title": "042 · Bamblet",
+      "title": "042 · Kendling",
       "text": "The stems are stacked in the order they were chewed. It notices if one is moved.",
       "audio": null,
       "provisional": true
@@ -452,14 +452,14 @@
     },
     {
       "id": "044",
-      "title": "044 · Bambrute",
+      "title": "044 · Bamboshi",
       "text": "The new stalks lean the way the Dredgmaw tunnels point.",
       "audio": null,
       "provisional": true
     },
     {
       "id": "045",
-      "title": "045 · Codelet",
+      "title": "045 · Bytecoil",
       "text": "Its markings read as valid hex. Nobody has found what they decode to.",
       "audio": null,
       "provisional": true
@@ -473,21 +473,21 @@
     },
     {
       "id": "047",
-      "title": "047 · Cobrayte",
+      "title": "047 · Cryptobra",
       "text": "Has never appeared in two logs at once. Miners say it chooses one.",
       "audio": null,
       "provisional": true
     },
     {
       "id": "048",
-      "title": "048 · Gravelback",
+      "title": "048 · Rattlebit",
       "text": "Its scales are sorted by hardness, softest at the tail.",
       "audio": null,
       "provisional": true
     },
     {
       "id": "049",
-      "title": "049 · Shaleback",
+      "title": "049 · Gatlesnake",
       "text": "Sheds one plate per season. Daglabs keeps the plates in a drawer nobody opens.",
       "audio": null,
       "provisional": true
@@ -501,28 +501,28 @@
     },
     {
       "id": "051",
-      "title": "051 · Sparkfly",
+      "title": "051 · Searwing",
       "text": "Found more often on rigs mining width-twelve and above.",
       "audio": null,
       "provisional": true
     },
     {
       "id": "052",
-      "title": "052 · Dragonvolt",
+      "title": "052 · Dragonflare",
       "text": "Its wingbeat has been matched to the block rate. It slows when the chain does.",
       "audio": null,
       "provisional": true
     },
     {
       "id": "053",
-      "title": "053 · Dragonflux",
+      "title": "053 · Dragonpyre",
       "text": "Has been seen holding position over the same block for a full run.",
       "audio": null,
       "provisional": true
     },
     {
       "id": "054",
-      "title": "054 · Sproutneck",
+      "title": "054 · Saplaffe",
       "text": "Grows a hand-width for every season it is held.",
       "audio": null,
       "provisional": true
@@ -543,7 +543,7 @@
     },
     {
       "id": "057",
-      "title": "057 · Gnomlet",
+      "title": "057 · Gnomoss",
       "text": "Grows a mushroom on its hat for every season it is held.",
       "audio": null,
       "provisional": true
@@ -571,14 +571,14 @@
     },
     {
       "id": "061",
-      "title": "061 · Emberwool",
+      "title": "061 · Smoulderam",
       "text": "The shorn wool is kept as tinder at three mines. It has never gone out.",
       "audio": null,
       "provisional": true
     },
     {
       "id": "062",
-      "title": "062 · Pyrofleece",
+      "title": "062 · Magmutton",
       "text": "Its fleece brightens before a wide run. Okoro has asked to borrow it.",
       "audio": null,
       "provisional": true
@@ -592,14 +592,14 @@
     },
     {
       "id": "064",
-      "title": "064 · Kelprift",
-      "text": "Tanks it lives in frost from the bottom up.",
+      "title": "064 · Kelpanchor",
+      "text": "Nobody has found what the chain was anchored to.",
       "audio": null,
       "provisional": true
     },
     {
       "id": "065",
-      "title": "065 · Kelpsire",
+      "title": "065 · Kelpnought",
       "text": "Every frond turns at once. Ember Colt has asked to time it.",
       "audio": null,
       "provisional": true
@@ -655,7 +655,7 @@
     },
     {
       "id": "073",
-      "title": "073 · Fungling",
+      "title": "073 · Fungrizzly",
       "text": "The ring's diameter matches the width of the block it was freed from.",
       "audio": null,
       "provisional": true
@@ -669,7 +669,7 @@
     },
     {
       "id": "075",
-      "title": "075 · Possling",
+      "title": "075 · Possbit",
       "text": "Its \"dead\" state matches the chain's idle heartbeat to the second.",
       "audio": null,
       "provisional": true
@@ -704,14 +704,14 @@
     },
     {
       "id": "080",
-      "title": "080 · Platyvolt",
+      "title": "080 · Voltypus",
       "text": "The politest Dagling in the catalogue and the most dangerous to shake hands with.",
       "audio": null,
       "provisional": true
     },
     {
       "id": "081",
-      "title": "081 · Zipling",
+      "title": "081 · Dashlet",
       "text": "Its lap time is constant. It is one block long.",
       "audio": null,
       "provisional": true
@@ -725,14 +725,14 @@
     },
     {
       "id": "083",
-      "title": "083 · Sonicrun",
+      "title": "083 · Terahertz",
       "text": "The only Dagling to appear in a block before the block appeared.",
       "audio": null,
       "provisional": true
     },
     {
       "id": "084",
-      "title": "084 · Fanglet",
+      "title": "084 · Bitfang",
       "text": "Its teeth turn a quarter-turn a day. Nobody has seen them move.",
       "audio": null,
       "provisional": true
@@ -767,21 +767,21 @@
     },
     {
       "id": "089",
-      "title": "089 · Nudibrine",
-      "text": "The frost patterns are the same every time. Daglabs has traced one.",
+      "title": "089 · Magmabranch",
+      "text": "The crack patterns are the same every time. Daglabs has traced one.",
       "audio": null,
       "provisional": true
     },
     {
       "id": "090",
-      "title": "090 · Shrublet",
+      "title": "090 · Sprigling",
       "text": "Rustles two seconds before the Kiwatt crackles. Rask disputes this.",
       "audio": null,
       "provisional": true
     },
     {
       "id": "091",
-      "title": "091 · Hedgeling",
+      "title": "091 · Shearhedge",
       "text": "Every one at Daglabs has grown toward the same corner.",
       "audio": null,
       "provisional": true
@@ -795,7 +795,7 @@
     },
     {
       "id": "093",
-      "title": "093 · Spritzling",
+      "title": "093 · Drizzlet",
       "text": "Its mist is colder than the water it is made of.",
       "audio": null,
       "provisional": true
@@ -809,7 +809,7 @@
     },
     {
       "id": "095",
-      "title": "095 · Drencher",
+      "title": "095 · Deluger",
       "text": "Its rain has fallen upward twice. Both times during a wide run.",
       "audio": null,
       "provisional": true
@@ -851,7 +851,7 @@
     },
     {
       "id": "101",
-      "title": "101 · Voltram",
+      "title": "101 · Ramperage",
       "text": "Its charge, measured, matches the current draw of the rig that freed it.",
       "audio": null,
       "provisional": true
@@ -872,7 +872,7 @@
     },
     {
       "id": "104",
-      "title": "104 · Teslarch",
+      "title": "104 · Teslarc",
       "text": "The arc bends toward the archive on wide-run days.",
       "audio": null,
       "provisional": true
@@ -886,7 +886,7 @@
     },
     {
       "id": "106",
-      "title": "106 · Therizine",
+      "title": "106 · Reapraptor",
       "text": "Has pulled out three fragments Daglabs cannot place. They are in the archive.",
       "audio": null,
       "provisional": true
@@ -921,7 +921,7 @@
     },
     {
       "id": "111",
-      "title": "111 · Tilelet",
+      "title": "111 · Cobblet",
       "text": "Its shell tiles are the same size as the blocks on the arena floor.",
       "audio": null,
       "provisional": true
@@ -956,7 +956,7 @@
     },
     {
       "id": "116",
-      "title": "116 · Quakeboar",
+      "title": "116 · Seismoar",
       "text": "The one time it did not tiptoe, three rigs restarted.",
       "audio": null,
       "provisional": true
@@ -970,7 +970,7 @@
     },
     {
       "id": "118",
-      "title": "118 · Tricerabyte",
+      "title": "118 · Tricerafern",
       "text": "The frill's traces match a layout Daglabs found in the genesis logs.",
       "audio": null,
       "provisional": true
