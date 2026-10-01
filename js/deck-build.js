@@ -108,6 +108,8 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
   let currentId = null;
 
   let collSort = DEFAULT_SORT;
+  /** The collection pane's find box. In memory, like the sort. */
+  let collQuery = "";
   let deckSort = DEFAULT_SORT;
   let grouped = false;
 
@@ -812,27 +814,79 @@ export function createBuilder({ host, speciesById, order, season, dev = false, s
       return pane;
     }
 
-    const sorted = sortCards(holdings, collSort, speciesById);
-    const page = slicePage(sorted, pageFromUrl(PAGE_PARAM), PER_PAGE);
-    if (page.clamped) setPageInUrl(page.page, { param: PAGE_PARAM, replace: true });
+    /* FIND — a text filter over name, type and class. Added for a roster past
+       130 species, where "the Carapip I want" is a scroll through pages of
+       everything else. It is a FILTER, so it sits where CLAUDE.md puts
+       filters: filter → sort → paginate, and a change goes back to page 1 with
+       replaceState (page 1 of a new filter is not somewhere you have been).
 
-    const go = (n) => {
-      setPageInUrl(n, { param: PAGE_PARAM });
-      render();
-      // render() rebuilds the pane, so `pane` above is detached by now —
-      // scroll the NEW one, or nothing moves.
-      host.querySelector(".pane--collection")?.scrollIntoView({ block: "start" });
+       Typing re-draws only what sits BELOW the box. render() rebuilds the whole
+       pane, and a rebuilt pane is a new input — which drops focus, and on a
+       phone drops the keyboard, after every letter. */
+    const find = el("label", "dkfind");
+    const box = el("input", "dkfind__input");
+    box.type = "search";
+    box.value = collQuery;
+    box.placeholder = "Name, type or class";
+    box.autocomplete = "off";
+    box.spellcheck = false;
+    box.setAttribute("aria-label", "Find in your collection");
+    find.append(el("span", "sortbar__label", "Find"), box);
+    pane.append(find);
+
+    const count = head.querySelector(".pane__count");
+    const body = () => {
+      const matched = holdings.filter((h) => matches(h, collQuery));
+      count.textContent = collQuery
+        ? `${matched.length} of ${holdings.length} card${holdings.length === 1 ? "" : "s"}`
+        : `${holdings.length} card${holdings.length === 1 ? "" : "s"}`;
+      if (!matched.length) {
+        return [el("p", "empty", `Nothing in your collection matches “${collQuery}”.`)];
+      }
+
+      const sorted = sortCards(matched, collSort, speciesById);
+      const page = slicePage(sorted, pageFromUrl(PAGE_PARAM), PER_PAGE);
+      if (page.clamped) setPageInUrl(page.page, { param: PAGE_PARAM, replace: true });
+
+      const go = (n) => {
+        setPageInUrl(n, { param: PAGE_PARAM });
+        render();
+        // render() rebuilds the pane, so `pane` above is detached by now —
+        // scroll the NEW one, or nothing moves.
+        host.querySelector(".pane--collection")?.scrollIntoView({ block: "start" });
+      };
+
+      const grid = el("div", "dkgrid");
+      for (const h of page.items) grid.append(cardNode("coll", h, inDeck.has(h.serial)));
+
+      const top = buildPager(page, go, { label: "Collection pages, top", noun: "cards" });
+      const bottom = buildPager(page, go, { label: "Collection pages, bottom", noun: "cards" });
+      return [top, grid, bottom].filter(Boolean);
     };
 
-    const grid = el("div", "dkgrid");
-    for (const h of page.items) grid.append(cardNode("coll", h, inDeck.has(h.serial)));
+    box.addEventListener("input", () => {
+      collQuery = box.value.trim();
+      setPageInUrl(1, { param: PAGE_PARAM, replace: true });
+      while (find.nextSibling) find.nextSibling.remove();
+      pane.append(...body());
+    });
 
-    const top = buildPager(page, go, { label: "Collection pages, top", noun: "cards" });
-    const bottom = buildPager(page, go, { label: "Collection pages, bottom", noun: "cards" });
-    if (top) pane.append(top);
-    pane.append(grid);
-    if (bottom) pane.append(bottom);
+    pane.append(...body());
     return pane;
+  }
+
+  /** Does a holding match every word of the find box? Name, type or class. */
+  function matches(h, query) {
+    if (!query) return true;
+    const sp = speciesById.get(h.speciesId);
+    if (!sp) return false;
+    const hay = [sp.name, sp.type, ...(sp.classes ?? (sp.class ? [sp.class] : []))]
+      .join(" ")
+      .toLowerCase();
+    return query
+      .toLowerCase()
+      .split(/\s+/)
+      .every((w) => hay.includes(w));
   }
 
   /* ------------------------------------------------------- deck (right) */

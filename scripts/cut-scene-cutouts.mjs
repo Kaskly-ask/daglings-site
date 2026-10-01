@@ -50,6 +50,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { cutBackdrop, hasBakedBackdrop } from "./lib/cut-backdrop.mjs";
 import { SIDECAR, commit, forget, isMain, jsonMatches, jsonText, judge, markStale, rel, save, writeIfChanged } from "./lib/freshness.mjs";
+import { pool } from "./lib/pool.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "assets/scene");
@@ -288,6 +289,9 @@ async function manifestFor() {
 async function build({ force }) {
   let written = 0;
   let bytes = 0;
+  /* Each source writes only its own files, so they are cut a few at a time
+     (lib/pool.mjs) and the lines printed after, in slot and file order. */
+  const work = [];
   for (const slot of SLOTS) {
     for (const s of sourcesOf(slot)) {
       const judged = slot.sizes.map((size) => {
@@ -295,12 +299,17 @@ async function build({ force }) {
         return { out, ...judge(out, specFor(slot, s, size)) };
       });
       if (!force && judged.every((v) => v.fresh)) continue;
-      await cutOne(slot, s);
-      for (const v of judged) commit(v.out, v.want);
-      written += slot.sizes.length;
-      for (const size of slot.sizes) bytes += fs.statSync(outFor(slot, s.file, size)).size;
-      console.log(`  ${slot.kind.padEnd(11)} ${s.file}`);
+      work.push({ slot, s, judged });
     }
+  }
+  await pool(work, async ({ slot, s, judged }) => {
+    await cutOne(slot, s);
+    for (const v of judged) commit(v.out, v.want);
+  });
+  for (const { slot, s } of work) {
+    written += slot.sizes.length;
+    for (const size of slot.sizes) bytes += fs.statSync(outFor(slot, s.file, size)).size;
+    console.log(`  ${slot.kind.padEnd(11)} ${s.file}`);
   }
   /* A source that was deleted leaves its WebPs behind; sweep them, so the
      folder is always exactly what the manifest says and nothing unlisted is

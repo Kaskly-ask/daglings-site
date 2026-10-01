@@ -4693,3 +4693,68 @@ match snippet replayed an 80-action AI-vs-AI log and the house AI re-made all
 46 of its decisions; the same log with one action deleted was rejected by the
 engine; and the pack snippet returned an identical pack for the same seed on
 two runs.
+
+---
+
+## 38. The roster at 150
+
+Branch `scale/roster-150`. The roster is 35 and about to pass 130; every
+surface was measured at 35 and at a **synthetic 150** and what could be fixed
+without changing the site at 35 was.
+
+### Measuring without touching the roster
+
+`scripts/lib/synthetic-roster.mjs` builds the real 35 (in order) plus 115 legal
+species — bands from the real file's line shapes, all five types, all twelve
+classes, 11 of 150 reaching band 16. Each borrows a real species' art under its
+own file name, so 150 cards are 150 distinct image requests. It is **never**
+written to `data/daglings.json`: `npm run perf:roster` (`scripts/perf-roster.mjs`)
+and `scripts/clicks/daglabs-scale.mjs` serve it by request interception, and
+`scripts/roster-scale.test.mjs` (in `npm test`) hands it to the pure modules.
+
+### What broke, and what was done
+
+- **Daglabs.** Every card was built at load and on every filter: at 150 on a
+  4x-throttled phone, 4.7 s to a full grid, 13,808 elements guest / 20,462 all
+  discovered, and **4.2 s to clear a filter**. Now, past `LAZY_AFTER` (60)
+  cells every cell is appended at once but the card inside is built as it comes
+  within a screen (`holdCells()` in `js/daglabs.js`); the first 24 are built at
+  once and a waiting cell holds a built cell's height. 150: 2,468 / 3,578
+  elements, 1.8 s, 0.43 s to clear a filter. **Not paged**: a catalogue's gaps
+  are the information, and pages would split them. At ≤ 60 the old path runs.
+- **The generated battle deck was 150 cards at 150 species** ("every species
+  once" past 50 is not a deck). Past `DECK_SIZE`, `spreadKeys()` in
+  `js/battle-pool.js` takes one species from each fiftieth of the roster by band
+  floor, seeded from the deal. At 35 the deal is asserted byte-identical.
+- **The deck builder had no search.** It has a **Find box** now (name, type,
+  class; filter → sort → paginate; page 1 on change; typing redraws only below
+  the box so focus stays). Additive — the one visible change, flow
+  `scripts/clicks/deck-find.mjs`.
+- **The pipeline.** `npm run assets:force` measured 5.9 min at 35 and 26.8 min
+  at 150. `scripts/lib/pool.mjs` runs per-file work four at a time
+  (`ASSET_JOBS`) in the compositor, thumbs and scene cutter: 4.5 min / ~15 min,
+  and a forced parallel rebuild reproduced every committed file byte for byte.
+  `make-og` stays serial on purpose: it hashes itself, so touching it restales
+  every share card.
+
+### Proof 35 is unchanged
+
+The snapshot tool, before vs after on this worktree: 2 of 62 captures differ,
+both `deck-build-demo` — the Find box and the 52 px it pushes down. Everything
+else, every Daglabs state included, is identical.
+
+### Open, each needing a decision
+
+How Daglabs should look at 150 (it is ~19,000 px tall at 1440); ~1.5 GB of art
+in the repo at 150 (`assets/daglings/` 229 → 961 MB, per-species OG 17 → 70 MB,
+unserved); every campaign placeholder deck rewritten by any new species of its
+types (8–17 of 50 cards survive at 150); typed species counts in index.html's
+Rumor ("the two kinds") and lore.html's meta ("thirty-five"); count titles
+stopping at 24; the unbounded runtime art cache. Roster JSON splitting is **not**
+needed at 150 (~13 KB gzip, 1.6 ms parse on a throttled phone).
+
+**Trap found on the way:** under heavy CPU load, click flows run against a
+FRESH `tools/serve.py` fail in the shop and Story (an untouched main copy
+failed identically): `isDevServer()` awaits `/__assets.json`, which a new server
+answers only after its first full `assets.mjs --check`. Against a warm server
+(`DAGLINGS_PORT`) all 25 flows pass.

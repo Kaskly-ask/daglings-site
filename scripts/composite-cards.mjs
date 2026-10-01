@@ -137,6 +137,7 @@ import {
   shadowFor,
 } from "./lib/placement.mjs";
 import { commit, isMain, jsonMatches, jsonText, judge, markStale, save, writeIfChanged } from "./lib/freshness.mjs";
+import { pool } from "./lib/pool.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CUTOUTS = path.join(ROOT, "assets", "Daglings_NoBackground");
@@ -729,31 +730,41 @@ export async function run({ check = false, force = false, only = null } = {}) {
 
   await mkdir(path.join(ART, "square"), { recursive: true });
 
-  /* One species' figure in memory at a time — a decoded cutout is ~6MB raw. */
-  let loaded = { k: null, v: null };
-  async function figure(src, report, auto) {
-    const k = `${src}|${auto}`;
-    if (loaded.k !== k) loaded = { k, v: await loadCutout(src, report, auto) };
-    return loaded.v;
-  }
-
+  /* The jobs that share a decoded figure (one cutout, one auto-red flag) run
+     together, in order, holding it once — a decoded cutout is ~6MB raw. The
+     groups run a few at a time (lib/pool.mjs), so a few figures are in memory
+     rather than one. Lines are printed after, in job order. */
+  const groups = new Map();
   for (const j of jobs) {
-    if (j.beforeSrc && !(await exists(j.beforeOut))) {
-      await mkdir(path.dirname(j.beforeOut), { recursive: true });
-      await sharp(j.beforeSrc)
-        .resize({ width: BEFORE_WIDTH, withoutEnlargement: true })
-        .webp({ quality: 80 })
-        .toFile(j.beforeOut);
-    }
-    const pos = await composite(await figure(j.src, j.report, j.auto), j.layout, j.placement, j.dst);
-    commit(j.dst, j.verdict.want);
-    j.entry.measured[j.layout] = pos.measured;
-    console.log(
-      `  ${rel(j.dst).padEnd(40)} ${j.auto ? "auto-red " : ""}x${pos.s.toFixed(3)} ` +
-        `at ${pos.x},${pos.y} ${pos.w}x${pos.h}` +
-        (pos.feather.length ? `  feathered: ${pos.feather.join(", ")}` : "")
-    );
+    const k = `${j.src}|${j.auto}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(j);
   }
+  const printed = await pool([...groups.values()], async (group) => {
+    let fig = null;
+    const lines = [];
+    for (const j of group) {
+      if (j.beforeSrc && !(await exists(j.beforeOut))) {
+        await mkdir(path.dirname(j.beforeOut), { recursive: true });
+        await sharp(j.beforeSrc)
+          .resize({ width: BEFORE_WIDTH, withoutEnlargement: true })
+          .webp({ quality: 80 })
+          .toFile(j.beforeOut);
+      }
+      fig ??= await loadCutout(j.src, j.report, j.auto);
+      const pos = await composite(fig, j.layout, j.placement, j.dst);
+      commit(j.dst, j.verdict.want);
+      j.entry.measured[j.layout] = pos.measured;
+      lines.push([
+        jobs.indexOf(j),
+        `  ${rel(j.dst).padEnd(40)} ${j.auto ? "auto-red " : ""}x${pos.s.toFixed(3)} ` +
+          `at ${pos.x},${pos.y} ${pos.w}x${pos.h}` +
+          (pos.feather.length ? `  feathered: ${pos.feather.join(", ")}` : ""),
+      ]);
+    }
+    return lines;
+  });
+  for (const [, line] of printed.flat().sort((a, b) => a[0] - b[0])) console.log(line);
   if (!jobs.length) console.log("  all composites up to date (--force to rebuild)");
 
   save();

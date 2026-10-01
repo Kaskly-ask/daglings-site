@@ -249,6 +249,30 @@
    error, and red is reserved for chain references. */
 .builder__status.is-bad .builder__count { color: var(--t-surge); }
 
+/* The builder's find box: a label in the sort control's voice, and a field in
+   the deck picker's. */
+.dkfind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 18px;
+}
+.dkfind__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 340px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--panel-2);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-size: 16px; /* 16px: below it, iOS zooms the page on focus */
+}
+.dkfind__input::placeholder { color: var(--faint); }
+.dkfind__input:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+
 /* --- panes --------------------------------------------------------------- */
 
 .builder__panes {

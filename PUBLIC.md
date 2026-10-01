@@ -129,6 +129,7 @@ A trailing `/` means every file under that folder.
 - `docs/private/ops/DESIGN_ONCHAIN_CARDS.md` — a card as a covenant UTXO on Kaspa L1, evolution as a covenant transition, wager escrow, and the testnet-10 prototype plan.
 - `docs/private/ops/REPORT_ONCHAIN_V2.md` — overnight item 2: what the v2 design added, and its findings.
 - `docs/private/ops/REPORT_SITE_CSS_SPLIT.md` — overnight item 7: how site.css was split per page, and the proof the cascade did not change.
+- `docs/private/ops/REPORT_ROSTER_SCALE.md` — overnight item 5: the roster at 150, what changed and what needs a decision.
 - `docs/private/ops/PACK_ASSET.md`
 - `docs/private/ops/RESEARCH_CAMPAIGN_WRITING.md`
 - `docs/private/ops/RESEARCH_TCG_RETENTION.md`
@@ -171,5 +172,7 @@ A trailing `/` means every file under that folder.
 - `scripts/check-public.mjs`
 - `scripts/perf-deck.mjs`
 - `scripts/perf-mobile.mjs`
+- `scripts/perf-roster.mjs` — measures the pages at a synthetic roster size (HANDOFF §38).
+- `scripts/roster-scale.test.mjs` — the pure modules at a synthetic 150-species roster; reads the private campaign data.
 - `scripts/clicks/`
 - `scripts/lib/`

@@ -296,7 +296,7 @@ The 2026-09 intake added 87 species (`<animal>mk1`–`mk3`, three-stage lines) w
 **`"provisional": true`** in `data/daglings.json`: band by stage (MK1 1–4, MK2
 5–9, MK3 10–16), and names, types, classes, flavor and lore applied from
 `docs/private/story/NEW_ROSTER_NAMES.md` through the intake's save path (the
-lore as drafts until promotion). A type can still be **`"type": null`**. They
+lore into the lore doc's provisional entries). A type can still be **`"type": null`**. They
 are real species everywhere a species is — packs, odds, Daglabs, the deck
 builder, campaign pools, share images — so they can be reviewed in place.
 
@@ -326,6 +326,10 @@ builder, campaign pools, share images — so they can be reviewed in place.
   flood; light checker or black; pockets cut only where they alternate at the
   checker's period). A render with a glow painted OVER its checker cannot be cut
   clean — flag it for a re-export, do not tune around it.
+
+**Measure a bigger roster** with `npm run perf:roster`, which serves a synthetic one —
+never add fake species to `data/daglings.json`. (Daglabs is paged at 50; the scale branch's
+lazy build was dropped in favour of the pager.)
 
 ## Discovery — what Daglabs will show you
 
