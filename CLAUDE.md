@@ -1002,16 +1002,29 @@ they are dropped and re-decoded from the kept bytes if it is turned back on.
 
 `js/music.js`, one `<audio>` element per page. Battle duels play the two battle
 tracks (a random first pick, then alternating — never the same twice running),
-home and the deck builder play the menu track, Wren's campaign duel plays his.
+**every other page plays the menu track** (started once, from `mountChrome` in
+`js/chrome.js`), Wren's campaign duel plays his.
 **Which track plays where is `assets/BattleMusic/playlists.json`**; the sources
 beside it are looped by `scripts/make-music.mjs` (in `npm run assets`) into
 `assets/music/<id>.m4a` + `.ogg` and a manifest. The loop points are searched,
 not chosen, with a 1 s crossfade at the seam; the waveform of every seam is in
 `docs/private/ops/music-seams/`. **Those were checked by eye, never by ear.**
 
-- **Nothing is fetched before a gesture.** Not the manifest, not a track. The
-  battle page starts on the first tap on the board, the menu pages on the first
-  tap anywhere. `scripts/clicks/music.mjs` asserts zero requests until then.
+- **It starts as early as the browser allows, and never asks.** On load it
+  probes with one `play()` of a silent clip: allowed (Chrome, on a page reached
+  by a click from another of ours), the music starts then; refused, the refusal
+  is caught silently and the first interaction ANYWHERE on the page starts it
+  (tap, click, key; a scroll probes again). The listeners stay until something
+  actually plays, because on iOS not every event unlocks audio. The session
+  remembers it has interacted (`daglings.music.touched.v1`). Safari does not
+  carry a gesture across pages, so there it is always the first interaction.
+  **No prompt, no overlay, ever.**
+- **Nothing is fetched until the browser has said yes** — not the manifest, not a
+  track. `scripts/clicks/music.mjs` asserts zero requests in a fresh session.
+- **Puppeteer's `page.evaluate` is a user gesture.** One `until()` and the page
+  counts as interacted with, so the flow judges "without an interaction" from a
+  bare `goto`, a wait, and the request log, before evaluating anything. A check
+  that evaluates first would pass whether autoplay worked or not.
 - **iOS: one tap unlocks both.** Inside that first touch handler, `unlockNow()`
   resumes the sfx AudioContext (`sound.unlock()`), creates the music context,
   and "blesses" the element with a silent `play()`; the element is
@@ -1021,7 +1034,7 @@ not chosen, with a 1 s crossfade at the seam; the waveform of every seam is in
 - **Never under a cutscene** — a `dg:scene` event from `js/cutscene.js` ducks it
   to zero. **One exception:** a duelist with his own track (Wren) starts it at
   half volume during his intro, and it comes up to full at the deal.
-- **The menu track continues across home and deck** through sessionStorage
+- **The menu track continues across every non-battle page** through sessionStorage
   (`daglings.music.menu.v1`); the battle page takes over and the menu resumes on
   return.
 - **A track is fetched whole and played from a blob URL, never streamed.**

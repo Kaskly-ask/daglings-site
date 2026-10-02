@@ -9,6 +9,7 @@
  * highlighted.
  */
 
+import * as music from "./music.js";
 import {
   connect,
   disconnect,
@@ -419,6 +420,11 @@ export function mountChrome(current) {
 
   const footMount = document.getElementById("footer-mount");
   if (footMount) footMount.replaceWith(buildFooter());
+
+  /* THE MENU TRACK PLAYS ON EVERY PAGE BUT THE BATTLE PAGE, which has its own
+     playlist — and it is started here, once, so a new page cannot forget it.
+     It carries on across pages (js/music.js). */
+  if (current !== "battle") music.menu();
 
   warnIfStaleArt();
 }

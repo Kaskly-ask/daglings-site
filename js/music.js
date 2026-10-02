@@ -3,8 +3,9 @@
  *
  * WHAT PLAYS WHERE (assets/music/manifest.json, written by
  * scripts/make-music.mjs from assets/BattleMusic/playlists.json):
- *   - the MENU track on the home page and the deck builder, carried across
- *     the two without restarting (its position is kept in sessionStorage);
+ *   - the MENU track on EVERY page but the battle page — js/chrome.js starts it
+ *     from mountChrome — carried across them without restarting (its position
+ *     is kept in sessionStorage);
  *   - the BATTLE playlist on the battle page: one track per duel, the first
  *     picked at random and then alternating, never the same twice running;
  *   - a DUELIST's own track in a campaign duel against them (Wren's), which
@@ -12,8 +13,18 @@
  *     deal, so the scene and the fight share one piece.
  *
  * THE RULES IT KEEPS
- *   - NOTHING IS REQUESTED BEFORE A GESTURE, and nothing at all with music off:
- *     not the manifest, not a track. scripts/clicks/music.mjs asserts both.
+ *   - IT STARTS AS EARLY AS THE BROWSER ALLOWS, and never asks. On load it
+ *     PROBES: one play() of a silent clip. If the browser lets that through —
+ *     Chrome does on a page reached by a click from another of ours, which is
+ *     what the session's "has interacted" flag is about — the music starts
+ *     there and then. If it refuses, nothing is fetched and nothing is said:
+ *     the first interaction ANYWHERE on the page (tap, click, key, and a
+ *     scroll gets one more probe) starts it. There is never a prompt or an
+ *     overlay asking for a tap. Safari does not carry a gesture across pages,
+ *     so there it is always the first interaction.
+ *   - NOTHING IS REQUESTED until the browser has said yes, and nothing at all
+ *     with music off: not the manifest, not a track. scripts/clicks/music.mjs
+ *     asserts both.
  *   - One tap UNLOCKS EVERYTHING, synchronously inside the handler: the effects'
  *     AudioContext (sound.unlock()), this module's context, and the <audio>
  *     element (played once from the gesture, so iOS lets it play later from
@@ -39,6 +50,7 @@ import { el as h } from "./dom.js";
 const PREF_KEY = "daglings.music.v1";
 const POS_KEY = "daglings.music.menu.v1"; // sessionStorage: the menu track's place
 const LAST_KEY = "daglings.music.lastBattle.v1"; // localStorage: alternate, don't repeat
+const TOUCHED_KEY = "daglings.music.touched.v1"; // sessionStorage: this session has interacted
 const DEFAULT = { on: true, volume: 0.25 };
 const FADE_IN = 2;
 const FADE_OUT = 1.6;
@@ -94,10 +106,8 @@ function manifest() {
 
 // ---------------------------------------------------------------- unlock --
 
-/** Synchronous, inside a gesture: everything that needs one. */
-function unlockNow() {
-  sound.unlock();
-  if (!prefs.on) return;
+/** The element and its context, once. Inside a gesture, or after a probe said yes. */
+function wire() {
   try {
     if (navigator.audioSession) navigator.audioSession.type = "ambient";
   } catch { /* not settable here */ }
@@ -123,6 +133,14 @@ function unlockNow() {
       }
     }
   }
+}
+
+/** Synchronous, inside a gesture: everything that needs one. */
+function unlockNow() {
+  sound.unlock();
+  markTouched();
+  if (!prefs.on) return;
+  wire();
   if (actx && actx.state !== "running") actx.resume().catch(() => {});
   if (!unlocked) {
     unlocked = true;
@@ -135,25 +153,75 @@ function unlockNow() {
   }
 }
 
+function touched() {
+  try { return sessionStorage.getItem(TOUCHED_KEY) === "1"; } catch { return false; }
+}
+function markTouched() {
+  try { sessionStorage.setItem(TOUCHED_KEY, "1"); } catch { /* not kept */ }
+}
+const playing = () => !!(el && !el.paused && current);
+
+/**
+ * Start without a gesture, if the browser will allow it.
+ *
+ * A PROBE FIRST: one play() of a silent clip on a throwaway element. A refusal
+ * is a rejected promise, caught here — no error, no console noise, no request.
+ * Only once that has played is the real context made, so a context is never
+ * created suspended (which would silence the element routed through it while
+ * its play() still claimed success).
+ */
+let probing = false;
+async function tryAutoplay() {
+  if (!prefs.on || !want || unlocked || probing) return false;
+  probing = true;
+  try {
+    const probe = new Audio(SILENCE);
+    probe.setAttribute("playsinline", "");
+    try { await probe.play(); } catch { return false; }
+    probe.pause();
+    wire();
+    if (actx && actx.state !== "running") {
+      await Promise.race([actx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 300))]);
+      if (actx.state !== "running") return false;
+    }
+    unlocked = true;
+    await apply();
+    return playing();
+  } finally {
+    probing = false;
+  }
+}
+
 let armed = false;
 /**
- * Start on the first gesture this page sees (or on the first tap inside
- * `target`, for the battle board). Idempotent.
+ * Start on the first interaction ANYWHERE on the page, and keep listening until
+ * something is actually playing: on iOS only some events unlock audio, so the
+ * first one heard may not be the one that works. Idempotent.
  */
-function arm(target = document) {
+const GESTURES = ["pointerdown", "mousedown", "touchend", "click", "keydown"];
+function arm() {
   if (armed) return;
   armed = true;
-  const go = () => {
-    target.removeEventListener("touchend", go, true);
-    target.removeEventListener("click", go, true);
-    target.removeEventListener("keydown", go, true);
+  const done = () => {
+    for (const t of GESTURES) document.removeEventListener(t, go, true);
+    removeEventListener("scroll", probe, true);
     armed = false;
-    unlockNow();
-    if (prefs.on) apply();
   };
-  target.addEventListener("touchend", go, { capture: true, passive: true });
-  target.addEventListener("click", go, true);
-  target.addEventListener("keydown", go, true);
+  function go() {
+    unlockNow();
+    if (!prefs.on) return;
+    apply().then(() => { if (playing()) done(); });
+  }
+  // A scroll is not a gesture, so it cannot unlock — but it can ask again.
+  function probe() { tryAutoplay().then((ok) => { if (ok) done(); }); }
+  for (const t of GESTURES) document.addEventListener(t, go, { capture: true, passive: true });
+  addEventListener("scroll", probe, { capture: true, passive: true });
+}
+
+/** A page that wants music: probe now, and listen for the first interaction. */
+function begin() {
+  arm();
+  tryAutoplay();
 }
 
 // ------------------------------------------------------------------ play --
@@ -278,19 +346,25 @@ function menuResumeAt(id, loopSeconds) {
 
 // ------------------------------------------------------------- the pages --
 
-/** Home and the deck builder: the menu track, from the first gesture. */
+/** Every page but the battle page (js/chrome.js): the menu track, as early as allowed. */
+let menuStarted = false;
 export function menu() {
+  if (menuStarted) return;
+  menuStarted = true;
   want = { kind: "menu" };
-  arm(document);
   setInterval(saveMenuPos, 2000);
   addEventListener("pagehide", saveMenuPos);
   mountFooterToggle();
+  begin();
 }
 
 /** The menu pages' control: one toggle in the footer, the same preference the
-    battle page's Sound box writes. Volume is set there. */
+    battle page's Sound box writes. Volume is set there.
+
+    It goes in the footer mountChrome has ALREADY built — it used to look for
+    `#footer-mount`, which mountChrome replaces, so it never appeared. */
 function mountFooterToggle() {
-  const host = document.getElementById("footer-mount");
+  const host = document.querySelector("footer.foot .wrap") ?? document.querySelector("footer.foot");
   if (!host) return;
   const b = h("button", "musictoggle", "");
   b.type = "button";
@@ -303,12 +377,13 @@ function mountFooterToggle() {
 }
 
 /**
- * The battle page, at every deal. The track is chosen now and starts on the
- * first tap on `board` after it: a duelist's own track if the manifest gives
- * them one, otherwise the battle playlist — random the first time, then the
- * other one, never the same twice running.
+ * The battle page, at every deal. The track starts as early as the browser
+ * allows (see tryAutoplay), else on the first interaction anywhere: a
+ * duelist's own track if the manifest gives them one, otherwise the battle
+ * playlist — random the first time, then the other one, never the same twice
+ * running.
  */
-export async function battle({ board, duelist = null } = {}) {
+export async function battle({ duelist = null } = {}) {
   level = 1;
   const keep = want?.kind === "battle" && want.duelist && want.duelist === duelist && current?.id && el && !el.paused;
   if (keep) {
@@ -316,13 +391,22 @@ export async function battle({ board, duelist = null } = {}) {
     ramp(target(), FADE_IN);
     return;
   }
-  if (el && !el.paused) { ramp(0, 0.3); setTimeout(stopNow, 320); }
-  current = null;
-  if (!prefs.on) { want = { kind: "battle", id: null, duelist }; return; }
-  // Choosing needs the manifest, but the manifest waits for a gesture: choose
-  // when the tap comes (apply() below), from what `pickBattle` decides then.
+  if (!prefs.on) {
+    if (el && !el.paused) { ramp(0, 0.3); setTimeout(stopNow, 320); }
+    current = null;
+    want = { kind: "battle", id: null, duelist };
+    return;
+  }
+  // Choosing needs the manifest, and the manifest waits for the browser's yes:
+  // the pick is made in apply(), by resolveBattle.
   want = { kind: "battle", id: null, duelist, pending: true };
-  arm(board ?? document);
+  current = null;
+  /* Already unlocked (a new duel on the same page): swap straight to the next
+     track — apply() replaces the source and fades it in. No delayed stop: a
+     stop timed for the old track would land on the new one. */
+  if (unlocked) { apply(); return; }
+  if (el && !el.paused) { ramp(0, 0.3); setTimeout(() => { if (!current) stopNow(); }, 320); }
+  begin();
 }
 
 /** A campaign duelist's intro scene: their track, at half volume, if they have one. */
