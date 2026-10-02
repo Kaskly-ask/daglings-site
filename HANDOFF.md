@@ -1061,9 +1061,9 @@ CLAUDE.md).
 
 ## 16. Where things stand — read this first
 
-### Current state (sw.js v60, 2026-10-01)
+### Current state (sw.js v64, 2026-10-02)
 
-All on `main`, all deployed on daglings.com. Newest last; **the v52–v60 run is
+All on `main`, all deployed on daglings.com. Newest last; **the v52–v64 run is
 at the end of this list.**
 
 **Card art (§34 has the detail).** The one-size mass-box fit is retired. A
@@ -1177,12 +1177,45 @@ merged branch deleted (local and origin):
 - **v60 the second names pass** — `NEW_ROSTER_NAMES.md` re-applied (types:
   dragonfly and seaslug Heat, triceratops and kelpip Root).
 
+**v61–v64: music, the lore page, rig gear, the campaign decks.** One bump each,
+the full suite and the deploy confirmed after each.
+- **v61 `feat/music`** (merged; branch deleted) — battle tracks (random, then
+  alternating), the menu track on home and the deck builder carried across them
+  in sessionStorage, Wren's track from his intro at half volume. Nothing is
+  fetched before a gesture; one tap unlocks sfx and music together (iOS).
+  **A track is fetched whole and played from a blob**: Cloudflare Pages ignores
+  Range and answers 200, which Safari will not reliably play and Chromium will
+  not seek — the likely cause of the silent iPhone. `tools/serve.py` answers
+  Range now; the click flow serves music as Cloudflare does. CLAUDE.md "Music".
+- **v62 the lore page** — the 122 catalogue rows' text is built at once; each
+  card is a 5:7 slot built within 1000px of the screen (one per frame) and
+  dropped beyond 3000px, a still card at 400px. Phone preset, before → after:
+  TTI 4.2 s → ~1.0 s; nodes 15,487 → 1,858; live listeners 644 → 34 and flat
+  over a full scroll; scroll long tasks 388 → 2–5 (max ~60 ms; frame p95
+  133 → 17 ms); art 15.5 MB → 5.2 MB. The residual long tasks are a full-page
+  layout on scroll frames that are not card builds (16 dirty objects; not
+  traced to a cause). CSS containment on the slot made it WORSE (more
+  layers) — measured, reverted. `npm run perf:lore`, `scripts/clicks/lore-lazy.mjs`.
+- **v63 rig gear (beta)** — the 20-gear set, the rig pile (6, 2 copies) in the
+  engine and in `validateDeck`, a Quick Duel switch (off, remembered, never in
+  Story) dealing both sides the same `STARTER_RIG`, gear as text-only BETA
+  cards, a feedback link. Not minted, not in packs. Arena and per-gear sim
+  numbers in `docs/private/ops/DESIGN_TRAP_CARDS.md` §7: no gear dominant; the
+  direct-attack gear fires for the losing side; evolve gear barely fires.
+  CLAUDE.md "Rig gear is a BETA".
+- **v64 the campaign decks** — built from the tables in
+  `docs/private/story/DESIGN_CAMPAIGN_DECKS.md`, which is now the decklist; the
+  build fails on an illegal deck. Seven tables needed a fix to be legal — each
+  is in the doc's "Transcription notes". `npm run campaign-arena`: most rungs
+  sit more than 10 points under their tier, mostly against the starters (the
+  doc's Arena section).
+
 Fingerprints moved on the way, each with its reason beside it: the
 battle-turn seed (now 1), the trap tests' seeds, `roster-scale.test`'s
 below-the-cap proof (now on Season 1's 35), and `battle-economy.test`'s roster
 and Easy hashes. None of the bars was lowered.
 
-`npm test` is **27 gating click flows** plus the unit checks, about 1m20s. The intermittent failures were
+`npm test` is **29 gating click flows** plus the unit checks, about 1m25s. The intermittent failures were
 orphaned dev servers co-bound to :8731 (§27); the harness now starts its own
 server on a free port.
 
@@ -1208,10 +1241,20 @@ Ordered by how likely they are to matter.
    and 51 cut sides need `art_feather` or a regeneration —
    `docs/private/story/NEW_ROSTER_2026-09.md` lists both. 23 Season 1 species
    still show an auto-red placeholder (`needsRealArt.red`).
-1a. **In flight, not on main:** the battle and menu music (a branch), the
-   lore-page lazy still cards (`perf:lore`), the 20-gear trap set behind
-   `CONFIG.traps` with an opt-in "Rig gear (beta)" toggle, and the campaign
-   decks from `docs/private/story/DESIGN_CAMPAIGN_DECKS.md`.
+1a. **Decisions the v61–v64 work left open — each is the owner's.**
+   - **Music:** confirm sound on an iPhone (Safari and Chrome iOS), and listen
+     to the four loop seams — checked by waveform only
+     (`docs/private/ops/music-seams/`); Mining Rig Den's rises ~4 dB into its
+     opening hit.
+   - **Gear feedback address:** `FEEDBACK_TO` in `js/battle-page.js` is empty, so
+     the link opens a prefilled message with no recipient.
+   - **Gear readings:** Shale Wall cannot redirect (a direct attack only happens
+     into an empty board) and fights at −3 ATK instead; Slag Dam and Flashover
+     burn the player. Direct and evolve gear look underpowered (§7).
+   - **Campaign:** the ladder is uneven against the starters; Brother Tam's and
+     the twins' `signature` lines name a creature that is not their signature
+     card (the build prints both); a **purple** Carapex for Wren needs Carapex's
+     band widened to 16 — he has a gold one at 15 until then.
 2. **The battle board cannot show type or stats on a phone.** Four slots across
    a 390px screen, each cell 1.4x the card to allow the defence rotation, puts
    the ceiling at ~53px — and pushing toward it is what reintroduced horizontal
