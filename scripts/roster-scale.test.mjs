@@ -17,9 +17,10 @@
  *      the deal must be byte-for-byte what it was, which is checked against
  *      buildDeck over the full key list.
  *   2. THE ODDS STAY A DISTRIBUTION, and the purple gate counts what it says.
- *   3. THE CAMPAIGN'S DECK GENERATOR STILL BUILDS TEN LEGAL DECKS, and how much
- *      each one would move is reported: its filler pool is every species of the
- *      duelist's types, so new species enter every placeholder deck.
+ *   3. THE CAMPAIGN'S DECKS DO NOT MOVE. They are designed (DESIGN_CAMPAIGN_DECKS.md),
+ *      named card by card, so rebuilding them from the doc reproduces
+ *      data/campaign.json at today's roster and again at 150 — new species
+ *      must not leak into a designed deck the way they entered the placeholders.
  *   4. TITLES AND THE PACK ROLL are well-formed over 150.
  */
 
@@ -31,7 +32,7 @@ import * as E from "../js/battle-engine.js";
 import { packOdds } from "../js/odds.js";
 import { openPack, validateRoll } from "../js/roll.js";
 import { titlesFor } from "../js/titles.js";
-import { buildDeck as campaignDeck } from "./lib/campaign-decks.mjs";
+import { parseDeckDoc, buildDesignedDeck } from "./lib/campaign-decks.mjs";
 
 const REPORT = process.argv.includes("--report");
 const say = (...a) => REPORT && console.log(...a);
@@ -107,27 +108,17 @@ for (const n of SIZES) {
 
 /* ---- 3. the campaign decks -------------------------------------------------- */
 {
-  const decksAt = (roster) => {
-    const byName = new Map(roster.map((sp) => [sp.name.toLowerCase(), sp.id]));
+  const sections = parseDeckDoc(readFileSync(new URL("docs/private/story/DESIGN_CAMPAIGN_DECKS.md", root), "utf8"));
+  for (const n of SIZES) {
+    const roster = rosterOf(n);
     const problems = [];
-    const out = campaign.duelists.map((d) => [d.id, campaignDeck(d.id, d.deck.theme, roster, byName, problems)]);
-    return { decks: new Map(out), problems };
-  };
-  const now = decksAt(real);
-  /* The generator is deterministic from the doc and the roster, so at 35 it
-     must reproduce what data/campaign.json holds. */
-  for (const d of campaign.duelists) {
-    assert.deepStrictEqual(now.decks.get(d.id).cards, d.deck.cards, `${d.id}: the generator no longer reproduces campaign.json`);
-  }
-  const big = decksAt(rosterOf(150));
-  assert.deepStrictEqual(big.problems, [], `at 150 the campaign generator reports problems:\n${big.problems.join("\n")}`);
-  for (const [id, deck] of big.decks) {
-    assert.equal(deck.cards.length, DECK_SIZE, `${id}: ${deck.cards.length} cards at 150`);
-    const was = now.decks.get(id).cards;
-    const kept = deck.cards.filter((c, i) => JSON.stringify(c) === JSON.stringify(was[i])).length;
-    const species = new Set(deck.cards.map((c) => c.species)).size;
-    const synth = deck.cards.filter((c) => c.species.startsWith("synth")).length;
-    say(`campaign ${id.padEnd(16)} ${kept}/50 cards unchanged at 150, ${synth} new-species cards, ${species} species (was ${new Set(was.map((c) => c.species)).size})`);
+    for (const d of campaign.duelists) {
+      const deck = buildDesignedDeck(d, sections.get(d.name), roster, problems);
+      assert.deepStrictEqual(deck.cards, d.deck.cards, `${d.id}: at ${n} species the designed deck no longer reproduces campaign.json`);
+      assert.deepStrictEqual(deck.rig, d.deck.rig, `${d.id}: at ${n} species the rig moved`);
+    }
+    assert.deepStrictEqual(problems, [], `at ${n} species the designed decks report problems:\n${problems.join("\n")}`);
+    say(`campaign decks at ${n}: all ten unchanged`);
   }
 }
 

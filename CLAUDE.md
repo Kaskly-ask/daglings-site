@@ -546,6 +546,15 @@ worth lying about.
   box over the limit. Split an over-long box at a sentence boundary without changing a
   word; never trim a bark to fit. The cutscene box and the bark bubble are sized for
   three lines at 390px.
+- **The decks are designed, and the deck doc is the decklist.** `build-campaign.mjs` reads
+  each duelist's table in `docs/private/story/DESIGN_CAMPAIGN_DECKS.md` (species and counts,
+  fixed signature rolls, deck rules, the rig) through `scripts/lib/campaign-decks.mjs`, and
+  FAILS on a deck that is not legal — 50 cards, four of a species with reds counted with their
+  blue, every roll in its band, a gold that is a gold roll. Edit a deck in the doc, never in
+  the JSON. The doc's "Transcription notes" list what was changed to make the first draft
+  legal. A rig is carried but **not dealt**: Story duels have no gear. The build also prints a
+  note when a `signature` line names a different creature from the deck's signature card.
+  `npm run campaign-arena` measures each rung against its tier's rate.
 - **`docs/private/story/CAMPAIGN_SCRIPT.txt` is generated** by the same build from the same object
   as `campaign.json` — the whole script in play order, one line per box — and the
   drift check covers it. Never edit it; edit the dialogue doc.

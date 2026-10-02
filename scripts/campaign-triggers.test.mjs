@@ -237,7 +237,10 @@ const D = campaign.duelists.find((x) => x.id === "pell");
      and he has a line for it. Played face-down, it must say nothing that
      identifies it — no play:barrelice, no signature. Revealed, it may. */
   const hand = base();
-  hand.cards.c1 = { id: "c1", owner: THEM, species: "barrelice", zone: "hand", faceDown: false, finish: "plain", ability: { trigger: "reveal", prim: "freeze" } };
+  // The signature's own finish (Pell's Barrelice is the holo one): a signature is species AND finish.
+  const sigFinish = D.deck.cards[D.deck.signature.index].finish;
+  assert.equal(D.deck.signature.species, "barrelice", "this check is about Pell's Barrelice");
+  hand.cards.c1 = { id: "c1", owner: THEM, species: "barrelice", zone: "hand", faceDown: false, finish: sigFinish, ability: { trigger: "reveal", prim: "freeze" } };
   const set = base();
   set.cards.c1 = { ...hand.cards.c1, zone: "board", faceDown: true };
   const down = triggersFor(hand, { type: "play", player: THEM, cardId: "c1", faceDown: true }, set, D, SEATS);

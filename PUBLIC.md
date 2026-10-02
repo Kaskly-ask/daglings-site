@@ -109,6 +109,7 @@ mirror) and their source names doc stays untracked.
 
 - `docs/private/story/DAGLINGS_CAMPAIGN_DIALOGUE.md` — every line of the campaign.
 - `docs/private/story/DAGLINGS_CAMPAIGN_CAST.md` — the ten duelists, their decks and unlocks.
+- `docs/private/story/DESIGN_CAMPAIGN_DECKS.md` — the ten designed decklists and rigs; `build-campaign.mjs` builds the decks from its tables.
 - `docs/private/story/CAMPAIGN_SCRIPT.txt` — the whole script in play order (generated).
 - `docs/private/story/DAGLINGS_LORE.md` — the lore bible.
 - `docs/private/story/DAGLINGS_LORE_PAGE.md` — the lore page's source.
@@ -182,6 +183,7 @@ mirror) and their source names doc stays untracked.
 - `scripts/build-lore.mjs`
 - `scripts/build-campaign.mjs`
 - `scripts/campaign-decks.test.mjs`
+- `scripts/campaign-arena.mjs` — each duelist's deck at its tier against Medium with the pool deck and the three starters.
 - `scripts/campaign-triggers.test.mjs`
 - `scripts/scene-cues.test.mjs`
 - `scripts/share.test.mjs` — it inspects `scripts/make-og.mjs`.

@@ -1,5 +1,6 @@
 /**
- * The campaign's placeholder decks are decks you can actually play.
+ * The campaign's decks — designed, from DESIGN_CAMPAIGN_DECKS.md — are decks
+ * you can actually play, under the current economy and under the ramp.
  *
  *   node scripts/campaign-decks.test.mjs
  *
@@ -27,7 +28,12 @@ import { readFileSync } from "node:fs";
 import * as E from "../js/battle-engine.js";
 import * as AI from "../js/battle-ai.js";
 import { registerRoster } from "../js/battle-pool.js";
-import { isGoldRoll } from "../js/roll.js";
+import { isGoldRoll, isPurpleRoll } from "../js/roll.js";
+
+/* The ramp the block-economy experiment measures (scripts/economy-stats.mjs
+   "ramp-short"). A deck is checked under both, because the doc asks that each
+   "reaches its top end under the ramp". */
+const RAMP = { blockRamp: [2, 2, 3, 3, 4] };
 
 const root = new URL("..", import.meta.url);
 const roster = JSON.parse(readFileSync(new URL("data/daglings.json", root), "utf8"));
@@ -43,7 +49,15 @@ for (const d of campaign.duelists) {
   const where = `${d.id}`;
 
   // ---- the deck is a legal deck ------------------------------------------
-  assert.equal(deck.placeholder, true, `${where}: a generated deck must be marked placeholder`);
+  assert.equal(deck.placeholder, false, `${where}: a campaign deck is designed, not generated`);
+  assert(/DESIGN_CAMPAIGN_DECKS\.md §\d+/.test(deck.source ?? ""), `${where}: the deck must say which table it came from`);
+  // RULES §7: at most four of a species — a red counts with its blue.
+  const copies = new Map();
+  for (const c of deck.cards) copies.set(c.species, (copies.get(c.species) ?? 0) + 1);
+  for (const [id, n] of copies) assert(n <= 4, `${where}: ${n} copies of ${id}`);
+  // The rig: six at most, two of any one, all real gear. Story duels do not deal it.
+  assert.deepEqual(E.rigProblems(deck.rig), [], `${where}: illegal rig`);
+  assert.equal(deck.rig.length, E.RIG_MAX, `${where}: the doc gives every duelist a full rig`);
   assert.equal(deck.cards.length, 50, `${where}: RULES §7 says 50 cards, got ${deck.cards.length}`);
   for (const c of deck.cards) {
     const sp = byId.get(c.species);
@@ -64,6 +78,11 @@ for (const d of campaign.duelists) {
   const sig = deck.cards[deck.signature.index];
   assert(sig, `${where}: signature index ${deck.signature.index} is not in the deck`);
   assert.equal(sig.species, deck.signature.species, `${where}: signature index points at the wrong card`);
+  for (const x of deck.signatures) assert.equal(deck.cards[x.index]?.species, x.species, `${where}: a signature index points at the wrong card`);
+  for (const c of deck.cards) {
+    if (c.finish === "gold") assert(isGoldRoll(c), `${where}: a gold ${c.species} is not a gold roll`);
+    if (c.finish === "purple") assert(isPurpleRoll(c), `${where}: a purple ${c.species} is not a purple roll`);
+  }
   const usesSignature = d.scenes.during.some((t) => t.trigger === "signature");
   if (usesSignature) {
     assert(
@@ -98,13 +117,15 @@ for (const d of campaign.duelists) {
   let theirBest = 0;
   let theirPlays = 0;
   let last = null;
-  for (const bump of [0, 1, 2]) {
+  let rampBest = 0;
+  for (const [bump, rules] of [[0], [1], [2], [0, RAMP], [1, RAMP], [2, RAMP]]) {
     const seed = 31337 + d.order * 97 + bump;
     let s = E.newGame({
       seed,
       names: ["Challenger", d.name],
       // The duelist is player 1, which is the seat the battle page gives the AI.
       decks: [pool.deckFor(seed ^ 0x9e3779b9), deck.cards],
+      ...(rules ? { rules } : {}),
     });
     let guard = 0;
     let plays = 0;
@@ -119,7 +140,8 @@ for (const d of campaign.duelists) {
       }
       if (p === 1 && a.type === "play") {
         plays++;
-        theirBest = Math.max(theirBest, s.cards[a.cardId]?.level ?? 0);
+        const lv = s.cards[a.cardId]?.level ?? 0;
+        if (rules) rampBest = Math.max(rampBest, lv); else theirBest = Math.max(theirBest, lv);
       }
       s = r.state;
     }
@@ -148,13 +170,17 @@ for (const d of campaign.duelists) {
     theirBest >= 5,
     `${where}: never played anything above level ${theirBest} in three games — this deck stalls at the bottom`
   );
+  /* UNDER THE RAMP the bank grows faster, so a deck must get further up its own
+     curve than under the flat two: level 7 at least, in three games. Every
+     designed deck reached 7-15 when this was written (2026-10-02). */
+  assert(rampBest >= 7, `${where}: under the ramp it never played above level ${rampBest} in three games`);
   played++;
 
   const result = last.draw ? "draw" : last.winner === 1 ? "duelist won" : "challenger won";
   console.log(
     `  ${String(d.order).padStart(2)}. ${d.id.padEnd(16)} ${d.tier.padEnd(6)} ` +
       `${String(theirPlays).padStart(2)} plays, deepest L${String(theirBest).padStart(2)}, ` +
-      `${deep} deep / ${cheap} cheap — last game: ${result}`
+      `${deep} deep / ${cheap} cheap, deepest under the ramp L${String(rampBest).padStart(2)} — last game: ${result}`
   );
 }
 
