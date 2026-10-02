@@ -40,6 +40,7 @@ scripts/starters.test.mjs     -export-ignore
 scripts/notes.test.mjs        -export-ignore
 scripts/battle-sim.mjs        -export-ignore
 scripts/ai-arena.mjs          -export-ignore
+scripts/gear-sim.mjs          -export-ignore
 scripts/economy-stats.mjs     -export-ignore
 scripts/battle-economy.test.mjs -export-ignore
 

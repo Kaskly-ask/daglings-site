@@ -77,6 +77,7 @@ mirror) and their source names doc stays untracked.
 - `scripts/notes.test.mjs`
 - `scripts/battle-sim.mjs`
 - `scripts/ai-arena.mjs`
+- `scripts/gear-sim.mjs`
 - `scripts/economy-stats.mjs` — the block-economy experiment's flags and played-level statistics, shared by the sim and the arena.
 - `scripts/battle-economy.test.mjs` — the economy flags: the default game unchanged, each flag doing what it claims, banking hidden-information and replay.
 
@@ -146,6 +147,7 @@ mirror) and their source names doc stays untracked.
 - `docs/private/ops/DESIGN_STARTERS.md` — the three starter lists: method, arena results, every iteration.
 - `docs/private/ops/REPORT_STARTERS.md` — overnight item 6: the starter lists, the balance results and what is left before sale.
 - `docs/private/ops/DESIGN_TRAPS.md` — trap cards: the experiment behind `CONFIG.traps` (off), rules text, hidden-information argument, AI.
+- `docs/private/ops/DESIGN_TRAP_CARDS.md` — rig gear: the set of twenty, the rig pile, the beta switch, and the per-gear sim and arena numbers (§7).
 - `docs/private/ops/REPORT_TRAPS.md` — overnight item 4: trap cards, what shipped and the sim results.
 - `docs/private/ops/PACK_ASSET.md`
 - `docs/private/ops/RESEARCH_CAMPAIGN_WRITING.md`

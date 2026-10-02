@@ -289,7 +289,7 @@ const vb = (s, p, he, you) => (isYou(s, p) ? you : he);
 
 export const effAtk = (c) => Math.max(0, c.atk + c.shifts.filter((x) => x.stat === 'atk').reduce((a, x) => a + x.n, 0));
 export const effDef = (c) => Math.max(0, c.def + c.shifts.filter((x) => x.stat === 'def').reduce((a, x) => a + x.n, 0));
-export const hasGuard = (c) => !!(c.ability && c.ability.prim === 'guard');
+export const hasGuard = (c) => !!(c.ability && c.ability.prim === 'guard' && !c.noGuard);
 export const isFrozen = (s, c) => c.frozenUntil != null && s.turn <= c.frozenUntil;
 
 /* ---------------- The economy, per game ----------------
@@ -471,27 +471,116 @@ function applyEffect(s, src, ab, targetId, ctx = {}) {
    number (§9's core rule: nothing scales off a stat). Each type's traps use its
    own signature: Heat burns, Root takes blocks, Ground guards, Surge flips,
    Coolant freezes. Numbers are PROVISIONAL, like every ability magnitude. */
+/* RIG GEAR — THE SET (docs/private/ops/DESIGN_TRAP_CARDS.md §3): 20 gear, four a
+   type, one per trigger per type. The first eight are the experiment's traps,
+   unchanged; the other twelve are the set's. `rarity` is the print rate a gear
+   would have in a pack, and nothing in a duel reads it. `flavor` is what the
+   gear does on a RIG, never in a duel (catalogue voice).
+
+   Where the doc's wording could not be built from the primitives as they are,
+   the closest flat reading is used and says so here:
+     - "Burn N to a Dagling" (Slag Dam, Flashover): burn is damage to a PLAYER
+       (RULES §9), so it burns the player who played it — as Backdraft's "burn 3
+       to the attacker" already did.
+     - Shale Wall: a direct attack is only legal into an EMPTY board, so there is
+       never a Dagling to redirect it to. It braces the hit instead: the attacker
+       fights at −3 ATK this turn (a flat Shift, Ground's other primitive).
+     - Overload: swaps the attacker's ATK and DEF for the turn, as a pair of
+       Shifts — the one effect in the set that reads a stat, as the doc asks. */
 export const TRAPS = {
-  backdraft:   { name: 'Backdraft',     type: 'Heat',    trigger: 'attack',
-    text: "When a Dagling of yours is attacked: the attacking player takes 3 damage. The attack still resolves." },
-  cinderwake:  { name: 'Cinder Wake',   type: 'Heat',    trigger: 'direct',
-    text: 'When you are attacked directly: the attacking player takes 5 damage first.' },
-  taproot:     { name: 'Taproot',       type: 'Root',    trigger: 'play',
-    text: 'When your opponent plays a Dagling (not an evolution): steal up to 2 of their banked blocks; if they have none, gain 1.' },
-  bedrockbrace:{ name: 'Bedrock Brace', type: 'Ground',  trigger: 'attack',
-    text: 'When a Dagling of yours is attacked: it gets +3 to the number it fights with (ATK in attack mode, DEF in defense mode) this turn, and it has Guard for this attack — a second attacker is pushed out and keeps its attack.' },
-  tripwire:    { name: 'Tripwire',      type: 'Surge',   trigger: 'attack',
-    text: 'When a Dagling of yours is attacked: flip the first attacker into defense mode. It has still spent its attack; if no attacker is left, the attack fizzles and nothing is revealed.' },
-  staticsnap:  { name: 'Static Snap',   type: 'Surge',   trigger: 'play',
-    text: 'When your opponent plays a Dagling (not an evolution): flip it — a face-down card turns face-up in attack mode, a face-up card switches mode.' },
-  rimelock:    { name: 'Rime Lock',     type: 'Coolant', trigger: 'attack',
-    text: 'When a Dagling of yours is attacked: freeze every attacker. This attack resolves; each skips its next one and cannot change mode.' },
-  coldsnap:    { name: 'Cold Snap',     type: 'Coolant', trigger: 'evolve',
-    text: "When your opponent evolves a Dagling: freeze the evolved form through its owner's next turn." },
+  // Heat — gear that burns
+  backdraft:   { name: 'Backdraft',     type: 'Heat',    trigger: 'attack', rarity: 'common',
+    text: "When a Dagling of yours is attacked: the attacking player takes 3 damage. The attack still resolves.",
+    flavor: 'A vent that opens the wrong way on purpose. The rig gets hot. So does whatever is near it.' },
+  cinderwake:  { name: 'Cinder Wake',   type: 'Heat',    trigger: 'direct', rarity: 'common',
+    text: 'When you are attacked directly: the attacking player takes 5 damage first.',
+    flavor: 'The trail a red block leaves when it is dragged out. Walk through it once.' },
+  slagdam:     { name: 'Slag Dam',      type: 'Heat',    trigger: 'play', rarity: 'rare',
+    text: 'When your opponent plays a Dagling (not an evolution): they take 2 damage.',
+    flavor: 'Cooled slag poured across the mouth of a block. It does not stop anything. It makes arriving expensive.' },
+  flashover:   { name: 'Flashover',     type: 'Heat',    trigger: 'evolve', rarity: 'rare',
+    text: 'When your opponent evolves a Dagling: they take 4 damage.',
+    flavor: 'The spark that jumps when a Dagling changes width. Rigs that are not earthed for it do not stay rigs.' },
+  // Root — gear that takes
+  taproot:     { name: 'Taproot',       type: 'Root',    trigger: 'play', rarity: 'common',
+    text: 'When your opponent plays a Dagling (not an evolution): steal up to 2 of their banked blocks; if they have none, gain 1.',
+    flavor: "A root driven into the rig's bank. Whatever is drawn, it drinks first." },
+  burrline:    { name: 'Burrline',      type: 'Root',    trigger: 'attack', rarity: 'common',
+    text: 'When a Dagling of yours is attacked: steal 1 banked block, and the first attacker loses Guard for good.',
+    flavor: 'A line of burrs across the approach. Nothing crosses it with its coat intact.' },
+  sapwell:     { name: 'Sapwell',       type: 'Root',    trigger: 'direct', rarity: 'rare',
+    text: 'When you are attacked directly: gain 2 blocks.',
+    flavor: 'A well sunk under the rig floor. A direct hit is what fills it.' },
+  canopylock:  { name: 'Canopy Lock',   type: 'Root',    trigger: 'evolve', rarity: 'rare',
+    text: 'When your opponent evolves a Dagling: they lose up to 2 banked blocks.',
+    flavor: 'Branches that close over a block as it widens. Growing costs more under a canopy.' },
+  // Ground — gear that holds
+  bedrockbrace:{ name: 'Bedrock Brace', type: 'Ground',  trigger: 'attack', rarity: 'common',
+    text: 'When a Dagling of yours is attacked: it gets +3 to the number it fights with (ATK in attack mode, DEF in defense mode) this turn, and it has Guard for this attack — a second attacker is pushed out and keeps its attack.',
+    flavor: 'A brace cut from the floor of the block itself. The one thing in the rig that was there first.' },
+  shalewall:   { name: 'Shale Wall',    type: 'Ground',  trigger: 'direct', rarity: 'common',
+    text: 'When you are attacked directly: the attacker fights at −3 ATK this turn.',
+    flavor: 'A wall that is not where it was. Attacks arrive where the wall decided.' },
+  gravelbed:   { name: 'Gravel Bed',    type: 'Ground',  trigger: 'play', rarity: 'rare',
+    text: 'When your opponent plays a Dagling (not an evolution): it is turned face-up in defense mode.',
+    flavor: 'Loose ground under a new arrival. Nothing stands up straight on gravel.' },
+  keystone:    { name: 'Keystone',      type: 'Ground',  trigger: 'evolve', rarity: 'rare',
+    text: 'When your opponent evolves a Dagling: every Dagling of yours gets +1 DEF this turn.',
+    flavor: 'The one stone that holds the arch. Pull it and everything leans on everything else.' },
+  // Surge — gear that flips
+  tripwire:    { name: 'Tripwire',      type: 'Surge',   trigger: 'attack', rarity: 'common',
+    text: 'When a Dagling of yours is attacked: flip the first attacker into defense mode. It has still spent its attack; if no attacker is left, the attack fizzles and nothing is revealed.',
+    flavor: 'A wire across the rig floor, live. Step on it and you are no longer attacking anything.' },
+  staticsnap:  { name: 'Static Snap',   type: 'Surge',   trigger: 'play', rarity: 'common',
+    text: 'When your opponent plays a Dagling (not an evolution): flip it — a face-down card turns face-up in attack mode, a face-up card switches mode.',
+    flavor: 'A crackle at the mouth of the block. Whatever comes out, comes out the other way round.' },
+  overload:    { name: 'Overload',      type: 'Surge',   trigger: 'direct', rarity: 'rare',
+    text: "When you are attacked directly: the attacker's ATK and DEF swap for this turn, before the hit.",
+    flavor: 'Too much current through too small a wire. The numbers swap before the lights come back.' },
+  shortcircuit:{ name: 'Short Circuit', type: 'Surge',   trigger: 'evolve', rarity: 'rare',
+    text: 'When your opponent evolves a Dagling: the evolved form is turned face-up in defense mode, so it cannot attack this turn.',
+    flavor: "The rig's own breaker. It does not care what tripped it." },
+  // Coolant — gear that freezes
+  rimelock:    { name: 'Rime Lock',     type: 'Coolant', trigger: 'attack', rarity: 'common',
+    text: 'When a Dagling of yours is attacked: freeze every attacker. This attack resolves; each skips its next one and cannot change mode.',
+    flavor: 'Frost laid across the cable. Everything on it stops where it is.' },
+  coldsnap:    { name: 'Cold Snap',     type: 'Coolant', trigger: 'evolve', rarity: 'common',
+    text: "When your opponent evolves a Dagling: freeze the evolved form through its owner's next turn.",
+    flavor: 'The temperature drop when a block widens. The new form arrives before it has warmed up.' },
+  brinetrap:   { name: 'Brine Trap',    type: 'Coolant', trigger: 'play', rarity: 'rare',
+    text: "When your opponent plays a Dagling (not an evolution): freeze it through its owner's next turn.",
+    flavor: 'A pool of coolant where the block opens. Nothing is awake when it climbs out.' },
+  hoarfront:   { name: 'Hoarfront',     type: 'Coolant', trigger: 'direct', rarity: 'rare',
+    text: 'When you are attacked directly: the hit lands at half (rounded down), and the attacker is frozen — it skips its next attack.',
+    flavor: 'The front that moves through the rig before a wide run. Cold enough to slow a hit.' },
 };
 
-/** The starter set: each player's trap pile when traps are on, one of each. */
-export const TRAP_SET = Object.keys(TRAPS);
+/** The experiment's fixed eight — each pile, when a game is dealt with traps and no rig. */
+export const TRAP_SET = ['backdraft', 'cinderwake', 'taproot', 'bedrockbrace', 'tripwire', 'staticsnap', 'rimelock', 'coldsnap'];
+
+/* THE RIG PILE (DESIGN_TRAP_CARDS §2). A rig is up to RIG_MAX gear, at most
+   RIG_COPIES of any one, kept apart from the 50 — so a deck's Dagling count and
+   every count over the Dagling zones are untouched by it. */
+export const RIG_MAX = 6;
+export const RIG_COPIES = 2;
+
+/* THE BETA'S STARTER RIG, which both sides play while gear is a beta: every
+   type, four commons and two rares, every trigger answered at least once. */
+export const STARTER_RIG = ['backdraft', 'taproot', 'bedrockbrace', 'tripwire', 'hoarfront', 'canopylock'];
+
+/** What is wrong with a rig, in words; an empty array when it is legal. */
+export function rigProblems(rig) {
+  if (!Array.isArray(rig)) return ['A rig is a list of gear.'];
+  const out = [];
+  if (rig.length > RIG_MAX) out.push(`A rig holds at most ${RIG_MAX} gear — this one has ${rig.length}.`);
+  const n = {};
+  for (const k of rig) {
+    if (!TRAPS[k]) { out.push(`"${k}" is not a piece of rig gear.`); continue; }
+    n[k] = (n[k] ?? 0) + 1;
+  }
+  for (const [k, c] of Object.entries(n)) if (c > RIG_COPIES) out.push(`At most ${RIG_COPIES} of ${TRAPS[k].name} — this rig has ${c}.`);
+  return out;
+}
 
 export const TRIGGER_LABEL = { attack: 'On attack', direct: 'On direct attack', play: 'On play', evolve: 'On evolve' };
 
@@ -523,11 +612,16 @@ function drawTrap(s, p) {
  * pile and nothing about which trap it is — otherwise `tr3` would be Tripwire in
  * every game and an id would be a fingerprint on a face-down card.
  */
-function dealTraps(s) {
+function dealTraps(s, rigs = null) {
   s.trapCards = {};
   for (let p = 0; p < 2; p++) {
     Object.assign(s.players[p], { trapDeck: [], trapHand: [], trapSlots: Array(CONFIG.maxTraps).fill(null), trapSpent: [], trapSetTurn: null, trapSetCount: 0 });
-    const keys = TRAP_SET.slice();
+    /* A dealt RIG's composition is PUBLIC in the beta, where both sides play the
+       same starter rig — so it is on the player, sorted, where the AI's risk
+       reads it. Which gear sits where is still hidden. When rigs become a
+       player's own, ai-view's redact must replace this with a generic prior. */
+    if (rigs) s.players[p].rig = rigs[p].slice().sort();
+    const keys = (rigs ? rigs[p] : TRAP_SET).slice();
     shuffle(s, keys);
     keys.forEach((key, i) => {
       const id = `x${p}${i}`;
@@ -587,9 +681,53 @@ function fireTrap(s, owner, trigger, ctx) {
     case 'rimelock':
       for (const c of ctx.atks) c.frozenUntil = s.turn + 2; // its owner's NEXT turn; this attack resolves (RULES §8)
       event(s, owner, `${head}: ${ctx.atks.map((c) => c.name).join(' and ')} ${ctx.atks.length > 1 ? 'are' : 'is'} frozen — ${ctx.atks.length > 1 ? 'each skips its' : 'it skips its'} next attack.`); break;
-    case 'coldsnap': {
+    case 'coldsnap': case 'brinetrap': {
       const c = s.cards[ctx.played]; c.frozenUntil = s.turn + 2;
       event(s, owner, `${head}: ${c.name} is frozen through ${poss(s, opp)} next turn.`); break;
+    }
+    case 'slagdam': case 'flashover': {
+      const n = key === 'slagdam' ? 2 : 4;
+      damage(s, opp, n); hit(s, { player: opp, n });
+      event(s, owner, `${head}: ${obj(s, opp)} ${vb(s, opp, 'takes', 'take')} ${n}.`); break;
+    }
+    case 'burrline': {
+      const k = Math.min(1, s.players[opp].bank);
+      s.players[opp].bank -= k; s.players[owner].bank += k;
+      const c = ctx.atks[0], guard = hasGuard(c);
+      if (guard) c.noGuard = true;
+      event(s, owner, `${head}: ${k ? '1 block stolen' : 'no block to steal'}${guard ? `, and ${c.name} loses Guard` : ''}.`); break;
+    }
+    case 'sapwell':
+      s.players[owner].bank += 2;
+      event(s, owner, `${head}: +2 blocks.`); break;
+    case 'canopylock': {
+      const k = Math.min(2, s.players[opp].bank);
+      s.players[opp].bank -= k;
+      event(s, owner, `${head}: ${k ? `${k} of ${poss(s, opp)} blocks lost` : 'no blocks to lose'}.`); break;
+    }
+    case 'shalewall': {
+      const c = ctx.atks[0]; c.shifts.push({ stat: 'atk', n: -3, exp: s.turn });
+      event(s, owner, `${head}: ${c.name} fights at −3 ATK this turn.`); break;
+    }
+    case 'gravelbed': {
+      const c = s.cards[ctx.played]; c.faceDown = false; c.mode = 'defense';
+      event(s, owner, `${head}: ${c.name} is turned face-up in defense mode.`); break;
+    }
+    case 'keystone':
+      for (const id of s.players[owner].board) s.cards[id].shifts.push({ stat: 'def', n: 1, exp: s.turn });
+      event(s, owner, `${head}: every Dagling of ${poss(s, owner)} gets +1 DEF this turn.`); break;
+    case 'overload': {
+      const c = ctx.atks[0], a0 = effAtk(c), d0 = effDef(c);
+      c.shifts.push({ stat: 'atk', n: d0 - a0, exp: s.turn }, { stat: 'def', n: a0 - d0, exp: s.turn });
+      event(s, owner, `${head}: ${c.name}'s ATK and DEF swap — ${d0}/${a0} this turn.`); break;
+    }
+    case 'shortcircuit': {
+      const c = s.cards[ctx.played]; c.faceDown = false; c.mode = 'defense';
+      event(s, owner, `${head}: ${c.name} is turned face-up in defense mode.`); break;
+    }
+    case 'hoarfront': {
+      const c = ctx.atks[0]; c.frozenUntil = s.turn + 2; ctx.half = true;
+      event(s, owner, `${head}: the hit lands at half, and ${c.name} is frozen — it skips its next attack.`); break;
     }
   }
   return ctx;
@@ -760,8 +898,9 @@ function doAttack(s, a) {
   });
 
   if (a.target === 'player') {
-    if (s.trapCards) { fireTrap(s, o, 'direct', { atks }); if (s.winner != null) return; }
-    const c = atks[0], n = effAtk(c);
+    const ctx = s.trapCards ? fireTrap(s, o, 'direct', { atks }) : null;
+    if (s.winner != null) return;
+    const c = atks[0], full = Math.max(0, effAtk(c)), n = ctx?.half ? Math.floor(full / 2) : full;
     damage(s, o, n); hit(s, { player: o, n });
     event(s, p, `${c.name} hits ${obj(s, o)} directly for ${n}.`);
     return;
@@ -871,7 +1010,12 @@ export function normaliseRules(rules) {
   return Object.keys(out).length ? out : null;
 }
 
-export function newGame({ seed = newSeed(), names = ['Player 1', 'Player 2'], decks, rules, traps = CONFIG.traps } = {}) {
+export function newGame({ seed = newSeed(), names = ['Player 1', 'Player 2'], decks, rules, traps = CONFIG.traps, rig = null } = {}) {
+  /* `rig`: one list of gear for both sides, or [mine, theirs]. A rig implies
+     traps, and an illegal one throws — a game is never dealt from a rig the
+     deck rules would refuse. */
+  const rigs = rig ? (Array.isArray(rig[0]) ? rig : [rig, rig]) : null;
+  if (rigs) for (const r of rigs) { const bad = rigProblems(r); if (bad.length) throw new Error(bad.join(' ')); }
   const r = normaliseRules(rules);
   if (typeof seed === 'string' && !isSeed256(seed)) throw new Error('a deal seed is a number or 64 lowercase hex characters');
   const s = { seed, rng: isSeed256(seed) ? stateOf(seed) : seed >>> 0, turn: 1, active: 0, phase: 'draw', winner: null, over: false, draw: false, discardDue: null, nextId: 1,
@@ -884,7 +1028,7 @@ export function newGame({ seed = newSeed(), names = ['Player 1', 'Player 2'], de
     shuffle(s, s.players[p].deck);
     for (let i = 0; i < CONFIG.startHand; i++) draw(s, p);
   }
-  if (traps) dealTraps(s);
+  if (traps || rigs) dealTraps(s, rigs);
   startTurn(s);
   s.events = [];
   return s;

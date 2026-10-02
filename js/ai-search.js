@@ -169,7 +169,7 @@ function triggerOf(a) {
  *
  * Reads the opponent's SPENT traps (public) and the NUMBER of set slots
  * (public). The unknown traps are treated as a draw from what is left of the
- * starter set, every one alike — the same "one identical prior" the view uses,
+ * rig (or the experiment's starter set), every one alike — the same "one identical prior" the view uses,
  * as a probability instead of a card.
  */
 export function trapRisk(s, p, a) {
@@ -179,7 +179,10 @@ export function trapRisk(s, p, a) {
   const opp = s.players[1 - p];
   const k = setCount(opp);
   if (!k) return 0;
-  const left = E.TRAP_SET.slice();
+  /* The pool the unknown gear is drawn from: the opponent's rig, whose
+     COMPOSITION is public while both sides play the beta's starter rig, or the
+     experiment's fixed eight. Never which gear sits in which slot. */
+  const left = (opp.rig ?? E.TRAP_SET).slice();
   for (const id of opp.trapSpent) {
     const i = left.indexOf(s.trapCards[id].trap);
     if (i >= 0) left.splice(i, 1);

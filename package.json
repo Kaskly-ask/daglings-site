@@ -23,6 +23,7 @@
     "perf:deck": "node scripts/perf-deck.mjs",
     "perf:roster": "node scripts/perf-roster.mjs",
     "perf:lore": "node scripts/perf-lore.mjs",
+    "gear-sim": "node scripts/gear-sim.mjs",
     "lore": "node scripts/build-lore.mjs",
     "roster-export": "node scripts/build-roster-export.mjs",
     "silhouettes": "node scripts/make-silhouettes.mjs",

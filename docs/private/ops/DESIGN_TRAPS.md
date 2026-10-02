@@ -158,6 +158,8 @@ actions **without** the flag are asserted to fail to replay (they contain
 
 ## 7. UI (stub)
 
+**Superseded (2026-10): the "Rig gear (beta)" switch in Quick Duel settings replaced `?traps=1`, and deals the 20-gear set's starter rig — see `DESIGN_TRAP_CARDS.md` §7.** What follows is the experiment as it was.
+
 `battle.html?traps=1` **on the dev server only** (`isDevServer()`, the same gate
 as every dev affordance) deals quick duels with traps. Story duels never have
 them — a campaign win mints a card, and its rules are not an experiment.

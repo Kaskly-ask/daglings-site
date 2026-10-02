@@ -26,6 +26,8 @@
  * argument and has no idea where they came from.
  */
 
+import { rigProblems as rigRules } from "./battle-engine.js";
+
 const STORAGE_PREFIX = "daglings.decks.v1:";
 
 /**
@@ -205,6 +207,13 @@ export function addCard(address, deckId, serial, label = null) {
  *
  *   size     — not 50 cards. Add or remove some.
  *   missing  — lists cards the wallet no longer holds. Replace them.
+ *   rig      — the deck's RIG PILE, if it has one, breaks the gear rules: at
+ *              most 6 gear, at most 2 of any one (js/battle-engine.js
+ *              rigProblems — the same rule the engine deals by). The rig is
+ *              kept apart from the 50 and never counts toward them. Gear is a
+ *              beta and nothing builds a rig into a deck yet; the rule is here
+ *              so the first thing that does cannot save an illegal one as
+ *              playable.
  *
  * An invalid deck still SAVES. Building a deck is a process, and a builder
  * that refused to remember 37 cards until you found the other 13 would be
@@ -212,12 +221,13 @@ export function addCard(address, deckId, serial, label = null) {
  *
  * @param {object} deck
  * @param {Set<string>} ownedSerials
- * @returns {{size: number, missing: string[], valid: boolean, reason: string|null}}
+ * @returns {{size: number, missing: string[], rig: string[], valid: boolean, reason: string|null}}
  */
 export function validateDeck(deck, ownedSerials) {
   const cards = deck?.cards ?? [];
   const missing = cards.filter((s) => !ownedSerials.has(s));
   const size = cards.length;
+  const rig = deck?.rig != null ? rigRules(deck.rig) : [];
   let reason = null;
   if (missing.length) {
     reason = `${missing.length} card${missing.length === 1 ? "" : "s"} in this deck ${
@@ -228,8 +238,10 @@ export function validateDeck(deck, ownedSerials) {
       size < DECK_SIZE
         ? `${DECK_SIZE - size} more card${DECK_SIZE - size === 1 ? "" : "s"} needed.`
         : `${size - DECK_SIZE} card${size - DECK_SIZE === 1 ? "" : "s"} too many.`;
+  } else if (rig.length) {
+    reason = rig[0];
   }
-  return { size, missing, valid: reason === null, reason };
+  return { size, missing, rig, valid: reason === null, reason };
 }
 
 /* ========================================================================

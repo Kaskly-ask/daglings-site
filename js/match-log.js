@@ -57,10 +57,12 @@ export const LOG_VERSION_RULES = 2;
  *                               and only when true, so a trap-less record is the
  *                               record it always was.
 
+ * @param {Array} [o.rig]        the rig gear newGame was dealt with (one list for
+ *                               both sides, or [mine, theirs]); implies traps
  * @param {object} [o.rules]     the per-game rules newGame was given, if any
  * @param {boolean} [o.banking]  whether the AI banked (js/ai-bank.js)
  */
-export function newLog({ seed, decks, names, aiPlayer = 1, tier = null, rules = null, banking = false, traps = false }) {
+export function newLog({ seed, decks, names, aiPlayer = 1, tier = null, rules = null, banking = false, traps = false, rig = null }) {
   const r = E.normaliseRules(rules);
   const log = {
     v: r || banking ? LOG_VERSION_RULES : LOG_VERSION,
@@ -68,7 +70,9 @@ export function newLog({ seed, decks, names, aiPlayer = 1, tier = null, rules = 
     seed: E.isSeed256(seed) ? seed : seed >>> 0,
     names: names ? [...names] : undefined,
     decks: decks ? decks.map((d) => d.map((spec) => ({ ...spec }))) : undefined,
-    ...(traps ? { traps: true } : {}),
+    ...(traps || rig ? { traps: true } : {}),
+    // The rig gear each side was dealt from — an input like the seed.
+    ...(rig ? { rig: JSON.parse(JSON.stringify(rig)) } : {}),
     ai: { player: aiPlayer, tier },
     actions: [],
   };
@@ -93,6 +97,7 @@ const gameOf = (log) => ({
   rules: log.rules,
   // Explicit either way, so a record never inherits whatever CONFIG.traps says today.
   traps: !!log.traps,
+  rig: log.rig ?? null,
 });
 
 /**

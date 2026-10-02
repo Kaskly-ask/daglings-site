@@ -368,6 +368,15 @@ for (const [atk, def, expect] of [[3, 5, 'attacker dies'], [5, 5, 'nothing'], [7
   assert.deepEqual(bad.missing, ['gone']);
   assert(/no longer in your wallet/.test(bad.reason));
 
+  // The rig pile: kept apart from the 50, at most 6 gear and 2 of any one.
+  assert.equal(validateDeck({ cards: full, rig: E.STARTER_RIG }, new Set(full)).valid, true, 'a 50 with a legal rig plays');
+  assert.equal(validateDeck({ cards: full, rig: [] }, new Set(full)).valid, true, 'an empty rig is legal');
+  const sevenRig = validateDeck({ cards: full, rig: [...E.STARTER_RIG, 'sapwell'] }, new Set(full));
+  assert.equal(sevenRig.valid, false); assert(/at most 6/.test(sevenRig.reason));
+  const threeOf = validateDeck({ cards: full, rig: ['tripwire', 'tripwire', 'tripwire'] }, new Set(full));
+  assert.equal(threeOf.valid, false); assert(/At most 2 of Tripwire/.test(threeOf.reason));
+  assert.equal(validateDeck({ cards: full, rig: ['tripwire', 'tripwire'] }, new Set(full)).size, SIZE, 'gear never counts toward the 50');
+
   // activeDeckSpecs never half-answers: no active deck is a reason, not a throw.
   const none = activeDeckSpecs(null, []);
   assert.equal(none.ok, false);
@@ -842,6 +851,140 @@ for (const [atk, def, expect] of [[3, 5, 'attacker dies'], [5, 5, 'nothing'], [7
   }
   console.log('eight traps ok — each trigger, each effect, one per event');
 
+  // ---- 2c. the gear set: twenty, and the rig ---------------------------------
+  { // The set (DESIGN_TRAP_CARDS §3): four a type, one per trigger, two common and two rare.
+    const keys = Object.keys(E.TRAPS);
+    assert.equal(keys.length, 20, 'the set is twenty gear');
+    for (const type of ['Heat', 'Root', 'Ground', 'Surge', 'Coolant']) {
+      const mine = keys.filter((k) => E.TRAPS[k].type === type);
+      assert.equal(mine.length, 4, `${type} has four gear`);
+      assert.deepEqual(mine.map((k) => E.TRAPS[k].trigger).sort(), ['attack', 'direct', 'evolve', 'play'], `${type} answers each trigger once`);
+      assert.deepEqual(mine.map((k) => E.TRAPS[k].rarity).sort(), ['common', 'common', 'rare', 'rare'], `${type}: two common, two rare`);
+    }
+    for (const k of keys) assert(E.TRAPS[k].text && E.TRAPS[k].flavor && E.TRAPS[k].name, `${k} lacks its text`);
+    assert(E.TRAP_SET.every((k) => E.TRAPS[k]), 'the experiment set is part of the twenty');
+    // The rig rules: six at most, two of any one, real gear only.
+    assert.deepEqual(E.rigProblems(E.STARTER_RIG), []);
+    assert.equal(E.STARTER_RIG.length, E.RIG_MAX);
+    for (const type of ['Heat', 'Root', 'Ground', 'Surge', 'Coolant']) assert(E.STARTER_RIG.some((k) => E.TRAPS[k].type === type), `starter rig: no ${type}`);
+    assert(E.STARTER_RIG.some((k) => E.TRAPS[k].rarity === 'rare') && E.STARTER_RIG.some((k) => E.TRAPS[k].rarity === 'common'), 'starter rig: commons and rares');
+    assert.deepEqual(E.rigProblems(['tripwire', 'tripwire']), [], 'two copies are allowed');
+    assert.equal(E.rigProblems(['tripwire', 'tripwire', 'tripwire']).length, 1, 'three copies are not');
+    assert.equal(E.rigProblems([...E.STARTER_RIG, 'sapwell']).length, 1, 'seven gear is one too many');
+    assert.equal(E.rigProblems(['tripwire', 'sparkit']).length, 1, 'a Dagling is not gear');
+    assert.throws(() => E.newGame({ seed: 3, rig: ['tripwire', 'tripwire', 'tripwire'] }), /At most 2/);
+    // A rig deals that rig, and only that rig; its composition is public, its order is not.
+    const g = E.newGame({ seed: 9, rig: [E.STARTER_RIG, ['sapwell', 'sapwell', 'keystone']] });
+    const pile = (p) => [...g.players[p].trapDeck, ...g.players[p].trapHand].map((id) => g.trapCards[id].trap).sort();
+    assert.deepEqual(pile(0), E.STARTER_RIG.slice().sort());
+    assert.deepEqual(pile(1), ['keystone', 'sapwell', 'sapwell']);
+    assert.deepEqual(g.players[1].rig, ['keystone', 'sapwell', 'sapwell']);
+    assert.equal(E.newGame({ seed: 9, traps: true }).players[0].rig, undefined, 'a rig-less trap game is the experiment it was');
+    // The Dagling deal is the same with or without gear.
+    assert.deepEqual(g.players[0].hand.map((id) => g.cards[id].species), E.newGame({ seed: 9 }).players[0].hand.map((id) => E.newGame({ seed: 9 }).cards[id].species));
+  }
+  { // Slag Dam: a play costs its player 2. Flashover: an evolution costs 4.
+    const { s: st } = setup([], []);
+    const id = handCard(st, 0, 'sparkit', 2);
+    const r2 = E.dispatch(arm(st, 1, ['slagdam']), { type: 'play', player: 0, cardId: id, mode: 'attack' });
+    assert.equal(r2.state.players[0].life, 48);
+    const { s: s2, a: A } = setup([['sparkit', 1, 1, 'attack']], []);
+    const id2 = handCard(s2, 0, 'voltrahound', 10);
+    const r3 = E.dispatch(arm(s2, 1, ['slagdam', 'flashover']), { type: 'play', player: 0, cardId: id2, mode: 'attack', sacrifice: A[0] });
+    assert.deepEqual(spent(r3.state, 1), ['flashover'], 'an evolution is not a play');
+    assert.equal(r3.state.players[0].life, 46);
+  }
+  { // Burrline: steals one block, and the first attacker loses Guard for good.
+    const { s: st, a: A, b: B } = setup([['sprigbyte', 7, 1, 'attack']], [['sparkit', 4, 4, 'attack']]);
+    st.cards[A[0]].ability = { trigger: 'static', prim: 'guard' };
+    st.players[0].bank = 3; st.players[1].bank = 0;
+    const r2 = attack(arm(st, 1, ['burrline']), [A[0]], B[0]);
+    assert.equal(r2.state.players[0].bank, 2);
+    assert.equal(r2.state.players[1].bank, 1);
+    assert.equal(E.hasGuard(r2.state.cards[A[0]]), false, 'its Guard is gone');
+  }
+  { // The four direct answers: Sapwell banks 2, Shale Wall −3 ATK, Overload swaps, Hoarfront halves and freezes.
+    const direct = (key, atk, def) => {
+      const { s: st, a: A } = setup([['cindercub', atk, def, 'attack']], []);
+      st.players[1].bank = 0;
+      return { r: attack(arm(st, 1, [key]), [A[0]], 'player'), A };
+    };
+    let { r: r2 } = direct('sapwell', 9, 0);
+    assert.equal(r2.state.players[1].bank, 2); assert.equal(r2.state.players[1].life, 41);
+    ({ r: r2 } = direct('shalewall', 9, 0));
+    assert.equal(r2.state.players[1].life, 44, 'a 9 lands as a 6');
+    ({ r: r2 } = direct('overload', 9, 1));
+    assert.equal(r2.state.players[1].life, 49, 'a 9/1 hits as a 1/9');
+    const o = direct('hoarfront', 9, 0);
+    assert.equal(o.r.state.players[1].life, 46, 'half of 9, rounded down');
+    assert.equal(o.r.state.cards[o.A[0]].frozenUntil, o.r.state.turn + 2);
+    // The swap lasts the turn and no longer.
+    const { r: r3, A: A3 } = direct('overload', 9, 1);
+    const after = E.dispatch(r3.state, { type: 'endTurn', player: 0 }).state;
+    assert.equal(E.effAtk(after.cards[A3[0]]), 9);
+  }
+  { // Canopy Lock: an evolution loses up to 2 banked blocks. Keystone: +1 DEF to every Dagling of yours, this turn.
+    const { s: st, a: A, b: B } = setup([['sparkit', 1, 1, 'attack']], [['sparkit', 0, 4, 'defense'], ['sprigbyte', 1, 3, 'defense']]);
+    const id = handCard(st, 0, 'voltrahound', 10);
+    st.players[0].bank = 9;
+    const r2 = E.dispatch(arm(st, 1, ['canopylock']), { type: 'play', player: 0, cardId: id, mode: 'attack', sacrifice: A[0] });
+    const plain = (() => { const o = setup([['sparkit', 1, 1, 'attack']], []); const i = handCard(o.s, 0, 'voltrahound', 10); o.s.players[0].bank = 9;
+      return E.dispatch(o.s, { type: 'play', player: 0, cardId: i, mode: 'attack', sacrifice: o.a[0] }).state.players[0].bank; })();
+    assert.equal(r2.state.players[0].bank, Math.max(0, plain - 2));
+    const { s: s2, a: A2, b: B2 } = setup([['sparkit', 1, 1, 'attack']], [['sparkit', 0, 4, 'defense'], ['sprigbyte', 1, 3, 'defense']]);
+    const id2 = handCard(s2, 0, 'voltrahound', 10);
+    s2.players[0].bank = 9;
+    const r3 = E.dispatch(arm(s2, 1, ['keystone']), { type: 'play', player: 0, cardId: id2, mode: 'attack', sacrifice: A2[0] });
+    assert.equal(E.effDef(r3.state.cards[B2[0]]), 5);
+    assert.equal(E.effDef(r3.state.cards[B2[1]]), 4);
+    const next = E.dispatch(r3.state, { type: 'endTurn', player: 0 }).state;
+    assert.equal(E.effDef(next.cards[B2[0]]), 4, 'this turn only');
+    void B;
+  }
+  { // Gravel Bed: a play turns face-up in defense. Short Circuit: an evolution does, and cannot attack.
+    const { s: st } = setup([], []);
+    const id = handCard(st, 0, 'sparkit', 2);
+    const r2 = E.dispatch(arm(st, 1, ['gravelbed']), { type: 'play', player: 0, cardId: id, mode: 'attack', faceDown: true });
+    assert.equal(r2.state.cards[id].faceDown, false); assert.equal(r2.state.cards[id].mode, 'defense');
+    const { s: s2, a: A } = setup([['sparkit', 1, 1, 'attack']], []);
+    const id2 = handCard(s2, 0, 'voltrahound', 10);
+    s2.players[0].bank = 30;
+    const r3 = E.dispatch(arm(s2, 1, ['shortcircuit']), { type: 'play', player: 0, cardId: id2, mode: 'attack', sacrifice: A[0], rush: true });
+    assert(!r3.error, r3.error);
+    assert.equal(r3.state.cards[id2].mode, 'defense');
+    assert(E.attackReason(r3.state, r3.state.cards[id2]), 'a short-circuited evolution cannot attack this turn');
+  }
+  { // Brine Trap: a play is frozen through its owner's next turn; an evolution is not a play.
+    const { s: st } = setup([], []);
+    const id = handCard(st, 0, 'sparkit', 2);
+    const r2 = E.dispatch(arm(st, 1, ['brinetrap']), { type: 'play', player: 0, cardId: id, mode: 'attack' });
+    assert.equal(r2.state.cards[id].frozenUntil, r2.state.turn + 2);
+  }
+  { // A rig game replays from its record, and the rig is an input like the seed.
+    const pool0 = (await import("../js/battle-pool.js")).registerRoster(JSON.parse(readFileSync(new URL("data/daglings.json", root), "utf8")));
+    const seed = 17, decks = [pool0.deckFor(seed ^ 1), pool0.deckFor(seed ^ 2)], names = ['A', 'B'];
+    const log = newLog({ seed, decks, names, aiPlayer: 1, tier: 'hard', rig: E.STARTER_RIG });
+    let st = E.newGame({ seed, names, decks, rig: E.STARTER_RIG });
+    let n = 0;
+    while (!st.over && n++ < 4000) {
+      const p = st.discardDue != null ? st.discardDue : st.active;
+      const a = AI.next(st, p, { tier: p === 1 ? 'hard' : 'medium' });
+      const r2 = E.dispatch(st, a);
+      if (r2.error) { const pass = { type: 'endTurn', player: st.active }; record(log, pass); st = E.dispatch(st, pass).state; continue; }
+      record(log, a); st = r2.state;
+    }
+    assert.deepEqual(log.rig, E.STARTER_RIG);
+    const again = replay(JSON.parse(JSON.stringify(log)));
+    assert(again.ok, again.error);
+    assert.deepEqual(again.state.trapCards, st.trapCards);
+    const checked = replayWithAI(JSON.parse(JSON.stringify(log)), AI);
+    assert(checked.ok, checked.error);
+    const { rig: _r, ...noRig } = log;
+    const legacy = replay(noRig);
+    assert(!legacy.ok || JSON.stringify(legacy.state.trapCards) !== JSON.stringify(st.trapCards), 'a rig game replayed the same without its rig');
+  }
+  console.log('gear set ok — twenty, the rig rules, the twelve new effects, a rig game replays');
+
   const roster = JSON.parse(readFileSync(new URL('data/daglings.json', root), 'utf8'));
   const { registerRoster } = await import('../js/battle-pool.js');
   const pool = registerRoster(roster);
@@ -865,7 +1008,9 @@ for (const [atk, def, expect] of [[3, 5, 'attacker dies'], [5, 5, 'nothing'], [7
       for (const id in t.trapCards) {
         const tc = t.trapCards[id];
         if (!isTrapHidden(tc, viewer)) continue;
-        tc.trap = E.TRAP_SET[(E.TRAP_SET.indexOf(tc.trap) + 3 + nt) % E.TRAP_SET.length];
+        // Over all twenty gear, so a rig game's hidden gear can become anything.
+        const ALL = Object.keys(E.TRAPS);
+        tc.trap = ALL[(ALL.indexOf(tc.trap) + 3 + nt) % ALL.length];
         nt++;
       }
       return { state: t, changed: n, trapsChanged: nt };
@@ -883,18 +1028,24 @@ for (const [atk, def, expect] of [[3, 5, 'attacker dies'], [5, 5, 'nothing'], [7
        depends on the decks the roster deals, and the 2026-09 intake (122
        species) moved them. The bar — 8 positions — is the check; the seeds are
        just where to look. */
-    for (const seed of [20260927, 8, 101, 4321, 77777, 3, 14, 5, 9, 21, 99, 2024, 31337, 42, 7, 1000]) {
-      let g = E.newGame({ seed, names: ['You', 'Rival'], decks: [pool.deckFor(seed ^ 1), pool.deckFor(seed ^ 2)], traps: true });
+    /* Half the seeds deal the beta's STARTER RIG instead of the experiment's
+       eight: a rig's composition is public and the AI's risk reads it, so the
+       tamper must leave the AI unmoved there too. */
+    let rigProbes = 0;
+    for (const [si, seed] of [20260927, 8, 101, 4321, 77777, 3, 14, 5, 9, 21, 99, 2024, 31337, 42, 7, 1000].entries()) {
+      const withRig = si % 2 === 1;
+      let g = E.newGame({ seed, names: ['You', 'Rival'], decks: [pool.deckFor(seed ^ 1), pool.deckFor(seed ^ 2)], ...(withRig ? { rig: E.STARTER_RIG } : { traps: true }) });
       let found = 0;
       for (let i = 0; i < 500 && !g.over && found < 2 && probes.length < 10; i++) {
         const p = g.discardDue != null ? g.discardDue : g.active;
-        if (i % 5 === 0 && wanted(g, g.active)) { probes.push({ s: g, viewer: g.active }); found++; }
+        if (i % 5 === 0 && wanted(g, g.active)) { probes.push({ s: g, viewer: g.active }); found++; if (withRig) rigProbes++; }
         const r2 = E.dispatch(g, AI.next(g, p, { tier: 'medium' }));
         if (r2.error) break;
         g = r2.state;
       }
     }
     assert(probes.length >= 8, `only ${probes.length} probe positions with a set rival trap`);
+    assert(rigProbes >= 3, `only ${rigProbes} probe positions from a starter-rig game`);
 
     let traps = 0, moves = 0;
     for (const { s: st, viewer } of probes) {
@@ -923,7 +1074,7 @@ for (const [atk, def, expect] of [[3, 5, 'attacker dies'], [5, 5, 'nothing'], [7
         trapRisk(st, viewer, { type: 'attack', player: viewer, attackers: ['z'], target }), 'trap risk read a hidden trap');
     }
     assert(moves > probes.length, 'the probes only ever drew — no decision was exercised');
-    console.log(`ai hidden-information with traps ok — ${probes.length} positions, ${traps} hidden traps rewritten, all 4 tiers unmoved`);
+    console.log(`ai hidden-information with traps ok — ${probes.length} positions (${rigProbes} with the starter rig), ${traps} hidden traps rewritten, all 4 tiers unmoved`);
   }
 
   // ---- 4. a duel with traps replays ----------------------------------------

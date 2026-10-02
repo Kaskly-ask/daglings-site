@@ -119,15 +119,31 @@ function loadMode() {
 
 let mode = loadMode();
 
-/* ---- trap cards: a dev-only experiment ----------------------------------
-   `?traps=1` on the dev server deals QUICK duels with trap cards
-   (CONFIG.traps in the engine, which ships off; design in
-   docs/private/ops/DESIGN_TRAPS.md). Gated on isDevServer() like every other
-   dev affordance, so the query string does nothing on daglings.com. A Story
-   duel never has traps: it can mint a card, and its rules are not an
-   experiment. Resolved once at boot, before the first deal. */
-const wantTraps = new URLSearchParams(location.search).get("traps") === "1";
-let trapsDev = false;
+/* ---- rig gear: a beta ----------------------------------------------------
+   "Rig gear (beta)" in the Quick Duel settings deals both sides the same fixed
+   STARTER RIG (js/battle-engine.js STARTER_RIG) — six gear, every type, commons
+   and rares. Off by default and remembered. Gear is a beta and nothing more:
+   it is not minted, not in packs, never in a wallet, and never in a Story duel
+   (a campaign win mints a card, so its rules are not a beta). The design is
+   docs/private/ops/DESIGN_TRAP_CARDS.md; the numbers are in its §7.
+
+   Like the difficulty, the choice is the PREFERENCE and a game keeps what it
+   was dealt with: turning gear on or off mid-duel says when it takes over —
+   unless nothing has been played yet, in which case it simply deals again.
+   (This replaced the dev-only `?traps=1` the experiment was reached by.) */
+const GEAR_KEY = "daglings.battle.gear.v1";
+function loadGear() {
+  try {
+    return localStorage.getItem(GEAR_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+let gearPref = loadGear();
+/* WHERE GEAR FEEDBACK GOES. Empty on purpose until the owner names an address:
+   the link still opens a message with the gear filled in, and the reader
+   chooses who it goes to. Never a personal address in public source. */
+const FEEDBACK_TO = "";
 /** True once renderTraps has drawn over the static placeholders. */
 let trapsDrawn = false;
 let storyMounted = false;
@@ -142,6 +158,24 @@ function setTier(id) {
   } catch {
     /* Unremembered is survivable; unusable is not. */
   }
+  render();
+}
+
+function setGear(on) {
+  gearPref = !!on;
+  try {
+    localStorage.setItem(GEAR_KEY, gearPref ? "on" : "off");
+  } catch {
+    /* Unremembered is survivable. */
+  }
+  if (campaign) return render();
+  // Nothing played yet: deal again, so the switch does what it says now.
+  if (S && !S.over && matchLog && matchLog.actions.length === 0) {
+    newGame();
+    say(gearPref ? "Rig gear on — dealt again with the starter rig." : "Rig gear off — dealt again without it.");
+    return render();
+  }
+  say(`Rig gear ${gearPref ? "joins" : "leaves"} from your next duel. New game is right there.`);
   render();
 }
 
@@ -266,14 +300,14 @@ function newGame() {
   barks = T ? T.newBarkMemory() : null;
   barkCtx = campaign && Story?.barkContext ? Story.barkContext(campaign.id) : { rotation: 0, heard: new Set() };
   bubble(null);
-  const traps = trapsDev && !campaign;
+  const rig = gearPref && !campaign ? E.STARTER_RIG : null;
   S = E.newGame({
     seed,
     names: ["You", campaign ? campaign.name : "Rival"],
     // Outside the campaign the rival draws a generated deck from the same pool.
     decks,
-    // Only when on, so a trap-less deal is the call it always was.
-    ...(traps ? { traps: true } : {}),
+    // Only when on, so a gear-less deal is the call it always was.
+    ...(rig ? { rig } : {}),
   });
   /* Every duel writes itself down. Nothing on this page reads it back yet —
      the campaign will hand it to a server, which replays it rather than
@@ -286,7 +320,7 @@ function newGame() {
     names: ["You", campaign ? campaign.name : "Rival"],
     aiPlayer: CPU,
     tier: gameTier,
-    traps,
+    rig,
   });
   if (campaign) matchLog.duelist = campaign.id;
   /* This duel's music: chosen now, started by the first tap on the board
@@ -591,6 +625,7 @@ root.addEventListener("click", (e) => {
       else if (S.active === HUMAN && !S.over) { say("Already drew this turn."); render(); }
       return;
     case "tier": return setTier(d.tier);
+    case "gear": return setGear(!gearPref);
     case "mode-switch": return void setMode(d.mode);
     case "story-leave": return leaveCampaign();
     case "cancel": resetSel(); say(myTurn() ? "Cancelled." : ui.msg); render(); return;
@@ -789,6 +824,7 @@ function render() {
   renderLane();
   renderLog();
   renderDifficulty();
+  renderGear();
   renderSheet();
   /* The loaner is NAMED in the seed line too, not only in the note below it.
      `deckName` is otherwise only set for a deck the player built, so a loaner
@@ -1259,21 +1295,85 @@ function renderTraps() {
       side.replaceChildren(el("span", "dg-traphand__count", `Trap hand ${pl.trapHand.length} · pile ${pl.trapDeck.length}`));
       continue;
     }
+    /* YOUR GEAR IS A TEXT-ONLY PLACEHOLDER CARD, marked BETA: no art exists
+       yet, and a card that pretended to have some would be the mocked card the
+       rules page refuses. The whole card is the control — tap it to set it. */
     const buttons = pl.trapHand.map((id) => {
       const t = E.TRAPS[S.trapCards[id].trap];
       const err = myTurn() ? E.checkSetTrap(S, { type: "setTrap", player: HUMAN, cardId: id }) : "Not your turn.";
-      const b = el("button", "dg-traphand__btn btn btn--small cut");
+      const b = el("button", `dg-traphand__btn dg-gear dg-gear--${t.type.toLowerCase()}`);
       b.type = "button";
       b.dataset.act = "set-trap";
       b.dataset.id = id;
       b.disabled = !!err;
-      b.title = `${t.name} (${t.type}) — ${E.TRIGGER_LABEL[t.trigger]}. ${t.text}${err ? `
-${err}` : ""}`;
-      b.append(`Set ${t.name}`, el("small", null, `${t.type} · ${E.TRIGGER_LABEL[t.trigger]} · ${E.CONFIG.trapCost}`));
+      b.title = `${t.name} — ${t.text}${err ? `\n${err}` : ""}`;
+      const head = el("span", "dg-gear__head");
+      head.append(el("b", "dg-gear__name", t.name), el("span", "dg-gear__beta", "Beta"));
+      b.append(
+        head,
+        el("span", "dg-gear__meta", `Rig · ${t.type} · ${t.rarity}`),
+        el("span", "dg-gear__trigger", E.TRIGGER_LABEL[t.trigger]),
+        el("span", "dg-gear__text", t.text),
+        el("span", "dg-gear__cost", err && myTurn() ? err : `Set · ${E.CONFIG.trapCost} block`)
+      );
       return b;
     });
-    side.replaceChildren(el("span", "dg-traphand__count", `Traps · pile ${pl.trapDeck.length}`), ...buttons);
+    side.replaceChildren(el("span", "dg-traphand__count", `Rig gear · pile ${pl.trapDeck.length}`), ...buttons);
   }
+}
+
+/**
+ * The "Rig gear (beta)" box: the switch, what it deals, and where to say what
+ * you thought of it.
+ *
+ * The feedback link is a prefilled message naming the gear in THIS duel — the
+ * rig, what you set, and everything that sprang, on both sides (a sprung gear
+ * is public; a rival's set gear is never named, here or anywhere).
+ */
+function renderGear() {
+  const host = $("dg-gear");
+  if (!host) return;
+  if (campaign) {
+    host.replaceChildren(el("p", "dg-gear-box__blurb", "Story duels are played without rig gear."));
+    return;
+  }
+  const on = gearPref;
+  const toggle = el("button", "pill cut dg-gear-box__toggle");
+  toggle.type = "button";
+  toggle.dataset.act = "gear";
+  toggle.setAttribute("aria-pressed", String(on));
+  toggle.append(`Rig gear ${on ? "on" : "off"}`, el("span", "dg-gear__beta", "Beta"));
+  const blurb = el(
+    "p",
+    "dg-gear-box__blurb",
+    "Both sides play the same starter rig of six. Gear is a beta: it is not minted, not in packs, and not in Story duels."
+  );
+  const list = el("p", "dg-gear-box__rig", `Starter rig: ${E.STARTER_RIG.map((k) => E.TRAPS[k].name).join(", ")}.`);
+  const mail = el("a", "dg-gear-box__feedback", "Send feedback on rig gear");
+  mail.href = gearFeedbackHref();
+  host.replaceChildren(toggle, blurb, list, mail);
+}
+
+/** A mailto: with the subject and the gear in this duel already written. */
+function gearFeedbackHref() {
+  const lines = ["Rig gear (beta) feedback", ""];
+  const name = (id) => E.TRAPS[S.trapCards[id].trap]?.name ?? "?";
+  if (S && E.trapsOn(S)) {
+    const me = S.players[HUMAN], them = S.players[CPU];
+    const mine = [...me.trapSpent, ...me.trapSlots.filter(Boolean)].map(name);
+    lines.push(
+      `Rig: ${(me.rig ?? []).map((k) => E.TRAPS[k].name).join(", ")}`,
+      `I set: ${mine.length ? mine.join(", ") : "none"}`,
+      `Sprang for me: ${me.trapSpent.map(name).join(", ") || "none"}`,
+      `Sprang for the rival: ${them.trapSpent.map(name).join(", ") || "none"}`,
+      `Duel: turn ${S.turn}, ${S.over ? (S.draw ? "a draw" : S.winner === HUMAN ? "I won" : "I lost") : "in progress"}, ${AI.TIERS.find((t) => t.id === gameTier)?.label ?? gameTier}`
+    );
+  } else {
+    lines.push("Rig gear was off in this duel.");
+  }
+  lines.push("", "What I thought:", "");
+  const q = `subject=${encodeURIComponent("Daglings rig gear beta — feedback")}&body=${encodeURIComponent(lines.join("\n"))}`;
+  return `mailto:${FEEDBACK_TO}?${q}`;
 }
 
 function renderHand() {
@@ -1641,7 +1741,6 @@ try {
    deck built or activated mid-game is picked up by the NEXT new game. The
    only deal this drives is the first one. */
 let dealt = false;
-if (wantTraps) trapsDev = await isDevServer().catch(() => false);
 onWallet(async (state) => {
   wallet = state;
   holdings = state.connected ? await getHoldings() : [];

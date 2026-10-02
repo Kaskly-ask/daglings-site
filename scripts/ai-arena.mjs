@@ -1,7 +1,7 @@
 /**
  * DAGLINGS — AI tier arena.
  *
- *   node scripts/ai-arena.mjs [games] [--tiers easy,hard,ultra] [--budget 400] [--traps]
+ *   node scripts/ai-arena.mjs [games] [--tiers easy,hard,ultra] [--budget 400] [--traps | --rig starter]
  *       [--economy flat2|ramp-short|ramp-4x3] [--blocks N] [--ramp 2,2,3,3,4]
  *       [--evolve-div D] [--banking] [--json out.json]
  *
@@ -54,7 +54,10 @@ const flag = (name, fallback) => {
 const TIERS = flag("tiers", "easy,hard,ultra").split(",").filter(Boolean);
 const BUDGET = Number(flag("budget", String(AI.BUDGET)));
 const BASE = "medium";
-const TRAPS = args.includes("--traps");
+/* `--rig starter` deals the beta's STARTER_RIG to both seats (rig gear, the
+   switch on the battle page); `--traps` the experiment's fixed eight. */
+const RIG = flag("rig", null) === "starter" ? E.STARTER_RIG : null;
+const TRAPS = args.includes("--traps") || !!RIG;
 const ECON = economyFlags(args);
 const JSON_OUT = flag("json", null);
 /** "hard+bank" -> tier hard, banking on for that seat. */
@@ -90,7 +93,7 @@ function play(tiers, seed, stats, humanSeat) {
     seed,
     names: [tiers[0], tiers[1]],
     decks: [pool.deckFor(seed ^ 0x51ed270b), pool.deckFor(seed ^ 0x9e3779b9)],
-    ...(TRAPS ? { traps: true } : {}),
+    ...(RIG ? { rig: RIG } : TRAPS ? { traps: true } : {}),
     rules: ECON.rules,
   });
   let guard = 0;

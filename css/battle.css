@@ -362,6 +362,86 @@
   color: var(--faint);
 }
 
+/* RIG GEAR (beta) — a TEXT-ONLY placeholder card, because no gear art exists
+   yet: name and BETA tag, "Rig · type · rarity", its trigger, its rules, and
+   what setting it costs. The type colour is the edge, never a fill. */
+#dg-battle .dg-gear {
+  --gear: var(--teal);
+  display: grid;
+  gap: 3px;
+  width: min(100%, 190px);
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--gear) 55%, transparent);
+  border-left-width: 3px;
+  background: var(--panel-2);
+  color: var(--ink);
+  text-align: left;
+  font: 400 11px/1.35 "IBM Plex Sans", system-ui, sans-serif;
+  cursor: pointer;
+}
+#dg-battle .dg-gear:disabled { cursor: default; opacity: 0.72; }
+#dg-battle .dg-gear:not(:disabled):hover { border-color: var(--gear); }
+#dg-battle .dg-gear--heat { --gear: #ff6a3d; }
+#dg-battle .dg-gear--root { --gear: #6fe06a; }
+#dg-battle .dg-gear--ground { --gear: #d9a441; }
+#dg-battle .dg-gear--surge { --gear: #ffd23f; }
+#dg-battle .dg-gear--coolant { --gear: #3fd9ff; }
+#dg-battle .dg-gear__head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+#dg-battle .dg-gear__name { font: 600 13px "Chakra Petch", system-ui, sans-serif; }
+#dg-battle .dg-gear__beta {
+  font: 600 9px "Chakra Petch", system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border: 1px solid color-mix(in srgb, var(--dg-warn, #ffd23f) 60%, transparent);
+  color: var(--dg-warn, #ffd23f);
+}
+#dg-battle .dg-gear__meta,
+#dg-battle .dg-gear__trigger {
+  font: 600 10px "Chakra Petch", system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+#dg-battle .dg-gear__trigger { color: var(--gear); }
+#dg-battle .dg-gear__cost { font-size: 10px; color: var(--faint); }
+
+/* YOUR GEAR IS A ROW UNDER YOUR TRAP SLOTS, at every width: beside them, in
+   the piles' narrow column, two cards of rules text stacked into a tower that
+   pushed your whole side of the board apart. The rival's side is one line of
+   counts and stays where it was. No chamfer: a card of text has text in its
+   corners. */
+#dg-battle .dg-field:has(> #dg-traphand-0.dg-traphand) { flex-wrap: wrap; }
+/* Wrapped, the trap slots would centre alone on their line and drift out from
+   under the board; on a wide table the field becomes a grid that keeps the
+   piles' column beside them, empty, as the spacer did. (At 680px and under the
+   field already wraps, by the small-screen rule below.) */
+@media (min-width: 681px) {
+  #dg-battle .dg-field:has(> #dg-traphand-0.dg-traphand) {
+    display: grid;
+    grid-template-columns: auto calc(var(--cw) * 2 + 24px);
+    justify-content: center;
+    column-gap: 14px;
+    row-gap: 10px;
+  }
+  #dg-battle .dg-field > #dg-traphand-0.dg-traphand { grid-column: 1 / -1; }
+}
+#dg-battle #dg-traphand-0.dg-traphand {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  align-items: stretch;
+  gap: 8px;
+  padding: 0 4px;
+}
+#dg-battle #dg-traphand-0 .dg-traphand__count { grid-column: 1 / -1; }
+#dg-battle #dg-traphand-0 .dg-gear { width: auto; align-content: start; }
+
+#dg-battle .dg-gear-box__toggle { display: inline-flex; align-items: center; gap: 8px; }
+#dg-battle .dg-gear-box__blurb,
+#dg-battle .dg-gear-box__rig { margin: 8px 0 0; font-size: 13px; color: var(--faint); }
+#dg-battle .dg-gear-box__feedback { display: inline-block; margin-top: 8px; font-size: 13px; color: var(--teal); }
+
 /* ==========================================================================
    HUDs
    ========================================================================== */

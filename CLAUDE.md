@@ -480,6 +480,31 @@ running `dispatch` on cloned states.
 HANDOFF §29, particularly for why Ultra is a greedy rollout and not the beam it
 started as.
 
+## Rig gear is a BETA, and nothing about it has value
+
+Trap cards became **rig gear** (`docs/private/ops/DESIGN_TRAP_CARDS.md`): twenty, four a type,
+one per trigger per type, in `TRAPS` in `js/battle-engine.js`. `CONFIG.traps` still ships
+**false**; a game has gear only when it is dealt with it, and the choice is carried in the
+state, never re-read from config.
+
+- **The switch.** "Rig gear (beta)" in the Quick Duel settings (`daglings.battle.gear.v1`,
+  off by default) deals both sides the same **`STARTER_RIG`** — six, every type, commons and
+  rares. Never in a Story duel. Gear is **not minted, not in packs, not in a wallet**: the
+  beta is a rules test, and anything that made gear an item would make it worth something.
+- **The rig pile** is up to `RIG_MAX` (6), at most `RIG_COPIES` (2) of one, apart from the
+  50. `rigProblems()` is the one rule; `newGame({ rig })` throws on an illegal rig and
+  `validateDeck()` in `js/decks.js` reports one. `newGame({ traps: true })` with no rig is
+  still the experiment's fixed eight (`TRAP_SET`), so old records replay.
+- **A rig is an input like the seed**: `newLog({ rig })` records it and replay passes it back.
+- **A rig's COMPOSITION is public in the beta** (`player.rig`) because both sides play the
+  same starter rig, and Hard/Ultra's `trapRisk` draws the unknown gear from it. Which gear
+  sits in which slot is still hidden and redacted. **When rigs become a player's own, the
+  composition becomes hidden information** and `redact()` must replace it with a prior.
+- Gear renders as a **text-only card marked BETA** — no art exists, and a card that
+  pretended to have some is the mocked card the rules page refuses.
+- `npm run gear-sim` measures all twenty (random legal rigs) and the starter rig;
+  `npm run arena -- 200 --rig starter` the tiers with gear on.
+
 ## Story Mode: the client never decides anything that is worth money
 
 Ten duelists under the Battle tab (`battle.html`, Quick Duel / Story switch).
