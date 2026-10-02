@@ -192,6 +192,7 @@ mirror) and their source names doc stays untracked.
 - `scripts/perf-deck.mjs`
 - `scripts/perf-mobile.mjs`
 - `scripts/perf-roster.mjs` — measures the pages at a synthetic roster size (HANDOFF §38).
+- `scripts/perf-lore.mjs` — profiles the lore page on the phone preset: TTI, long tasks while scrolling, live listeners, art bytes.
 - `scripts/roster-scale.test.mjs` — the pure modules at a synthetic 150-species roster; reads the private campaign data.
 - `scripts/clicks/`
 - `scripts/lib/`

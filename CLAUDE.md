@@ -129,6 +129,15 @@ markdown is the copy; the JSON is a conversion of it.
   future audio clip all key off the collection number.
 - Every block has `audio: null`; setting a path makes that entry's play button
   appear and nothing else changes. A rebuild carries existing paths across.
+- **The catalogue's cards are built near the screen and dropped far from it**
+  (`js/lore.js`, 1000px in, 3000px out, one card per frame) as still cards with
+  400px art (`createCard(…, { animate: false, thumbOnly: true })` in a
+  `staticScene`). Every row's TEXT is built at once — anchors, the TOC and
+  find-in-page need it — and the card's 5:7 slot keeps its size either way.
+  `npm run perf:lore` (phone preset by default) is how you check; HANDOFF §16
+  has the before and after. Do not add CSS containment to the slot without
+  measuring: `contain` and `content-visibility` both made scrolling WORSE
+  there, because they add compositor layers to a page of 3D cards.
 
 ## Working rule
 

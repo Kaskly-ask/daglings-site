@@ -123,6 +123,17 @@
 
 .lore__art { position: relative; }
 .lore__art .tilt-scene { width: 100%; max-width: none; }
+/* A catalogue card's slot holds its 5:7 shape whether the card is built yet or
+   not (js/lore.js builds it near the screen and drops it far from it), so the
+   text beside it never moves when that happens. */
+/* `content-visibility: auto`: a built card that is not on screen is neither
+   painted nor layered. A card is a 3D object with its own compositor layers,
+   and with a dozen built around the reader, layerizing them was 15-20 ms of
+   every scroll frame on a throttled phone. It also contains layout, so a card
+   arriving relays its own box and not the 122-row grid. Size containment
+   while skipped is safe: the slot's size is its width and ratio, never its
+   content. */
+.lore__slot { aspect-ratio: 5 / 7; width: 100%; }
 
 .lore__text { max-width: 52ch; }
 

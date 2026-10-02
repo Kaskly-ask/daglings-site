@@ -271,10 +271,18 @@ function buildArt(species, finish, card, opts) {
   if (eager) img.fetchPriority = "high";
   img.decoding = "async";
 
+  /* `thumbOnly` offers the 400px WebP and nothing else, whatever the screen's
+     density: for a long page of small cards (the lore page's 122) where an
+     800px decode per card is the cost and the reader is reading the text
+     beside it. The showcase still upgrades to the full PNG when one is opened. */
   const apply = (urls) => {
     img.src = urls.thumb;
-    img.srcset = `${urls.thumb} ${THUMB_WIDTH}w, ${urls.mid} ${MID_WIDTH}w`;
-    img.sizes = opts.sizes ?? GRID_SIZES;
+    if (opts.thumbOnly) {
+      img.removeAttribute("srcset");
+    } else {
+      img.srcset = `${urls.thumb} ${THUMB_WIDTH}w, ${urls.mid} ${MID_WIDTH}w`;
+      img.sizes = opts.sizes ?? GRID_SIZES;
+    }
     img.dataset.full = urls.full;
   };
 
@@ -585,6 +593,7 @@ function buildCornerWalls() {
  * @param {number} [opts.number]  collection number for the footer
  * @param {boolean} [opts.eager]  load first (hero): loading=eager, high priority
  * @param {string} [opts.sizes]   srcset sizes hint for grid cards
+ * @param {boolean} [opts.thumbOnly]  only the 400px art (see buildArt)
  * @returns {HTMLElement}
  */
 export function createCard(species, roll, opts = {}) {

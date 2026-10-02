@@ -23,7 +23,7 @@
 import { mountChrome } from "./chrome.js";
 import { loadRoster } from "./data.js";
 import { createCard, watchFoils } from "./card.js";
-import { tilted } from "./tilt.js";
+import { tilted, staticScene } from "./tilt.js";
 import { rollFor, validateRoll } from "./roll.js";
 import { mountToc } from "./toc.js";
 import { getHoldings, subscribe as onWallet } from "./wallet.js";
@@ -207,8 +207,70 @@ function buildCard(sp, roll, finish, opts = {}) {
     showcase: true,
     ...opts,
   });
-  foils.observe(card);
+  if (opts.animate !== false) foils.observe(card);
   return card;
+}
+
+/* ------------------------------------------------------ the lazy catalogue --
+   THE CATALOGUE'S CARDS ARE BUILT NEAR THE SCREEN AND LET GO FAR FROM IT.
+   122 entries built up front was one 3.6 s task on a throttled phone before the
+   page would answer a tap (perf:lore, HANDOFF §16). Every row's TEXT is built
+   at once — the page is a read, the TOC and every #entry-NNN anchor must land,
+   and find-in-page must find — but its card is a fixed 5:7 slot until it comes
+   within NEAR of the viewport, and is removed again past FAR, so the DOM holds
+   the cards around the reader and not the whole roster. The slot keeps its
+   size either way, so building or dropping a card never moves the text.
+
+   They are STILL cards: staticScene (no tilt) and animate:false (no foil), the
+   grid rule — a 190px card beside a paragraph is scanned, not handled — and
+   400px art only (`thumbOnly`); opening one in the showcase still fetches the
+   full art. The named four further down stay tilted: four illustrations, not
+   a grid. */
+const NEAR = 1000;
+const FAR = 3000;
+const slotBuild = new WeakMap();
+let nearIO = null;
+let farIO = null;
+
+function lazySlots() {
+  nearIO?.disconnect();
+  farIO?.disconnect();
+  if (typeof IntersectionObserver !== "function") {
+    return { add: (slot) => slotBuild.get(slot)?.() };
+  }
+  /* ONE CARD PER FRAME. A fling brings several rows inside NEAR in one
+     callback, and building them all there was a 55 ms task on the throttled
+     phone; queued, each frame pays for one card and the scroll never waits. */
+  const near = new Set();
+  let pumping = false;
+  const pump = () => {
+    pumping = false;
+    for (const slot of near) {
+      near.delete(slot);
+      if (slot.isConnected && !slot.firstChild) {
+        slotBuild.get(slot)?.();
+        break;
+      }
+    }
+    if (near.size && !pumping) { pumping = true; requestAnimationFrame(pump); }
+  };
+  nearIO = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) near.add(e.target);
+      else near.delete(e.target);
+    }
+    if (near.size && !pumping) { pumping = true; requestAnimationFrame(pump); }
+  }, { rootMargin: `${NEAR}px 0px` });
+  farIO = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      // Never under an open showcase: its card is on loan, and the hole it
+      // left is where it goes back.
+      if (!e.isIntersecting && e.target.firstChild && !e.target.querySelector(".dc-showcase__hole")) {
+        e.target.textContent = "";
+      }
+    }
+  }, { rootMargin: `${FAR}px 0px` });
+  return { add: (slot) => { nearIO.observe(slot); farIO.observe(slot); } };
 }
 
 /* ---------------------------------------------------------------- layouts */
@@ -221,6 +283,7 @@ function proseSection(section) {
 
 function catalogueSection(section) {
   const list = el("div", "lore__entries");
+  const lazy = lazySlots();
   for (const id of section.blocks) {
     const block = blockById.get(id);
     const sp = speciesForEntry(id);
@@ -237,7 +300,12 @@ function catalogueSection(section) {
        with the roll seeded from the species id like every other example on
        the site, so this page and Daglabs show the same individual. */
     const art = el("div", "lore__art");
-    art.append(tilted(buildCard(sp, rollFor(sp), "plain", { sizes: "186px" })));
+    const slot = el("div", "lore__slot");
+    slotBuild.set(slot, () =>
+      slot.append(staticScene(buildCard(sp, rollFor(sp), "plain", { animate: false, thumbOnly: true })))
+    );
+    art.append(slot);
+    lazy.add(slot);
     const play = buildPlay(block);
     if (play) art.append(play);
 
