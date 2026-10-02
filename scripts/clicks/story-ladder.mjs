@@ -193,7 +193,7 @@ export async function run(page) {
   );
 
   /* WREN IS A SILHOUETTE, not a locked portrait. The dialogue doc's own rule:
-     hidden until 1-9 are beaten, so the tile must not carry her name. */
+     hidden until 1-9 are beaten, so the tile must not carry his name. */
   const last = s.tiles[9];
   r.expect(last.concealed, "the tenth rung is concealed, not merely locked");
   r.expect(

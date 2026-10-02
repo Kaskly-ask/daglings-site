@@ -959,7 +959,7 @@ they are dropped and re-decoded from the kept bytes if it is turned back on.
 
 `js/music.js`, one `<audio>` element per page. Battle duels play the two battle
 tracks (a random first pick, then alternating — never the same twice running),
-home and the deck builder play the menu track, Wren's campaign duel plays hers.
+home and the deck builder play the menu track, Wren's campaign duel plays his.
 **Which track plays where is `assets/BattleMusic/playlists.json`**; the sources
 beside it are looped by `scripts/make-music.mjs` (in `npm run assets`) into
 `assets/music/<id>.m4a` + `.ogg` and a manifest. The loop points are searched,
@@ -976,8 +976,8 @@ not chosen, with a 1 s crossfade at the seam; the waveform of every seam is in
   `element.volume`. `navigator.audioSession.type = "ambient"` honours the
   silent switch where the browser supports it.
 - **Never under a cutscene** — a `dg:scene` event from `js/cutscene.js` ducks it
-  to zero. **One exception:** a duelist with her own track (Wren) starts it at
-  half volume during her intro, and it comes up to full at the deal.
+  to zero. **One exception:** a duelist with his own track (Wren) starts it at
+  half volume during his intro, and it comes up to full at the deal.
 - **The menu track continues across home and deck** through sessionStorage
   (`daglings.music.menu.v1`); the battle page takes over and the menu resumes on
   return.

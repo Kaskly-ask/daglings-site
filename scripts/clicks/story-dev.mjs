@@ -185,13 +185,13 @@ export async function run(page) {
   if (opening) await skipScene(page);
 
   // --- a duel it opens records nothing, even a win ---------------------------
-  /* Wren's tile is open only because of Unlock all. Starting it plays her intro
+  /* Wren's tile is open only because of Unlock all. Starting it plays his intro
      and deals the duel; the win is then reported through the page's own story
      module (the same instance battle-page calls), which is what happens when a
      real duel ends. A dev duel must play the win scene and write nothing. */
   await page.evaluate((id) => document.querySelector(`.dg-duelist[data-duelist="${id}"]`)?.click(), WREN.id);
   const intro = await cutBeat(page, { timeout: 8000 });
-  r.expect(opens(intro, WREN.scenes.intro[0]), "pressing Wren's unlocked tile plays her intro", intro?.text);
+  r.expect(opens(intro, WREN.scenes.intro[0]), "pressing Wren's unlocked tile plays his intro", intro?.text);
   if (intro) await skipScene(page);
   const dealt = await until(page, () => {
     const duel = document.getElementById("dg-duel");

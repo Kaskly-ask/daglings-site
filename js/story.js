@@ -472,7 +472,7 @@ function tile(d, isBeaten) {
 
   if (concealed) {
     /* A silhouette and a question mark — the doc's own instruction. No name,
-       no title, no portrait: the last duelist is a rumour until she is not. */
+       no title, no portrait: the last duelist is a rumour until he is not. */
     frame.append(el("span", "dg-duelist__q", "?"));
     card.append(rung, frame, el("p", "dg-duelist__name", "—"), el("p", "dg-duelist__title", "Not yet found"));
     card.setAttribute("aria-label", "An unknown duelist. Beat the other nine to find them.");
