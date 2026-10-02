@@ -1,0 +1,12 @@
+{
+  "about": "Which track plays where. Hand-edited; scripts/make-music.mjs reads it and writes assets/music/manifest.json. Titles are the tracks' own names.",
+  "tracks": {
+    "controlled-low-end": { "title": "Controlled Low-End" },
+    "duel-in-the-dark": { "title": "Duel in the Dark" },
+    "mining-rig-den": { "title": "Mining Rig Den" },
+    "ticking-clocks": { "title": "Ticking Clocks" }
+  },
+  "battle": ["controlled-low-end", "duel-in-the-dark"],
+  "menu": "mining-rig-den",
+  "duelists": { "wren-achterberg": "ticking-clocks" }
+}

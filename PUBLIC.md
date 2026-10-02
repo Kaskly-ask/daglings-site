@@ -99,6 +99,8 @@ mirror) and their source names doc stays untracked.
 - `assets/pack/` (not in the mirror)
 - `assets/scene/` (not in the mirror)
 - `assets/sfx/` (not in the mirror)
+- `assets/BattleMusic/` (not in the mirror) — the music as delivered, and `playlists.json`, which says which track plays where.
+- `assets/music/` (not in the mirror) — the looped tracks the site plays, and their manifest, written by `scripts/make-music.mjs`.
 
 ## PRIVATE-STORY
 
@@ -130,6 +132,7 @@ mirror) and their source names doc stays untracked.
 **Audits, design and research.** Moved to `docs/private/ops/`.
 
 - `docs/private/ops/REPORT_BLOCK_ECONOMY.md` — the block-economy experiment: the four candidate fixes measured, and the recommendation.
+- `docs/private/ops/music-seams/` — waveform pictures of each music loop's seam, written by `scripts/make-music.mjs`.
 - `docs/private/ops/AUDIT_2026-09.md` — includes the regulatory must-do checklist for paid packs.
 - `docs/private/ops/AUDIT_SWEEP_2026-09.md`
 - `docs/private/ops/AUDIT_CUTSCENES.md`
@@ -170,6 +173,7 @@ mirror) and their source names doc stays untracked.
 - `scripts/cut-portraits.mjs`
 - `scripts/cut-scene-cutouts.mjs`
 - `scripts/make-silhouettes.mjs`
+- `scripts/make-music.mjs`
 - `scripts/intake-cut.mjs`
 - `scripts/build-roster-export.mjs`
 - `scripts/contact-sheet.mjs`

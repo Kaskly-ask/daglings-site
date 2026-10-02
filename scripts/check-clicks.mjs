@@ -67,6 +67,7 @@ const FLOWS = [
   "deck-lists.mjs",
   "daglabs-titles.mjs",
   "daglabs-pager.mjs",
+  "music.mjs",
   "deck-find.mjs",
   "story-dev.mjs",
   "battle-sheets.mjs",

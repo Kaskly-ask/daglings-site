@@ -844,6 +844,29 @@
   gap: 6px;
 }
 
+/* The Sound box: effects and music toggles (the same pills), a volume slider,
+   and what is playing. */
+#dg-battle .dg-sound__row { display: flex; flex-wrap: wrap; gap: 6px; }
+#dg-battle .dg-sound__row .pill[aria-pressed="false"] { opacity: 0.6; }
+#dg-battle .dg-sound__volrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+#dg-battle .dg-sound__vol { flex: 1; min-width: 0; accent-color: var(--teal); }
+#dg-battle .dg-sound__vol:disabled { opacity: 0.4; }
+#dg-battle .dg-sound__now {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
 #dg-battle .dg-tiers__blurb {
   margin: 10px 0 0;
   font-size: 12.5px;

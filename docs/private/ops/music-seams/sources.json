@@ -1,0 +1,9 @@
+{
+  "about": "Written by scripts/lib/freshness.mjs. What each derivative in this folder was built from: the content hashes of its inputs, its recipe, and its own hash. It is current iff all of them still match. Do not edit by hand; run npm run assets.",
+  "files": {
+    "controlled-low-end.png": {"by":"make-music","hash":"5120374a2965af23","inputs":{"assets/BattleMusic/controlled-low-end.mp3":"d224281aede44fa6"},"recipe":{"RECIPE":3,"RATE":48000,"XFADE":1,"MIN_LOOP_S":60,"LEVEL_COST":0.06,"kind":"seam","enc":"png"}},
+    "duel-in-the-dark.png": {"by":"make-music","hash":"d528f1ca8cf57bd5","inputs":{"assets/BattleMusic/duel-in-the-dark.mp3":"eba6b79177404f10"},"recipe":{"RECIPE":3,"RATE":48000,"XFADE":1,"MIN_LOOP_S":60,"LEVEL_COST":0.06,"kind":"seam","enc":"png"}},
+    "mining-rig-den.png": {"by":"make-music","hash":"b73b9981502c5d99","inputs":{"assets/BattleMusic/mining-rig-den.mp3":"095c372303d9fe67"},"recipe":{"RECIPE":3,"RATE":48000,"XFADE":1,"MIN_LOOP_S":60,"LEVEL_COST":0.06,"kind":"seam","enc":"png"}},
+    "ticking-clocks.png": {"by":"make-music","hash":"6247898b5a361abd","inputs":{"assets/BattleMusic/ticking-clocks.mp3":"979878d3ec0b6c8b"},"recipe":{"RECIPE":3,"RATE":48000,"XFADE":1,"MIN_LOOP_S":60,"LEVEL_COST":0.06,"kind":"seam","enc":"png"}}
+  }
+}

@@ -337,6 +337,8 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         ".webmanifest": "application/manifest+json; charset=utf-8",
         ".svg": "image/svg+xml; charset=utf-8",
         ".txt": "text/plain; charset=utf-8",
+        ".m4a": "audio/mp4",
+        ".ogg": "audio/ogg",
     }
 
     # KEEP-ALIVE. BaseHTTPRequestHandler speaks HTTP/1.0 by default and closes
@@ -357,7 +359,44 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):  # noqa: N802 - http.server's naming
         if self.path.split("?")[0] == "/__assets.json":
             return self.send_asset_status()
+        if self.headers.get("Range") and self.send_range():
+            return None
         return super().do_GET()
+
+    # RANGE. SimpleHTTPRequestHandler ignores Range and answers 200 with the
+    # whole file, and Chromium treats a medium served that way as unseekable.
+    # So does CLOUDFLARE PAGES -- which is why js/music.js plays every track
+    # from a blob and never streams one. This is here so that any other media
+    # element behaves locally as it would on a server that does answer 206;
+    # scripts/clicks/music.mjs puts Cloudflare's 200 back for its own check.
+    def send_range(self) -> bool:
+        m = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", "").strip())
+        path = pathlib.Path(self.translate_path(self.path))
+        if not m or not path.is_file() or m.group(1) == m.group(2) == "":
+            return False
+        size = path.stat().st_size
+        if m.group(1) == "":
+            start, end = max(0, size - int(m.group(2))), size - 1
+        else:
+            start = int(m.group(1))
+            end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+        if start >= size or start > end:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return True
+        with open(path, "rb") as f:
+            f.seek(start)
+            body = f.read(end - start + 1)
+        self.send_response(206)
+        self.send_header("Content-Type", self.guess_type(str(path)))
+        self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+        return True
 
     def do_POST(self):  # noqa: N802 - http.server's naming
         route = self.path.split("?")[0]

@@ -38,6 +38,8 @@ import * as E from "./battle-engine.js";
 import * as AI from "./battle-ai.js";
 import { newLog, record } from "./match-log.js";
 import { el } from "./dom.js";
+import * as music from "./music.js";
+import * as sound from "./sound.js";
 /* STORY MODE IS LOADED ON DEMAND, not imported here.
    It pulls in the campaign data, the ladder, the cutscene player and the card
    component's showcase path — and someone who opened this tab for a quick duel
@@ -287,6 +289,9 @@ function newGame() {
     traps,
   });
   if (campaign) matchLog.duelist = campaign.id;
+  /* This duel's music: chosen now, started by the first tap on the board
+     after the deal (js/music.js) — never before a gesture. */
+  music.battle({ board: $("dg-battle"), duelist: campaign?.id ?? null });
   ui = freshUI();
   if (deckNote) say(deckNote);
   render();
@@ -338,6 +343,7 @@ function finish(r, a) {
     armIdle();
     render();
     if (!S.over && (S.active === CPU || S.discardDue === CPU)) scheduleAI();
+    if (S.over && !before.over) music.gameOver();
     if (campaign && S.over) endCampaign();
     /* THE JOURNAL LOGS A FINISHED DUEL, won or lost.
        A streak that only counted wins would be a streak the AI decides, and rec
@@ -1568,6 +1574,49 @@ function playSheet() {
    ====================================================================== */
 
 mountChrome("battle");
+mountSound();
+
+/* ======================================================================
+   Sound: effects on/off, music on/off, music volume, now playing.
+   Wired to the controls directly (not through the delegated data-act
+   handler, which is for the game) and without stopPropagation, which inside
+   #dg-battle would kill the game's handler (CLAUDE.md).
+   ====================================================================== */
+function mountSound() {
+  const host = $("dg-sound");
+  if (!host) return;
+  const sfx = el("button", "pill cut", "");
+  sfx.type = "button";
+  sfx.dataset.sound = "sfx";
+  const mus = el("button", "pill cut", "");
+  mus.type = "button";
+  mus.dataset.sound = "music";
+  const vol = el("input", "dg-sound__vol");
+  Object.assign(vol, { type: "range", min: "0", max: "100", step: "1" });
+  vol.setAttribute("aria-label", "Music volume");
+  const now = el("p", "dg-sound__now");
+  const syncSfx = () => {
+    const on = sound.isEnabled();
+    sfx.textContent = on ? "Effects on" : "Effects off";
+    sfx.setAttribute("aria-pressed", String(on));
+  };
+  sfx.addEventListener("click", () => { sound.setEnabled(!sound.isEnabled()); syncSfx(); });
+  mus.addEventListener("click", () => music.setOn(!music.state().on));
+  vol.addEventListener("input", () => music.setVolume(Number(vol.value) / 100));
+  music.subscribe((st) => {
+    mus.textContent = st.on ? "Music on" : "Music off";
+    mus.setAttribute("aria-pressed", String(st.on));
+    vol.value = String(Math.round(st.volume * 100));
+    vol.disabled = !st.on;
+    now.textContent = st.on ? (st.title ? `Now playing: ${st.title}` : "Now playing: — (starts on your first tap)") : "Music is off.";
+  });
+  syncSfx();
+  const row = el("div", "dg-sound__row");
+  row.append(sfx, mus);
+  const volRow = el("label", "dg-sound__volrow");
+  volRow.append(el("span", null, "Volume"), vol);
+  host.append(row, volRow, now);
+}
 
 try {
   const data = await loadRoster();

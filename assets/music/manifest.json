@@ -1,0 +1,117 @@
+{
+  "about": "Written by scripts/make-music.mjs from assets/BattleMusic/playlists.json. Do not edit by hand.",
+  "tracks": {
+    "controlled-low-end": {
+      "title": "Controlled Low-End",
+      "m4a": "assets/music/controlled-low-end.m4a?v=40a91f0f26",
+      "ogg": "assets/music/controlled-low-end.ogg?v=af5522ffd0",
+      "loop": {
+        "start": 36.29,
+        "end": 160.694,
+        "seconds": 124.404,
+        "crossfade": 1,
+        "matchScore": 0.401,
+        "levelDiffDb": -0.2,
+        "waveCorr": 0.454,
+        "seamDelivered": {
+          "beforeDb": -50.7,
+          "afterDb": -20.7,
+          "jumpDb": 30,
+          "sampleStep": 0.0008
+        },
+        "seamBuilt": {
+          "beforeDb": -18.8,
+          "afterDb": -19.7,
+          "jumpDb": -0.8,
+          "sampleStep": 0.0173
+        }
+      }
+    },
+    "duel-in-the-dark": {
+      "title": "Duel in the Dark",
+      "m4a": "assets/music/duel-in-the-dark.m4a?v=dab52f135b",
+      "ogg": "assets/music/duel-in-the-dark.ogg?v=903ffeb3b3",
+      "loop": {
+        "start": 40.21,
+        "end": 149.425,
+        "seconds": 109.215,
+        "crossfade": 1,
+        "matchScore": 0.33,
+        "levelDiffDb": 0,
+        "waveCorr": 0.252,
+        "seamDelivered": {
+          "beforeDb": -44.7,
+          "afterDb": -18.3,
+          "jumpDb": 26.3,
+          "sampleStep": 0.0011
+        },
+        "seamBuilt": {
+          "beforeDb": -18,
+          "afterDb": -17.6,
+          "jumpDb": 0.4,
+          "sampleStep": 0.0267
+        }
+      }
+    },
+    "mining-rig-den": {
+      "title": "Mining Rig Den",
+      "m4a": "assets/music/mining-rig-den.m4a?v=f6a9b758a4",
+      "ogg": "assets/music/mining-rig-den.ogg?v=fa491852a7",
+      "loop": {
+        "start": 0.89,
+        "end": 242.289,
+        "seconds": 241.399,
+        "crossfade": 1,
+        "matchScore": 0.49,
+        "levelDiffDb": -0.7,
+        "waveCorr": 0.408,
+        "seamDelivered": {
+          "beforeDb": -46.3,
+          "afterDb": -20,
+          "jumpDb": 26.3,
+          "sampleStep": 0.0114
+        },
+        "seamBuilt": {
+          "beforeDb": -18.3,
+          "afterDb": -14.5,
+          "jumpDb": 3.8,
+          "sampleStep": 0.0208
+        }
+      }
+    },
+    "ticking-clocks": {
+      "title": "Ticking Clocks",
+      "m4a": "assets/music/ticking-clocks.m4a?v=0d9dd1753c",
+      "ogg": "assets/music/ticking-clocks.ogg?v=7456f0d155",
+      "loop": {
+        "start": 9.06,
+        "end": 90.655,
+        "seconds": 81.595,
+        "crossfade": 1,
+        "matchScore": 0.422,
+        "levelDiffDb": -1.2,
+        "waveCorr": 0.257,
+        "seamDelivered": {
+          "beforeDb": -23.9,
+          "afterDb": -16.1,
+          "jumpDb": 7.8,
+          "sampleStep": 0.0008
+        },
+        "seamBuilt": {
+          "beforeDb": -15,
+          "afterDb": -14.5,
+          "jumpDb": 0.5,
+          "sampleStep": 0.0304
+        }
+      }
+    }
+  },
+  "battle": [
+    "controlled-low-end",
+    "duel-in-the-dark"
+  ],
+  "menu": "mining-rig-den",
+  "duelists": {
+    "wren-achterberg": "ticking-clocks"
+  }
+}

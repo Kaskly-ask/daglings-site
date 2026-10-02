@@ -32,6 +32,7 @@ export const STEPS = [
   "make-square",
   "make-thumbs",
   "make-silhouettes",
+  "make-music",
   "cut-pack",
   "cut-deck",
   "cut-cardbacks",
